@@ -28,7 +28,7 @@ Give the agent these rules at startup:
 - Follow each running command to completion. Return its ID, status, and requested output
 - Quote errors exactly. Flag missing or truncated output
 - Use a fallback only when its stated trigger occurs and its exact action was supplied
-- If a decision is needed, ask the lead agent. Continue independent calls while waiting
+- Make the choices your batch assigns, such as selecting, filtering, or summarizing. For any other decision, ask the lead agent and continue independent calls while waiting
 
 ## Direct reads
 
