@@ -11,7 +11,7 @@ description: "Run batches under a Head Chef with no Chef: the Head Chef maps blo
 - **Card**: unit of work within a batch
 - **Blocker**: a reason a card waits for another card. Four reasons count: the card uses the other card's contract or output; its acceptance needs the other card; both cards change the same file; the plan orders their groups, e.g. waves or phases, and does not mark them independent
 - **Lot map**: Head Chef's Align view of the batches. It gives each batch's blockers with their reasons, the batches that run in parallel and the critical path with its length in cards
-- **QA item**: a plan item that tests delivered cards without changing code. It opens no PR and has no Cook
+- **QA item**: a plan item that tests merged cards without changing code. It opens no PR and has no Cook
 - **Chain**: reviewer or side delegate reports to its Cook, Cook to Head Chef, Head Chef to Pascal
 - **Review tier**: `high` or `low` for one PR, from the command the repository's `AGENTS.md` names for it, run on the PR's base and head SHAs. Without such a command, every PR is high
 - **Loop 1**: 🧰 review-loop on one high PR, via manic-1 and manic-2 angles. A low PR skips it
@@ -29,7 +29,7 @@ description: "Run batches under a Head Chef with no Chef: the Head Chef maps blo
 | Watchdog | Head Chef's delegate | `🐕 Watchdog · Head Chef <id4>` | none | Ticks in its own thread, wakes failed threads and stalled Cooks, alerts Head Chef when repair is needed |
 | Reviewer | Cook's delegate, one review-loop round | `👀 loop-<n> · Cook <b>.1 <id4>` | none | Reviews one round of loop `<n>` under its brief |
 | Side delegate | Cook's delegate | `🔧 <task> · Cook <b>.1 <id4>` | none | Runs side work the Cook delegates, e.g. repository's Verify |
-| QA agent | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the delivered cards its QA item names, with no implementation context, and files each finding |
+| QA agent | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the merged cards its QA item names, with no implementation context, and files each finding |
 
 `<id4>` = last four characters of first Head Chef's threadId; a Head Chef that takes over the run keeps it. `<b>` numbers batches in launch order. Cook title keeps the `.1` of earlier routes for replay; a replacement keeps it. `<n>` is `1` or `2`. `<q>` numbers QA items in launch order. `<task>` names the side work in one word, e.g. `verify`. `<done>` counts delivered batches. Status is the emoji alone. ❓ adds the item label. Words in the Statuses table are a glossary; never put them in a title. Put status before subject, without `·` separators. Progress goes in `📍` lines, never in a title.
 
@@ -129,7 +129,7 @@ Each gate passes when its purpose holds on frozen heads; its mechanics show how.
 
 | Gate | Purpose | Mechanics |
 |---|---|---|
-| Checks | The code that merges is the code that was tested | Required checks pass on every frozen head. When the repository requires no status on each layer's head, one pass on the stack's top head covers every layer below it: post the owner status there, land the layers at their frozen heads, and cite the tested SHA in each PR. When that pass fails, check each layer to find the cause. `no checks reported` proves no pass. A check on another machine follows the Another machine row; never skip it because it runs elsewhere. A pass holds when trunk moves after it. Rebase and run the checks again when GitHub reports a conflict, or when a trunk commit since the head's base touches a file that the PR changes. Do the same when that commit uses a type, function or file that the PR changes. After a rebase, record `git diff --stat <base>..origin/<trunk>` in Detail |
+| Checks | The code that merges is the code that was tested | Required checks pass on every frozen head. When the repository requires no status on each layer's head and merges with merge commits, one pass on the stack's top head covers every layer below it: post the owner status there, land the layers at their frozen heads as [cook-closing](sop/cook-closing.md#merge-gate-and-merge) step 3 says, and cite the tested SHA in each PR. When that pass fails, check each layer to find the cause. `no checks reported` proves no pass. A check on another machine follows the Another machine row; never skip it because it runs elsewhere. A pass holds when trunk moves after it. Rebase and run the checks again when GitHub reports a conflict, or when a trunk commit since the head's base touches a file that the PR changes. Do the same when that commit uses a type, function or file that the PR changes. After a rebase, record `git diff --stat <base>..origin/<trunk>` in Detail |
 | Proof | Each acceptance criterion has evidence a reader can check | [Proof](sop/cook-run.md#proof) puts it untruncated in the PR |
 | Review | A reviewer other than the author read every change to shipped behavior | Loop 2 and loop 1 on each high PR have APPROVE under [Approval](#approval), no open `blocker` or `should`. Budget end or unresolved dispute is not approval. Fast track passes this gate on its recorded skip |
 | Undo | Everything the batch does can be undone: by a revert, by an edit history, or by a restore the Cook ran once | Reverting its PRs undoes its code. A GitHub edit a card requires, e.g. an issue, label or milestone change, keeps its own edit history. Real data the batch or a job it schedules removes or rewrites has the restore proof Shared rules require; with none, it is a hard stop |
@@ -257,7 +257,7 @@ For clock times in messages and Details, follow [Report times](../../SKILL.md#re
 🍽️ Batch ready · Cook <b>.1 <id4>
 PR: #<n> <sha> · #<n> <sha>, checks <state>
 Gates: <the doubted gate or open hard stop and your recommendation, or all pass>
-Loops: loop 1 APPROVE on <n>/<PRs> PRs, loop 2 <end>; <fixed> fixed, <declined> declined
+Loops: loop 1 APPROVE on <n>/<high PRs> high PRs, <low PRs> low, loop 2 <end>; <fixed> fixed, <declined> declined
 Not confirmed: <what and the command that would confirm it, or none>
 Confidence: <level, evidence and remaining risk>
 Detail: <Cook threadId>
@@ -274,7 +274,7 @@ Je veux <goal>, pour régler <problem>
 Livraison : <full-send or full-stop>, <fusion quand les gates passent or PR prêtes, jamais fusionnées>
 Lot <b> · <repository> · après <batch and blocker reason, or aucun> · en parallèle avec <batches, or aucun> · release <oui/non> · cook <Cook model> · revue <reviewer model>
 - <card> : <acceptance criterion> → <evidence that will prove it>
-QA <q> : teste <batches> · avant <batches that wait on it, or aucun>
+QA <q> : teste <cards> · avant <batches that wait on it, or aucun>
 Chemin critique : <batches in order> · <length> cartes · <batches running at once>/<max-parallel> au plus
 Pour toi : <Pascal-owned cards>
 🙋 feu vert d'avance lot <b> : <action> pour <why needed> ; sinon <cost of no> · <scope and conditions>
