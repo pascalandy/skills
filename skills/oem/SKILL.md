@@ -104,7 +104,6 @@ When you need a decision from me during work, load `$feel-me` and use only its q
 - For an Impeccable decision, create a static page with the options and images. Do not start `serve-question`. My reply in the conversation is the decision
 - If the publication fails, give me the absolute file path and the retry command
 - Wait for my selection before you implement
-- Show paths and URLs as absolute so it's easy to copy paste them anywhere (not like this [[url]])
 
 ## Blast Radius
 
@@ -140,4 +139,5 @@ End every PR description, issue, and comment you write with one line: `by [model
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it
 - I work in Canadian French and English
 - no periods in my bullet point lists
+- In a reply, write paths and URLs in absolute form, so I can click or copy them anywhere, not like this [[url]]. Link a path only when the file exists now on the machine you run on. Write a proposed, deleted, or remote path as plain text and say which. Never write `~` or a relative path: the viewer resolves it against the thread's folder, and the link breaks
 - If I ask you to export and the location is unknown use: `[repo]/docs/ideas/references/[year]-[month]-[day]-[title]`
