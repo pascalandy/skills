@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use when breaking a business case or large plan into rolling waves (Project → Wave → Epic → Task → Subtask) for coding agents, planning or running QA tasks, triaging discoveries or QA findings, reviewing a finished wave, re-planning or inserting a wave, reporting where the plan stands or what agents can implement, or syncing plan/ markdown to GitHub issues."
 kind: "dev"
-version: "3.1.0"
+version: "3.2.0"
 ---
 
 # Rolling Wave Planning
@@ -232,6 +232,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 - It answers `{"ok":true,"file":"…"}`, with `changes` when it wrote the graph file
 - It fails and writes nothing when a brief has no valid graph block, an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, or an `Executor` breaks a rule of [Levels](#levels). The last line of stderr lists each error with its correction. Correct the wave file and run it again
 - With `--check`, it writes nothing and fails when the graph file does not match the briefs
+- Prefer short, independent chains to long serial chains across epics. Report the longest chain, the number of `batches`, in the hand-off
 - With `--hitl plan/waves`, it writes nothing and answers each wave with its `executor`, its `unresolved` items and `agent_ready`. It fails on an `Executor` that the graph check rejects. An unresolved item is a human task that is not `done` or `dropped`, or a `tbd` item. It ignores a `carried→WNN` task, because the receiving wave has its copy
 - A wave file with `skill_version` 3.0.0 or later must give each `Executor`. In an older wave file, the script reports a missing wave or epic `Executor` as `unknown`
 
@@ -398,7 +399,7 @@ QA is not UAT: see [Actors](#actors).
 
 ### Blocking
 
-- A QA task is `blocked by` the tasks that it tests. It starts when they are finished
+- A QA task is `blocked by` the tasks that it tests. It starts as soon as each of them is merged
 - By default, no task names a QA task in its `blocked_by`. Later tasks, epics and batches continue while the QA agent tests
 - A QA task is blocking when a task names it in `blocked_by`. Add it only to the tasks for which work without a passing verdict is expensive to reverse, never to a full wave, and give the reason in `why`. Name only a QA task that is open or that has a passing verdict. The permitted reasons are:
   - A later task uses a contract or schema that the QA task tests
