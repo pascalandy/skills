@@ -60,7 +60,7 @@ Done when each check passes or you name the one that failed. A failed check coun
 3. `$firecrawl`
 4. Pi with the `exa` extension (`exa_search`, `exa_fetch`, `exa_answer`)
 
-Levels 1 to 3 delegate to the candidates of the `web-research` delegation profile, in order. Read them with `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile web-research`; each candidate gives its driver, model ID and effort. Level 4 delegates to Pi with the alias `terra`: `active_models.py resolve terra --pi` gives its Pi ID on this machine and its default effort. If a command fails, report its error before launching a delegate. Without the fleet skill, take a fast Codex model, then a fast Claude model, from `orchestrator_capabilities`, each at its default effort.
+Levels 1 to 3 delegate to the candidates of the `web-research` delegation profile, in order. Read them with `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile web-research`; each candidate gives its driver, model ID and effort. Level 4 delegates to Pi with the alias `terra`: `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve terra --pi` gives its Pi ID on this machine and its default effort. If a command fails, report its error before launching a delegate. Without the fleet skill, take a fast Codex model, then a fast Claude model, from `orchestrator_capabilities`, each at its default effort.
 
 - **Codex candidate**: `delegate_task` with the Codex provider instance from Step 2, the candidate's model, and `target.options` `reasoningEffort` set to the candidate's effort and `serviceTier: "default"`
 - **Claude candidate**: `delegate_task` with the Claude provider instance from Step 2, the candidate's model, and `target.options.effort` set to the candidate's effort
@@ -82,4 +82,4 @@ Do not use web tools yourself while you can delegate. When you cannot delegate, 
 
 ## Known limits
 
-- Codex's native web tool cannot read npm hosts: `www.npmjs.com` returns 403 and `registry.npmjs.org` refuses it (checked with Terra 6.1 on 2026-11-19; the first version of this skill noted the same with Luna). For a fact on an npm host, start level 1 with the profile's Claude candidate, which reads `registry.npmjs.org`
+- Codex's native web tool cannot read npm hosts: `www.npmjs.com` returns 403 and `registry.npmjs.org` refuses it (checked on 2026-11-19). For a fact on an npm host, start level 1 with the profile's Claude candidate, which reads `registry.npmjs.org`
