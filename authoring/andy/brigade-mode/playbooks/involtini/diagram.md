@@ -88,6 +88,7 @@ sequenceDiagram
         end
     end
     K->>K: Verify GitHub heads,<br>merge in its worktree
+    K-->>H: Agent: Cards merged, before deploy<br>QA items on those cards can start <-
     opt Merge fails
         K->>K: 🍳 Fix the cause, checks and loops,<br>Proof, merge gate again
     end

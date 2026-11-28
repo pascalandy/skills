@@ -88,6 +88,7 @@ Send an answer or relay with `t3_thread_send` `mode: "auto"` and a `clientReques
 | 🍽️ Batch ready | Cook → Head Chef | A real doubt or hard stop remains; Cook freezes its stack, waits for a decision |
 | 🔀 Merge | Head Chef → Cook | Settles the doubted gate for frozen heads under Decisions; under full-send, authorizes their merge |
 | 🔀 Batch merging | Cook → Head Chef | Under full-send, notifies a merge the merge rule allows |
+| Cards merged | Cook → Head Chef | Names the PRs that landed, before the deploy, so Head Chef can start their QA items; counts nothing |
 | Batch merged, with deploy results | Cook → Head Chef | Records merge progress, without counting delivery |
 | Readiness withdrawn | Cook → Head Chef | Records a return to Fix, withdraws a pending merge decision |
 | ⛳ Batch delivered or ⏹️ Batch stopped | Cook → Head Chef | Counts final batch outcome |
@@ -137,7 +138,7 @@ Each gate passes when its purpose holds on frozen heads; its mechanics show how.
 
 ### Approval
 
-An approval holds until shipped behavior changes. A behavior change goes back through both loops, in parallel: loop 1 on each changed high PR, loop 2 on what will merge together. Rate a changed PR's tier again at its new head; a PR that became high gets loop 1. A fix for a loop 2 finding needs only the next round of loop 2. This covers each loop's APPROVE and each `🔀 Merge`. [Loops](sop/cook-run.md#loops) gives each reviewer an immutable base SHA and head SHA.
+An approval holds until shipped behavior changes. A behavior change goes back through both loops, in parallel: loop 1 on each changed high PR, loop 2 on what will merge together. Rate a changed PR's tier again at its new head; a PR that became high gets loop 1. A fix for a loop 2 finding needs only the next round of loop 2, unless it made a low PR high. This covers each loop's APPROVE and each `🔀 Merge`. [Loops](sop/cook-run.md#loops) gives each reviewer an immutable base SHA and head SHA.
 
 A restack or a change moved between layers keeps approval when top tree is unchanged on the same base. Compare `git rev-parse <approved-top>^{tree} <new-top>^{tree}` and both base SHAs. Record matching base and tree IDs in Detail; approval then covers the new frozen heads. Each new head still needs its required checks. Otherwise compare shipped behavior under the rule above before another merge decision. Stop voids unused approval.
 
@@ -274,7 +275,7 @@ Livraison : <full-send or full-stop>, <fusion quand les gates passent or PR prê
 Lot <b> · <repository> · après <batch and blocker reason, or aucun> · en parallèle avec <batches, or aucun> · release <oui/non> · cook <Cook model> · revue <reviewer model>
 - <card> : <acceptance criterion> → <evidence that will prove it>
 QA <q> : teste <batches> · avant <batches that wait on it, or aucun>
-Chemin critique : <batches in order> · <batches running at once>/<max-parallel> au plus
+Chemin critique : <batches in order> · <length> cartes · <batches running at once>/<max-parallel> au plus
 Pour toi : <Pascal-owned cards>
 🙋 feu vert d'avance lot <b> : <action> pour <why needed> ; sinon <cost of no> · <scope and conditions>
 ```
