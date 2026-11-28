@@ -18,7 +18,7 @@ Apply [Statuses, Messages and Decisions](../involtini.md#statuses) at phase entr
      - `external_gap`: missed only machines no thread of the run uses, counting slots not launched yet, for a cause the run cannot repair, e.g. their credentials, and repository's procedure does not require every machine for this stack, e.g. before it removes an old reader. Record each missed machine, its cause and fix command
      - `blocked`: any other miss
 
-   - As soon as GitHub shows `MERGED` for every PR of the stack, before the deploy, send Head Chef `Cards merged` with those PRs
+   - Each time GitHub shows PRs of the stack newly `MERGED`, including those that landed before a failed merge, send Head Chef `Cards merged` with those PRs, before the deploy
 
    Done when GitHub shows `MERGED` for every PR of approved stack and its deploy is `complete`, `not_required` or `external_gap`
 4. On failed merge or `blocked` deploy, record landed PRs and fix cause via [Fix](cook-run.md#fix). Continue for `external_gap`. Report partial outcome and withdrawn readiness to Head Chef. Resume at step 1 after Proof. When a merge fails twice for same cause, show ⏸️ and send its history to Head Chef as a fault. Done when stack merged or Head Chef has an unresolved blocker
