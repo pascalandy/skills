@@ -21,7 +21,7 @@ sequenceDiagram
     participant K as Cook 1.1
     Note over U,K: CU1. Batches under one Head Chef<br>Step 0: Align
     U->>H: USER: Plan and requirements ->
-    H->>U: Agent: Goal, lot map: batches, blockers, parallel batches,<br>critical path, Cook and reviewer per batch <-
+    H->>U: Agent: Goal, lot map: batches, blockers, parallel batches,<br>critical path and its length, Cook and reviewer per batch <-
     opt A question the plan leaves open
         H->>U: Agent: 🙋 Plain question, why needed,<br>cost of no and URL <-
         U->>H: USER: Answer ->
@@ -48,7 +48,7 @@ sequenceDiagram
         end
         K->>K: Set card and starting Epic to 1-wip-by-agent<br>New layer, 2nd-pass, push, file-pr: PR 35
         rect rgba(137, 180, 250, 0.2)
-            loop Loop 1 on PR 35, until it ends
+            loop Loop 1 on PR 35 if high, until it ends
                 K->>K: Isolated review-loop round, base and head SHAs<br>manic-1 and manic-2, other provider
                 K->>K: Fix in the layer, push<br>Ledger: fixed, declined, disputed
             end
@@ -58,7 +58,7 @@ sequenceDiagram
     Note over H,K: Step 2: Docs
     K->>K: andy-mode docs in each card's layer<br>PR 37 on top only for docs no card owns<br>Release yes: final content layer
     opt Step 2 opened a PR
-        K->>K: Loop 1 on that PR
+        K->>K: Loop 1 on that PR if high
     end
     Note over H,K: Step 3: Loop 2 on the whole stack
     rect rgba(137, 180, 250, 0.2)
@@ -88,6 +88,7 @@ sequenceDiagram
         end
     end
     K->>K: Verify GitHub heads,<br>merge in its worktree
+    K-->>H: Agent: Cards merged, before deploy<br>QA items on those cards can start <-
     opt Merge fails
         K->>K: 🍳 Fix the cause, checks and loops,<br>Proof, merge gate again
     end
@@ -108,7 +109,7 @@ sequenceDiagram
     H->>H: Confirm Cook settled
     H->>H: Count only delivered batches<br>Next batches, retros
     H->>H: Read GitHub items waiting on Pascal<br>No Stop: apply decisions, Coordinate added work<br>Stop: report follow-up URLs, add no batch
-    opt QA item whose batches are delivered
+    opt QA item whose cards are merged
         H->>H: Delegate QA agent, Cook's model,<br>no implementation context
         H->>H: 🧪 QA done: launch batches that wait on it
         H->>K: Agent: 🧪 QA findings, issue URLs ->
