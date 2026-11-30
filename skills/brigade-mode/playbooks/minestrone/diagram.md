@@ -28,7 +28,7 @@ flowchart LR
     PO <-->|"plan reviews"| R
 ```
 
-Each of these five roles delegates its tool calls to tool workers, which the chart leaves out.
+The chart does not show the tool workers. Head Chef, Cook, Product Owner, reviewer and QA agent each delegate their tool calls to them.
 
 ## Sequence
 
@@ -88,7 +88,7 @@ sequenceDiagram
     Note over H,K: Step 3: Loop 2, the epic council, on the whole stack
     rect rgba(137, 180, 250, 0.2)
         loop Loop 2 on PR 35–37, until it ends
-            K->>K: One isolated review-loop round per seat, base and head SHAs<br>manic-3 and manic-5, score out of 10
+            K->>K: One isolated review-loop round for each seat, base and head SHAs<br>manic-3 and manic-5, score out of 10
             opt A fix changes shipped behavior
                 K->>K: Fix and push<br>Loop 2's next round covers it
             end
