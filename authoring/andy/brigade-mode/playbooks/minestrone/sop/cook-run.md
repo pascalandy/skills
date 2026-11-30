@@ -14,6 +14,7 @@ Each step runs the solo skill it names. Brigade rules below override those skill
 ## Implement
 
 1. Show 🍳. For each card, in Plan's order:
+   - Wave plan: follow the `Wave plan` steps of your launch message on each card. Send Head Chef at once each issue those steps make you open or label; they replace step 2's filing of gaps
    - Bug card: run 🧰 diagnose before reading source code. Send its one question for Pascal to Head Chef; show ⏸️ until answer comes
    - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
    - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../minestrone.md#decisions) tells. Apply shared Model selection for delegated side work. Copy tool worker's title from Roles word for word
@@ -47,7 +48,7 @@ Score: end with a score out of 10 for the subject; loop 2 only.
 Loop 1 ledgers: <each PR's loop 1 ledger; loop 2 only>
 Angles: read <absolute playbook path>/sop/manic-1.md and sop/manic-2.md for loop 1, or sop/manic-3.md and sop/manic-5.md for loop 2, and review through each.
 Probes: follow the package-copy rule in Rules.
-Tools: apply 🧰 tool-call-delegation as Rules say; your tool workers run your calls.
+Tools: apply 🧰 tool-call-delegation as Rules say; your tool workers run your calls. They are the only delegates you start: no reviewer and no other subagent.
 Rules: <rules.md path, plus additions>. Read and follow it.
 Work folder: <absolute path>
 ```

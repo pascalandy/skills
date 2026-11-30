@@ -79,7 +79,7 @@ An ordinary completed turn after a failure wake resets the failure count. A diff
 
 ### Long batches
 
-Each tick, for each Cook or Product Owner record whose last received phase is 🍳 or ⏸️, count full `progress-hours` intervals since its `progressSince`. For each newly crossed threshold, alert Head Chef once with `🐕 Watchdog <id4>: long batch <slot> <hours> h`. Use a stable id for slot, its `progressSince` and threshold; save that threshold as `progressHours` only after confirmed delivery. This alert is independent of failure and stall findings; it wakes Head Chef for the notice in [Report](../minestrone.md#report).
+Each tick, for each Cook record whose last received phase is 🍳 or ⏸️, count full `progress-hours` intervals since its `progressSince`. For each newly crossed threshold, alert Head Chef once with `🐕 Watchdog <id4>: long batch <slot> <hours> h`. Use a stable id for slot, its `progressSince` and threshold; save that threshold as `progressHours` only after confirmed delivery. This alert is independent of failure and stall findings; it wakes Head Chef for the notice in [Report](../minestrone.md#report).
 
 ## Wake and alert
 
