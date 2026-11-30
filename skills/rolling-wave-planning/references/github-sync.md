@@ -9,9 +9,9 @@ Read this file before you write the plan to GitHub or read issue states from Git
 
 ## Ownership
 
-- The markdown owns the definition: scope, briefs, order and decisions. Only the planner changes it
+- The markdown owns the definition: scope, briefs, order and decisions. Only the Product Owner changes it
 - GitHub owns the execution state in the active wave: open or closed, assignee, checked subtasks, verdicts and PR links
-- The planner reads the GitHub states into the markdown at the wave review
+- The Product Owner reads the GitHub states into the markdown at the wave review
 - If the two disagree on a definition, the wave file is correct. Correct the markdown first, then write the issue body again
 
 ## Mapping

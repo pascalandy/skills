@@ -1,12 +1,34 @@
 # CU1. Batches under one Head Chef
 
-For Pascal designing the route in VS Code. This illustrative sequence shows who owns each handoff: the Head Chef launches each Cook; the Cook owns its loops, watches, merge and closing.
+For Pascal designing the route in VS Code. The roles chart shows who talks to whom. The illustrative sequence shows who owns each handoff: the Head Chef launches each Product Owner and each Cook; the Cook owns its loops, watches, merge and closing.
 
 A CU is a use case showing the process between Pascal and the threads. When an SOP step changes, update the process table in `minestrone.md` and this diagram wherever they show that step. The status model in `references/model.py` does not cover this route yet: https://github.com/pascalandy/skills/issues/1172. Agents executing SOPs do not read this file.
 
 ## Conventions
 
 Each step starts with its number and name. Chat messages start with `USER:` or `Agent:` and end with `->` or `<-` for direction. Self-arrows show local actions and delegates, which have no participant. Settle is a T3 action. Blue boxes show loops and orange boxes alternatives. PR numbers are examples. In sequence labels, write `;` as `#59;` and `#` as `#35;`. Bare `;` ends a statement; bare `#` drops its remainder without an error.
+
+## Roles
+
+```mermaid
+flowchart LR
+    accTitle: Who talks to whom
+    accDescr: Pascal talks only to the Head Chef. The Head Chef launches the Product Owner, the Cooks and the QA agents. A reviewer answers the Cook or the Product Owner that delegated it.
+    PM["Product Manager<br>Pascal, human in the loop"] <-->|"🙋 numbered lines, answers"| HC[Head Chef]
+    subgraph Roles
+        PO[Product Owner]
+        C[Cook]
+        R[Reviewer]
+        Q[QA agent]
+    end
+    HC <-->|"plan tasks, PM items"| PO
+    HC <-->|"batches"| C
+    HC <-->|"QA items"| Q
+    C <-->|"loop 1, loop 2"| R
+    PO <-->|"plan reviews"| R
+```
+
+Each of these five roles delegates its tool calls to tool workers, which the chart leaves out.
 
 ## Sequence
 
@@ -21,6 +43,9 @@ sequenceDiagram
     participant K as Cook 1.1
     Note over U,K: CU1. Batches under one Head Chef<br>Step 0: Align
     U->>H: USER: Plan and requirements ->
+    opt Wave plan
+        H->>H: Launch Product Owner: hand-off<br>📋 PM items: numbered 🙋 lines to USER, answers back<br>📋 Plan ready names the wave agents can start
+    end
     H->>U: Agent: Goal, lot map: batches, blockers, parallel batches,<br>critical path and its length, Cook and reviewer per batch <-
     opt A question the plan leaves open
         H->>U: Agent: 🙋 Plain question, why needed,<br>cost of no and URL <-
@@ -49,7 +74,7 @@ sequenceDiagram
         K->>K: Set card and starting Epic to 1-wip-by-agent<br>New layer, 2nd-pass, push, file-pr: PR 35
         rect rgba(137, 180, 250, 0.2)
             loop Loop 1 on PR 35 if high, until it ends
-                K->>K: Isolated review-loop round, base and head SHAs<br>manic-1 and manic-2, other provider
+                K->>K: Isolated review-loop round, base and head SHAs<br>manic-1 and manic-2
                 K->>K: Fix in the layer, push<br>Ledger: fixed, declined, disputed
             end
         end
@@ -60,10 +85,10 @@ sequenceDiagram
     opt Step 2 opened a PR
         K->>K: Loop 1 on that PR if high
     end
-    Note over H,K: Step 3: Loop 2 on the whole stack
+    Note over H,K: Step 3: Loop 2, the epic council, on the whole stack
     rect rgba(137, 180, 250, 0.2)
         loop Loop 2 on PR 35–37, until it ends
-            K->>K: Isolated review-loop round, base and head SHAs<br>manic-3 and manic-5, other provider
+            K->>K: One isolated review-loop round per seat, base and head SHAs<br>manic-3 and manic-5, score out of 10
             opt A fix changes shipped behavior
                 K->>K: Fix and push<br>Loop 2's next round covers it
             end
@@ -110,13 +135,16 @@ sequenceDiagram
     H->>H: Count only delivered batches<br>Next batches, retros
     H->>H: Read GitHub items waiting on Pascal<br>No Stop: apply decisions, Coordinate added work<br>Stop: report follow-up URLs, add no batch
     opt QA item whose cards are merged
-        H->>H: Delegate QA agent, Cook's model,<br>no implementation context
+        H->>H: Delegate QA agent, model of [qa],<br>no implementation context
         H->>H: 🧪 QA done: launch batches that wait on it
         H->>K: Agent: 🧪 QA findings, issue URLs ->
         K->>K: 🍳 Fix layers in kept worktree<br>Steps 1 to 6, QA not rerun
         K-->>H: Agent: 🧪 QA fixed <-
     end
     H->>H: Remove each merged worktree<br>once its QA items reported and fixes ended
+    opt Wave plan, every batch and QA item of the wave final
+        H->>H: Launch Product Owner: wave review<br>Two plan reviews, plan PR merged<br>📋 Plan ready: Step 0 again on the next wave
+    end
     H->>U: Agent: ⛳ x/y batches done, QA links, report <-
     H->>H: Delete Watchdog schedule<br>cancel task, remove work folders<br>Prune worktree records
     H->>H: Settle and unpin

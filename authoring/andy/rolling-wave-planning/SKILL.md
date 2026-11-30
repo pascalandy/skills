@@ -1,25 +1,26 @@
 ---
 name: "rolling-wave-planning"
-description: "Use when breaking a business case or large plan into rolling waves (Project → Wave → Epic → Task → Subtask) for coding agents, planning or running QA tasks, triaging discoveries or QA findings, reviewing a finished wave, re-planning or inserting a wave, reporting where the plan stands or what agents can implement, or syncing plan/ markdown to GitHub issues."
+description: "Use as the Product Owner of a rolling-wave plan, when breaking a business case or large plan into rolling waves (Project → Wave → Epic → Task → Subtask) for coding agents, planning QA tasks, triaging discoveries or QA findings into the plan, reviewing a finished wave, re-planning or inserting a wave, reporting where the plan stands or what agents can implement, or syncing plan/ markdown to GitHub issues. An agent that implements, tests or reviews one task follows its brief instead."
 kind: "dev"
-version: "3.2.0"
+version: "3.3.0"
 ---
 
 # Rolling Wave Planning
 
 This skill turns a large business case into a plan that coding agents execute one task at a time.
 The plan gives full detail only for the active wave.
-The planner plans the later waves again at each wave review.
+The Product Owner plans the later waves again at each wave review.
 
 ## Actors
 
 | Actor | Who | Responsibility |
 |---|---|---|
 | PM | The product manager, Pascal | Approves each checkpoint. Gives the implementation instructions. Does the UAT. Can waive QA |
-| Planner | An agent session that runs this skill | Is the only actor that edits `plan/`, always in a `plan:` commit |
+| Product Owner | An agent session that runs this skill | Writes and revises the plan. Is the only actor that edits `plan/`, always in a `plan:` commit |
 | Implementer | An agent session that executes one task | Follows the task brief and the implementation instructions |
 | QA agent | An agent session on the QA machine | Tests the work of each epic. Makes no commit and no PR |
 
+- **Who loads this skill:** the Product Owner, and a reviewer of its plan changes. The implementer and the QA agent take their steps from the brief and from the implementation instructions
 - **QA machine:** the dedicated machine on which the QA agent tests. Use the machine the PM names, or the `qa` role in the fleet skill when installed. Record the choice in `01-project.md`
 - **UAT (user acceptance test):** the PM does every UAT. The PM reads the QA reports, then decides which tests to do and how detailed they are. The plan defines no UAT scenario, no UAT task and no UAT status
 - **Implementation instructions:** the PM gives them when implementation starts. Do not write a branch rule, a PR rule or an implementer procedure in `plan/`, in a brief or in the agent file
@@ -29,7 +30,7 @@ The planner plans the later waves again at each wave review.
   - A fix PR does not close its finding
   - The implementer reports work that the plan did not include, as [Procedure C](#procedure-c-triage-during-a-wave) says
   - Before the work starts, the executor of a task or QA task runs each `check` of the `needs` in its brief. If a `check` fails, the executor stops, comments the command and its output on the issue, and adds the label `0-impediment`
-  - Agents start a wave only after the planner reports `agent_ready: true` for it ([Hand off a wave](#hand-off-a-wave))
+  - Agents start a wave only after the Product Owner reports `agent_ready: true` for it ([Hand off a wave](#hand-off-a-wave))
 
 ## Rules
 
@@ -59,7 +60,7 @@ The initial task limits are: one module or at most 8 files, approximately 400 ch
 - `human`: the PM or a different person does the work
 - `tbd`: the PM wants the work, but nobody knows how to do it yet
 
-1. A brief has `agent` or `human`, never `tbd`. A `tbd` wave or epic stops the [hand-off](#hand-off-a-wave) of its wave until the planner resolves it, for example with a spike or a human task
+1. A brief has `agent` or `human`, never `tbd`. A `tbd` wave or epic stops the [hand-off](#hand-off-a-wave) of its wave until the Product Owner resolves it, for example with a spike or a human task
 2. A wave or an epic that has a human task is `human`
 3. A human task blocks each task that names it in `blocked_by`. It also blocks its wave: agents start a wave only when each human task of the wave is `done` or `dropped`. Thus, a human task that needs agent work of its wave goes to a later wave
 
@@ -88,7 +89,7 @@ The status of a wave sets its detail level:
 3. A later QA task with a passing verdict follows each `rejected` QA task
 4. Each `qa-finding` issue is closed
 
-Only the PM can waive QA. The planner logs each waiver as a decision.
+Only the PM can waive QA. The Product Owner logs each waiver as a decision.
 
 ## IDs
 
@@ -162,7 +163,7 @@ Before you write the plan to GitHub or read issue states from GitHub, read [GitH
 3. Write `## Open questions` in `01-project.md`. Order the questions by how much each answer can change the plan, largest change first
 4. For each question whose answer can change the waves, write a `spike` task in W01 or ask the PM
    - A spike is a task that answers a question. It has no PR
-   - The result of a spike is a recommendation on its issue. The planner logs the recommendation as a decision
+   - The result of a spike is a recommendation on its issue. The Product Owner logs the recommendation as a decision
 5. Divide the project into 3 to 7 waves. Order them by risk and by dependency
    - W01 is a walking skeleton (a thin slice from end to end) or a test of the assumption with the highest risk
 6. Write the wave table in `01-project.md`
@@ -213,7 +214,7 @@ IDs never change and are never used again. To change the meaning of an item, mov
 
 The dependency graph of a wave is in two places:
 
-- **Source:** the graph block at the end of each brief in the wave file. Only the planner writes it, as [Wave file](references/wave-file.md) says
+- **Source:** the graph block at the end of each brief in the wave file. Only the Product Owner writes it, as [Wave file](references/wave-file.md) says
 - **Graph file:** `plan/waves/<wave file name>.graph.json`, beside the wave file. The graph script writes it from the graph blocks. It gives the full graph of the wave in one file:
 
   | Key | Content |
@@ -245,7 +246,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 4. Ask the PM to start a QA agent session on the QA machine, with the path of the wave file
    - The QA agent has no implementation context from this wave
    - The QA agent checks each exit criterion and reports it as met or not met, with evidence
-   - The PM gives the report to the planner. The planner writes the results below `## Exit criteria`
+   - The PM gives the report to the Product Owner. The Product Owner writes the results below `## Exit criteria`
 5. Set the wave to `done`, including when a criterion is not met
    - Each criterion that is not met becomes a carried task or a discovery
 6. Write `## Learnings` in the closed wave file
@@ -355,11 +356,11 @@ When a task shows something that the plan did not include, one of these cases ap
 | The work is new, agrees with the wave goal and has no effect on other tasks | The implementer opens an issue that gives the task ID, with the labels `discovery` and the active wave. No agent executes it before triage |
 | The work changes a contract, makes a different task invalid or exceeds the task limits | The implementer stops, comments on the issue and adds the label `needs-replan` |
 
-Before the planner changes the wave file in this procedure, the planner gets the issue states of the wave from GitHub, as step 1 of Procedure B says, and writes the state of each task in the wave file, including a task that is open again. Thus the graph script does not compare a new task with finished work.
+Before the Product Owner changes the wave file in this procedure, the Product Owner gets the issue states of the wave from GitHub, as step 1 of Procedure B says, and writes the state of each task in the wave file, including a task that is open again. Thus the graph script does not compare a new task with finished work.
 
-For each `needs-replan` issue, the planner amends the wave file and logs a decision, or defers the issue to the wave review.
+For each `needs-replan` issue, the Product Owner amends the wave file and logs a decision, or defers the issue to the wave review.
 
-For each open `discovery` or `qa-finding` issue that has no task, the planner does these steps:
+For each open `discovery` or `qa-finding` issue that has no task, the Product Owner does these steps:
 
 1. If the wave would exceed 40 tasks, defer the issue to the wave review and stop
 2. Add a task to the active wave file, with the next free task ID of its epic
@@ -405,7 +406,7 @@ QA is not UAT: see [Actors](#actors).
   - A later task uses a contract or schema that the QA task tests
   - The work includes security, possible data loss, money or a migration that cannot be reversed
   - A release or a deployment follows
-- A blocking QA issue closes only on a passing verdict. On `rejected`, it stays open with the label `qa:rejected`. The planner closes it when a later QA task has a passing verdict
+- A blocking QA issue closes only on a passing verdict. On `rejected`, it stays open with the label `qa:rejected`. The Product Owner closes it when a later QA task has a passing verdict
 - A QA task never gates the wave review
 
 ### Findings and verdicts
@@ -419,13 +420,13 @@ The verdict of a QA task is:
 These rules apply to each finding:
 
 1. A finding is an issue named `Finding (E04-QA1): <title>`. It has the labels `qa-finding` and the active wave, and is a sub-issue of the epic. It gives the steps to reproduce, the expected result and the actual result
-2. The planner creates one fix task for each finding in Procedure C. The fix task has `Fixes finding: #71`, and its acceptance items include the reproduction
+2. The Product Owner creates one fix task for each finding in Procedure C. The fix task has `Fixes finding: #71`, and its acceptance items include the reproduction
 3. Only the QA agent closes a finding, after the reproduction passes on the default branch
 4. After `accepted-with-findings`, the reproduction check of rule 3 is sufficient
-5. After `rejected`, the planner also adds one re-QA task for the rejected QA task. A re-QA task is a QA task with the next free QA ID
+5. After `rejected`, the Product Owner also adds one re-QA task for the rejected QA task. A re-QA task is a QA task with the next free QA ID
    - The `verifies` of the re-QA task lists the fix tasks. Its `QA scenarios` include the failed scenarios
    - If the rejected QA task was blocking, the re-QA task replaces it in each `blocked_by` that names it
-6. After two `rejected` verdicts in sequence on one epic, the planner stops, adds the label `needs-replan` to the epic and asks the PM
+6. After two `rejected` verdicts in sequence on one epic, the Product Owner stops, adds the label `needs-replan` to the epic and asks the PM
 7. If a finding changes the scope or a contract, it is a `needs-replan` case of Procedure C
 
 ## Maturity checkpoints
@@ -442,11 +443,11 @@ Do these checkpoints in Procedure A and at each wave review. A mandatory checkpo
 
 ## Traps
 
-A trap is work inside the deliverable that uses effort but adds no value. When a task has a probable trap, name it in the `Traps` line of the brief. Avoid these planner traps:
+A trap is work inside the deliverable that uses effort but adds no value. When a task has a probable trap, name it in the `Traps` line of the brief. Avoid these Product Owner traps:
 
 - Want: a task that stops when its acceptance items pass. Not: a task that polishes a detail without value
 - Want: a late human task, such as an approval before a deploy, in the next wave. Not: that task in the active wave, where it stops all agents
 
 ## Version
 
-The `version` in the frontmatter of this file changes with the skill. Its first number changes when the format of a brief changes. Each wave file records the version in `skill_version` when the planner creates the file.
+The `version` in the frontmatter of this file changes with the skill. Its first number changes when the format of a brief changes. Each wave file records the version in `skill_version` when the Product Owner creates the file.
