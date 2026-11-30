@@ -6,9 +6,9 @@ kind: "dev"
 
 # Verify video archive
 
-Drive the checkout implementation through `just convert-video`. The verifier
-creates generated media and never reads the real archive or personal input
-folders.
+Prove the archive workflow empirically by driving the checkout implementation
+through `just convert-video`. The verifier creates generated media and never
+reads the real archive or personal input folders.
 
 Load this skill from
 `authoring/verify-loops/verify-video-archive/SKILL.md` in a skills repository

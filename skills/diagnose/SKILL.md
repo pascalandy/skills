@@ -6,7 +6,7 @@ kind: "dev"
 
 # Diagnose
 
-Find the cause of a failure from facts, then hand the reading that exposed it to the lane that fixes it.
+Prove the cause of a failure empirically, from facts, then hand the reading that exposed it to the lane that fixes it.
 
 A **fact** is an observation a tool or a report made, saved with its source. A **hypothesis** is anything you derive from facts, including a repro and someone's claimed cause. Facts constrain hypotheses, and a **control** turns facts into **signals**: readings that differ between the failing case and a case that differs from it in the suspected factor only. Code tells you what can happen, not what did, so read code only to explain a named signal.
 
