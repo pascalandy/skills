@@ -6,7 +6,7 @@ kind: "dev"
 
 # Verify transcript
 
-Drive `transcript` only through `scripts/transcript.py`. The verifier finds that public CLI in either the categorized `authoring/` source layout or the flat applied skill layout.
+Prove `transcript` empirically by driving it only through `scripts/transcript.py`. The verifier finds that public CLI in either the categorized `authoring/` source layout or the flat applied skill layout.
 
 ## Launch
 
