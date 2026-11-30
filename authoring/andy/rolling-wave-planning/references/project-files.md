@@ -50,7 +50,7 @@ Next IDs: E06, D004
 
 ## `qa.md`
 
-The QA playbook. The planner writes the requirements in Procedure A and updates the file at each wave review, from the QA reports. The `After` column makes the steps a dependency graph. When a verification skill exists, the steps follow its order: launch, doctor, drive, evidence and cleanup.
+The QA playbook. The Product Owner writes the requirements in Procedure A and updates the file at each wave review, from the QA reports. The `After` column makes the steps a dependency graph. When a verification skill exists, the steps follow its order: launch, doctor, drive, evidence and cleanup.
 
 ```markdown
 # ACME: QA playbook

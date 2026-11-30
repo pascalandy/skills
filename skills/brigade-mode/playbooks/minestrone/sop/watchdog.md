@@ -36,7 +36,7 @@ watchdogScheduleId = "<scheduledTaskId>"
 watchdogArmedAt = "<ISO timestamp>"
 
 [[slots]]
-slot = "<head-chef | cook-b.1>"
+slot = "<head-chef | cook-b.1 | po-p>"
 threadId = "<full threadId>"
 projectId = "<projectId>"
 workFolder = "<absolute path>"

@@ -14,9 +14,10 @@ Each step runs the solo skill it names. Brigade rules below override those skill
 ## Implement
 
 1. Show 🍳. For each card, in Plan's order:
+   - Wave plan: for each card, do the `Wave plan` steps of your launch message. When a step makes you open or label an issue, send that issue to Head Chef immediately. These steps replace the gap filing of step 2
    - Bug card: run 🧰 diagnose before reading source code. Send its one question for Pascal to Head Chef; show ⏸️ until answer comes
    - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
-   - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../minestrone.md#decisions) tells. Apply shared Model selection for delegated side work. Copy side delegate's title from Roles word for word
+   - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../minestrone.md#decisions) tells. Apply shared Model selection for delegated side work. Copy tool worker's title from Roles word for word
    - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Link it with `link_pull_request` and own its `watch_pull_request`, unless oem's no-checks rule applies. Renew an ended watch or reconcile PR state when registration fails
    - Rate the PR's [review tier](../minestrone.md#vocabulary) and record it with the files that decide it in Detail. On a high PR, run loop 1 as [Loops](#loops) says, until it ends. Only then start next card
 
@@ -25,15 +26,15 @@ Each step runs the solo skill it names. Brigade rules below override those skill
 
 ## Loops
 
-Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [Approval](../minestrone.md#approval) governs review coverage and reruns. Loop 1 starts on each high PR in Implement and Docs; loop 2 starts after Docs on what will merge together. Immutable subjects below replace review-loop's checkout-based code subject.
+Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [Approval](../minestrone.md#approval) governs review coverage and reruns. Loop 1 starts on each high PR in Implement and Docs; loop 2 starts after Docs on what will merge together. Loop 2 is a council. Each round delegates one reviewer for each seat of `[loop-2].seats`, in parallel, on one subject. The findings of a round are the findings of both seats. Immutable subjects below replace review-loop's checkout-based code subject.
 
-1. Select `[loop-1]` or `[loop-2]` with shared Model selection. This selection is review-loop's reviewer and replaces its loader skill. Done when target is supported
+1. Select `[loop-1].reviewer`, or each seat of `[loop-2].seats`, with shared Model selection. This selection is review-loop's reviewer and replaces its loader skill. Done when each target is supported
 2. Set subject:
    - Loop 1: base SHA at layer below, or trunk for first card, and head SHA of this PR. Lower layers are context
    - Loop 2: base SHA at trunk merge base, head SHA at stack top
 
    Done when both literal SHAs and covering checks are recorded
-3. Delegate each round with `delegate_task`, `isolation: "worktree"`, `mode: "async"`, `role: "review"`, title `👀 loop-<n> · Cook <b>.1 <id4>` and `clientRequestId: <id4>-<b>.1-loop-<n>-<k>`, where `<k>` counts this Cook's delegations from 1, never reset. Reuse the key only to retry that call. Keep each taskId and follow its `next`. Brief uses review-loop's round 1 contract and severity definitions, with this subject and these additions. Done when round has a taskId
+3. Delegate each round with `delegate_task`, `isolation: "worktree"`, `mode: "async"`, `role: "review"`, title `👀 loop-<n> · Cook <b>.1 <id4>` and `clientRequestId: <id4>-<b>.1-loop-<n>-<k>`, where `<k>` counts this Cook's delegations from 1, never reset. Reuse the key only to retry that call. A round of loop 2 makes one delegation for each seat. Keep each taskId and follow its `next`. Brief uses review-loop's round 1 contract and severity definitions, with this subject and these additions. Done when round has a taskId
 
 ```text
 Repo: your T3-prepared checkout of <repository>. Base: <sha>. Head: <sha>. Checks: <results>
@@ -42,15 +43,18 @@ Checkout: use only the checkout T3 prepared. It starts at the Cook's last local 
 Plan: <goal, every card's acceptance criteria and batch threat model>
 Evidence: <evidence you claim for the acceptance criteria in the subject>
 Docs: <doc layers, top docs PR or no-docs decision; loop 2 only>
+Epic: <for loop 2 of a wave plan only: the Outcome line of the epic from the Plan, and the PRs of the epic that earlier batches merged>. Check that the subject and those PRs together deliver this Outcome.
+Score: for loop 2 only, end your reply with a score out of 10 for the subject.
 Loop 1 ledgers: <each PR's loop 1 ledger; loop 2 only>
 Angles: read <absolute playbook path>/sop/manic-1.md and sop/manic-2.md for loop 1, or sop/manic-3.md and sop/manic-5.md for loop 2, and review through each.
 Probes: follow the package-copy rule in Rules.
+Tools: apply 🧰 tool-call-delegation as Rules say. Your tool workers run your calls. Start no other delegate: no reviewer and no other subagent.
 Rules: <rules.md path, plus additions>. Read and follow it.
 Work folder: <absolute path>
 ```
 
 4. Answer each round's findings as review-loop says, via [Fix](#fix). "The user" in review-loop is Head Chef: send a dispute with both sides and apply its decision under [Decisions](../minestrone.md#decisions). Done when every finding has a ledger outcome
-5. Record each loop's rounds, reviewer, ledger and end in Detail. Any end other than APPROVE: continue to Proof and merge gate with Head Chef's decision or remaining doubt. Done when loop's end is recorded
+5. Loop 2 ends APPROVE on a round in which each seat has no open `blocker` or `should` and gives a score of `pass-score` or more. Write the score of each seat for each round in the description of the top PR, in the table of 🧰 council. Record each loop's rounds, reviewer, ledger and end in Detail. Any end other than APPROVE: continue to Proof and merge gate with Head Chef's decision or remaining doubt. Done when loop's end is recorded
 
 Each isolated round reads its recorded SHAs → both loops can run at once. Apply fixes after their active rounds return. Failed or interrupted round is not approval: read its thread with `t3_thread_read` using its `childThreadId`, cancel it, confirm it stopped, start a fresh round with the ledger. Isolation failure goes to Head Chef for repair.
 
@@ -75,7 +79,7 @@ Treat CI failure or conflict as a finding to fix. Judge external review as 🧰 
 ## Fix
 
 1. Show 🍳. If `🍽️ Batch ready` was sent, send `Readiness withdrawn`. Apply accepted findings using shared layer ownership. Finding on a PR description: edit that PR without a commit. Run 🧰 2nd-pass, commit fixes in their layers, then restack and push with 🧰 gh-stack. Done when each accepted finding is pushed or its PR edit is verified, or reported blocked to Head Chef
-2. Rerun affected checks once per set of accepted findings: push every fix of the set first, then run checks on stack's top head, which holds every layer. Keep any check the repository requires on each head or at an intermediate step. Run independent checks in parallel worktrees unless repository forbids it. When a fix changes code or another input the repository's Verify runs or reads, e.g. a prompt, output, exit code, assertion, fixture or the command, rerun that Verify at new heads, even when you expect same end states. Rerun it too when you cannot tell. Copy side delegate's title from Roles word for word. A fix outside those inputs, e.g. docs or comments, keeps existing evidence: name in Detail the tested heads and the changes the evidence does not cover. If Docs already ran, refresh any newly stale docs. Done when checks cover the new stack
+2. Rerun affected checks once per set of accepted findings: push every fix of the set first, then run checks on stack's top head, which holds every layer. Keep any check the repository requires on each head or at an intermediate step. Run independent checks in parallel worktrees unless repository forbids it. When a fix changes code or another input the repository's Verify runs or reads, e.g. a prompt, output, exit code, assertion, fixture or the command, rerun that Verify at new heads, even when you expect same end states. Rerun it too when you cannot tell. Copy tool worker's title from Roles word for word. A fix outside those inputs, e.g. docs or comments, keeps existing evidence: name in Detail the tested heads and the changes the evidence does not cover. If Docs already ran, refresh any newly stale docs. Done when checks cover the new stack
 3. Apply [Approval](../minestrone.md#approval) to new heads, including after a failed merge or `⏳ Rework`: when it sends a change back, start at once the rounds it requires: loop 1 on each changed high PR, except for a fix to a loop 2 finding that did not make a low PR high, and, once loop 2 has started, its next round. Fast track keeps its recorded skip. Then return to Proof. Done when each loop has the coverage or recorded end the merge gate needs
 
 ## Changed scope and reporting
