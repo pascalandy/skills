@@ -110,7 +110,7 @@ A mode's routes run through that mode's SKILL.md.
 - `figure-it-out`: Use when the user invokes `figure-it-out`, for a large migration or cross-cutting effort, for work a human will review after stepping away, or when no narrower playbook fits.
 - `make-bot-ui`: Use when building a custom UI that starts agent tasks through a webhook or local runner.
 - `no-comments`: Use only when explicitly invoked as `no-comments`, including `No comments` as an instruction.
-- `principle-prove-it-works`: Apply after completing a task, before declaring done. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'
+- `principle-prove-it-works`: Apply after completing a task, before declaring done, or when asked to prove empirically. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'
 - `recall`: Use only when explicitly invoked as `recall`.
 - `reflect`: Use only when explicitly invoked as `reflect`.
 - `review-loop`: Use when the user says 'review loop', or when codex-loop, cc-loop, ag-loop, or dsf-loop hands over its reviewer.
