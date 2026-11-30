@@ -111,8 +111,9 @@ blocker = the subject misses its goal. should = a real gap that will bite. nit =
 
 ## 3. Answer findings
 
-Check each finding and severity yourself. Another path, rare case, or
-small cost is a nit, whatever label it came with.
+Empirically verify each finding yourself. Then judge its severity.
+Another path, rare case, or small cost is a nit, whatever label it
+came with.
 
 - Agree: smallest fix. Prefer delete or narrow over new lock, cache,
   helper, option, or section. Fix the case that happened. For code, add one
