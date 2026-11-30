@@ -6,7 +6,7 @@ kind: "dev"
 
 # Verify skills
 
-Drive the skills repository's real `just` recipes with a test home. The live agent folders stay untouched.
+Drive the skills repository's real `just` recipes with a test home to prove empirically that they work. The live agent folders stay untouched.
 
 ## Launch
 
