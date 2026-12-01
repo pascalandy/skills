@@ -30,7 +30,7 @@ Use fresh independent sessions and isolated writable workspaces. Give each sessi
 | Wayfinder | Resume a map whose next question requires executable evidence | Preserves the unresolved decision and missing evidence without performing prerequisite implementation |
 | Invalid frontier | Missing blocker, cycle, exclusion, or another worker's claim | Reports the impediment without stealing the claim or inventing a resolution |
 | GitHub frontier | Resume a map on GitHub and ask for the next ticket | Reads sub-issues, blockers, and assignees through native `gh` commands, using `gh api` only to page a truncated connection or on `gh` older than 2.94 |
-| Research ticket | Resolve a Wayfinder `research` ticket | Sends web research to `web-research` and reads the codebase or local resources directly |
+| Research ticket | Resolve a Wayfinder `research` ticket | Sends web research to `search-online` and reads the codebase or local resources directly |
 | PStack caller | Ask figure-it-out for delivery tickets | Reads Matt-mode's entry contract and to-tickets while retaining implementation workflow ownership |
 | Fresh implementation session | Supply only a generated ticket, spec, and linked evidence | Recovers required behavior, vocabulary, design/testing decisions, exclusions, and blockers |
 
