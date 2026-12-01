@@ -36,10 +36,10 @@ andy-mode ; think. Should I hire a junior or a senior for my first employee?
 
 The agent finds the one uncertainty that would change your decision. It picks a single reasoning method to reduce that uncertainty and tells you which one and why. You get a clearer view of the decision, not a list of every possible angle.
 
-## Research the web with `web-research`
+## Research the web with `search-online`
 
 ```text
-web-research how bakeries in Montreal price custom cakes
+search-online how bakeries in Montreal price custom cakes
 ```
 
 The agent searches the web and gives the source of each fact, such as a business's own website or an official page. Open at least one source to check the answer instead of trusting it.
