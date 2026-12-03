@@ -12,6 +12,7 @@ description: "Run batches under a Head Chef with no Chef: the Head Chef maps blo
 - **Blocker**: a reason a card waits for another card. Four reasons count: the card uses the other card's contract or output; its acceptance needs the other card; both cards change the same file; the plan orders their groups, e.g. waves or phases, and does not mark them independent
 - **Lot map**: Head Chef's Align view of the batches. It gives each batch's blockers with their reasons, the batches that run in parallel and the critical path with its length in cards
 - **QA item**: a plan item that tests merged cards without changing code. It opens no PR and has no Cook
+- **Tool worker**: a side delegate that executes assigned tool calls for its lead, without an independent QA or delivery role
 - **Chain**: reviewer or side delegate reports to its Cook, Cook to Head Chef, Head Chef to Pascal
 - **Review tier**: `high` or `low` for one PR, from the rule the repository's `AGENTS.md` gives, applied to the files the PR changes. Without such a rule, every PR is high
 - **Loop 1**: 🧰 review-loop on one high PR, via manic-1 and manic-2 angles. A low PR skips it
@@ -24,12 +25,12 @@ description: "Run batches under a Head Chef with no Chef: the Head Chef maps blo
 
 | Role | Runs as | Title | Statuses | Responsibility |
 |---|---|---|---|---|
-| Head Chef | Pascal's pinned thread | `Head Chef <id4> <done>/<batches> <status> <subject>` | 🟢 ⏳ ❓ ⛳ ⏹️ | Bridges needs and requirements, splits batches, creates each Cook's worktree, launches and guides Cooks, resumes coordination on escalation, removes each settled Cook's worktree. Never edits code or opens a PR, even after Close |
+| Head Chef | Pascal's pinned thread | `Head Chef <id4> <done>/<batches> <status> <subject>` | 🟢 ⏳ ❓ ⛳ ⏹️ | Bridges needs and requirements, splits batches, creates each Cook's worktree, launches and guides Cooks, resumes coordination on escalation, relays QA evidence and retains/removes Cook and QA worktrees under Coordinate. Never edits code or opens a PR, even after Close |
 | Cook | Thread bound to its own worktree | `🧑‍🍳 Cook <b>.1 <id4> <status> <batch>` | 🍳 ⏸️ 🍽️ 🔀 🧹 ⛳ ⏹️ | Runs Pascal's solo recipe on every card of its batch, one PR per card in one stack, owns watches, docs and both loops, then merges and releases under full-send and closes its batch |
 | Watchdog | Head Chef's delegate | `🐕 Watchdog · Head Chef <id4>` | none | Ticks in its own thread, wakes failed threads and stalled Cooks, alerts Head Chef when repair is needed |
 | Reviewer | Cook's delegate, one review-loop round | `👀 loop-<n> · Cook <b>.1 <id4>` | none | Reviews one round of loop `<n>` under its brief |
 | Side delegate | Cook's delegate | `🔧 <task> · Cook <b>.1 <id4>` | none | Runs side work the Cook delegates, e.g. repository's Verify |
-| QA agent | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the merged cards its QA item names, with no implementation context, and files each finding |
+| QA agent | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the merged cards its QA item names, with no implementation context, files findings and delivers durable evidence with its PM report |
 
 `<id4>` = last four characters of first Head Chef's threadId; a Head Chef that takes over the run keeps it. `<b>` numbers batches in launch order. Cook title keeps the `.1` of earlier routes for replay; a replacement keeps it. `<n>` is `1` or `2`. `<q>` numbers QA items in launch order. `<task>` names the side work in one word, e.g. `verify`. `<done>` counts delivered batches. Status is the emoji alone. ❓ adds the item label. Words in the Statuses table are a glossary; never put them in a title. Put status before subject, without `·` separators. Progress goes in `📍` lines, never in a title.
 
@@ -95,8 +96,12 @@ Send an answer or relay with `t3_thread_send` `mode: "auto"` and a `clientReques
 | ⏹️ Stop | Pascal → Head Chef → Cook | Closes remaining work after an active merge finishes |
 | ⛳ or ⏹️ `<done>/<batches>` lots livrés | Head Chef → Pascal | Reports final run outcome |
 | ⏳ Rework, 🍽️ Hold, ⏹️ Drop | Head Chef → Cook | Records Head Chef's decision or relays Pascal's answer; only Pascal can Drop |
-| 🧪 QA done | QA agent → Head Chef | Reports the verdict, each scenario's result and each finding's issue URL; releases the batches that wait on the QA item, whatever the findings |
-| 🧪 QA findings | Head Chef → Cook | Sends findings on a delivered batch back to its Cook for a fix; other batches keep running |
+| QA start | QA agent → Head Chef → Pascal | Announces the reserved GUI session under [QA items](sop/head-chef.md#qa-items) |
+| 🧪 QA evidence ready | QA agent → Head Chef | Starts the brief's authorized transfer actor for durable relay copies and the run record |
+| 🧪 QA evidence received | Head Chef → QA agent | Confirms receiver-side readback before the QA agent reports done |
+| 🧪 QA end | QA agent → Head Chef → Pascal | Reports a blocked or cancelled run and its available evidence; releases the GUI reservation but does not complete the QA item |
+| 🧪 QA done | QA agent → Head Chef → Pascal | Relays the full PM evidence report under QA items; releases the batches that wait on the QA item, whatever the findings |
+| 🧪 QA findings | Head Chef → Cook | Sends findings or a record-only step on a delivered batch back to its Cook; other batches keep running |
 | 🧪 QA fixed | Cook → Head Chef | Reports each finding's outcome and the fix PRs merged; is the Cook's final message for the fix; its batch outcome stays counted once |
 | `🙋 <card> : <URL>` | Cook → Head Chef → Pascal | Presents a Pascal-owned card after Head Chef checks it against the Plan |
 | ⏹️ Cut `<card>` | Head Chef → Cook | Removes scope Pascal cut |
@@ -177,6 +182,7 @@ Read only the SOP for your current role and step, plus each section it links to.
 | [head-chef](sop/head-chef.md) | Coordinating the run, launching or replacing a Cook, or removing its worktree |
 | [cook-run](sop/cook-run.md) | Implementing, running a loop, documenting, proving, babysitting, fixing, a cut or Stop |
 | [cook-closing](sop/cook-closing.md) | Applying the merge gate, merging, releasing or closing the batch |
+| [qa](sop/qa.md) | Testing a QA item and producing its durable evidence and PM report |
 | [watchdog](sop/watchdog.md) | Delegated tick, wake, alert and forbidden-combination checks |
 | [manic-1](sop/manic-1.md) | Loop 1 reviewer: adversarial angle |
 | [manic-2](sop/manic-2.md) | Loop 1 reviewer: blast-radius angle |
@@ -211,7 +217,7 @@ Batch that opens no PR: its Cook does the work, skips the PR part of step 1 and 
 - Cook is sole writer in its worktree and owns every restack and the merge
 - Threads on one machine run a repository's full gate, e.g. `just check` or `just signoff`, one at a time with `flock ~/.cache/brigade-<id4>/gate.lock <command>`. Where `flock` is missing, use the machine's lock tool. A narrow run, e.g. one test by name, needs no lock. A gate that failed under load runs again under the lock, never around it. This lock applies to every full gate a step runs, e.g. a Proof or merge signoff
 - Before a reviewer probe patches an installed dependency, the reviewer asks Cook for a package copy. Cook copies it into a separate private scratch directory per reviewer, without hardlinks or symlinks to installed files. Run the probe against that copy; keep installed packages and shared package caches unchanged
-- While a delegate reads your worktree directly, e.g. a Verify run needing uncommitted changes, keep its files, index and commit unchanged until completion or confirmed cancellation. Reviewers use the isolated checkout in Loops
+- While a delegate reads your worktree directly, e.g. a Verify run needing uncommitted changes, keep its files, index and commit unchanged until completion or confirmed cancellation. Reviewers follow the checkout choice in [Loops](sop/cook-run.md#loops)
 - Put each fix in the layer whose change added the faulty text, even when a later layer also changed its line; for text from trunk, use the layer whose change made it wrong
 - Cook follows repository's `AGENTS.md` procedure first: recipes, gates and commands, never the decision to merge, which delivery mode owns. Solo skills [cook-run](sop/cook-run.md#solo-recipe) names, starting with 🧰 poteto-mode, fill what it leaves open. Treat issue proposals as drafts: verify each command, flag and message against the tool's source or a throwaway run before copying it. Report each false line and its fix to Head Chef
 - Head Chef writes `~/.cache/brigade-<id4>/rules.md` once: the judgment rule that opens [Decisions](#decisions), these Shared rules, [Work folders](#work-folders) and Pascal's standing instructions, leaving out any rule a role's loaded skills already give, e.g. oem's signature line. Every launch message, loop brief and side-delegate brief carries `Rules: <rules.md path>`, plus the additions it inherited and its own. A delegate that tests how an agent acts without the run's context gets a separate `rules.md` with both data-safety rules and only its checkout, work-folder, deletion, repository, concurrency and GitHub limits
@@ -243,11 +249,11 @@ Head Chef selects `[cook]`; Cook selects `[loop-1]` or `[loop-2]` from `config.t
 
 Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its ledger of fixed, declined and disputed findings with reasons, each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
 
-A Report message uses only its field set below. Max 8 lines and 1200 characters, plus its `🙋` lines.
+A Report message uses only its field set below. Max 8 lines and 1200 characters, plus its `🙋` lines. QA and wave-feedback reports use [QA report and handoff](sop/qa.md#report-and-handoff) instead and include their pictures inline.
 
 A Cook lists its PRs and heads in `🍽️ Batch ready` or `🔀 Batch merging`, and again after a restack. Later messages give the range only if needed to identify a partial outcome.
 
-Head Chef's Close removes the cache folders → a message to Pascal cites only PR, issue and artifact URLs, except a follow-up naming a folder kept after a failed cleanup.
+Head Chef's Close removes disposable cache folders. A message to Pascal may cite PR, issue and artifact URLs, durable QA-disk paths and durable display copies; never cite worktree or cache paths as evidence. Translate explanatory text into the PM's language while preserving summary fields, factual results and artifact references.
 
 For clock times in messages and Details, follow [Report times](../../SKILL.md#report-times).
 
@@ -280,7 +286,7 @@ Pour toi : <Pascal-owned cards>
 🙋 feu vert d'avance lot <b> : <action> pour <why needed> ; sinon <cost of no> · <scope and conditions>
 ```
 
-Head Chef messages Pascal only for an action in Asking Pascal, a requested status or these notices: Align plan, a merge outcome, withdrawal of a Pascal ask, a long-batch alert, final report and kept folders after cleanup. It never relays that there is nothing to do. A merge or withdrawal notice has at most 3 lines: outcome, PR range and next step.
+Head Chef messages Pascal only for an action in Asking Pascal, a requested status or these notices: Align plan, a merge outcome, withdrawal of a Pascal ask, a long-batch alert, QA start/end with each full QA report relayed inline, the wave-end feedback round under [Wave feedback](sop/head-chef.md#wave-feedback), final report and kept folders after cleanup. It never relays that there is nothing to do. A merge or withdrawal notice has at most 3 lines: outcome, PR range and next step.
 
 On a long-batch alert, read cards' PRs, and read step timings from the `📍` lines in the Cook's thread. Send one line: `Lot <b> : <cards with a PR>/<cards> cartes ont une PR, <hours> h, surtout <longest step>`. Compare with previous line. If no new card got a PR, append a recommendation to split, narrow scope or Stop; apply Asking Pascal before cutting scope. Record the line's count in your Detail.
 

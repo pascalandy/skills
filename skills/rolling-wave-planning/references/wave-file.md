@@ -10,7 +10,7 @@ id: W02
 project: ACME
 status: active   # proposed | planned | active | done | dropped
 label: wave:W02
-skill_version: "3.1.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.0.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -62,6 +62,7 @@ One sentence.
 
 #### E04-QA1: QA: <epic name> → #60
 - Kind: qa · Executor: QA agent on the QA machine · State: todo · Verdict: —
+- Procedure: Read <absolute path to rolling-wave-planning/references/qa-task.md on the QA machine> and follow every applicable step
 - Context: what the epic delivers for the user, in 2–3 sentences.
 - Traces: [BC §4](../00-business-case.md#4-onboarding), SC2, FR-03
 - QA scenarios (≤ 8):
@@ -69,7 +70,9 @@ One sentence.
   - [ ] FR-03: A wrong password shows an error and does not create a session
 - Also check: every verified task's Acceptance still passes on the default branch; `just check` passes.
 - Traps: Want: each scenario run once with its evidence. Not: a full audit of the screens.
-- Output: QA report comment, verdict label, one finding issue per finding. No commits, no PRs.
+- Output: QA report comment, verdict label and one issue per finding; PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs in the PM conversation, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each new or changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
+- Record owner: <local worker or implementer when this run proves its own task>; record PR implementer: <owner of required checks and merge under the project's delivery instructions>. Name the durable run root, evidence/import recipes and repository record path, such as `docs/qa/<run>.json`. The QA session makes no commit or PR; the local owner commits the delivered run record for the small record PR
+- Evidence handoff: <authorized transfer actor, durable inline-PNG relay folder on the coordinator's machine outside worktrees/caches, recipient machine and transfer recipe>; confirm copies and delivered run record are readable there
 - Ready review: Product Owner, YYYY-MM-DD, plan checks pass
 
 ```json
@@ -89,6 +92,7 @@ One sentence.
 
 - Each acceptance item and each QA scenario is a command with an expected result, or exact steps with a result that a person can see. Never write "works correctly"
 - A QA scenario starts with each `FR-NN` or `NFR-NN` of `qa.md` that it tests
+- Before handoff, resolve the QA Procedure path to an installed or source skill and confirm the QA executor can read it
 - `Traps` is optional, as [Traps](../SKILL.md#traps) says
 
 ## Graph block

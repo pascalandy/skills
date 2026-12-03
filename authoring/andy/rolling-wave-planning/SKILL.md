@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use as the Product Owner of a rolling-wave plan, when breaking a business case or large plan into rolling waves (Project → Wave → Epic → Task → Subtask) for coding agents, planning QA tasks, triaging discoveries or QA findings into the plan, reviewing a finished wave, re-planning or inserting a wave, reporting where the plan stands or what agents can implement, or syncing plan/ markdown to GitHub issues. An agent that implements, tests or reviews one task follows its brief instead."
 kind: "dev"
-version: "3.3.0"
+version: "4.0.0"
 ---
 
 # Rolling Wave Planning
@@ -18,7 +18,7 @@ The Product Owner plans the later waves again at each wave review.
 | PM | The product manager, Pascal | Approves each checkpoint. Gives the implementation instructions. Does the UAT. Can waive QA |
 | Product Owner | An agent session that runs this skill | Writes and revises the plan. Is the only actor that edits `plan/`, always in a `plan:` commit |
 | Implementer | An agent session that executes one task | Follows the task brief and the implementation instructions |
-| QA agent | An agent session on the QA machine | Tests the work of each epic. Makes no commit and no PR |
+| QA agent | An agent session on the QA machine | Tests the work of each epic and hands evidence to a separate record owner. The QA session makes no commit and no PR |
 
 - **Who loads this skill:** the Product Owner, and a reviewer of its plan changes. The implementer and the QA agent take their steps from the brief and from the implementation instructions
 - **QA machine:** the dedicated machine on which the QA agent tests. Use the machine the PM names, or the `qa` role in the fleet skill when installed. Record the choice in `01-project.md`
