@@ -660,8 +660,10 @@ def refresh_and_land(*, timeout: float = 60) -> tuple[list[list[str]], list[str]
     """Renew the session in a fresh dotfiles worktree, then land it on every machine.
 
     The worktree branches off the clone's origin/HEAD in a temporary folder. A
-    failed export or check removes it. A failure after the vault write keeps it
-    and names it, so `just merge` there can finish the landing."""
+    failed export, check or vault write removes it: a store that does not read back
+    as the verified export must never land, and a rerun rebuilds it from the
+    profile. A failure while landing a verified store keeps it and names it, so
+    `just merge` there can finish the landing."""
     clone = dotfiles_clone()
     _landing_step(["git", "fetch", "--quiet", "origin"], cwd=clone)
     branch = f"chore/youtube-cookies-{time.strftime('%Y%m%d-%H%M%S')}"
