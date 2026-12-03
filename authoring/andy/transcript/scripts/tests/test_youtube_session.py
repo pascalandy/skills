@@ -322,7 +322,9 @@ def test_a_failed_vault_listing_is_an_error_not_an_absent_entry(
         transcript.select_youtube_auth(None)
     assert transcript.main(["auth", "check"]) == 1
     error = capsys.readouterr().err
-    assert "not in the vault" not in error and "just transcript-auth-refresh" not in error
+    assert (
+        "not in the vault" not in error and "just transcript-auth-refresh" not in error
+    )
 
 
 def test_a_missing_fnox_or_an_omitting_listing_is_the_only_anonymous_fallback(
@@ -380,6 +382,7 @@ def test_a_vault_value_that_is_not_a_file_never_reaches_an_external_command(
 
     assert not shell.calls.exists() and not destination.exists()
     assert raw not in f"{copied.value} {written.value}"
+
 
 def git(directory: Path, *arguments: str) -> None:
     subprocess.run(
@@ -523,6 +526,155 @@ def test_refresh_refuses_the_ordinary_clone_and_a_subfolder(
         with pytest.raises(session.SessionError, match="linked git worktree"):
             session.refresh_session(refused)
     assert session.vault_source(worktree) == worktree / session.VAULT_SOURCE
+
+
+def make_remote_dotfiles(tmp_path: Path) -> tuple[Path, Path]:
+    """A bare origin and the clone chezmoi applies from, with origin/HEAD set."""
+    origin = tmp_path / "origin.git"
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    seed = make_clone(tmp_path)
+    git(seed, "push", "-q", str(origin), "HEAD:main")
+    clone = tmp_path / "chezmoi-source"
+    git(tmp_path, "clone", "-q", str(origin), str(clone))
+    return origin, clone
+
+
+class FakeTools:
+    """Real git; chezmoi names the clone, gh and just only record their call."""
+
+    def __init__(self, clone: Path, *, merge_fails: bool = False) -> None:
+        self.clone = clone
+        self.merge_fails = merge_fails
+        self.calls: list[tuple[list[str], str | None]] = []
+
+    def __call__(self, command, *, input=None, timeout=None, capture=True, cwd=None):
+        command = list(command)
+        self.calls.append((command, cwd))
+        if command[0].endswith("chezmoi"):
+            return subprocess.CompletedProcess(command, 0, f"{self.clone}\n", "")
+        if command[:3] == ["gh", "pr", "create"]:
+            url = "https://github.com/example/dotfiles/pull/7"
+            return subprocess.CompletedProcess(command, 0, f"{url}\n", "")
+        if command == ["just", "merge"]:
+            return subprocess.CompletedProcess(
+                command, int(self.merge_fails), None, None
+            )
+        return session._run_process(command, input=input, timeout=timeout, cwd=cwd)
+
+
+def test_refresh_without_a_worktree_lands_the_vault_change_then_cleans_up(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    origin, clone = make_remote_dotfiles(tmp_path)
+    tools = FakeTools(clone)
+    monkeypatch.setattr(session, "run_process", tools)
+    for name in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{name}_NAME", "test")
+        monkeypatch.setenv(f"GIT_{name}_EMAIL", "test@example.com")
+    use_vault(monkeypatch, FakeFnox(stored=None))
+    monkeypatch.setattr(session, "_export_helium", lambda path: write_cookies(path))
+    monkeypatch.setattr(session, "check_session", lambda *_a, **_k: None)
+
+    code = transcript.main(["auth", "refresh"])
+
+    output = capsys.readouterr()
+    assert code == 0, output.err
+    answer = json.loads(output.out)
+    assert answer["changes"][-1] == [
+        "merge",
+        "https://github.com/example/dotfiles/pull/7",
+    ]
+    assert answer["next"] == ["just transcript-cli auth check"]
+    worktree = next(cwd for command, cwd in tools.calls if command == ["just", "merge"])
+    assert next(cwd for command, cwd in tools.calls if command[0] == "gh") == worktree
+    # The pushed branch carries one commit that changes only the vault entry
+    branches = subprocess.run(
+        ["git", "-C", str(origin), "branch", "--list", "chore/youtube-cookies-*"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert len(branches) == 1
+    changed = subprocess.run(
+        ["git", "-C", str(origin), "diff", "--name-only", f"main..{branches[0]}"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert changed == [session.VAULT_SOURCE]
+    # The clone chezmoi applies from never changed, and the worktree is gone
+    status = subprocess.run(
+        ["git", "-C", str(clone), "status", "--porcelain"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert status == "" and not Path(worktree).exists()
+    worktrees = subprocess.run(
+        ["git", "-C", str(clone), "worktree", "list"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    assert len(worktrees) == 1
+
+
+@pytest.mark.parametrize("failure", ["refused", "merge"])
+def test_refresh_without_a_worktree_keeps_it_only_once_the_vault_changed(
+    tmp_path, monkeypatch, capsys, failure
+) -> None:
+    origin, clone = make_remote_dotfiles(tmp_path)
+    tools = FakeTools(clone, merge_fails=failure == "merge")
+    monkeypatch.setattr(session, "run_process", tools)
+    for name in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{name}_NAME", "test")
+        monkeypatch.setenv(f"GIT_{name}_EMAIL", "test@example.com")
+    use_vault(monkeypatch, FakeFnox(stored=None))
+    monkeypatch.setattr(session, "_export_helium", lambda path: write_cookies(path))
+
+    def check(*_a, **_k):
+        if failure == "refused":
+            raise session.SessionError("YouTube refused the stored session")
+
+    monkeypatch.setattr(session, "check_session", check)
+
+    code = transcript.main(["auth", "refresh"])
+
+    error = json.loads(capsys.readouterr().err.splitlines()[-1])["errors"][0]
+    assert code == 1
+    worktrees = subprocess.run(
+        ["git", "-C", str(clone), "worktree", "list", "--porcelain"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    if failure == "refused":
+        assert "just exported from the Helium profile" in error
+        assert "stored session" not in error
+        assert worktrees.count("worktree ") == 1
+        assert all(command[0] != "gh" for command, _cwd in tools.calls)
+    else:
+        assert worktrees.count("worktree ") == 2
+        kept = next(cwd for command, cwd in tools.calls if command == ["just", "merge"])
+        assert kept in error and "just merge" in error
+
+
+def test_refresh_dry_run_without_a_worktree_names_the_clone_and_writes_nothing(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    _origin, clone = make_remote_dotfiles(tmp_path)
+    tools = FakeTools(clone)
+    monkeypatch.setattr(session, "run_process", tools)
+    monkeypatch.setattr(
+        session, "refresh_and_land", lambda *_a, **_k: pytest.fail("mutation")
+    )
+
+    code = transcript.main(["auth", "refresh", "--dry-run"])
+
+    answer = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert answer["changes"][0] == ["create", f"worktree of {clone} from origin/HEAD"]
+    assert [command[0] for command, _cwd in tools.calls] == ["chezmoi"]
 
 
 def test_refresh_dry_run_names_the_vault_without_opening_keychain_or_writing(

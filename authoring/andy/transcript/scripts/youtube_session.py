@@ -12,6 +12,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import warnings
 from collections.abc import Iterator, Sequence
@@ -44,10 +45,25 @@ SESSION_CONFIG = Path("transcript/youtube-session.toml")
 REFRESH_COMMAND = "just transcript-auth-refresh"
 REFRESH_HINT = (
     "Follow references/youtube-auth-refresh.md to configure the source Mac, then run "
-    f"'{REFRESH_COMMAND} --dotfiles-worktree <dotfiles worktree>' from the skills "
-    "checkout in the unlocked desktop session. Land the dotfiles PR with 'just merge'. "
+    f"'{REFRESH_COMMAND}' from the skills checkout in the unlocked desktop session. "
     "If YouTube signed the profile out, sign in again and close its window"
 )
+# chezmoi names the dotfiles clone; a short desktop PATH can miss Homebrew
+CHEZMOI_CANDIDATES = (
+    "chezmoi",
+    "/opt/homebrew/bin/chezmoi",
+    str(Path.home() / ".local/bin/chezmoi"),
+)
+LANDING_TITLE = "chore(secrets): refresh the YouTube cookies ciphertext"
+LANDING_BODY = (
+    "YouTube no longer accepted the Transcript session stored in the vault.\n\n"
+    f"`{REFRESH_COMMAND}` exported the Helium profile's YouTube cookies, checked them "
+    f"against YouTube, then wrote them into `{VAULT_KEY}`. This diff replaces only "
+    "that encrypted value."
+)
+LANDING_TIMEOUT = 120
+# `just merge` waits for the PR to be mergeable, then deploys on every machine
+MERGE_TIMEOUT = 3600
 
 
 class SessionError(RuntimeError):
@@ -327,14 +343,23 @@ def _export_helium(path: Path) -> None:
 
 
 def _run_process(
-    command: Sequence[str], *, input: str | None = None, timeout: float | None = None
+    command: Sequence[str],
+    *,
+    input: str | None = None,
+    timeout: float | None = None,
+    capture: bool = True,
+    cwd: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
+    """Run a child; without capture its output goes to stderr, keeping stdout for
+    the answer."""
     return subprocess.run(
         list(command),
         input=input,
-        capture_output=True,
+        stdout=subprocess.PIPE if capture else sys.stderr,
+        stderr=subprocess.PIPE if capture else None,
         text=True,
         timeout=timeout,
+        cwd=cwd,
         check=False,
     )
 
@@ -568,7 +593,16 @@ def refresh_session(
         candidate = Path(directory) / "cookies.txt"
         candidate.touch(mode=0o600)
         _export_helium(candidate)
-        check_session(candidate, timeout=min(timeout, 25))
+        try:
+            check_session(candidate, timeout=min(timeout, 25))
+        except SessionNetworkError:
+            raise
+        except SessionError:
+            raise SessionError(
+                "YouTube refused the cookies just exported from the Helium profile: "
+                "the profile is signed out. Sign in to YouTube in that profile, close "
+                f"its window, then rerun '{REFRESH_COMMAND}'"
+            ) from None
         write_vault(candidate, source)
     root = source.parents[2]
     in_root = f"cd {shlex.quote(str(root))} &&"
@@ -581,3 +615,106 @@ def refresh_session(
         "uv run <skills checkout>/authoring/andy/transcript/scripts/transcript.py auth check",
     ]
     return [["update", f"{VAULT_LABEL} in {source}"]], steps
+
+
+def _landing_step(
+    command: Sequence[str],
+    *,
+    cwd: Path,
+    capture: bool = True,
+    timeout: float = LANDING_TIMEOUT,
+) -> str:
+    """Run one landing command in `cwd`; return its stdout or raise with its last line."""
+    try:
+        result = run_process(command, timeout=timeout, capture=capture, cwd=str(cwd))
+    except (OSError, subprocess.SubprocessError):
+        raise SessionError(f"'{shlex.join(command[:3])}' could not run") from None
+    if result.returncode:
+        detail = (result.stderr or "").strip().splitlines()[-1:] if capture else []
+        raise SessionError(
+            f"'{shlex.join(command[:3])}' failed"
+            + (f": {detail[0]}" if detail else f" with status {result.returncode}")
+        )
+    return (result.stdout or "").strip()
+
+
+def dotfiles_clone() -> Path:
+    """The dotfiles clone chezmoi applies from; a refresh branches off it, never writes it."""
+    for chezmoi in CHEZMOI_CANDIDATES:
+        try:
+            result = run_process([chezmoi, "source-path"], timeout=FNOX_TIMEOUT)
+        except FileNotFoundError:
+            continue
+        except (OSError, subprocess.SubprocessError):
+            break
+        if result.returncode == 0 and result.stdout.strip():
+            return Path(result.stdout.strip())
+        break
+    raise SessionError(
+        "chezmoi could not name the dotfiles clone. Install chezmoi, or pass "
+        "--dotfiles-worktree with a worktree of pascalandy/dotfiles"
+    )
+
+
+def refresh_and_land(*, timeout: float = 60) -> tuple[list[list[str]], list[str]]:
+    """Renew the session in a fresh dotfiles worktree, then land it on every machine.
+
+    The worktree branches off the clone's origin/HEAD in a temporary folder. A
+    failed export, check or vault write removes it: a store that does not read back
+    as the verified export must never land, and a rerun rebuilds it from the
+    profile. A failure while landing a verified store keeps it and names it, so
+    `just merge` there can finish the landing."""
+    clone = dotfiles_clone()
+    _landing_step(["git", "fetch", "--quiet", "origin"], cwd=clone)
+    branch = f"chore/youtube-cookies-{time.strftime('%Y%m%d-%H%M%S')}"
+    worktree = Path(tempfile.mkdtemp(prefix="dotfiles-youtube-cookies-"))
+    _landing_step(
+        [
+            "git",
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            branch,
+            str(worktree),
+            "origin/HEAD",
+        ],
+        cwd=clone,
+    )
+
+    def remove_worktree() -> None:
+        with contextlib.suppress(SessionError):
+            _landing_step(
+                ["git", "worktree", "remove", "--force", str(worktree)], cwd=clone
+            )
+            _landing_step(["git", "branch", "-D", branch], cwd=clone)
+
+    try:
+        changes, _steps = refresh_session(worktree, timeout=timeout)
+    except BaseException:
+        remove_worktree()
+        raise
+    try:
+        _landing_step(["git", "add", "--all"], cwd=worktree)
+        changed = _landing_step(
+            ["git", "diff", "--cached", "--name-only"], cwd=worktree
+        )
+        if changed.splitlines() != [VAULT_SOURCE]:
+            raise SessionError(f"the worktree changed more than {VAULT_SOURCE}")
+        _landing_step(["git", "commit", "--quiet", "-m", LANDING_TITLE], cwd=worktree)
+        _landing_step(["git", "push", "--quiet", "-u", "origin", "HEAD"], cwd=worktree)
+        pr = _landing_step(
+            ["gh", "pr", "create", "--title", LANDING_TITLE, "--body", LANDING_BODY],
+            cwd=worktree,
+        ).splitlines()[-1]
+        _landing_step(
+            ["just", "merge"], cwd=worktree, capture=False, timeout=MERGE_TIMEOUT
+        )
+    except SessionError as error:
+        raise SessionError(
+            f"{error}. The renewed session waits in {worktree} on branch {branch}: "
+            "finish there by committing, pushing and opening the PR if missing, "
+            "then run 'just merge'"
+        ) from None
+    remove_worktree()
+    return [*changes, ["merge", pr]], ["just transcript-cli auth check"]

@@ -35,30 +35,30 @@ keychain_account = "example-account"
 
 Keep the TOML file local. Keep the cookies in fnox and the browser encryption key in Keychain.
 
-## 3. Prepare the dotfiles worktree and renew
+## 3. Renew and land
 
-On the source Mac, prepare a linked worktree of `pascalandy/dotfiles` as its `docs/operations/secrets.md` describes. Read its `AGENTS.md` first. Use the unlocked desktop terminal, with `just`, `uv`, `fnox` and `gh` available. If working remotely, run the command in the source Mac's authorized desktop session so Keychain can prompt.
-
-From the skills checkout, preview the target store. The preview checks the worktree and can run before you configure the profile.
+On the source Mac, open the unlocked desktop terminal, with `chezmoi`, `just`, `uv`, `fnox` and `gh` available. If working remotely, run the command in the source Mac's authorized desktop session so Keychain can prompt. From the skills checkout, preview the plan. The preview reads no cookie and writes nothing.
 
 ```bash
-just transcript-auth-refresh --dotfiles-worktree <dotfiles-worktree> --dry-run
+just transcript-auth-refresh --dry-run
 ```
 
 Run the same command without `--dry-run` once the local configuration is ready.
 
 ```bash
-just transcript-auth-refresh --dotfiles-worktree <dotfiles-worktree>
+just transcript-auth-refresh
 ```
 
-With only the installed skill, run `uv run <skill_dir>/scripts/transcript.py auth refresh --dotfiles-worktree <dotfiles-worktree>` on the same Mac.
+With only the installed skill, run `uv run <skill_dir>/scripts/transcript.py auth refresh` on the same Mac.
 
-The command exports YouTube cookies into a private temporary file and checks that YouTube recognizes the session. After a successful check it writes to `dot_config/private_fnox/private_config.toml` in the worktree through `fnox set` with the age provider and stdin. It restores `as_file = true` if needed, verifies the write through `fnox exec`, and removes the temporary file. The answer supplies the changes and the next steps.
+The command creates a temporary linked worktree of the dotfiles clone that `chezmoi source-path` names, branched off its `origin/HEAD`. It exports YouTube cookies into a private temporary file and checks that YouTube recognizes the session. After a successful check it writes to `dot_config/private_fnox/private_config.toml` in the worktree through `fnox set` with the age provider and stdin, restores `as_file = true` if needed, verifies the write through `fnox exec`, and removes the temporary file. It then requires that only that file changed, commits it, pushes, opens the PR and runs `just merge` there, which deploys the updated store across the fleet, as `docs/operations/secrets.md` of dotfiles allows for a values-only diff. On success it removes the worktree.
 
-## 4. Land and verify the dotfiles change
+A failed export, check or vault write removes the worktree and changes nothing; rerun the command. A failure while landing the verified store keeps the worktree and names it: finish the landing there with `just merge`.
 
-1. Require exit `0` and `ok: true`. Use `git diff --stat` to confirm that only the fnox source file changed. Follow the dotfiles secret procedure if additional changes need review
-2. Commit the source file, push, and open the PR using the commands in the answer. Run `just merge` from the worktree when authorized. The recipe deploys the updated store across the fleet
-3. After deployment, run `just transcript-cli auth check` on each relevant machine. Report the merged PR and the check results. Once the fnox check passes, remove any plaintext export or target list left by an earlier managed-file setup
+To write into a worktree you prepared, pass `--dotfiles-worktree <dotfiles-worktree>`. The command then lands nothing, and its answer lists the steps that land the change.
+
+## 4. Verify
+
+Require exit `0` and `ok: true`. Run `just transcript-cli auth check` on each relevant machine. A machine whose dotfiles clone has uncommitted changes keeps its old store until that clone is clean, because `fleet-pull` leaves it alone. Report the merged PR and the check results.
 
 Keep cookie contents and Keychain passwords out of chat, logs and Git.

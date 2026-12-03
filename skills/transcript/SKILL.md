@@ -11,7 +11,7 @@ Transcribe YouTube, Zoom, or local audio with Deepgram, then optionally create a
 
 For transcription commands, resolve `scripts/transcript.py` relative to this skill directory and run that absolute path with `uv run`. Allow a 600-second process timeout for a real run, multiplied by the input URL count for a queue.
 
-For a request such as « il faut rafraîchir le cookie pour Transcript », follow [Refresh YouTube cookies](references/youtube-auth-refresh.md). This maintenance request uses `just transcript-auth-refresh --dotfiles-worktree <worktree>` on the source Mac, a dotfiles PR and `just merge`, and makes no paid transcription call.
+For a request such as « il faut rafraîchir le cookie pour Transcript », follow [Refresh YouTube cookies](references/youtube-auth-refresh.md). This maintenance request runs `just transcript-auth-refresh` on the source Mac, which lands the renewed session through a dotfiles PR and `just merge`, and makes no paid transcription call.
 
 ## Choose the command
 

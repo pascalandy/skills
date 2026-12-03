@@ -2637,8 +2637,8 @@ def build_parser() -> TranscriptParser:
         description="Manage the YouTube session kept in the fnox vault, without paid API calls.",
         epilog="""examples:
   transcript auth check
-  transcript auth refresh --dotfiles-worktree DIR --dry-run
-  transcript auth refresh --dotfiles-worktree DIR""",
+  transcript auth refresh --dry-run
+  transcript auth refresh""",
         codes=EXIT_CODES,
     )
     auth_actions = auth.add_subparsers(
@@ -2658,27 +2658,31 @@ def build_parser() -> TranscriptParser:
     auth_refresh = _command_parser(
         auth_actions,
         "refresh",
-        help_text="Export cookies from the locally configured Helium profile into a dotfiles worktree",
+        help_text="Renew the vault session from the locally configured Helium profile",
         description=(
             "Run on the source Mac, in its unlocked desktop session, after signing in "
             "to YouTube and closing the configured profile's window. Set the profile "
             "in the local youtube-session.toml file. Verify the export, then encrypt it "
-            "into YOUTUBE_COOKIES_TXT in the fnox "
-            "store of a dotfiles worktree. No plaintext file is kept. The answer's "
-            "'next' steps land the dotfiles PR, which updates every machine."
+            "into YOUTUBE_COOKIES_TXT in the fnox store of a new dotfiles worktree, "
+            "branched off the clone that 'chezmoi source-path' names. Commit it, open "
+            "the PR and land it with 'just merge', which updates every machine. No "
+            "plaintext file is kept."
         ),
         epilog="""examples:
-  transcript auth refresh --dotfiles-worktree ~/projects/.worktrees/dotfiles-youtube-cookies
-  transcript auth refresh --dotfiles-worktree ~/projects/.worktrees/dotfiles-youtube-cookies --dry-run""",
+  transcript auth refresh
+  transcript auth refresh --dry-run
+  transcript auth refresh --dotfiles-worktree DIR""",
         codes=EXIT_CODES,
     )
     auth_refresh.add_argument(
         "--dotfiles-worktree",
         dest="dotfiles_worktree",
         type=Path,
-        required=True,
         metavar="DIR",
-        help="Worktree of pascalandy/dotfiles whose fnox store receives the session",
+        help=(
+            "Write into this existing worktree of pascalandy/dotfiles instead, and "
+            "land nothing: the answer's 'next' steps land it"
+        ),
     )
     auth_refresh.add_argument(
         "-n",
@@ -4048,6 +4052,18 @@ def _run_auth(args: argparse.Namespace) -> dict:
             with private_cookie_file(CookieFile()) as cookies:
                 youtube_session.check_session(cookies, timeout=min(args.timeout, 25))
             return {"authenticated": True, "file": youtube_session.VAULT_LABEL}
+        if args.dotfiles_worktree is None:
+            if args.dry_run:
+                clone = youtube_session.dotfiles_clone()
+                return {
+                    "changes": [
+                        ["create", f"worktree of {clone} from origin/HEAD"],
+                        ["update", youtube_session.VAULT_LABEL],
+                        ["merge", "dotfiles PR with 'just merge'"],
+                    ]
+                }
+            changes, steps = youtube_session.refresh_and_land(timeout=args.timeout)
+            return {"changes": changes, "next": steps}
         source = youtube_session.vault_source(args.dotfiles_worktree)
         if args.dry_run:
             return {
