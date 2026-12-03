@@ -97,9 +97,11 @@ Send an answer or relay with `t3_thread_send` `mode: "auto"` and a `clientReques
 | ⛳ or ⏹️ `<done>/<batches>` lots livrés | Head Chef → Pascal | Reports final run outcome |
 | ⏳ Rework, 🍽️ Hold, ⏹️ Drop | Head Chef → Cook | Records Head Chef's decision or relays Pascal's answer; only Pascal can Drop |
 | QA start | QA agent → Head Chef → Pascal | Announces the reserved GUI session under [QA items](sop/head-chef.md#qa-items) |
+| 🧪 QA evidence ready | QA agent → Head Chef | Starts the brief's authorized transfer actor for durable relay copies and the run record |
+| 🧪 QA evidence received | Head Chef → QA agent | Confirms receiver-side readback before the QA agent reports done |
 | 🧪 QA end | QA agent → Head Chef → Pascal | Reports a blocked or cancelled run and its available evidence; releases the GUI reservation but does not complete the QA item |
 | 🧪 QA done | QA agent → Head Chef → Pascal | Relays the full PM evidence report under QA items; releases the batches that wait on the QA item, whatever the findings |
-| 🧪 QA findings | Head Chef → Cook | Sends findings on a delivered batch back to its Cook for a fix; other batches keep running |
+| 🧪 QA findings | Head Chef → Cook | Sends findings or a record-only step on a delivered batch back to its Cook; other batches keep running |
 | 🧪 QA fixed | Cook → Head Chef | Reports each finding's outcome and the fix PRs merged; is the Cook's final message for the fix; its batch outcome stays counted once |
 | `🙋 <card> : <URL>` | Cook → Head Chef → Pascal | Presents a Pascal-owned card after Head Chef checks it against the Plan |
 | ⏹️ Cut `<card>` | Head Chef → Cook | Removes scope Pascal cut |

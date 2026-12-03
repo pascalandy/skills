@@ -1,7 +1,7 @@
 # QA task
 
 Read this file when you are the QA agent and you do a QA task.
-If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5, then step 13. Do step 10 for the rechecked findings and their evidence, including the PM report and run-record handoff, then step 14.
+If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5, then step 11. Do step 10 for those findings and their evidence, then steps 12 and 13 for cleanup, the PM report and run-record handoff. Keep the original QA issue's verdict and state.
 
 1. Confirm that this session runs on the QA machine that `01-project.md` names. If it does not, stop and tell the PM. For any visible behavior, confirm the GUI agent link is reachable before launch, with `t3_environment_links` in T3; SSH access is insufficient. Use the GUI agent session and serialize GUI QA on that machine. If unreachable, keep a draft and tell the coordinator to continue independent work while access is restored
 2. Take a ready issue with the label `qa`: each of its blockers is closed and it has no assignee
@@ -14,7 +14,7 @@ If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5
 7. Run each acceptance item of each tested task, and the `Verify` command, on the default branch
 8. Examine the edge cases near the scenarios
 9. Open one issue for each finding, as [Findings and verdicts](../SKILL.md#findings-and-verdicts) says
-10. Prepare the QA report. Keep the GUI reservation through step 14. The report contains:
+10. Prepare the QA report and capture its evidence before cleanup. Keep the GUI reservation through the end notice. The report contains:
     - A summary of 3 lines for the PM: outcome and tested scope; verdict and failed steps; findings and next action
     - The scenarios that you ran
     - The evidence: commands/output and the durable run folder on the QA disk, outside worktrees and caches, with `index.html`, `shots/` and `qa.json` naming tested SHA, machine, scenarios, results and evidence paths. Run the gallery step for manual journeys too. Capture dark/light shots of every changed screen and a guided video of every new or changed journey; publish videos under `<run>/flows/` with the project's render/push recipes, then read back the artifacts
@@ -23,11 +23,12 @@ If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5
     - The verdict
     - The line `Independence: fresh session on <QA machine>, no implementation context; verified PRs #57 #58`
 
-    The QA session changes no code, makes no commit and opens no PR. The brief names an authorized actor for cross-machine evidence and record transfers, a local record owner and the Cook responsible for the record PR's checks and merge. Deliver the record through the project's import recipe; the local record owner commits it for that small PR. Retain both implementation and QA worktrees until all QA testing them has reported and durable evidence and the committed record are secured; then the coordinator removes clean, merged worktrees with `git worktree remove`, without `--force`
-11. Set the verdict label: `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected`
-12. If `gates` of [the graph file](../SKILL.md#dependency-graph) of the wave has this QA task and the verdict is `rejected`, keep the QA issue open. In all other cases, close it
-13. For each open `qa-finding` issue whose fix task is closed, or that has the label `qa-recheck`, run its reproduction on the default branch and comment the evidence
+    The QA session changes no code, makes no commit and opens no PR. The brief names an authorized transfer actor and the implementer responsible for the record PR's checks and merge under the project's delivery instructions. Stage the final record in the durable relay folder at step 13; that implementer or its local worker commits it for the small PR. Retain both implementation and QA worktrees until all QA testing them has reported and durable evidence and the committed record are secured; then the coordinator removes clean, merged worktrees with `git worktree remove`, without `--force`
+11. For each open `qa-finding` issue whose fix task is closed, or that has the label `qa-recheck`, run its reproduction on the default branch and comment the evidence
     - Remove the label `qa-recheck`
     - If the reproduction passes, close the finding
     - If the reproduction fails and the finding has a fix task, open the fix task again
-14. Do the cleanup steps of `plan/qa.md`. Include step 13's results in the report, post its text and artifact references on the QA issue, then send the full report and inline pictures to the coordinator for PM relay as the end notice. Release the GUI reservation only after rechecks and cleanup finish. If the run stops early, notify the coordinator with the blocker and available evidence; it confirms the agent has stopped acting on the environment before releasing the slot, leaving the QA incomplete
+12. Do the cleanup steps of `plan/qa.md`. If cleanup cannot finish, stop this workflow here and notify the coordinator with the blocker and available evidence. It confirms the agent has stopped acting on the environment before releasing the slot. Keep the QA incomplete and its issue open
+13. Update the report and run record with recheck and cleanup results. Deliver the final record and display copies to the brief's durable relay folder through its authorized transfer step, and confirm readback. Post the report's text and artifact references on the QA issue, then send the full report and inline pictures to the coordinator for PM relay as the end notice. Release the GUI reservation only now, after rechecks, cleanup and report publication
+14. Set the verdict label: `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected`
+15. If `gates` of [the graph file](../SKILL.md#dependency-graph) of the wave has this QA task and the verdict is `rejected`, keep the QA issue open. In all other cases, close it. A QA issue closes only after cleanup and its report are complete
