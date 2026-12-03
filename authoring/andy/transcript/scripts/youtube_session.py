@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import contextlib
-import io
 import json
 import logging
 import os
 import re
+import select
 import shlex
+import shutil
+import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -17,8 +20,9 @@ import tomllib
 import warnings
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from http.cookiejar import LoadError, MozillaCookieJar
+from http.cookiejar import Cookie, DefaultCookiePolicy, LoadError, MozillaCookieJar
 from pathlib import Path
+from urllib.parse import urlencode
 
 import httpx
 
@@ -29,6 +33,8 @@ VAULT_KEY = "YOUTUBE_COOKIES_TXT"
 VAULT_LABEL = f"fnox:{VAULT_KEY}"
 # The fnox store inside a worktree of pascalandy/dotfiles
 VAULT_SOURCE = "dot_config/private_fnox/private_config.toml"
+# Where chezmoi deploys that store on each machine, relative to the home folder
+DEPLOYED_STORE = Path(".config/fnox/config.toml")
 FNOX_TIMEOUT = 15
 # Exit code of the child shell when `as_file` did not hand it a file path
 NOT_A_FILE = 97
@@ -39,15 +45,40 @@ FNOX_CANDIDATES = (
     str(Path.home() / ".local/bin/fnox"),
     str(Path.home() / ".local/share/fnox/fnox"),
 )
-SUPPORTED_YTDLP_VERSION = "2026.07.04"
 SESSION_CONFIG = Path("transcript/youtube-session.toml")
 # The command run from the skills checkout; `transcript` is not on PATH
 REFRESH_COMMAND = "just transcript-auth-refresh"
 REFRESH_HINT = (
-    "Follow references/youtube-auth-refresh.md to configure the source Mac, then run "
-    f"'{REFRESH_COMMAND}' from the skills checkout in the unlocked desktop session. "
-    "If YouTube signed the profile out, sign in again and close its window"
+    f"Run '{REFRESH_COMMAND}' from the skills checkout on a machine with a desktop, "
+    "then sign in to YouTube in the window it opens"
 )
+SIGNIN_URL = "https://accounts.google.com/ServiceLogin?" + urlencode(
+    {
+        "service": "youtube",
+        "continue": "https://www.youtube.com/signin?"
+        + urlencode({"action_handle_signin": "true", "next": "/robots.txt"}),
+    }
+)
+# .youtube.com cookies that only a signed-in account carries
+LOGIN_COOKIES = frozenset({"SID", "__Secure-1PSID", "__Secure-3PSID", "LOGIN_INFO"})
+SIGNIN_TIMEOUT = 600
+SIGNIN_POLL = 2.0
+DEVTOOLS_TIMEOUT = 15
+STOP_GRACE = 30
+BROWSER_CANDIDATES = {
+    "darwin": (
+        "/Applications/Helium.app/Contents/MacOS/Helium",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    ),
+    "linux": ("helium", "chromium", "google-chrome-stable", "chromium-browser"),
+}
+# Without these, the browser asks the OS keyring for its cookie key, which
+# prompts on macOS and blocks over SSH; DevTools hands over decrypted values
+KEYRING_FLAGS = {
+    "darwin": ("--use-mock-keychain",),
+    "linux": ("--password-store=basic",),
+}
 # chezmoi names the dotfiles clone; a short desktop PATH can miss Homebrew
 CHEZMOI_CANDIDATES = (
     "chezmoi",
@@ -57,7 +88,7 @@ CHEZMOI_CANDIDATES = (
 LANDING_TITLE = "chore(secrets): refresh the YouTube cookies ciphertext"
 LANDING_BODY = (
     "YouTube no longer accepted the Transcript session stored in the vault.\n\n"
-    f"`{REFRESH_COMMAND}` exported the Helium profile's YouTube cookies, checked them "
+    f"`{REFRESH_COMMAND}` exported the YouTube cookies of a fresh sign-in, checked them "
     f"against YouTube, then wrote them into `{VAULT_KEY}`. This diff replaces only "
     "that encrypted value."
 )
@@ -74,14 +105,6 @@ class SessionNetworkError(SessionError):
     """A free session check failed temporarily, before any paid work."""
 
 
-@dataclass(frozen=True)
-class HeliumConfig:
-    data_dir: Path
-    profile_name: str
-    keychain_service: str
-    keychain_account: str
-
-
 def _config_path() -> Path:
     config_home = Path(os.environ.get("XDG_CONFIG_HOME", ""))
     if not config_home.is_absolute():
@@ -89,17 +112,13 @@ def _config_path() -> Path:
     return config_home / SESSION_CONFIG
 
 
-def _read_config(path: Path, *, required: bool) -> dict[str, object]:
+def _read_config(path: Path) -> dict[str, object]:
+    """The optional local settings; a missing file means every default."""
     try:
         with path.open("rb") as stream:
             return tomllib.load(stream)
     except FileNotFoundError:
-        if not required:
-            return {}
-        raise SessionError(
-            f"YouTube session configuration is missing. Create {path} "
-            "as described in references/youtube-auth-refresh.md"
-        ) from None
+        return {}
     except (OSError, ValueError):
         raise SessionError(
             f"YouTube session configuration could not be read as TOML. Fix {path}; "
@@ -114,29 +133,9 @@ def _config_string(settings: dict[str, object], key: str, path: Path) -> str:
     return value
 
 
-def _helium_config() -> HeliumConfig:
-    path = _config_path()
-    settings = _read_config(path, required=True)
-    data_dir = _config_string(settings, "browser_data_dir", path)
-    try:
-        root = Path(data_dir).expanduser()
-    except RuntimeError:
-        raise SessionError(
-            f"Set browser_data_dir to an absolute path in {path}"
-        ) from None
-    if not root.is_absolute():
-        raise SessionError(f"Set browser_data_dir to an absolute path in {path}")
-    return HeliumConfig(
-        root,
-        _config_string(settings, "profile_name", path),
-        _config_string(settings, "keychain_service", path),
-        _config_string(settings, "keychain_account", path),
-    )
-
-
 def _probe_user_agent() -> str:
     path = _config_path()
-    settings = _read_config(path, required=False)
+    settings = _read_config(path)
     if "user_agent" in settings:
         value = _config_string(settings, "user_agent", path).strip()
         if not value.isascii() or not value.isprintable():
@@ -205,9 +204,17 @@ def _quiet_http_transport() -> Iterator[None]:
             each.removeFilter(keep)
 
 
+class _KeepSavedCookies(DefaultCookiePolicy):
+    """A response cannot replace a cookie, so the check judges the saved file."""
+
+    def set_ok(self, cookie: Cookie, request: object) -> bool:
+        return False
+
+
 def check_session(path: Path, *, timeout: float = 25) -> None:
-    """Require a positive YouTube login response without saving changed cookies."""
+    """Require a positive YouTube login response for the cookies saved in `path`."""
     jar = load_cookie_jar(path)
+    jar.set_policy(_KeepSavedCookies())
     user_agent = _probe_user_agent()
     try:
         with (
@@ -242,104 +249,287 @@ def check_session(path: Path, *, timeout: float = 25) -> None:
         )
 
 
-def helium_profile(config: HeliumConfig) -> Path:
-    """Find the configured profile by its display name in Chromium's Local State."""
-    setup = (
-        "Check browser_data_dir and profile_name in references/youtube-auth-refresh.md. "
-        "Sign in to YouTube in that Helium profile and close its window before retrying"
+def signin_browser() -> str:
+    """The Chromium-family browser that opens the sign-in window.
+
+    `browser` in the local settings wins; otherwise the first installed candidate."""
+    path = _config_path()
+    settings = _read_config(path)
+    if "browser" in settings:
+        configured = _config_string(settings, "browser", path)
+        found = shutil.which(str(Path(configured).expanduser()))
+        if found is None:
+            raise SessionError(
+                f"Set browser to an installed browser executable in {path}"
+            )
+        return found
+    for candidate in BROWSER_CANDIDATES.get(sys.platform, ()):
+        found = shutil.which(candidate)
+        if found is not None:
+            return found
+    raise SessionError(
+        "No Chromium-family browser was found for the sign-in window. Install Helium "
+        f"or Chromium, or set browser to its executable in {path}"
     )
-    try:
-        state = json.loads(
-            (config.data_dir / "Local State").read_text(encoding="utf-8")
-        )
-        profiles = state["profile"]["info_cache"]
-        if not isinstance(profiles, dict):
-            raise TypeError
-    except (OSError, ValueError, KeyError, TypeError):
-        raise SessionError(
-            f"Helium profile metadata could not be read. {setup}"
-        ) from None
-    folders = [
-        config.data_dir / folder
-        for folder, info in profiles.items()
-        if isinstance(info, dict) and info.get("name") == config.profile_name
+
+
+def _browser_command(browser: str, profile: Path, *extra: str) -> list[str]:
+    return [
+        browser,
+        f"--user-data-dir={profile}",
+        "--no-first-run",
+        "--no-default-browser-check",
+        *KEYRING_FLAGS.get(sys.platform, ()),
+        *extra,
     ]
-    if len(folders) != 1 or not any(
-        (folders[0] / relative).is_file() for relative in ("Cookies", "Network/Cookies")
+
+
+def _stop(process: subprocess.Popen) -> None:
+    """SIGTERM lets Chromium write its profile and exit; then nothing of it may
+    outlive the call, since the profile directory is about to be deleted."""
+    if process.poll() is None:
+        process.terminate()
+    try:
+        process.wait(timeout=STOP_GRACE)
+    except subprocess.TimeoutExpired:
+        pass
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
+
+
+def _youtube_rows(profile: Path) -> set[str]:
+    """Names of the unpartitioned YouTube cookies the profile wrote to disk.
+
+    Names are plain text; values stay encrypted and unread. Chromium writes
+    new cookies within about 30 seconds, so this lags the browser."""
+    for relative in ("Default/Network/Cookies", "Default/Cookies"):
+        database = profile / relative
+        if not database.is_file():
+            continue
+        try:
+            with contextlib.closing(
+                sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True, timeout=1)
+            ) as connection:
+                columns = {
+                    row[1] for row in connection.execute("PRAGMA table_info(cookies)")
+                }
+                partition = (
+                    " AND top_frame_site_key = ''"
+                    if "top_frame_site_key" in columns
+                    else ""
+                )
+                rows = connection.execute(
+                    "SELECT name FROM cookies WHERE (host_key = '.youtube.com' "
+                    f"OR host_key = 'youtube.com' OR host_key LIKE '%.youtube.com'){partition}"
+                ).fetchall()
+        except sqlite3.Error:
+            return set()
+        return {str(name) for (name,) in rows}
+    return set()
+
+
+def _sign_in(browser: str, profile: Path, *, timeout: float) -> None:
+    """Show Google's YouTube sign-in in a plain browser and close it once the
+    YouTube handoff saved a login cookie.
+
+    This browser runs without DevTools: Chromium marks a browser started with
+    --remote-debugging-pipe as automated (navigator.webdriver), and Google may
+    refuse to sign in such a browser."""
+    try:
+        process = subprocess.Popen(
+            _browser_command(browser, profile, SIGNIN_URL),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            process_group=0,
+        )
+    except OSError:
+        raise SessionError(f"The sign-in browser {browser} could not start") from None
+    try:
+        print(
+            "Sign in to YouTube in the browser window that opened. It closes by "
+            "itself about half a minute after YouTube saves the account.",
+            file=sys.stderr,
+            flush=True,
+        )
+        deadline = time.monotonic() + timeout
+        while True:
+            exited = process.poll() is not None
+            if LOGIN_COOKIES & _youtube_rows(profile):
+                return
+            if exited:
+                raise SessionError(
+                    "The sign-in window closed before YouTube saved the account. "
+                    f"Rerun '{REFRESH_COMMAND}' and sign in in the window it opens"
+                )
+            if time.monotonic() > deadline:
+                raise SessionError(
+                    f"No YouTube sign-in finished within {int(timeout // 60)} minutes. "
+                    f"Rerun '{REFRESH_COMMAND}' and sign in in the window it opens"
+                )
+            time.sleep(SIGNIN_POLL)
+    finally:
+        _stop(process)
+
+
+class DevTools:
+    """Chromium's DevTools protocol on --remote-debugging-pipe.
+
+    Messages are JSON ending in NUL: the browser reads file descriptor 3 and
+    writes 4. A pipe needs no TCP port, so no other local user can attach."""
+
+    def __init__(self, to_browser: int, from_browser: int) -> None:
+        self._out = to_browser
+        self._in = from_browser
+        self._buffer = b""
+        self._id = 0
+
+    def call(self, method: str, **params: object) -> dict:
+        self._id += 1
+        message = json.dumps({"id": self._id, "method": method, "params": params})
+        try:
+            os.write(self._out, message.encode() + b"\0")
+        except OSError:
+            raise SessionError(
+                "The browser exited while its cookies were read"
+            ) from None
+        deadline = time.monotonic() + DEVTOOLS_TIMEOUT
+        while True:
+            while b"\0" not in self._buffer:
+                left = deadline - time.monotonic()
+                ready, _, _ = select.select([self._in], [], [], max(left, 0))
+                chunk = os.read(self._in, 1 << 16) if ready else None
+                if not chunk:
+                    raise SessionError(
+                        "The browser exited while its cookies were read"
+                        if chunk == b""
+                        else f"The browser did not answer {method}"
+                    )
+                self._buffer += chunk
+            raw, self._buffer = self._buffer.split(b"\0", 1)
+            reply = json.loads(raw)
+            if reply.get("id") != self._id:
+                continue  # an event, or the reply to an earlier call
+            if "error" in reply:
+                raise SessionError(f"The browser refused {method}")
+            return reply.get("result", {})
+
+    def close(self) -> None:
+        for each in (self._out, self._in):
+            with contextlib.suppress(OSError):
+                os.close(each)
+
+
+def _start_reader(browser: str, profile: Path) -> tuple[subprocess.Popen, DevTools]:
+    """Reopen a closed profile headless on a blank page, with a DevTools pipe."""
+    to_read, to_write = os.pipe()
+    from_read, from_write = os.pipe()
+
+    def wire() -> None:  # in the child, before exec: the pipe's fixed descriptors
+        os.dup2(to_read, 3)
+        os.dup2(from_write, 4)
+
+    try:
+        process = subprocess.Popen(
+            _browser_command(
+                browser,
+                profile,
+                "--headless=new",
+                "--remote-debugging-pipe",
+                "about:blank",
+            ),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            pass_fds=(3, 4),
+            preexec_fn=wire,  # noqa: PLW1509 - only dup2 runs between fork and exec
+            process_group=0,
+        )
+    except OSError:
+        for each in (to_read, to_write, from_read, from_write):
+            os.close(each)
+        raise SessionError(f"The browser {browser} could not start") from None
+    os.close(to_read)
+    os.close(from_write)
+    return process, DevTools(to_write, from_read)
+
+
+def _youtube_cookies(devtools: DevTools) -> list[dict]:
+    return [
+        cookie
+        for cookie in devtools.call("Storage.getCookies").get("cookies", [])
+        if isinstance(cookie, dict)
+        and (
+            (domain := str(cookie.get("domain", "")).lstrip(".")) == "youtube.com"
+            or domain.endswith(".youtube.com")
+        )
+        and "partitionKey" not in cookie
+        and cookie.get("name")
+    ]
+
+
+def _read_cookies(browser: str, profile: Path) -> list[dict]:
+    """The decrypted YouTube cookies of the closed sign-in profile.
+
+    This second run loads no page, so no site sees its DevTools pipe, and the
+    browser hands over values the disk only holds encrypted."""
+    process, devtools = _start_reader(browser, profile)
+    try:
+        return _youtube_cookies(devtools)
+    finally:
+        with contextlib.suppress(SessionError):
+            devtools.call("Browser.close")
+        devtools.close()
+        _stop(process)
+
+
+def _write_netscape(path: Path, cookies: list[dict]) -> None:
+    """Write DevTools cookies in the Netscape format yt-dlp and the check read."""
+    lines = ["# Netscape HTTP Cookie File"]
+    for cookie in cookies:
+        domain = str(cookie["domain"])
+        expires = 0 if cookie.get("session") else max(int(cookie.get("expires", 0)), 0)
+        lines.append(
+            "\t".join(
+                [
+                    domain,
+                    "TRUE" if domain.startswith(".") else "FALSE",
+                    str(cookie.get("path") or "/"),
+                    "TRUE" if cookie.get("secure") else "FALSE",
+                    str(expires),
+                    str(cookie["name"]),
+                    str(cookie["value"]),
+                ]
+            )
+        )
+    path.write_text("\n".join([*lines, ""]), encoding="utf-8")
+
+
+def _export_signin(path: Path, *, timeout: float = SIGNIN_TIMEOUT) -> None:
+    """Sign in through a browser this call owns, then save its YouTube cookies.
+
+    The browser runs on a temporary profile. It closes before the cookies are
+    read, and the profile is deleted after, so no browser is left that could
+    rotate the saved session."""
+    if sys.platform == "linux" and not (
+        os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")
     ):
         raise SessionError(
-            f"Helium has no single configured profile with a cookies database. {setup}"
+            "The sign-in window needs a desktop session, and this shell has no display. "
+            f"Run '{REFRESH_COMMAND}' in a terminal on the desktop"
         )
-    return folders[0]
-
-
-def _helium_cookie_key(config: HeliumConfig) -> bytes:
-    """Read Helium's cookie key; macOS asks once, then 'Always Allow' remembers."""
-    try:
-        result = subprocess.run(
-            [
-                "security",
-                "find-generic-password",
-                "-w",
-                "-s",
-                config.keychain_service,
-                "-a",
-                config.keychain_account,
-            ],
-            capture_output=True,
-            timeout=120,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        result = None
-    if result is None or result.returncode or not result.stdout.strip():
+    browser = signin_browser()
+    with tempfile.TemporaryDirectory(prefix="transcript-signin-") as directory:
+        profile = Path(directory)
+        _sign_in(browser, profile, timeout=timeout)
+        cookies = _read_cookies(browser, profile)
+    if not any(each["name"] in LOGIN_COOKIES for each in cookies):
         raise SessionError(
-            f"Keychain did not release Helium's cookie key. Run '{REFRESH_COMMAND}' "
-            "in the source Mac's unlocked desktop terminal and choose 'Always Allow'"
+            "The browser saved no YouTube login. "
+            f"Rerun '{REFRESH_COMMAND}' and sign in in the window it opens"
         )
-    return result.stdout.rstrip(b"\n")
-
-
-def _export_helium(path: Path) -> None:
-    """Export only YouTube domains; retain all browser diagnostics in memory."""
-    if sys.platform != "darwin":
-        raise SessionError(f"Helium session renewal requires macOS. {REFRESH_HINT}")
-    config = _helium_config()
-    profile = helium_profile(config)
-    key = _helium_cookie_key(config)
-    from yt_dlp import cookies, version
-
-    original = getattr(cookies, "_get_mac_keyring_password", None)
-    if version.__version__ != SUPPORTED_YTDLP_VERSION or not callable(original):
-        raise SessionError(
-            f"The Helium export supports yt-dlp {SUPPORTED_YTDLP_VERSION} only; "
-            f"found {version.__version__}"
-        )
-    try:
-        # yt-dlp reads Chromium cookies but looks up '<name> Safe Storage'; Helium
-        # stores its key under another name, so hand yt-dlp the key directly
-        cookies._get_mac_keyring_password = lambda *_args: key
-        with (
-            contextlib.redirect_stdout(io.StringIO()),
-            contextlib.redirect_stderr(io.StringIO()),
-            warnings.catch_warnings(),
-        ):
-            warnings.simplefilter("ignore")
-            jar = cookies.extract_cookies_from_browser("chrome", profile=str(profile))
-            exported = cookies.YoutubeDLCookieJar(str(path))
-            for cookie in jar:
-                domain = cookie.domain.lstrip(".")
-                if (
-                    domain == "youtube.com" or domain.endswith(".youtube.com")
-                ) and not cookie.is_expired():
-                    exported.set_cookie(cookie)
-            exported.save(ignore_discard=True, ignore_expires=True)
-    except Exception:  # noqa: BLE001 - browser exceptions can contain secret cookie records
-        raise SessionError(
-            f"Helium YouTube cookies could not be exported. {REFRESH_HINT}"
-        ) from None
-    finally:
-        cookies._get_mac_keyring_password = original
+    _write_netscape(path, cookies)
 
 
 def _run_process(
@@ -589,19 +779,23 @@ def refresh_session(
     changes and the steps that still land them, since the vault changes only
     once the dotfiles PR merges."""
     source = vault_source(worktree)
+    if _fnox_run(["--version"]) is None:
+        raise SessionError(
+            f"fnox not found, so {VAULT_LABEL} could not be written. Install fnox as "
+            "docs/operations/secrets.md in pascalandy/dotfiles describes"
+        )
     with tempfile.TemporaryDirectory(prefix="transcript-renew-") as directory:
         candidate = Path(directory) / "cookies.txt"
         candidate.touch(mode=0o600)
-        _export_helium(candidate)
+        _export_signin(candidate)
         try:
             check_session(candidate, timeout=min(timeout, 25))
         except SessionNetworkError:
             raise
         except SessionError:
             raise SessionError(
-                "YouTube refused the cookies just exported from the Helium profile: "
-                "the profile is signed out. Sign in to YouTube in that profile, close "
-                f"its window, then rerun '{REFRESH_COMMAND}'"
+                "YouTube refused the cookies saved as the sign-in window closed. "
+                f"Rerun '{REFRESH_COMMAND}' and sign in again"
             ) from None
         write_vault(candidate, source)
     root = source.parents[2]
@@ -663,14 +857,139 @@ def dotfiles_clone() -> Path:
     )
 
 
+def _entry_ciphertext(text: str) -> str | None:
+    try:
+        entry = tomllib.loads(text)["secrets"][VAULT_KEY]
+    except (ValueError, KeyError, TypeError):
+        return None
+    value = entry.get("value") if isinstance(entry, dict) else None
+    return value if isinstance(value, str) else None
+
+
+@dataclass(frozen=True)
+class StaleStore:
+    """This machine uses another session than the published store, which works."""
+
+    message: str
+    fix: str
+
+
+def _published_session_works(store_text: str) -> bool:
+    """Decrypt the published entry alone, through fnox, and ask YouTube about it."""
+    with tempfile.TemporaryDirectory(prefix="transcript-published-") as directory:
+        store = Path(directory) / "config.toml"
+        store.write_text(store_text, encoding="utf-8")  # ciphertexts only
+        candidate = Path(directory) / "cookies.txt"
+        candidate.touch(mode=0o600)
+        result = _fnox_run(
+            [
+                "--no-daemon",
+                "--non-interactive",
+                "-c",
+                str(store),
+                "exec",
+                "--only",
+                VAULT_KEY,
+                "--if-missing",
+                "error",
+                "--",
+                "/bin/sh",
+                "-c",
+                _file_script(f'cp -- "${VAULT_KEY}" "$1"'),
+                "sh",
+                str(candidate),
+            ]
+        )
+        if result is None or result.returncode:
+            return False
+        try:
+            check_session(candidate)
+        except SessionError:
+            return False
+        return True
+
+
+def _quiet_git(arguments: Sequence[str], clone: Path) -> str:
+    """A git command that can never prompt: empty stdin and a short deadline."""
+    try:
+        result = run_process(
+            ["git", *arguments], input="", timeout=FNOX_TIMEOUT, cwd=str(clone)
+        )
+    except (OSError, subprocess.SubprocessError):
+        raise SessionError(f"'git {arguments[0]}' could not run") from None
+    if result.returncode:
+        raise SessionError(f"'git {arguments[0]}' failed")
+    return result.stdout or ""
+
+
+def stale_store() -> StaleStore | None:
+    """Tell whether a refused session comes from this machine's store rather
+    than from a session that needs renewing.
+
+    It answers only when this machine runs from the deployed fleet store, that
+    store's entry differs from the published one, and the published session
+    works. Only a refused session pays for this. None when it cannot tell."""
+    if _outer_vault_file() is not None:
+        return None  # an enclosing `fnox exec` chose the session, not the store
+    deployed_path = Path.home() / DEPLOYED_STORE
+    try:
+        clone = dotfiles_clone()
+        _quiet_git(["fetch", "--quiet", "origin"], clone)
+        published = _quiet_git(["show", f"origin/HEAD:{VAULT_SOURCE}"], clone)
+        dirty = _quiet_git(["status", "--porcelain"], clone).strip()
+        deployed = deployed_path.read_text(encoding="utf-8")
+    except (SessionError, OSError):
+        return None
+    ours, theirs = _entry_ciphertext(deployed), _entry_ciphertext(published)
+    if ours is None or theirs is None or ours == theirs:
+        return None
+    try:
+        if not _published_session_works(published):
+            return None
+    except (SessionError, OSError):
+        return None
+    why = (
+        "has uncommitted changes, so the fleet deploy leaves it alone"
+        if dirty
+        else "has not applied the latest renewal"
+    )
+    quoted = shlex.quote(str(clone))
+    fix = (
+        f'cd {quoted} && git fetch -q && tmp="$(mktemp -d)" && '
+        'git worktree add -q --detach "$tmp" origin/HEAD && '
+        f'chezmoi apply --source "$tmp" ~/{DEPLOYED_STORE}; '
+        'git worktree remove --force "$tmp"'
+    )
+    return StaleStore(
+        f"This machine uses a different YouTube session than the published dotfiles "
+        f"store, and the published one works: {deployed_path} differs from origin "
+        f"because the clone {clone} {why}. No renewal is needed. Deploy only the "
+        "vault from origin, without touching that clone",
+        fix,
+    )
+
+
+def _require_landing_tools() -> None:
+    """Fail before the sign-in, not after it, when the renewal could not land."""
+    missing = [tool for tool in ("git", "gh", "just") if shutil.which(tool) is None]
+    if _fnox_run(["--version"]) is None:
+        missing.append("fnox")
+    if missing:
+        raise SessionError(
+            f"{', '.join(missing)} not found, so a renewal could not land. "
+            f"Install {'it' if len(missing) == 1 else 'them'}, then rerun '{REFRESH_COMMAND}'"
+        )
+
+
 def refresh_and_land(*, timeout: float = 60) -> tuple[list[list[str]], list[str]]:
     """Renew the session in a fresh dotfiles worktree, then land it on every machine.
 
     The worktree branches off the clone's origin/HEAD in a temporary folder. A
     failed export, check or vault write removes it: a store that does not read back
-    as the verified export must never land, and a rerun rebuilds it from the
-    profile. A failure while landing a verified store keeps it and names it, so
+    as the verified export must never land, and a rerun starts with a new
+    sign-in. A failure while landing a verified store keeps it and names it, so
     `just merge` there can finish the landing."""
+    _require_landing_tools()
     clone = dotfiles_clone()
     _landing_step(["git", "fetch", "--quiet", "origin"], cwd=clone)
     branch = f"chore/youtube-cookies-{time.strftime('%Y%m%d-%H%M%S')}"

@@ -16,6 +16,7 @@ import transcript
 import youtube_session as session
 
 REAL_FNOX_RUN = session._fnox_run
+REAL_STALE_STORE = session.stale_store
 
 URL = "https://www.youtube.com/watch?v=EIEc43CxIvY"
 VALUE = "synthetic-session-must-not-appear-in-diagnostics"
@@ -76,6 +77,11 @@ class FakeFnox:
             target.write_text(self.stored, encoding="utf-8")
             return ok
         return subprocess.CompletedProcess(arguments, 1, "", "no such secret")
+
+
+def writes(fnox: FakeFnox) -> list[list[str]]:
+    """The vault calls beyond the `fnox --version` presence probe."""
+    return [call for call in fnox.calls if call != ["--version"]]
 
 
 def use_vault(monkeypatch, fnox: FakeFnox) -> FakeFnox:
@@ -440,17 +446,17 @@ def test_refresh_verifies_then_writes_only_the_vault_never_a_plaintext_file(
 
     def verify(path, **_kwargs):
         assert VALUE in path.read_text()
-        assert fnox.calls == []  # verified before any vault write
+        assert writes(fnox) == []  # verified before any vault write
         if not accepted:
             raise session.SessionError("Sign in again")
 
-    monkeypatch.setattr(session, "_export_helium", export)
+    monkeypatch.setattr(session, "_export_signin", export)
     monkeypatch.setattr(session, "check_session", verify)
 
     if not accepted:
         with pytest.raises(session.SessionError):
             session.refresh_session(root)
-        assert fnox.calls == [] and store.read_text() == before
+        assert writes(fnox) == [] and store.read_text() == before
         return
     changes, steps = session.refresh_session(root)
 
@@ -490,7 +496,7 @@ def test_refresh_steps_start_in_the_quoted_dotfiles_worktree(
 ) -> None:
     root = make_dotfiles(tmp_path, "dotfiles worktree")
     use_vault(monkeypatch, FakeFnox(stored=None))
-    monkeypatch.setattr(session, "_export_helium", lambda path: write_cookies(path))
+    monkeypatch.setattr(session, "_export_signin", lambda path: write_cookies(path))
     monkeypatch.setattr(session, "check_session", lambda *_a, **_k: None)
 
     _, steps = session.refresh_session(root)
@@ -507,7 +513,7 @@ def test_refresh_steps_start_in_the_quoted_dotfiles_worktree(
 def test_refresh_refuses_a_folder_that_is_not_a_dotfiles_worktree(
     tmp_path, monkeypatch
 ) -> None:
-    monkeypatch.setattr(session, "_export_helium", lambda *_a: pytest.fail("export"))
+    monkeypatch.setattr(session, "_export_signin", lambda *_a: pytest.fail("export"))
     with pytest.raises(session.SessionError, match="not a dotfiles worktree"):
         session.refresh_session(tmp_path)
 
@@ -515,7 +521,7 @@ def test_refresh_refuses_a_folder_that_is_not_a_dotfiles_worktree(
 def test_refresh_refuses_the_ordinary_clone_and_a_subfolder(
     tmp_path, monkeypatch
 ) -> None:
-    monkeypatch.setattr(session, "_export_helium", lambda *_a: pytest.fail("export"))
+    monkeypatch.setattr(session, "_export_signin", lambda *_a: pytest.fail("export"))
     worktree = make_dotfiles(tmp_path)
     clone = tmp_path / "dotfiles-clone"
     nested = worktree / "dot_config" / "private_fnox"
@@ -578,7 +584,7 @@ def test_refresh_without_a_worktree_lands_the_vault_change_then_cleans_up(
         monkeypatch.setenv(f"GIT_{name}_NAME", "test")
         monkeypatch.setenv(f"GIT_{name}_EMAIL", "test@example.com")
     use_vault(monkeypatch, FakeFnox(stored=None))
-    monkeypatch.setattr(session, "_export_helium", lambda path: write_cookies(path))
+    monkeypatch.setattr(session, "_export_signin", lambda path: write_cookies(path))
     monkeypatch.setattr(session, "check_session", lambda *_a, **_k: None)
 
     code = transcript.main(["auth", "refresh"])
@@ -638,7 +644,7 @@ def test_refresh_without_a_worktree_keeps_it_only_once_the_vault_changed(
         monkeypatch.setenv(f"GIT_{name}_NAME", "test")
         monkeypatch.setenv(f"GIT_{name}_EMAIL", "test@example.com")
     use_vault(monkeypatch, FakeFnox(stored=None))
-    monkeypatch.setattr(session, "_export_helium", lambda path: write_cookies(path))
+    monkeypatch.setattr(session, "_export_signin", lambda path: write_cookies(path))
 
     def check(*_a, **_k):
         if failure == "refused":
@@ -657,7 +663,7 @@ def test_refresh_without_a_worktree_keeps_it_only_once_the_vault_changed(
         check=True,
     ).stdout
     if failure == "refused":
-        assert "just exported from the Helium profile" in error
+        assert "saved as the sign-in window closed" in error
         assert "stored session" not in error
         assert worktrees.count("worktree ") == 1
         assert all(command[0] != "gh" for command, _cwd in tools.calls)
@@ -690,7 +696,7 @@ def test_refresh_dry_run_without_a_worktree_names_the_clone_and_writes_nothing(
     assert [command[0] for command, _cwd in tools.calls] == ["chezmoi"]
 
 
-def test_refresh_dry_run_names_the_vault_without_opening_keychain_or_writing(
+def test_refresh_dry_run_names_the_vault_without_opening_a_browser_or_writing(
     tmp_path, monkeypatch, capsys
 ) -> None:
     root = make_dotfiles(tmp_path)
@@ -714,167 +720,242 @@ def test_refresh_leaves_no_ssh_or_target_file_options() -> None:
     assert not hasattr(session, "targets_file") and not hasattr(session, "session_file")
 
 
-@pytest.mark.parametrize(
-    "config_text,expected",
-    [
-        (None, "YouTube session configuration is missing"),
-        ("profile_name = [", "could not be read as TOML"),
-        ('browser_data_dir = "/synthetic/browser"\n', "Set profile_name"),
-    ],
-)
-def test_refresh_reports_unusable_config_before_browser_access(
-    tmp_path, monkeypatch, capsys, config_text, expected
+# A stand-in browser. Without --remote-debugging-pipe it is the sign-in window:
+# it writes a cookie database whose YouTube login rows appear shortly after it
+# starts, then waits for SIGTERM. With the pipe it is the headless reader that
+# answers DevTools on file descriptors 3 and 4. Each launch appends its arguments.
+FAKE_BROWSER = r"""
+import json, os, signal, sqlite3, sys, time
+from pathlib import Path
+record = Path(os.environ["FAKE_BROWSER_RECORD"])
+mode = os.environ.get("FAKE_BROWSER_MODE", "signs-in")
+with record.open("a") as stream:
+    stream.write(json.dumps(sys.argv[1:]) + "\n")
+profile = Path(next(a.split("=", 1)[1] for a in sys.argv if a.startswith("--user-data-dir=")))
+value = os.environ["FAKE_BROWSER_VALUE"]
+login = [(".youtube.com", "__Secure-3PSID", ""), (".youtube.com", "SID", ""),
+         ("music.youtube.com", "PREF", ""), (".google.com", "SID", ""),
+         ("notyoutube.com", "SID", ""), (".youtube.com", "LOGIN_INFO", "https://example.com")]
+if "--remote-debugging-pipe" not in sys.argv:
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    database = profile / "Default" / "Network" / "Cookies"
+    database.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(database)
+    db.execute("CREATE TABLE cookies (host_key TEXT, name TEXT, top_frame_site_key TEXT)")
+    db.execute("INSERT INTO cookies VALUES ('.youtube.com', 'YSC', '')")
+    db.commit()
+    if mode == "closes":
+        sys.exit(0)
+    time.sleep(0.2)
+    if mode.startswith("signs-in"):
+        db.executemany("INSERT INTO cookies VALUES (?, ?, ?)", login)
+        db.commit()
+    while True:
+        time.sleep(1)
+def cookie(domain, name, **extra):
+    return {"domain": domain, "name": name, "value": value, "path": "/",
+            "expires": 4102444800.5, "secure": True, "session": False, **extra}
+signed_in = [
+    cookie(".youtube.com", "__Secure-3PSID"),
+    cookie(".youtube.com", "SID"),
+    cookie("music.youtube.com", "PREF", session=True, expires=-1),
+    cookie(".google.com", "SID"),
+    cookie("notyoutube.com", "SID"),
+    cookie(".youtube.com", "LOGIN_INFO", partitionKey={"topLevelSite": "https://example.com"}),
+]
+if mode.endswith("reader-anonymous"):
+    signed_in = [cookie(".youtube.com", "YSC")]
+buffer = b""
+while True:
+    chunk = os.read(3, 65536)
+    if not chunk:
+        break
+    buffer += chunk
+    while b"\0" in buffer:
+        raw, buffer = buffer.split(b"\0", 1)
+        message = json.loads(raw)
+        if message["method"] == "Browser.close":
+            os.write(4, json.dumps({"id": message["id"], "result": {}}).encode() + b"\0")
+            sys.exit(0)
+        result = {"cookies": signed_in} if message["method"] == "Storage.getCookies" else {}
+        os.write(4, json.dumps({"id": 0, "method": "Some.event"}).encode() + b"\0")
+        os.write(4, json.dumps({"id": message["id"], "result": result}).encode() + b"\0")
+"""
+
+
+@pytest.fixture
+def fake_browser(tmp_path, monkeypatch):
+    """Point the local settings at the stand-in browser; return its launch record."""
+    script = tmp_path / "fake_browser.py"
+    script.write_text(FAKE_BROWSER, encoding="utf-8")
+    browser = tmp_path / "fake-browser"
+    browser.write_text(
+        f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(script))} "$@"\n',
+        encoding="utf-8",
+    )
+    browser.chmod(0o755)
+    config = tmp_path / "config/transcript/youtube-session.toml"
+    config.parent.mkdir(parents=True)
+    config.write_text(f"browser = {json.dumps(str(browser))}\n", encoding="utf-8")
+    record = tmp_path / "browser-launches.jsonl"
+    monkeypatch.setenv("FAKE_BROWSER_RECORD", str(record))
+    monkeypatch.setenv("FAKE_BROWSER_VALUE", VALUE)
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(session, "SIGNIN_POLL", 0.05)
+    monkeypatch.setattr(session, "STOP_GRACE", 5)
+    return record
+
+
+def launches(record: Path) -> list[list[str]]:
+    return [json.loads(line) for line in record.read_text().splitlines()]
+
+
+def test_renewal_signs_in_a_plain_browser_then_reads_it_closed(
+    tmp_path, monkeypatch, capsys, fake_browser
 ) -> None:
     root = make_dotfiles(tmp_path)
-    path = tmp_path / "config/transcript/youtube-session.toml"
-    if config_text is not None:
-        path.parent.mkdir(parents=True)
-        path.write_text(config_text, encoding="utf-8")
-    monkeypatch.setattr(sys, "platform", "darwin")
-    monkeypatch.setattr(
-        session, "helium_profile", lambda *_a: pytest.fail("profile read")
-    )
     fnox = use_vault(monkeypatch, FakeFnox(stored=None))
+    checked = []
+
+    def verify(path, **_kwargs):
+        checked.append(path.read_text())
+
+    monkeypatch.setattr(session, "check_session", verify)
 
     code = transcript.main(["auth", "refresh", "--dotfiles-worktree", str(root)])
 
     output = capsys.readouterr()
-    assert code == 1 and output.out == "" and fnox.calls == []
-    answer = json.loads(output.err.splitlines()[-1])
-    assert answer["ok"] is False
-    assert expected in answer["errors"][0] and str(path) in answer["errors"][0]
+    assert code == 0, output.err
+    assert "Sign in to YouTube in the browser window that opened" in output.err
+    assert VALUE not in output.out + output.err
+    window, reader = launches(fake_browser)
+    # Google sees a browser without DevTools; only the page-less reader has the pipe
+    assert window[-1] == session.SIGNIN_URL
+    assert not any("remote-debugging" in a or "headless" in a for a in window)
+    assert {"--remote-debugging-pipe", "--headless=new", "about:blank"} <= set(reader)
+    assert not any(a.startswith("--remote-debugging-port") for a in window + reader)
+    profiles = {a for a in window + reader if a.startswith("--user-data-dir=")}
+    assert len(profiles) == 1  # the reader opens the profile the window signed in
+    profile = Path(profiles.pop().split("=", 1)[1])
+    assert not profile.exists()  # nothing is left that could rotate the session
+    rows = {
+        (fields[0], fields[4], fields[5])
+        for fields in (line.split("\t") for line in fnox.stored.splitlines())
+        if len(fields) == 7
+    }
+    assert rows == {
+        (".youtube.com", "4102444800", "__Secure-3PSID"),
+        (".youtube.com", "4102444800", "SID"),
+        ("music.youtube.com", "0", "PREF"),
+    }
+    assert checked and checked[-1] == fnox.stored
 
 
-def write_helium(
-    root: Path, profiles: dict[str, str], database: str = "Cookies"
+def test_a_window_closed_before_sign_in_names_the_rerun(
+    tmp_path, monkeypatch, capsys, fake_browser
 ) -> None:
-    """A synthetic Helium data directory with folder and display names."""
-    root.mkdir(parents=True, exist_ok=True)
-    for folder in profiles:
-        path = root / folder / database
-        path.parent.mkdir(parents=True)
-        path.write_bytes(b"sqlite")
-    info_cache = {folder: {"name": name} for folder, name in profiles.items()}
-    (root / "Local State").write_text(
-        json.dumps({"profile": {"info_cache": info_cache}}), encoding="utf-8"
-    )
-
-
-@pytest.mark.parametrize(
-    "profiles",
-    [
-        None,
-        {"Default": "Other profile"},
-        {"Profile 1": "Automation fixture", "Profile 2": "Automation fixture"},
-    ],
-)
-def test_missing_or_ambiguous_helium_profile_names_the_settings(
-    tmp_path, profiles
-) -> None:
-    root = tmp_path / "browser"
-    if profiles is not None:
-        write_helium(root, profiles)
-    config = session.HeliumConfig(root, "Automation fixture", "service", "account")
-
-    with pytest.raises(session.SessionError, match="browser_data_dir and profile_name"):
-        session.helium_profile(config)
-
-
-def test_refused_keychain_access_names_the_desktop_fix(tmp_path, monkeypatch) -> None:
-    config = session.HeliumConfig(tmp_path, "Automation fixture", "service", "account")
-    monkeypatch.setattr(
-        session.subprocess,
-        "run",
-        lambda command, **_k: subprocess.CompletedProcess(command, 51, b"", b"denied"),
-    )
-
-    with pytest.raises(session.SessionError, match="Always Allow"):
-        session._helium_cookie_key(config)
-
-
-@pytest.mark.parametrize("database", ["Cookies", "Network/Cookies"])
-def test_refresh_with_local_settings_exports_only_youtube_and_restores_ytdlp(
-    tmp_path, monkeypatch, capsys, database
-) -> None:
-    from http.cookiejar import Cookie
-
-    from yt_dlp import cookies
-
     root = make_dotfiles(tmp_path)
-    browser_root = tmp_path / "browser data"
-    write_helium(
-        browser_root,
-        {"Default": "Other profile", "Profile 3": "Automation fixture"},
-        database,
+    monkeypatch.setenv("FAKE_BROWSER_MODE", "closes")
+    fnox = use_vault(monkeypatch, FakeFnox(stored=None))
+    monkeypatch.setattr(
+        session, "check_session", lambda *_a, **_k: pytest.fail("check")
     )
+
+    code = transcript.main(["auth", "refresh", "--dotfiles-worktree", str(root)])
+
+    error = json.loads(capsys.readouterr().err.splitlines()[-1])["errors"][0]
+    assert code == 1 and writes(fnox) == []
+    assert "window closed before YouTube saved the account" in error
+    assert session.REFRESH_COMMAND in error
+    assert len(launches(fake_browser)) == 1  # no reader after a failed sign-in
+
+
+def test_a_sign_in_that_never_finishes_times_out_and_stops_the_browser(
+    tmp_path, monkeypatch, fake_browser
+) -> None:
+    monkeypatch.setenv("FAKE_BROWSER_MODE", "waits")
+    started = []
+    real_popen = session.subprocess.Popen
+
+    def popen(*args, **kwargs):
+        started.append(real_popen(*args, **kwargs))
+        return started[-1]
+
+    monkeypatch.setattr(session.subprocess, "Popen", popen)
+
+    with pytest.raises(session.SessionError, match="No YouTube sign-in finished"):
+        session._export_signin(tmp_path / "cookies.txt", timeout=0.5)
+    assert started and all(process.poll() is not None for process in started)
+
+
+def test_a_reader_without_a_login_refuses_the_export(
+    tmp_path, monkeypatch, fake_browser
+) -> None:
+    monkeypatch.setenv("FAKE_BROWSER_MODE", "signs-in, reader-anonymous")
+    with pytest.raises(session.SessionError, match="saved no YouTube login"):
+        session._export_signin(tmp_path / "cookies.txt")
+    assert not (tmp_path / "cookies.txt").exists()
+
+
+def test_a_linux_shell_without_a_display_fails_before_starting_a_browser(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    for name in ("DISPLAY", "WAYLAND_DISPLAY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(session, "_sign_in", lambda *_a, **_k: pytest.fail("browser"))
+
+    with pytest.raises(session.SessionError, match="needs a desktop session"):
+        session._export_signin(tmp_path / "cookies.txt")
+
+
+def test_no_installed_browser_names_the_setting(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        session, "BROWSER_CANDIDATES", {sys.platform: ("no-such-browser",)}
+    )
+    with pytest.raises(session.SessionError, match="set browser to its executable"):
+        session.signin_browser()
     config = tmp_path / "config/transcript/youtube-session.toml"
     config.parent.mkdir(parents=True)
-    config.write_text(
-        f"browser_data_dir = {json.dumps(str(browser_root))}\n"
-        'profile_name = "Automation fixture"\n'
-        'keychain_service = "Fixture Safe Storage"\n'
-        'keychain_account = "fixture-account"\n'
-        'user_agent = "SyntheticBrowser/1.0"\n',
-        encoding="utf-8",
+    config.write_text('browser = "/no/such/browser"\n', encoding="utf-8")
+    with pytest.raises(session.SessionError, match="installed browser executable"):
+        session.signin_browser()
+
+
+def test_a_missing_landing_tool_fails_before_the_sign_in(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(
+        session.shutil, "which", lambda tool: None if tool == "gh" else f"/bin/{tool}"
     )
-    monkeypatch.setattr(sys, "platform", "darwin")
-    original = cookies._get_mac_keyring_password
-    fnox = use_vault(monkeypatch, FakeFnox(stored=None))
+    use_vault(monkeypatch, FakeFnox(stored=None))
+    monkeypatch.setattr(session, "dotfiles_clone", lambda: pytest.fail("clone"))
+    monkeypatch.setattr(session, "_export_signin", lambda *_a: pytest.fail("sign-in"))
 
-    def security(command, **_kwargs):
-        assert command == [
-            "security",
-            "find-generic-password",
-            "-w",
-            "-s",
-            "Fixture Safe Storage",
-            "-a",
-            "fixture-account",
-        ]
-        return subprocess.CompletedProcess(command, 0, b"fixture-key\n", b"")
+    code = transcript.main(["auth", "refresh"])
 
-    monkeypatch.setattr(session.subprocess, "run", security)
+    error = json.loads(capsys.readouterr().err.splitlines()[-1])["errors"][0]
+    assert code == 1 and error.startswith("gh not found")
 
-    def cookie(domain: str, name: str) -> Cookie:
-        return Cookie(
-            0,
-            name,
-            VALUE,
-            None,
-            False,
-            domain,
-            True,
-            True,
-            "/",
-            True,
-            True,
-            4102444800,
-            False,
-            None,
-            None,
-            {},
-        )
 
-    def extract(browser, *, profile):
-        assert browser == "chrome" and profile == str(browser_root / "Profile 3")
-        assert cookies._get_mac_keyring_password("Chrome", None) == b"fixture-key"
-        jar = cookies.YoutubeDLCookieJar()
-        for domain, name in [
-            (".youtube.com", "SID"),
-            ("music.youtube.com", "PREF"),
-            (".google.com", "SID"),
-            ("notyoutube.com", "SID"),
-        ]:
-            jar.set_cookie(cookie(domain, name))
-        return jar
-
-    monkeypatch.setattr(cookies, "extract_cookies_from_browser", extract)
+def test_the_check_judges_the_saved_cookies_not_ones_a_redirect_replaces(
+    tmp_path, monkeypatch
+) -> None:
+    cookies = tmp_path / "cookies.txt"
+    write_cookies(cookies, "stale-value")
     client = httpx.Client
 
     def respond(request):
-        assert request.headers["User-Agent"] == "SyntheticBrowser/1.0"
-        assert request.headers["Cookie"] == f"SID={VALUE}"
-        return httpx.Response(200, text='ytcfg.set({"LOGGED_IN": true});')
+        if request.url.path == "/watch":
+            return httpx.Response(
+                302,
+                headers={
+                    "Location": "https://www.youtube.com/landing",
+                    "Set-Cookie": "SID=fresh-value; Domain=.youtube.com; Path=/; Secure",
+                },
+            )
+        signed_in = "SID=fresh-value" in request.headers.get("Cookie", "")
+        return httpx.Response(
+            200, text=f'ytcfg.set({{"LOGGED_IN": {"true" if signed_in else "false"}}});'
+        )
 
     monkeypatch.setattr(
         session.httpx,
@@ -882,20 +963,141 @@ def test_refresh_with_local_settings_exports_only_youtube_and_restores_ytdlp(
         lambda **kwargs: client(**kwargs, transport=httpx.MockTransport(respond)),
     )
 
-    code = transcript.main(["auth", "refresh", "--dotfiles-worktree", str(root)])
+    with pytest.raises(session.SessionError, match="refused"):
+        session.check_session(cookies)
+
+
+def renew_origin(tmp_path: Path, origin: Path, ciphertext: str) -> None:
+    """Land a renewal on origin from another machine; the local clone stays behind."""
+    other = tmp_path / "other-machine"
+    git(tmp_path, "clone", "-q", str(origin), str(other))
+    store = other / session.VAULT_SOURCE
+    store.write_text(
+        store.read_text()
+        + f'{session.VAULT_KEY}= {{ provider = "age", value = "{ciphertext}", as_file = true }}\n'
+    )
+    git(other, "commit", "-q", "-am", "renew")
+    git(other, "push", "-q", "origin", "HEAD:main")
+
+
+def deploy(home: Path, ciphertext: str) -> None:
+    store = home / session.DEPLOYED_STORE
+    store.parent.mkdir(parents=True, exist_ok=True)
+    store.write_text(
+        f'[secrets]\n{session.VAULT_KEY}= {{ provider = "age", value = "{ciphertext}", as_file = true }}\n'
+    )
+
+
+PUBLISHED = COOKIES.replace(VALUE, "published-session")
+
+
+class TwoStoreFnox(FakeFnox):
+    """The deployed store holds the vault value; a store passed with -c, the
+    published one, decrypts to another session."""
+
+    def __call__(self, arguments, *, stdin=None, timeout=15):
+        arguments = list(arguments)
+        if "exec" in arguments and arguments.index("exec") > arguments.index("-c"):
+            self.calls.append(arguments)
+            Path(arguments[-1]).write_text(PUBLISHED, encoding="utf-8")
+            return subprocess.CompletedProcess(arguments, 0, "", "")
+        return super().__call__(arguments, stdin=stdin, timeout=timeout)
+
+
+def stale_machine(tmp_path, monkeypatch, *, clone_state="behind", published_works=True):
+    origin, clone = make_remote_dotfiles(tmp_path)
+    renew_origin(tmp_path, origin, "RENEWED")
+    home = tmp_path / "home"
+    deploy(home, "RENEWED" if clone_state == "current" else "OLD")
+    if clone_state == "dirty":
+        (clone / "notes.md").write_text("work in progress")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(session, "run_process", FakeTools(clone))
+    monkeypatch.setattr(session, "stale_store", REAL_STALE_STORE)
+    use_vault(monkeypatch, TwoStoreFnox())
+
+    def check(path, **_kwargs):
+        if not (published_works and "published-session" in path.read_text()):
+            raise session.SessionError("YouTube refused the stored session")
+
+    monkeypatch.setattr(session, "check_session", check)
+
+
+@pytest.mark.parametrize(
+    "clone_state, published_works",
+    [("behind", True), ("dirty", True), ("current", True), ("behind", False)],
+)
+def test_a_refused_run_names_this_machines_store_only_when_the_published_one_works(
+    tmp_path, monkeypatch, capsys, clone_state, published_works
+) -> None:
+    stale_machine(
+        tmp_path, monkeypatch, clone_state=clone_state, published_works=published_works
+    )
+    monkeypatch.setattr(
+        transcript, "validate_env", lambda *_a: pytest.fail("credentials")
+    )
+
+    code = transcript.main(["run", "youtube", "--url", URL, "--no-summary"])
+
+    error = json.loads(capsys.readouterr().err.splitlines()[-1])["errors"][0]
+    assert code == 1
+    if clone_state == "current" or not published_works:
+        assert "fix: just transcript-auth-refresh" in error
+        assert "published" not in error
+        return
+    assert "different YouTube session than the published dotfiles store" in error
+    assert "the published one works" in error and "No renewal is needed" in error
+    assert ("uncommitted changes" in error) == (clone_state == "dirty")
+    assert "chezmoi apply --source" in error and "transcript-auth-refresh" not in error
+    assert "RENEWED" not in error and "OLD" not in error
+    assert "published-session" not in error
+
+
+def test_auth_check_names_this_machines_store_with_its_fix(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    stale_machine(tmp_path, monkeypatch)
+
+    code = transcript.main(["auth", "check"])
+
+    error = json.loads(capsys.readouterr().err.splitlines()[-1])["errors"][0]
+    assert code == 1
+    assert "the published one works" in error and "chezmoi apply" in error
+
+
+def test_an_enclosing_fnox_exec_skips_the_store_comparison(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    stale_machine(tmp_path, monkeypatch)
+    outer = tmp_path / "outer-cookies.txt"
+    outer.write_text(COOKIES)
+    monkeypatch.setenv(session.VAULT_KEY, str(outer))
+
+    assert session.stale_store() is None
+
+
+def test_a_download_failure_after_a_confirmed_session_does_not_blame_it(
+    monkeypatch, capsys
+) -> None:
+    use_vault(monkeypatch, FakeFnox())
+    monkeypatch.setattr(session, "check_session", lambda *_a, **_k: None)
+    monkeypatch.setattr(transcript, "validate_env", lambda *_a: "deepgram-key")
+
+    def ytdlp(command, **_kwargs):
+        stderr = (
+            "WARNING: [youtube] n challenge solving failed\n"
+            f"ERROR: [youtube] EIEc43CxIvY: The page needs to be reloaded (SID={VALUE})\n"
+        )
+        return subprocess.CompletedProcess(command, 1, "", stderr)
+
+    monkeypatch.setattr(transcript, "run_child", ytdlp)
+
+    code = transcript.main(["run", "youtube", "--url", URL, "--no-summary"])
 
     output = capsys.readouterr()
-    assert code == 0, output.err
-    assert output.err == ""
-    assert json.loads(output.out)["changes"] == [
-        ["update", f"{LABEL} in {root / session.VAULT_SOURCE}"]
-    ]
-    assert VALUE not in output.out
-    assert fnox.stored is not None
-    domains = {
-        line.removeprefix("#HttpOnly_").split("\t", 1)[0]
-        for line in fnox.stored.splitlines()
-        if "\t" in line
-    }
-    assert domains == {".youtube.com", "music.youtube.com"}
-    assert cookies._get_mac_keyring_password is original
+    error = json.loads(output.err.splitlines()[-1])["errors"][0]
+    assert code != 0
+    assert "sign-in check passed before the download, then yt-dlp failed" in error
+    assert "The page needs to be reloaded (SID=[redacted])" in error
+    assert "session expired" not in error and "transcript-auth-refresh" not in error
+    assert VALUE not in output.err

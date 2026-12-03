@@ -6,13 +6,13 @@ The CLI uses subcommands, validates source input before execution, answers each 
 
 ## Transcribe a YouTube video
 
-From the skills repository on the source Mac:
+From the skills repository:
 
 ```bash
 just ttr "<youtube-url>"
 ```
 
-The first time, and whenever `just ttr` reports that YouTube refused the vault session, follow [Renew from the configured Helium profile](#renew-from-the-configured-helium-profile). Those errors end with `fix: just transcript-auth-refresh`.
+The first time, and whenever `just ttr` reports that YouTube refused the vault session, follow [Renew through the sign-in window](#renew-through-the-sign-in-window). Those errors end with `fix: just transcript-auth-refresh`.
 
 ## Runtime requirements
 
@@ -28,7 +28,7 @@ The first time, and whenever `just ttr` reports that YouTube refused the vault s
 
 Add the key to the store as `docs/operations/secrets.md` in pascalandy/dotfiles describes. The runtime reads `DEEPGRAM_TRANSCRIPT_API_KEY` from the environment first, then runs `fnox exec --only DEEPGRAM_TRANSCRIPT_API_KEY --if-missing error -- printenv DEEPGRAM_TRANSCRIPT_API_KEY` with the key held in memory only. It tries `fnox` on `PATH`, then `~/.local/bin/fnox`, then `~/.local/share/fnox/fnox`. It never reads the dictation key `DEEPGRAM_API_KEY` and never prints a key.
 
-The scripts pin `yt-dlp` to `2026.7.4`, the version covered by the Helium export and transport check. They install its default dependencies, including the matching EJS challenge solver.
+The scripts pin `yt-dlp` to `2026.7.4`, the version covered by the transport check. They install its default dependencies, including the matching EJS challenge solver.
 
 ## Commands and options
 
@@ -209,7 +209,7 @@ A run reads YouTube through a cookies file: `--cookies FILE`, or else the sessio
 
 One yt-dlp call reads the video's title and ID and downloads its best native audio stream at 64 kbps or less, or its best audio when none is that small. Deepgram receives that file as is, with no transcode.
 
-YouTube Premium needs no extra setting: the vault session carries the account signed in to the configured Helium profile.
+YouTube Premium needs no extra setting: the vault session carries the account signed in during the last renewal.
 
 Run the free transport check on the canonical video from [Test videos](#test-videos):
 
@@ -229,18 +229,24 @@ The only copy of the session is the age-encrypted fnox entry `YOUTUBE_COOKIES_TX
 
 YouTube runs, doctor, smoke and `auth check` choose the vault by default. A dry run names `fnox:YOUTUBE_COOKIES_TXT` after `fnox list` finds the entry, and decrypts nothing. Normal vault runs require a positive signed-in YouTube response before reading Deepgram credentials or starting paid work. When the entry exists but fnox cannot read it, the run fails without an anonymous fallback.
 
-#### Renew from the configured Helium profile
+#### Renew through the sign-in window
 
-On the source Mac, configure the dedicated profile in `youtube-session.toml`.
-Follow [YouTube session renewal](references/youtube-auth-refresh.md) to locate
-the local settings file, export the session, and verify the result.
+Run `just transcript-auth-refresh` in a terminal on a machine with a desktop,
+then sign in to YouTube in the window it opens. The window runs on a temporary
+profile and closes by itself about half a minute after YouTube saves the
+account, so no browser is left to rotate the saved session. No local configuration is needed; the
+optional `youtube-session.toml` only picks the browser or the check's
+User-Agent. [YouTube session renewal](references/youtube-auth-refresh.md)
+gives the steps, what each error means, and how to verify the result.
 
-Sign in again when `auth check` reports that YouTube refused the session or
-the export fails. After renewing the session, run `just transcript-cli auth check`.
+A refused session on one machine is not always a dead session: when that
+machine deploys another vault than the published dotfiles store, and the
+published session works, the error says so and gives the command that deploys
+only the vault. No renewal is needed then.
 
 #### Supply another export
 
-An exported Netscape cookies file works as a local source on macOS and Linux without Helium, its Keychain or the vault. The explicit file selects the cookie source, wins over the vault and uses no anonymous fallback. Other yt-dlp configuration, such as proxy and JavaScript runtime settings, still applies. A missing, empty, unreadable, or malformed file fails locally. A readable export can still be expired or refused by YouTube.
+An exported Netscape cookies file works as a local source on macOS and Linux without a sign-in window or the vault. The explicit file selects the cookie source, wins over the vault and uses no anonymous fallback. Other yt-dlp configuration, such as proxy and JavaScript runtime settings, still applies. A missing, empty, unreadable, or malformed file fails locally. A readable export can still be expired or refused by YouTube.
 
 Keep any files requested by your yt-dlp configuration private. The `--write-info-json` option can include personal information outside Transcript's logs.
 
@@ -281,7 +287,7 @@ Every real test run passes `--profile sonnet`: the current Claude Sonnet at `xhi
 
 Pascal pre-authorizes every paid test run that follows this rule: a video from this table and `--profile sonnet`. The rule covers the E2E closeout and the `youtube.real-summary` feature of `verify-transcript`, so run them without asking. A new row needs his go-ahead before it counts, and so does any other paid run: a URL outside the table, such as a `--youtube-url` override, another profile, or a hint that switches the profile after a failed summary.
 
-Paid tests use the vault session, so they run the same from a local terminal, over SSH, or on Linux. Only `auth refresh` needs the source Mac's desktop session, because macOS Keychain refuses Helium's cookie key over SSH. To test another export, append `--cookies FILE` to the closeout commands.
+Paid tests use the vault session, so they run the same from a local terminal, over SSH, or on Linux. Only `auth refresh` needs a desktop session, because a person signs in in the window it opens. To test another export, append `--cookies FILE` to the closeout commands.
 
 ## Validation model
 
