@@ -12,6 +12,7 @@ description: "Run batches under a Head Chef with no Chef: the Head Chef maps blo
 - **Blocker**: a reason a card waits for another card. Four reasons count: the card uses the other card's contract or output; its acceptance needs the other card; both cards change the same file; the plan orders their groups, e.g. waves or phases, and does not mark them independent
 - **Lot map**: Head Chef's Align view of the batches. It gives each batch's blockers with their reasons, the batches that run in parallel and the critical path with its length in cards
 - **QA item**: a plan item that tests merged cards without changing code. It opens no PR and has no Cook
+- **Tool worker**: a side delegate that executes assigned tool calls for its lead, without an independent QA or delivery role
 - **Chain**: reviewer or side delegate reports to its Cook, Cook to Head Chef, Head Chef to Pascal
 - **Review tier**: `high` or `low` for one PR, from the rule the repository's `AGENTS.md` gives, applied to the files the PR changes. Without such a rule, every PR is high
 - **Loop 1**: 🧰 review-loop on one high PR, via manic-1 and manic-2 angles. A low PR skips it
@@ -24,12 +25,12 @@ description: "Run batches under a Head Chef with no Chef: the Head Chef maps blo
 
 | Role | Runs as | Title | Statuses | Responsibility |
 |---|---|---|---|---|
-| Head Chef | Pascal's pinned thread | `Head Chef <id4> <done>/<batches> <status> <subject>` | 🟢 ⏳ ❓ ⛳ ⏹️ | Bridges needs and requirements, splits batches, creates each Cook's worktree, launches and guides Cooks, resumes coordination on escalation, removes each settled Cook's worktree. Never edits code or opens a PR, even after Close |
+| Head Chef | Pascal's pinned thread | `Head Chef <id4> <done>/<batches> <status> <subject>` | 🟢 ⏳ ❓ ⛳ ⏹️ | Bridges needs and requirements, splits batches, creates each Cook's worktree, launches and guides Cooks, resumes coordination on escalation, relays QA evidence and retains/removes Cook and QA worktrees under Coordinate. Never edits code or opens a PR, even after Close |
 | Cook | Thread bound to its own worktree | `🧑‍🍳 Cook <b>.1 <id4> <status> <batch>` | 🍳 ⏸️ 🍽️ 🔀 🧹 ⛳ ⏹️ | Runs Pascal's solo recipe on every card of its batch, one PR per card in one stack, owns watches, docs and both loops, then merges and releases under full-send and closes its batch |
 | Watchdog | Head Chef's delegate | `🐕 Watchdog · Head Chef <id4>` | none | Ticks in its own thread, wakes failed threads and stalled Cooks, alerts Head Chef when repair is needed |
 | Reviewer | Cook's delegate, one review-loop round | `👀 loop-<n> · Cook <b>.1 <id4>` | none | Reviews one round of loop `<n>` under its brief |
 | Side delegate | Cook's delegate | `🔧 <task> · Cook <b>.1 <id4>` | none | Runs side work the Cook delegates, e.g. repository's Verify |
-| QA agent | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the merged cards its QA item names, with no implementation context, and files each finding |
+| QA agent | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the merged cards its QA item names, with no implementation context, files findings and delivers durable evidence with its PM report |
 
 `<id4>` = last four characters of first Head Chef's threadId; a Head Chef that takes over the run keeps it. `<b>` numbers batches in launch order. Cook title keeps the `.1` of earlier routes for replay; a replacement keeps it. `<n>` is `1` or `2`. `<q>` numbers QA items in launch order. `<task>` names the side work in one word, e.g. `verify`. `<done>` counts delivered batches. Status is the emoji alone. ❓ adds the item label. Words in the Statuses table are a glossary; never put them in a title. Put status before subject, without `·` separators. Progress goes in `📍` lines, never in a title.
 
@@ -250,7 +251,7 @@ A Report message uses only its field set below. Max 8 lines and 1200 characters,
 
 A Cook lists its PRs and heads in `🍽️ Batch ready` or `🔀 Batch merging`, and again after a restack. Later messages give the range only if needed to identify a partial outcome.
 
-Head Chef's Close removes the cache folders → a message to Pascal cites only PR, issue and artifact URLs, except a follow-up naming a folder kept after a failed cleanup.
+Head Chef's Close removes disposable cache folders. A message to Pascal may cite PR, issue and artifact URLs, durable QA-disk paths and durable display copies; never cite worktree or cache paths as evidence. Translate explanatory text into the PM's language while preserving summary fields, factual results and artifact references.
 
 For clock times in messages and Details, follow [Report times](../../SKILL.md#report-times).
 

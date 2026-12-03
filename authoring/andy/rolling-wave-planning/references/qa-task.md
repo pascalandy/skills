@@ -14,20 +14,20 @@ If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5
 7. Run each acceptance item of each tested task, and the `Verify` command, on the default branch
 8. Examine the edge cases near the scenarios
 9. Open one issue for each finding, as [Findings and verdicts](../SKILL.md#findings-and-verdicts) says
-10. Post the QA report on the QA issue. The report contains:
+10. Prepare the QA report. Keep the GUI reservation through step 14. The report contains:
     - A summary of 3 lines for the PM: outcome and tested scope; verdict and failed steps; findings and next action
     - The scenarios that you ran
     - The evidence: commands/output and the durable run folder on the QA disk, outside worktrees and caches, with `index.html`, `shots/` and `qa.json` naming tested SHA, machine, scenarios, results and evidence paths. Run the gallery step for manual journeys too. Capture dark/light shots of every changed screen and a guided video of every new or changed journey; publish videos under `<run>/flows/` with the project's render/push recipes, then read back the artifacts
-    - 4–6 inline key PNGs, a `What each picture shows` table describing each in words, and gallery/video links. Supply local copies beside the coordinator for inline relay; originals stay on the QA disk. For wholly nonvisual QA, keep the summary and run record and write `no visual evidence: <reason>` instead of pictures/gallery/videos. Any visible part requires the GUI pass
+    - For the PM conversation, 4–6 inline key PNGs, a `What each picture shows` table describing each in words, and gallery/video links. Use the brief's durable relay folder and transfer recipe to deliver display copies to the coordinator; originals stay on the QA disk. The QA issue comment keeps the text, table and durable artifact references, rather than Markdown images pointing at local files. For wholly nonvisual QA, keep the summary and run record and write `no visual evidence: <reason>` instead of pictures/gallery/videos. Any visible part requires the GUI pass
     - The findings
     - The verdict
     - The line `Independence: fresh session on <QA machine>, no implementation context; verified PRs #57 #58`
 
-    Send this full report to the coordinator for inline PM relay after every QA. It is the end notice and releases the GUI session. The QA session changes no code, makes no commit and opens no PR. Hand the run record to the brief's separate record owner, who uses the project's pull recipe and commits it in a small record PR. Retain both implementation and QA worktrees until all QA testing them has reported and durable evidence and the committed record are secured; then the coordinator removes clean, merged worktrees with `git worktree remove`, without `--force`
+    The QA session changes no code, makes no commit and opens no PR. The brief names an authorized actor for cross-machine evidence and record transfers, a local record owner and the Cook responsible for the record PR's checks and merge. Deliver the record through the project's import recipe; the local record owner commits it for that small PR. Retain both implementation and QA worktrees until all QA testing them has reported and durable evidence and the committed record are secured; then the coordinator removes clean, merged worktrees with `git worktree remove`, without `--force`
 11. Set the verdict label: `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected`
 12. If `gates` of [the graph file](../SKILL.md#dependency-graph) of the wave has this QA task and the verdict is `rejected`, keep the QA issue open. In all other cases, close it
 13. For each open `qa-finding` issue whose fix task is closed, or that has the label `qa-recheck`, run its reproduction on the default branch and comment the evidence
     - Remove the label `qa-recheck`
     - If the reproduction passes, close the finding
     - If the reproduction fails and the finding has a fix task, open the fix task again
-14. Do the cleanup steps of `plan/qa.md`
+14. Do the cleanup steps of `plan/qa.md`. Include step 13's results in the report, post its text and artifact references on the QA issue, then send the full report and inline pictures to the coordinator for PM relay as the end notice. Release the GUI reservation only after rechecks and cleanup finish. If the run stops early, notify the coordinator with the blocker and available evidence; it confirms the agent has stopped acting on the environment before releasing the slot, leaving the QA incomplete

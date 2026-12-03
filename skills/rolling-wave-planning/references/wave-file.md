@@ -70,8 +70,9 @@ One sentence.
   - [ ] FR-03: A wrong password shows an error and does not create a session
 - Also check: every verified task's Acceptance still passes on the default branch; `just check` passes.
 - Traps: Want: each scenario run once with its evidence. Not: a full audit of the screens.
-- Output: PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
-- Record owner: <worker or the Cook when this run proves its own card>. Name the durable run root, evidence recipe, pull recipe and repository record path, such as `docs/qa/<run>.json`. The QA session makes no commit or PR. The record owner imports and commits the run record in a small record PR
+- Output: QA report comment, verdict label and one issue per finding; PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs in the PM conversation, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each new or changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
+- Record owner: <local worker or Cook when this run proves its own card>; record PR Cook: <owner of required checks and merge>. Name the durable run root, evidence/import recipes and repository record path, such as `docs/qa/<run>.json`. The QA session makes no commit or PR; the local owner commits the delivered run record for the small record PR
+- Evidence handoff: <authorized transfer actor, durable inline-PNG relay folder on the coordinator's machine outside worktrees/caches, recipient machine and transfer recipe>; confirm copies and delivered run record are readable there
 - Ready review: Product Owner, YYYY-MM-DD, plan checks pass
 
 ```json
