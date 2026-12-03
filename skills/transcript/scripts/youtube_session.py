@@ -52,11 +52,13 @@ REFRESH_HINT = (
     f"Run '{REFRESH_COMMAND}' from the skills checkout on a machine with a desktop, "
     "then sign in to YouTube in the window it opens"
 )
+# YouTube's sign-in handoff refuses next=/robots.txt as an invalid forwarding
+# parameter and drops the login, so the handoff lands on the home page.
 SIGNIN_URL = "https://accounts.google.com/ServiceLogin?" + urlencode(
     {
         "service": "youtube",
         "continue": "https://www.youtube.com/signin?"
-        + urlencode({"action_handle_signin": "true", "next": "/robots.txt"}),
+        + urlencode({"action_handle_signin": "true", "next": "/"}),
     }
 )
 # .youtube.com cookies that only a signed-in account carries
