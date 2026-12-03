@@ -14,6 +14,7 @@ import httpx
 import pytest
 import transcript
 import youtube_session as session
+import youtube_smoke
 
 REAL_FNOX_RUN = session._fnox_run
 REAL_STALE_STORE = session.stale_store
@@ -1101,3 +1102,48 @@ def test_a_download_failure_after_a_confirmed_session_does_not_blame_it(
     assert "The page needs to be reloaded (SID=[redacted])" in error
     assert "session expired" not in error and "transcript-auth-refresh" not in error
     assert VALUE not in output.err
+
+
+def test_a_temporary_download_failure_keeps_yt_dlp_s_error(monkeypatch, capsys) -> None:
+    use_vault(monkeypatch, FakeFnox())
+    monkeypatch.setattr(session, "check_session", lambda *_a, **_k: None)
+    monkeypatch.setattr(transcript, "validate_env", lambda *_a: "deepgram-key")
+    monkeypatch.setattr(
+        transcript,
+        "run_child",
+        lambda command, **_k: subprocess.CompletedProcess(
+            command, 1, "", "ERROR: unable to download video data: HTTP Error 503\n"
+        ),
+    )
+
+    code = transcript.main(["run", "youtube", "--url", URL, "--no-summary"])
+
+    error = json.loads(capsys.readouterr().err.splitlines()[-1])["errors"][0]
+    assert code == transcript.TEMPORARY
+    assert "sign-in check passed before the download" in error
+    assert "HTTP Error 503" in error and "temporary network failure" in error
+
+
+def test_the_transport_check_does_not_ask_to_renew_a_session_it_verified(
+    monkeypatch, capsys
+) -> None:
+    use_vault(monkeypatch, FakeFnox())
+    checked = []
+    monkeypatch.setattr(session, "check_session", lambda *_a, **_k: checked.append(1))
+    monkeypatch.setattr(
+        transcript,
+        "run_child",
+        lambda command, **_k: subprocess.CompletedProcess(
+            command,
+            1,
+            "",
+            "ERROR: [youtube] EIEc43CxIvY: The page needs to be reloaded\n",
+        ),
+    )
+
+    code = youtube_smoke.main([URL])
+
+    error = json.loads(capsys.readouterr().err.splitlines()[-1])["errors"][0]
+    assert code == 1 and checked
+    assert "The page needs to be reloaded" in error
+    assert "transcript-auth-refresh" not in error and "--debug" in error

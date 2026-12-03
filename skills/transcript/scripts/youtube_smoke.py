@@ -170,15 +170,18 @@ def check(args: argparse.Namespace, argv: Sequence[str]) -> dict:
                 code=TEMPORARY,
                 label="retry",
             ) from error
-        repair = (
-            "replace the YouTube cookies export"
-            if isinstance(auth_mode, CookieFile) and auth_mode.path
-            else f"store a session with '{youtube_session.REFRESH_COMMAND}'"
-        )
+        if isinstance(auth_mode, CookieFile) and auth_mode.verify_session:
+            # the session passed its check above, so renewing it would not help
+            fix = _rerun(argv, drop={"--debug"}, add=("--debug",), prog=PROG)
+        else:
+            repair = (
+                "replace the YouTube cookies export"
+                if isinstance(auth_mode, CookieFile) and auth_mode.path
+                else f"store a session with '{youtube_session.REFRESH_COMMAND}'"
+            )
+            fix = f"{repair}, then run: {rerun}"
         raise Failure(
-            "transport_failed",
-            f"YouTube smoke failed: {error}",
-            f"{repair}, then run: {rerun}",
+            "transport_failed", f"YouTube smoke failed: {error}", fix
         ) from error
     except (WorkflowTimeoutError, subprocess.TimeoutExpired) as error:
         raise Failure(

@@ -1338,12 +1338,19 @@ def run_ytdlp(
             raise YtDlpError(str(error)) from None
         if result.returncode != 0:
             temporary = bool(YTDLP_TEMPORARY.search(result.stderr or result.stdout))
-            if auth_mode.verify_session and not temporary:
+            if auth_mode.verify_session:
                 raise YtDlpError(
                     "The YouTube sign-in check passed before the download, then yt-dlp "
                     f"failed: {_ytdlp_errors(result.stderr or result.stdout, secrets)}. "
-                    "Check transport: "
-                    + shlex.join(["uv", "run", str(SCRIPT_DIR / "youtube_smoke.py")])
+                    + (
+                        "A temporary network failure may allow a later retry."
+                        if temporary
+                        else "Check transport: "
+                        + shlex.join(
+                            ["uv", "run", str(SCRIPT_DIR / "youtube_smoke.py")]
+                        )
+                    ),
+                    temporary=temporary,
                 )
             raise YtDlpError(
                 "yt-dlp cookies-file transport failed. "
