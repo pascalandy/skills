@@ -7,6 +7,7 @@ Follow Implement, Docs, loop 2 under Loops and Proof in process order, then [coo
 Each step runs the solo skill it names. Brigade rules below override those skills:
 
 - Ask Head Chef with `t3_thread_send`; show ⏸️ until it answers. Never use a question tool, e.g. AskUserQuestion
+- When delegation has no permitted executor, run authorized repository fetch/push in the brief's credential form, PR control-plane and the repository's unchanged standard gates directly. This includes local clients those gates start. Record each such command in the PR body; reviewers, council seats and tool workers keep their network ban
 - Delivery mode and merge rule in [Decisions](../involtini.md#decisions) replace 🧰 full-send's merge gate; [cook-closing](cook-closing.md) replaces its Merge step. From full-send, use only Proof and its babysit step; loops replace its codex-loop step, [Report](../involtini.md#report) replaces its report
 - Between rounds, follow [Fix](#fix) instead of review-loop's local-only restriction
 - [Shared rules](../involtini.md#shared-rules) set one PR per card, layer ownership and repository's `AGENTS.md` first

@@ -62,6 +62,7 @@ One sentence.
 
 #### E04-QA1: QA: <epic name> → #60
 - Kind: qa · Executor: QA agent on the QA machine · State: todo · Verdict: —
+- Procedure: Read <absolute path to rolling-wave-planning/references/qa-task.md on the QA machine> and follow every applicable step
 - Context: what the epic delivers for the user, in 2–3 sentences.
 - Traces: [BC §4](../00-business-case.md#4-onboarding), SC2, FR-03
 - QA scenarios (≤ 8):
@@ -90,6 +91,7 @@ One sentence.
 
 - Each acceptance item and each QA scenario is a command with an expected result, or exact steps with a result that a person can see. Never write "works correctly"
 - A QA scenario starts with each `FR-NN` or `NFR-NN` of `qa.md` that it tests
+- Before handoff, resolve the QA Procedure path to an installed or source skill and confirm the QA executor can read it
 - `Traps` is optional, as [Traps](../SKILL.md#traps) says
 
 ## Graph block
