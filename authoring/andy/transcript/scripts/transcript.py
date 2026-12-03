@@ -1310,6 +1310,12 @@ def run_ytdlp(
     if isinstance(auth_mode, CookieFile):
         try:
             with private_cookie_file(auth_mode) as cookie_path:
+                # read before yt-dlp, which rewrites its copy of the jar
+                secrets = {
+                    cookie.value
+                    for cookie in youtube_session.load_cookie_jar(cookie_path)
+                    if cookie.value and len(cookie.value) >= 4
+                }
                 result = run_child(
                     [
                         *YTDLP_MODULE_COMMAND,
@@ -1332,6 +1338,20 @@ def run_ytdlp(
             raise YtDlpError(str(error)) from None
         if result.returncode != 0:
             temporary = bool(YTDLP_TEMPORARY.search(result.stderr or result.stdout))
+            if auth_mode.verify_session:
+                raise YtDlpError(
+                    "The YouTube sign-in check passed before the download, then yt-dlp "
+                    f"failed: {_ytdlp_errors(result.stderr or result.stdout, secrets)}. "
+                    + (
+                        "A temporary network failure may allow a later retry."
+                        if temporary
+                        else "Check transport: "
+                        + shlex.join(
+                            ["uv", "run", str(SCRIPT_DIR / "youtube_smoke.py")]
+                        )
+                    ),
+                    temporary=temporary,
+                )
             raise YtDlpError(
                 "yt-dlp cookies-file transport failed. "
                 + (
@@ -1490,6 +1510,17 @@ def export_results(
             retry,
         )
     return [["copy", f"{destination}{Path(folder).name}"] for folder in folders]
+
+
+def _ytdlp_errors(text: str, secrets: set[str]) -> str:
+    """yt-dlp's last ERROR line, or its last line, with each cookie value masked."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    errors = [line for line in lines if line.startswith("ERROR:")]
+    chosen = (errors or lines)[-1:] or ["no diagnostic was returned"]
+    masked = chosen[0]
+    for secret in sorted(secrets, key=len, reverse=True):
+        masked = masked.replace(secret, "[redacted]")
+    return _clean_subprocess_diagnostic(masked)[:500]
 
 
 def _clean_subprocess_diagnostic(text: str) -> str:
@@ -2662,12 +2693,12 @@ def build_parser() -> TranscriptParser:
     auth_refresh = _command_parser(
         auth_actions,
         "refresh",
-        help_text="Renew the vault session from the locally configured Helium profile",
+        help_text="Renew the vault session through a sign-in window it opens",
         description=(
-            "Run on the source Mac, in its unlocked desktop session, after signing in "
-            "to YouTube and closing the configured profile's window. Set the profile "
-            "in the local youtube-session.toml file. Verify the export, then encrypt it "
-            "into YOUTUBE_COOKIES_TXT in the fnox store of a new dotfiles worktree, "
+            "Run in a terminal on a machine with a desktop. It opens a browser window "
+            "on a temporary profile; sign in to YouTube there and it closes by itself. "
+            "It then verifies the YouTube cookies and encrypts them into "
+            "YOUTUBE_COOKIES_TXT in the fnox store of a new dotfiles worktree, "
             "branched off the clone that 'chezmoi source-path' names. Commit it, open "
             "the PR and land it with 'just merge', which updates every machine. No "
             "plaintext file is kept."
@@ -2692,7 +2723,7 @@ def build_parser() -> TranscriptParser:
         "-n",
         "--dry-run",
         action="store_true",
-        help="Name the update without reading cookies, accessing Keychain or writing",
+        help="Name the update without opening a browser, reading cookies or writing",
     )
     for command in (auth_check, auth_refresh):
         command.add_argument(
@@ -3118,7 +3149,7 @@ def _doctor_checks(
                 "which YouTube often refuses"
             )
             browser_status = "warn"
-            browser_hint = f"On the source Mac, run: {youtube_session.REFRESH_COMMAND}"
+            browser_hint = youtube_session.REFRESH_HINT
         checks.append(
             _doctor_check(
                 browser_check,
@@ -3635,6 +3666,15 @@ def _run_preflight(
         raise Failure("preflight_failed", str(error), _without_summary(argv)) from error
     except youtube_session.SessionError as error:
         temporary = isinstance(error, youtube_session.SessionNetworkError)
+        stale = (
+            youtube_session.stale_store()
+            if not temporary
+            and isinstance(plan.youtube_auth, CookieFile)
+            and plan.youtube_auth.path is None
+            else None
+        )
+        if stale is not None:
+            raise Failure("youtube_store_stale", stale.message, stale.fix) from None
         raise Failure(
             "youtube_session_failed",
             str(error),
@@ -4053,8 +4093,20 @@ def _run_auth(args: argparse.Namespace) -> dict:
                     f"{youtube_session.VAULT_LABEL} is not in the vault. "
                     + youtube_session.REFRESH_HINT
                 )
-            with private_cookie_file(CookieFile()) as cookies:
-                youtube_session.check_session(cookies, timeout=min(args.timeout, 25))
+            try:
+                with private_cookie_file(CookieFile()) as cookies:
+                    youtube_session.check_session(
+                        cookies, timeout=min(args.timeout, 25)
+                    )
+            except youtube_session.SessionNetworkError:
+                raise
+            except youtube_session.SessionError:
+                stale = youtube_session.stale_store()
+                if stale is None:
+                    raise
+                raise youtube_session.SessionError(
+                    f"{stale.message}: {stale.fix}"
+                ) from None
             return {"authenticated": True, "file": youtube_session.VAULT_LABEL}
         if args.dotfiles_worktree is None:
             if args.dry_run:

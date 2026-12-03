@@ -27,9 +27,7 @@ def test_canonical_fixture_is_documented_for_the_transport_check() -> None:
         assert "transport check" in content
 
 
-def test_ytdlp_pin_matches_source_export_smoke_check_and_docs() -> None:
-    import youtube_session
-
+def test_ytdlp_pin_matches_source_smoke_check_and_docs() -> None:
     source_text = (SKILL_DIR / "scripts" / "transcript.py").read_text(encoding="utf-8")
     smoke_text = (SKILL_DIR / "scripts" / "youtube_smoke.py").read_text(
         encoding="utf-8"
@@ -40,10 +38,6 @@ def test_ytdlp_pin_matches_source_export_smoke_check_and_docs() -> None:
     assert source_pin is not None
     assert smoke_pin is not None
     assert source_pin.group(1) == smoke_pin.group(1) == "2026.7.4"
-    normalized_adapter_pin = ".".join(
-        str(int(part)) for part in youtube_session.SUPPORTED_YTDLP_VERSION.split(".")
-    )
-    assert normalized_adapter_pin == source_pin.group(1)
 
     check_runner = (REPO_ROOT / "scripts" / "check.py").read_text(encoding="utf-8")
     assert f"yt-dlp=={source_pin.group(1)}" in check_runner
@@ -55,7 +49,7 @@ def test_docs_explain_youtube_auth_sources() -> None:
     required_phrases = (
         "A run never reads a browser",
         "else anonymous access",
-        "youtube-session.toml",
+        "sign in to YouTube in the window it opens",
     )
     for documentation in (SKILL_DIR / "SKILL.md", SKILL_DIR / "README.md"):
         content = documentation.read_text(encoding="utf-8")

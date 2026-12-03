@@ -14,11 +14,13 @@ import pytest
 @pytest.fixture(autouse=True)
 def isolated_youtube_vault(monkeypatch: pytest.MonkeyPatch) -> None:
     """Unit tests never reach the real vault: with no fnox installed, YouTube
-    runs anonymously. A test that needs the vault replaces `_fnox_run`."""
+    runs anonymously. A test that needs the vault replaces `_fnox_run`. A
+    refused session never compares this machine's real dotfiles store either."""
     import youtube_session
 
     monkeypatch.delenv(youtube_session.VAULT_KEY, raising=False)
     monkeypatch.setattr(youtube_session, "_fnox_run", lambda *_a, **_k: None)
+    monkeypatch.setattr(youtube_session, "stale_store", lambda: None)
 
 
 # Add the scripts directory to sys.path so `from transcript import ...` works
