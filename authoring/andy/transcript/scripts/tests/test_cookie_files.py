@@ -46,6 +46,7 @@ def test_transport_owns_a_private_copy_on_every_exit(
         assert path.read_bytes() == original
         assert "--no-cookies-from-browser" in command
         assert "--cookies-from-browser" not in command
+        assert "youtube:player_js_variant=tv" in command
         path.write_text("changed by yt-dlp", encoding="utf-8")
         if outcome == "timeout":
             raise subprocess.TimeoutExpired(command, kwargs["timeout"])

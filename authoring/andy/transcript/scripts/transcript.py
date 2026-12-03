@@ -1317,6 +1317,10 @@ def run_ytdlp(
                         str(cookie_path),
                         "--no-cookies-from-browser",
                         "--no-update",
+                        # The default `main` player crashes yt-dlp 2026.7.4's
+                        # challenge solver for signed-in sessions (yt-dlp#18124)
+                        "--extractor-args",
+                        "youtube:player_js_variant=tv",
                         *args,
                         url,
                     ],
