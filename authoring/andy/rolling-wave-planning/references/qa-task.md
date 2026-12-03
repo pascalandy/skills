@@ -3,6 +3,8 @@
 Read this file when you are the QA agent and you do a QA task.
 If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5, then step 11. Do step 10 for those findings and their evidence, then steps 12 and 13 for cleanup, the PM report and run-record handoff. Keep the original QA issue's verdict and state.
 
+For any interruption after the GUI reservation and before the end notice, including transfer or readback failure, notify the coordinator with the blocker and available evidence, then stop this workflow. Keep a normal QA issue open and incomplete; a recheck-only run preserves its original verdict and state. The coordinator confirms the agent has stopped acting on the environment before releasing the slot, including when the agent died without a notice. It assigns resumption after the blocker clears and clears a stale assignee before a fresh agent takes the issue.
+
 1. Confirm that this session runs on the QA machine that `01-project.md` names. If it does not, stop and tell the PM. For any visible behavior, confirm the GUI agent link is reachable before launch, with `t3_environment_links` in T3; SSH access is insufficient. Use the GUI agent session and serialize GUI QA on that machine. If unreachable, keep a draft and tell the coordinator to continue independent work while access is restored
 2. Take a ready issue with the label `qa`: each of its blockers is closed and it has no assignee
    - If this session wrote or reviewed code for a task that the issue tests, stop and tell the Product Owner
@@ -28,7 +30,7 @@ If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5
     - Remove the label `qa-recheck`
     - If the reproduction passes, close the finding
     - If the reproduction fails and the finding has a fix task, open the fix task again
-12. Do the cleanup steps of `plan/qa.md`. If cleanup cannot finish, stop this workflow here and notify the coordinator with the blocker and available evidence. It confirms the agent has stopped acting on the environment before releasing the slot. Keep the QA incomplete and its issue open
+12. Do the cleanup steps of `plan/qa.md`. If cleanup cannot finish, apply the interruption rule above and stop here
 13. Update the report and run record with recheck and cleanup results. Deliver the final record and display copies to the brief's durable relay folder through its authorized transfer step, and confirm readback. Post the report's text and artifact references on the QA issue, then send the full report and inline pictures to the coordinator for PM relay as the end notice. Release the GUI reservation only now, after rechecks, cleanup and report publication
 14. Set the verdict label: `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected`
 15. If `gates` of [the graph file](../SKILL.md#dependency-graph) of the wave has this QA task and the verdict is `rejected`, keep the QA issue open. In all other cases, close it. A QA issue closes only after cleanup and its report are complete
