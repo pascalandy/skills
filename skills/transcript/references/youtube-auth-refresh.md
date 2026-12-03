@@ -53,12 +53,12 @@ With only the installed skill, run `uv run <skill_dir>/scripts/transcript.py aut
 
 The command creates a temporary linked worktree of the dotfiles clone that `chezmoi source-path` names, branched off its `origin/HEAD`. It exports YouTube cookies into a private temporary file and checks that YouTube recognizes the session. After a successful check it writes to `dot_config/private_fnox/private_config.toml` in the worktree through `fnox set` with the age provider and stdin, restores `as_file = true` if needed, verifies the write through `fnox exec`, and removes the temporary file. It then requires that only that file changed, commits it, pushes, opens the PR and runs `just merge` there, which deploys the updated store across the fleet, as `docs/operations/secrets.md` of dotfiles allows for a values-only diff. On success it removes the worktree.
 
-A failed export, check or vault write removes the worktree and changes nothing; rerun the command. A failure while landing the verified store keeps the worktree and names it: finish the landing there with `just merge`.
+A failed export, check or vault write removes the worktree and changes nothing; rerun the command. A failure while landing the verified store keeps the worktree and names it: finish the landing there with `just merge`. When the PR merged and only the deploy missed a machine, the command removes the worktree and names the PR.
 
 To write into a worktree you prepared, pass `--dotfiles-worktree <dotfiles-worktree>`. The command then lands nothing, and its answer lists the steps that land the change.
 
 ## 4. Verify
 
-Require exit `0` and `ok: true`. Run `just transcript-cli auth check` on each relevant machine. A machine whose dotfiles clone has uncommitted changes keeps its old store until that clone is clean, because `fleet-pull` leaves it alone. Report the merged PR and the check results.
+Require exit `0` and `ok: true`. Run `just transcript-cli auth check` on each relevant machine. A machine whose dotfiles clone has uncommitted changes keeps its old store until that clone is clean, because `fleet-pull` leaves it alone. Running `chezmoi apply` from that stale clone writes its older store back. Report the merged PR and the check results.
 
 Keep cookie contents and Keychain passwords out of chat, logs and Git.

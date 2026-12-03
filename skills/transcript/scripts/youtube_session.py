@@ -638,6 +638,13 @@ def _landing_step(
     return (result.stdout or "").strip()
 
 
+def _pr_merged(pr: str, cwd: Path) -> bool:
+    with contextlib.suppress(SessionError):
+        state = ["gh", "pr", "view", pr, "--json", "state", "--jq", ".state"]
+        return _landing_step(state, cwd=cwd) == "MERGED"
+    return False
+
+
 def dotfiles_clone() -> Path:
     """The dotfiles clone chezmoi applies from; a refresh branches off it, never writes it."""
     for chezmoi in CHEZMOI_CANDIDATES:
@@ -694,6 +701,7 @@ def refresh_and_land(*, timeout: float = 60) -> tuple[list[list[str]], list[str]
     except BaseException:
         remove_worktree()
         raise
+    pr = None
     try:
         _landing_step(["git", "add", "--all"], cwd=worktree)
         changed = _landing_step(
@@ -711,6 +719,15 @@ def refresh_and_land(*, timeout: float = 60) -> tuple[list[list[str]], list[str]
             ["just", "merge"], cwd=worktree, capture=False, timeout=MERGE_TIMEOUT
         )
     except SessionError as error:
+        # `just merge` also fails when the PR merged but a machine skipped the deploy
+        if pr is not None and _pr_merged(pr, worktree):
+            remove_worktree()
+            raise SessionError(
+                f"The renewed session landed in {pr}, but 'just merge' did not deploy "
+                "it on every machine: read its report above. A machine whose dotfiles "
+                "clone it left alone keeps its old session until that clone is clean "
+                "and pulled"
+            ) from None
         raise SessionError(
             f"{error}. The renewed session waits in {worktree} on branch {branch}: "
             "finish there by committing, pushing and opening the PR if missing, "
