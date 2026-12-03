@@ -542,9 +542,12 @@ def make_remote_dotfiles(tmp_path: Path) -> tuple[Path, Path]:
 class FakeTools:
     """Real git; chezmoi names the clone, gh and just only record their call."""
 
-    def __init__(self, clone: Path, *, merge_fails: bool = False) -> None:
+    def __init__(
+        self, clone: Path, *, merge_fails: bool = False, merged: bool = False
+    ) -> None:
         self.clone = clone
         self.merge_fails = merge_fails
+        self.merged = merged
         self.calls: list[tuple[list[str], str | None]] = []
 
     def __call__(self, command, *, input=None, timeout=None, capture=True, cwd=None):
@@ -555,6 +558,9 @@ class FakeTools:
         if command[:3] == ["gh", "pr", "create"]:
             url = "https://github.com/example/dotfiles/pull/7"
             return subprocess.CompletedProcess(command, 0, f"{url}\n", "")
+        if command[:3] == ["gh", "pr", "view"]:
+            state = "MERGED" if self.merged else "OPEN"
+            return subprocess.CompletedProcess(command, 0, f"{state}\n", "")
         if command == ["just", "merge"]:
             return subprocess.CompletedProcess(
                 command, int(self.merge_fails), None, None
@@ -619,12 +625,14 @@ def test_refresh_without_a_worktree_lands_the_vault_change_then_cleans_up(
     assert len(worktrees) == 1
 
 
-@pytest.mark.parametrize("failure", ["refused", "merge"])
+@pytest.mark.parametrize("failure", ["refused", "merge", "deploy"])
 def test_refresh_without_a_worktree_keeps_it_only_once_the_vault_changed(
     tmp_path, monkeypatch, capsys, failure
 ) -> None:
     origin, clone = make_remote_dotfiles(tmp_path)
-    tools = FakeTools(clone, merge_fails=failure == "merge")
+    tools = FakeTools(
+        clone, merge_fails=failure != "refused", merged=failure == "deploy"
+    )
     monkeypatch.setattr(session, "run_process", tools)
     for name in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{name}_NAME", "test")
@@ -653,10 +661,15 @@ def test_refresh_without_a_worktree_keeps_it_only_once_the_vault_changed(
         assert "stored session" not in error
         assert worktrees.count("worktree ") == 1
         assert all(command[0] != "gh" for command, _cwd in tools.calls)
-    else:
+    elif failure == "merge":
         assert worktrees.count("worktree ") == 2
         kept = next(cwd for command, cwd in tools.calls if command == ["just", "merge"])
         assert kept in error and "just merge" in error
+    else:
+        # The PR merged and only the deploy missed a machine: nothing is left to finish
+        assert worktrees.count("worktree ") == 1
+        assert "landed in https://github.com/example/dotfiles/pull/7" in error
+        assert "waits in" not in error
 
 
 def test_refresh_dry_run_without_a_worktree_names_the_clone_and_writes_nothing(
