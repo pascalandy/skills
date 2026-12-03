@@ -17,7 +17,7 @@ Each step runs the solo skill it names. Brigade rules below override those skill
    - Bug card: run 🧰 diagnose before reading source code. Send its one question for Pascal to Head Chef; show ⏸️ until answer comes
    - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
    - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../involtini.md#decisions) tells. Apply shared Model selection for delegated side work. Copy side delegate's title from Roles word for word
-   - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Link it with `link_pull_request` and own its `watch_pull_request`, unless oem's no-checks rule applies. Renew an ended watch or reconcile PR state when registration fails
+   - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Pass PR bodies through a structured argument or body file; helpers treat backticks literally and never evaluate body text as shell. Include fixture constraints and stable element keys needed by downstream QA journeys. Link it with `link_pull_request` and own its `watch_pull_request`, unless oem's no-checks rule applies. Renew an ended watch or reconcile PR state when registration fails
    - Rate the PR's [review tier](../involtini.md#vocabulary) and record it with the files that decide it in Detail. On a high PR, run loop 1 as [Loops](#loops) says, until it ends. Only then start next card
 
    Done when every card has its PR, evidence for each acceptance criterion, green checks and an ended loop 1 or a recorded low tier, or is reported blocked with its reason
@@ -33,12 +33,12 @@ Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [
    - Loop 2: base SHA at trunk merge base, head SHA at stack top
 
    Done when both literal SHAs and covering checks are recorded
-3. Delegate each round with `delegate_task`, `isolation: "worktree"`, `mode: "async"`, `role: "review"`, title `👀 loop-<n> · Cook <b>.1 <id4>` and `clientRequestId: <id4>-<b>.1-loop-<n>-<k>`, where `<k>` counts this Cook's delegations from 1, never reset. Reuse the key only to retry that call. Keep each taskId and follow its `next`. Brief uses review-loop's round 1 contract and severity definitions, with this subject and these additions. Done when round has a taskId
+3. Delegate each round with `delegate_task`, `isolation: "worktree"`, `mode: "async"`, `role: "review"`, title `👀 loop-<n> · Cook <b>.1 <id4>` and `clientRequestId: <id4>-<b>.1-loop-<n>-<k>`, where `<k>` counts this Cook's delegations from 1, never reset. If worktree isolation would create a checkout outside a required run root, use `isolation: "shared"` on the frozen head instead: keep files, index and HEAD unchanged until every reader returns or cancellation is confirmed. Give shared reviewers a read-only brief with literal base/head SHAs and no checkout, detach or mutation steps. Reuse the key only to retry that call. Keep each taskId and follow its `next`. Brief uses review-loop's round 1 contract and severity definitions, with this subject and these additions. Done when round has a taskId
 
 ```text
-Repo: your T3-prepared checkout of <repository>. Base: <sha>. Head: <sha>. Checks: <results>
+Repo: <assigned isolated or shared checkout of repository>. Base: <sha>. Head: <sha>. Checks: <results>
 Subject: git diff <base SHA> <head SHA>. Read surrounding files with git show <head SHA>:<path>.
-Checkout: use only the checkout T3 prepared. It starts at the Cook's last local commit, <literal SHA>; detach it at Head to run code. Keep the Cook's worktree untouched.
+Checkout: <isolated: use only the T3-prepared checkout at Cook's literal last-commit SHA, detach at Head to run code; shared: read-only frozen head, inspect with git show, no mutation>. Keep the Cook's worktree untouched.
 Plan: <goal, every card's acceptance criteria and batch threat model>
 Evidence: <evidence you claim for the acceptance criteria in the subject>
 Docs: <doc layers, top docs PR or no-docs decision; loop 2 only>
@@ -52,7 +52,7 @@ Work folder: <absolute path>
 4. Answer each round's findings as review-loop says, via [Fix](#fix). "The user" in review-loop is Head Chef: send a dispute with both sides and apply its decision under [Decisions](../involtini.md#decisions). Done when every finding has a ledger outcome
 5. Record each loop's rounds, reviewer, ledger and end in Detail. Any end other than APPROVE: continue to Proof and merge gate with Head Chef's decision or remaining doubt. Done when loop's end is recorded
 
-Each isolated round reads its recorded SHAs → both loops can run at once. Apply fixes after their active rounds return. Failed or interrupted round is not approval: read its thread with `t3_thread_read` using its `childThreadId`, cancel it, confirm it stopped, start a fresh round with the ledger. Isolation failure goes to Head Chef for repair.
+Each round reads its recorded SHAs → both loops can run at once. Apply fixes after their active rounds return. Failed or interrupted round is not approval: read its thread with `t3_thread_read` using its `childThreadId`, cancel it, confirm it stopped, start a fresh round with the ledger. Isolation failure goes to Head Chef for repair.
 
 ## Docs
 
@@ -64,6 +64,8 @@ Each isolated round reads its recorded SHAs → both loops can run at once. Appl
 For `Release: yes`, add repository's required release content, e.g. `CHANGELOG.md`, as final stack layer. Done when assigned release content is pushed or `Release: no` applies.
 
 ## Proof
+
+For a known baseline failure, reproduce that exact test on clean main from `git archive`, with a separate target and no patch. If repository procedure permits a waiver, record one signed comment with the baseline SHA, failing command/output, exact waived test and linked fix. Waive only that test through the supported gate procedure, with no manually posted status and no bypass; the waiver expires when the fix merges. If no supported procedure exists, send the doubt to Head Chef. During a storage fault, run gates as [Storage fault](head-chef.md#storage-fault) specifies.
 
 1. Prove every acceptance criterion on current heads with 🧰 full-send Proof. Paste each criterion's evidence untruncated into its PR and read it back, keeping its signature. On each final head, or once on the stack's top head under the stack rule of the [Checks gate](../involtini.md#merge-gates), post required owner statuses with repository's bare recipe under the gate lock in Shared rules, e.g. `just signoff`. Take an unresolved requirement, including a failing layer the Plan forbids changing, to Decisions. Done when each criterion's evidence is in its PR and each owner status is posted or its unresolved requirement is with Head Chef
 2. Babysit every PR with 🧰 babysit-pr, triaging wakes under [Watch findings](#watch-findings). Then follow [cook-closing](cook-closing.md). Done when bots have finished, findings have recorded outcomes, and required checks pass or an unconfirmed check has gone to Head Chef under Decisions

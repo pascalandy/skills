@@ -10,7 +10,7 @@ id: W02
 project: ACME
 status: active   # proposed | planned | active | done | dropped
 label: wave:W02
-skill_version: "3.1.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.0.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -69,7 +69,8 @@ One sentence.
   - [ ] FR-03: A wrong password shows an error and does not create a session
 - Also check: every verified task's Acceptance still passes on the default branch; `just check` passes.
 - Traps: Want: each scenario run once with its evidence. Not: a full audit of the screens.
-- Output: QA report comment, verdict label, one finding issue per finding. No commits, no PRs.
+- Output: PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
+- Record owner: <worker or the Cook when this run proves its own card>. Name the durable run root, evidence recipe, pull recipe and repository record path, such as `docs/qa/<run>.json`. The QA session makes no commit or PR. The record owner imports and commits the run record in a small record PR
 - Ready review: Product Owner, YYYY-MM-DD, plan checks pass
 
 ```json
