@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use as the Product Owner of a rolling-wave plan, when breaking a business case or large plan into rolling waves (Project → Wave → Epic → Task → Subtask) for coding agents, planning QA tasks, triaging discoveries or QA findings into the plan, reviewing a finished wave, re-planning or inserting a wave, reporting where the plan stands or what agents can implement, or syncing plan/ markdown to GitHub issues. An agent that implements, tests or reviews one task follows its brief instead."
 kind: "dev"
-version: "4.0.0"
+version: "4.1.0"
 ---
 
 # Rolling Wave Planning
@@ -15,7 +15,7 @@ The Product Owner plans the later waves again at each wave review.
 
 | Actor | Who | Responsibility |
 |---|---|---|
-| PM | The product manager, Pascal | Approves each checkpoint. Gives the implementation instructions. Does the UAT. Can waive QA |
+| PM | The product manager, Pascal | Approves each checkpoint. Gives the implementation instructions. Watches the demo of each wave. Does the UAT. Can waive QA |
 | Product Owner | An agent session that runs this skill | Writes and revises the plan. Is the only actor that edits `plan/`, always in a `plan:` commit |
 | Implementer | An agent session that executes one task | Follows the task brief and the implementation instructions |
 | QA agent | An agent session on the QA machine | Tests the work of each epic and hands evidence to a separate record owner. The QA session makes no commit and no PR |
@@ -50,6 +50,7 @@ The Product Owner plans the later waves again at each wave review.
 | Task | One agent session and one PR. Split a task that exceeds a task limit, or that defines and also uses a new contract |
 | Subtask | An ordered step of commit size in the PR of its task. Optional. Never a separate PR |
 | QA task | A test of the work of an epic by the QA agent. At most 8 QA scenarios |
+| Demo task | One task for each wave. It shows the PM what the wave changed for a user, or tells the PM that the wave changed nothing that a user can see |
 
 The initial task limits are: one module or at most 8 files, approximately 400 changed lines, at most 5 acceptance items, and no open decision.
 `01-project.md` records the task limits and the QA limits.
@@ -72,7 +73,7 @@ The status of a wave sets its detail level:
 |---|---|
 | `proposed` | Goal, exit criteria and 3 to 6 scope bullets. No epics |
 | `planned` | Epics, each with `Traces`, `Problem (CMO)` and `Outcome (FMO)`. No tasks |
-| `active` | Epics, full task briefs with their graph blocks, and QA tasks |
+| `active` | Epics, full task briefs with their graph blocks, QA tasks and the demo task |
 | `done` | Closed at the wave review, with Learnings |
 | `dropped` | Kept, with a reason in one line and a decision ID |
 
@@ -102,6 +103,7 @@ Only the PM can waive QA. The Product Owner logs each waiver as a decision.
 | Task | `E03-T01` | |
 | Subtask | `E03-T01-S1` | |
 | QA task | `E03-QA1`, `E03-QA2` | One sequence for each epic, for all its QA tasks |
+| Demo task | `W02-DEMO` | One for each wave. It belongs to the wave, not to an epic |
 | Decision | `D001` | |
 
 1. Never renumber an ID and never use an ID again
@@ -144,6 +146,7 @@ plan/
 - When each task of the active wave is finished, dropped, stopped by a `needs-replan` or `0-impediment` label, or blocked by a stopped task or by a QA task, follow **Procedure B**. Do not wait for the QA tasks
 - When a `discovery`, `qa-finding` or `needs-replan` issue is open, follow **Procedure C**
 - To do a QA task, or to check again a finding that has the label `qa-recheck`, follow [QA task](references/qa-task.md)
+- To do a demo task, follow [Demo task](references/demo-task.md)
 - When the PM asks where the plan stands or what agents can implement, write the [status report](#status-report)
 
 Before you write a plan file, read its template:
@@ -171,6 +174,7 @@ Before you write the plan to GitHub or read issue states from GitHub, read [GitH
 8. **Checkpoint:** show the PM the waves, each wave `executor` that is `human` or `tbd`, the open questions and the signals of [Actors](#actors). Continue only when the PM approves
 9. Write W01 at `active` detail: epics with `Traces` and `Executor`, a full brief with its graph block for each task, and QA tasks
    - Plan the QA tasks as [Quality assurance](#quality-assurance) says
+   - Add the [demo task](#demo)
    - Add the tasks and the scope bullets of the [maturity checkpoints](#maturity-checkpoints)
 10. Write W02 at `planned` detail
 11. Keep each later wave `proposed`
@@ -207,6 +211,7 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_20 QA playbook** (§Maturity checkpoints): For each `FR-NN` and `NFR-NN` that an epic of the active wave traces, a QA scenario cites the ID, or a decision logs the waiver of the PM
 - [ ] **RWP_21 Traps** (§Traps): Each `Traps` line has the form `Want: … Not: …` and names an effort sink inside the deliverable
 - [ ] **RWP_22 Version** (§Version): Each new wave file records the current skill version in `skill_version`
+- [ ] **RWP_23 Demo** (§Demo): The active wave has one demo task `WNN-DEMO` with `Executor: agent`. Its `blocked_by` names each task that changes what a user sees, or its `After` says why the wave changed nothing that a user can see. `qa.md` has a `## Demo` section
 
 IDs never change and are never used again. To change the meaning of an item, move its line under `#### Voided` with `void <date>, replaced by RWP_NN`. Give the new item the next free ID.
 
@@ -243,6 +248,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 2. Write the task states and the QA verdicts in the wave file
 3. Give each task one state: `done`, `dropped` with a reason, or `carried→WNN`
    - Carry each QA task that has no verdict, together with its epic (ID rule 5)
+   - Never carry the demo task. If it is not done, remove each unfinished task from its `blocked_by`, then wait until it is done. The demo shows the work that merged
 4. Ask the PM to start a QA agent session on the QA machine, with the path of the wave file
    - The QA agent has no implementation context from this wave
    - The QA agent checks each exit criterion and reports it as met or not met, with evidence
@@ -276,7 +282,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 
 9. Set the next wave in table order to `active`, and the wave after it to `planned`
 10. Do the [maturity checkpoints](#maturity-checkpoints)
-11. Write the new active wave in full: briefs with their graph blocks, QA tasks and carried tasks
+11. Write the new active wave in full: briefs with their graph blocks, QA tasks, the demo task and carried tasks
 12. Do the [plan checks](#plan-checks)
 13. Write the epics of the new planned wave
     - Adjust the `proposed` waves in outline only
@@ -284,7 +290,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 15. Log one decision for each change to the plan structure
 16. Set the task limits and the QA limits again from the PR sizes and the rejection rate of the closed wave
 17. Update the wave table and `Next IDs` in `01-project.md`
-18. **Checkpoint:** show the PM the QA verdicts, the open findings, the criteria that are not met, the verdicts of step 7 and the changes to the plan structure. Continue only when the PM approves
+18. **Checkpoint:** show the PM the demo record of the closed wave first. Then show the QA verdicts, the open findings, the criteria that are not met, the verdicts of step 7 and the changes to the plan structure. Continue only when the PM approves
 19. Sync the plan to GitHub. Close each epic issue that meets the epic closure rule, and do the actions of step 7
 20. Commit, for example `plan: review W01, insert W01B, amend W02`
 21. [Hand off](#hand-off-a-wave) the new active wave
@@ -322,6 +328,7 @@ W02 user-onboarding (active, ready for agents)
 └── E04 A new user gets a welcome email (#52)
     ├── E04-T01 (#61) Email template
     └── E04-QA1 (#63) QA: A new user gets a welcome email
+└── W02-DEMO (#64) Demo: user onboarding
 ```
 
 ## Needs the PM decisions
@@ -339,7 +346,7 @@ W05 admin-console (proposed, `tbd`) · 🙋 item 2
 ```
 ````
 
-- **First tree:** the active wave, then its epics, then each task and QA task that is not `done` or `dropped`, in ID order. When `agent_ready` is false, write `not ready for agents`
+- **First tree:** the active wave, then its epics, then each task and QA task that is not `done` or `dropped`, in ID order, then the demo task. When `agent_ready` is false, write `not ready for agents`
 - **List:** only what waits for the PM: each `unresolved` item of `--hitl` that the PM must do or decide, unless it has an issue and that issue is closed, each open question of `01-project.md` that the PM must answer, and each PM checkpoint to come
 - **Second tree:** each later wave. A `planned` wave shows its epics. A `proposed` wave is one line
 - **🙋:** put it, with its item number, only on the wave, epic or task that waits for that item. A QA task and a `needs` never get it
@@ -428,6 +435,18 @@ These rules apply to each finding:
    - If the rejected QA task was blocking, the re-QA task replaces it in each `blocked_by` that names it
 6. After two `rejected` verdicts in sequence on one epic, the Product Owner stops, adds the label `needs-replan` to the epic and asks the PM
 7. If a finding changes the scope or a contract, it is a `needs-replan` case of Procedure C
+
+## Demo
+
+QA proves the work to the agents. The demo task tells the PM what to watch: what the wave changed for a user, or that it changed nothing that a user can see. A demo is not UAT: it has no scenario and no verdict.
+
+- Each active wave has one demo task, `WNN-DEMO`, under a `## Demo` heading after the epics
+- Its `blocked_by` names each task of the wave that changes what a user sees, with the `why` `the demo shows this change`
+- A wave with no such task still has its demo task, with no blocker. Its `After` tells the PM that the wave changed nothing that a user can see, and names the work that the wave did instead
+- Its executor is `agent`. It tests nothing, so it needs no QA task and no independence
+- It does not wait for QA verdicts. The demo record gives the verdict of each QA task that tested a change that it shows, or `pending`
+- The `## Demo` section of `qa.md` gives the demo folder, the recipe, the video format, the record template and the index of the project
+- The PM sees the demo record first at the checkpoint of the wave review
 
 ## Maturity checkpoints
 

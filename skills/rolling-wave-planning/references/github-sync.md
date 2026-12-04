@@ -22,9 +22,10 @@ Read this file before you write the plan to GitHub or read issue states from Git
 | Wave (`planned` or `active`) | Label `wave:W02` |
 | Epic (`planned` and `active` waves) | Issue `[E03] <outcome>`, label `4-epic` |
 | Task (`active` wave only) | Sub-issue of its epic, `[E03-T02] <name>`, with the label of its `Kind` |
-| `Kind` of a task | `feature` gives `2-type:feature`. `fix` gives `2-type:bug`. `spike` and `chore` give `2-type:task` |
+| `Kind` of a task | `feature` gives `2-type:feature`. `fix` gives `2-type:bug`. `spike`, `chore` and `demo` give `2-type:task` |
 | QA task | Sub-issue of its epic, `[E03-QA1] QA: <epic name>`, labels `2-type:task` and `qa` |
 | Task or QA task that obeys the Ready rule of `label-for-issues` | Label `1-ready-for-agent`, or `1-ready-for-human` when the brief has `Executor: human`. The plan checks are the review, and the `Ready review` line of the brief records it. An open blocker does not prevent the label |
+| Demo task | Issue `[W02-DEMO] Demo: <wave name>`, labels `2-type:task`, `demo` and the wave label. It has no parent |
 | QA verdict | Label `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected` on the QA issue |
 | Finding | Sub-issue of the epic, `Finding (E03-QA1): <title>`, label `qa-finding` |
 | Subtask | Checklist in the body of the task issue |
@@ -50,7 +51,7 @@ Read this file before you write the plan to GitHub or read issue states from Git
 ## Commands
 
 ```bash
-for l in qa qa:accepted qa:accepted-with-findings qa:rejected qa-finding qa-recheck discovery needs-replan; do
+for l in qa qa:accepted qa:accepted-with-findings qa:rejected qa-finding qa-recheck discovery needs-replan demo; do
   gh label create "$l" --force
 done
 gh label create "wave:W02" --color 0E8A16 --force

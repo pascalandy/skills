@@ -388,7 +388,7 @@ EXIT_CODES = exit_codes(
 log = logging.getLogger("plan_graph")
 
 HEADING = re.compile(r"^#{1,6} ")
-BRIEF = re.compile(r"^#### (?P<id>E\d+-(?P<kind>T|QA)\d+): ")
+BRIEF = re.compile(r"^#### (?P<id>E\d+-(?P<kind>T|QA)\d+|(?P<wave>W\d+[A-Z]?)-DEMO): ")
 STATE = re.compile(r"^- Kind:.*\bState: (?P<state>\S+)")
 TASK_KEYS = {"id", "blocked_by", "needs", "touches"}
 QA_KEYS = {"id", "verifies", "needs"}
@@ -438,6 +438,7 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
                 current = {
                     "line": number,
                     "qa": found["kind"] == "QA",
+                    "wave": found["wave"],
                     "state": "todo",
                     "blocks": [],
                     "duplicate": found["id"] in briefs,
@@ -795,10 +796,15 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
         )
     errors: list[str] = []
     graphs: dict[str, dict[str, Any]] = {}
+    wave_id = front_matter(text).get("id")
     for brief_id, brief in briefs.items():
         where = f"{wave_file}:{brief['line']}: {brief_id}"
         if brief["duplicate"]:
             errors.append(f"{where} has more than one brief; keep one")
+        if brief["wave"] and wave_id and brief["wave"] != wave_id:
+            errors.append(
+                f"{where} is the demo of another wave; name it {wave_id}-DEMO"
+            )
         graph, problems = graph_of(brief_id, brief)
         errors += [f"{where} {problem}" for problem in problems]
         if graph:
