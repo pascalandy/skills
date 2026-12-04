@@ -41,7 +41,7 @@ Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoin
 
    A plan review can end without APPROVE, or a check can stay unconfirmed. In each case, send the doubt to Head Chef as a question and show ⏸️. Done when the plan PR is `MERGED`, or is open under full-stop, or Head Chef has the doubt
 6. Report and close:
-   - Write the `Implementer steps` and the `QA steps` from rolling-wave-planning. An agent must be able to follow them without that skill. The implementer steps give the signals that the work must produce, and the action for work that the plan did not include. The QA steps give the QA task procedure
+   - Write the `Implementer steps`, the `QA steps` and the `Demo steps` from rolling-wave-planning. An agent must be able to follow them without that skill. The implementer steps give the signals that the work must produce, and the action for work that the plan did not include. The QA steps give the QA task procedure. The demo steps give the procedure of the `WNN-DEMO` task, from `references/demo-task.md` and the `## Demo` section of `plan/qa.md`: the guided videos, the screenshots, the record and the index line. With these steps, a Cook runs the demo task without rolling-wave-planning
    - Send `📋 Plan ready`. If no plan is ready, send `⏹️ Plan stopped` with the reason
    - Show 🧹. If `[product-owner].retro` is true, do the [shared Retros](../minestrone.md#retros). Unwatch the plan PR if you opened one. Remove your work folder as [Work folders](../minestrone.md#work-folders) says
    - Settle with 🧰 t3-runtime
@@ -59,10 +59,12 @@ Detail: <Product Owner threadId>
 📋 Plan ready · Product Owner <p> <id4>
 Wave: <id and name>, agent_ready true · <for a wave review: the closed wave, and each exit criterion as met or not met>
 Epics: <each epic with its tasks in graph order and its QA tasks, by ID and issue>
+Demo: <WNN-DEMO ID and issue, or none>
 Changed: <each task added, changed, carried or dropped, with its reason, or none>
 Plan PR: <URL and merge commit, or the URL of the open PR under full-stop, or none>
 Implementer steps: <numbered steps for a Cook of this plan>
 QA steps: <numbered steps for a QA agent of this plan>
+Demo steps: <numbered steps from rolling-wave-planning/references/demo-task.md covering videos, screenshots, record and index, or none>
 For Pascal: <the PM items that block only a later wave, numbered, or none>
 Detail: <Product Owner threadId>
 ```
@@ -72,13 +74,13 @@ Detail: <Product Owner threadId>
 A plan PR gets two reviews in sequence: plan review 1 with `review-1`, then plan review 2 with `review-2`. Start plan review 2 when plan review 1 has ended and you pushed its fixes. Each plan review is one 🧰 review-loop, with the budget, the early stop, the ledger and the dispute rule of review-loop. Where review-loop says "the user", read Head Chef.
 
 1. Select the reviewer with shared [Model selection](../minestrone.md#model-selection). This selection is the reviewer of review-loop, and it replaces the loader skill. Done when the provider supports the selection
-2. For each round, call `delegate_task` with `isolation: "worktree"`, `mode: "async"`, `role: "review"`, the title `👀 plan-review-<n> · Product Owner <p> <id4>` and `clientRequestId: <id4>-po<p>-plan-review-<n>-<k>`. `<k>` counts your delegations from 1 and never restarts. Write the brief from the round 1 contract and the severity definitions of review-loop, and add the lines below. Done when the round has a taskId
+2. For each round, call `delegate_task` with `isolation: "worktree"`, `mode: "async"`, `role: "review"`, the title `👀 plan-review-<n> · Product Owner <p> <id4>` and `clientRequestId: <id4>-po<p>-plan-review-<n>-<k>`. `<k>` counts your delegations from 1 and never restarts. During a [Storage fault](head-chef.md#storage-fault), worktree isolation can create a checkout outside a required run root. In that case, use `isolation: "shared"` on the frozen head instead. Keep its files, index and HEAD unchanged until every reader returns or its cancellation is confirmed. Give a shared reviewer a read-only brief with literal base and head SHAs, and no checkout, detach or mutation step. Write the brief from the round 1 contract and the severity definitions of review-loop, and add the lines below. Done when the round has a taskId
 3. Answer the findings of each round as review-loop says. Fix, push, then start the next round on the new head. Done when each finding has a result in the ledger, and your Detail records how the plan review ended
 
 ```text
-Repo: your T3-prepared checkout of <repository>. Base: <sha>. Head: <sha>. Checks: <results>
+Repo: <assigned isolated or shared checkout of repository>. Base: <sha>. Head: <sha>. Checks: <results>
 Subject: git diff <base SHA> <head SHA>. Read surrounding files with git show <head SHA>:<path>.
-Checkout: use only the checkout that T3 prepared. It starts at the last local commit of the Product Owner, <literal SHA>. Detach it at Head. Do not change the worktree of the Product Owner.
+Checkout: <isolated: use only the checkout that T3 prepared. It starts at the last local commit of the Product Owner, <literal SHA>. Detach it at Head. Shared: read the frozen head with git show and change nothing>. Do not change the worktree of the Product Owner.
 Task: <hand-off, wave review or triage>, with its Inputs
 Angles: use 🧰 poteto-mode. Load 🧰 rolling-wave-planning and run its Plan checks on the subject. For a wave review, check each verdict and each bucket against the default branch, and each new brief against the goal of the wave.
 Tools: apply 🧰 tool-call-delegation as Rules say. Your tool workers run your calls. Start no other delegate: no reviewer and no other subagent.
