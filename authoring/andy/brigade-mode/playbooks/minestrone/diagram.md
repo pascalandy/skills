@@ -36,7 +36,7 @@ The chart does not show the tool workers. Head Chef, Cook, Product Owner, review
 %%{init: {"sequence": {"diagramMarginX": 100}}}%%
 sequenceDiagram
     accTitle: CU1 without the Chef
-    accDescr: One Cook per batch reviews a single stack, proves it and merges by purpose. The Head Chef settles doubts, asks Pascal for hard stops and reports long batches before counting delivery.
+    accDescr: One Cook per batch reviews a single stack, proves it and merges by purpose. The Head Chef settles doubts, asks Pascal for hard stops, reports long batches before counting delivery, and relays each QA report and wave demo inline.
     autonumber
     actor U as USER
     participant H as Head Chef
@@ -135,17 +135,39 @@ sequenceDiagram
     H->>H: Count only delivered batches<br>Next batches, retros
     H->>H: Read GitHub items waiting on Pascal<br>No Stop: apply decisions, Coordinate added work<br>Stop: report follow-up URLs, add no batch
     opt QA item whose cards are merged
+        H->>H: Pick the record Cook and the relay folder<br>Reserve the GUI session of the QA machine
         H->>H: Delegate QA agent, model of [qa],<br>no implementation context
-        H->>H: 🧪 QA done: launch batches that wait on it
-        H->>K: Agent: 🧪 QA findings, issue URLs ->
-        K->>K: 🍳 Fix layers in kept worktree<br>Steps 1 to 6, QA not rerun
-        K-->>H: Agent: 🧪 QA fixed <-
+        H->>U: Agent: QA start, the QA machine is in use <-
+        H->>H: 🧪 QA evidence ready and received<br>Relay copies and qa.json read back
+        H->>U: Agent: 🧪 QA done, full PM report inline<br>Key pictures, gallery and video links <-
+        rect rgba(239, 159, 118, 0.2)
+            alt Wave plan
+                H->>H: Passing verdict: launch batches that wait on it<br>Each finding goes to a Product Owner triage
+                H->>K: Agent: 🧪 QA findings, record-only<br>qa.json relay path and destination ->
+            else No wave plan
+                H->>H: 🧪 QA done: launch batches that wait on it
+                H->>K: Agent: 🧪 QA findings, issue URLs<br>and the qa.json record step ->
+            end
+        end
+        K->>K: 🍳 Fix and record layers in kept worktree<br>Steps 1 to 6, QA not rerun
+        K-->>H: Agent: 🧪 QA fixed, merged record PR <-
     end
-    H->>H: Remove each merged worktree<br>once its QA items reported and fixes ended
+    H->>H: Keep Cook and QA worktrees until QA reported,<br>evidence secured and record PR merged
+    opt Wave plan, every task of the wave delivered
+        H->>K: Agent: Launch the WNN-DEMO batch with its Demo steps ->
+        K->>K: Guided videos and screenshots in the demo folder<br>Record and index line in one PR, merged
+        K-->>H: Agent: ⛳ Batch delivered with its Demo line <-
+        H->>U: Agent: Démo, first line, record link,<br>video folder and screenshots inline <-
+    end
+    opt The repository defines a separate wave-end feedback round
+        H->>U: Agent: Wave feedback, build, gallery, videos and report <-
+        U->>H: USER: Answers ->
+        H->>H: Each answer goes to a Product Owner triage
+    end
     opt Wave plan, every batch and QA item of the wave final
-        H->>H: Launch Product Owner: wave review<br>Two plan reviews, plan PR merged<br>📋 Plan ready: Step 0 again on the next wave
+        H->>H: Launch Product Owner: wave review<br>Unfinished WNN-DEMO: trim, run Cook, wait for Demo line<br>Two plan reviews, plan PR merged<br>📋 Plan ready: Step 0 again on the next wave
     end
-    H->>U: Agent: ⛳ x/y batches done, QA links, report <-
+    H->>U: Agent: ⛳ x/y batches done, QA and demo links, report <-
     H->>H: Delete Watchdog schedule<br>cancel task, remove work folders<br>Prune worktree records
     H->>H: Settle and unpin
 ```

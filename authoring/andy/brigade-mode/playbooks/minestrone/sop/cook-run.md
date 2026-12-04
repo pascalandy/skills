@@ -7,6 +7,7 @@ Follow Implement, Docs, loop 2 under Loops and Proof in process order, then [coo
 Each step runs the solo skill it names. Brigade rules below override those skills:
 
 - Ask Head Chef with `t3_thread_send`; show ⏸️ until it answers. Never use a question tool, e.g. AskUserQuestion
+- Run your authorized network calls directly under the network rule in [Shared rules](../minestrone.md#shared-rules), and record each such command in the PR body
 - Delivery mode and merge rule in [Decisions](../minestrone.md#decisions) replace 🧰 full-send's merge gate; [cook-closing](cook-closing.md) replaces its Merge step. From full-send, use only Proof and its babysit step; loops replace its codex-loop step, [Report](../minestrone.md#report) replaces its report
 - Between rounds, follow [Fix](#fix) instead of review-loop's local-only restriction
 - [Shared rules](../minestrone.md#shared-rules) set one PR per card, layer ownership and repository's `AGENTS.md` first
@@ -15,10 +16,11 @@ Each step runs the solo skill it names. Brigade rules below override those skill
 
 1. Show 🍳. For each card, in Plan's order:
    - Wave plan: for each card, do the `Wave plan` steps of your launch message. When a step makes you open or label an issue, send that issue to Head Chef immediately. These steps replace the gap filing of step 2
+   - Demo card (`WNN-DEMO`): do the `Demo steps` of your launch message. They replace the `Wave plan` steps for this card. Its PR holds the demo record and the index line. After it merges, add the `Demo` line of [Report](../minestrone.md#report) to `⛳ Batch delivered`
    - Bug card: run 🧰 diagnose before reading source code. Send its one question for Pascal to Head Chef; show ⏸️ until answer comes
    - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
    - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../minestrone.md#decisions) tells. Apply shared Model selection for delegated side work. Copy tool worker's title from Roles word for word
-   - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Link it with `link_pull_request` and own its `watch_pull_request`, unless oem's no-checks rule applies. Renew an ended watch or reconcile PR state when registration fails
+   - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Pass each PR body through a structured argument or a body file. Helpers treat backticks literally and never evaluate body text as shell. Include the fixture constraints and the stable element keys that downstream QA journeys need. Link it with `link_pull_request` and own its `watch_pull_request`, unless oem's no-checks rule applies. Renew an ended watch or reconcile PR state when registration fails
    - Rate the PR's [review tier](../minestrone.md#vocabulary) and record it with the files that decide it in Detail. On a high PR, run loop 1 as [Loops](#loops) says, until it ends. Only then start next card
 
    Done when every card has its PR, evidence for each acceptance criterion, green checks and an ended loop 1 or a recorded low tier, or is reported blocked with its reason
@@ -34,12 +36,12 @@ Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [
    - Loop 2: base SHA at trunk merge base, head SHA at stack top
 
    Done when both literal SHAs and covering checks are recorded
-3. Delegate each round with `delegate_task`, `isolation: "worktree"`, `mode: "async"`, `role: "review"`, title `👀 loop-<n> · Cook <b>.1 <id4>` and `clientRequestId: <id4>-<b>.1-loop-<n>-<k>`, where `<k>` counts this Cook's delegations from 1, never reset. Reuse the key only to retry that call. A round of loop 2 makes one delegation for each seat. Keep each taskId and follow its `next`. Brief uses review-loop's round 1 contract and severity definitions, with this subject and these additions. Done when round has a taskId
+3. Delegate each round with `delegate_task`, `isolation: "worktree"`, `mode: "async"`, `role: "review"`, title `👀 loop-<n> · Cook <b>.1 <id4>` and `clientRequestId: <id4>-<b>.1-loop-<n>-<k>`, where `<k>` counts this Cook's delegations from 1, never reset. If worktree isolation would create a checkout outside a required run root, use `isolation: "shared"` on the frozen head instead. Keep its files, index and HEAD unchanged until every reader returns or its cancellation is confirmed. Give a shared reviewer a read-only brief with literal base and head SHAs, and no checkout, detach or mutation step. Reuse the key only to retry that call. A round of loop 2 makes one delegation for each seat. Keep each taskId and follow its `next`. Brief uses review-loop's round 1 contract and severity definitions, with this subject and these additions. Done when round has a taskId
 
 ```text
-Repo: your T3-prepared checkout of <repository>. Base: <sha>. Head: <sha>. Checks: <results>
+Repo: <assigned isolated or shared checkout of repository>. Base: <sha>. Head: <sha>. Checks: <results>
 Subject: git diff <base SHA> <head SHA>. Read surrounding files with git show <head SHA>:<path>.
-Checkout: use only the checkout T3 prepared. It starts at the Cook's last local commit, <literal SHA>; detach it at Head to run code. Keep the Cook's worktree untouched.
+Checkout: <isolated: use only the T3-prepared checkout at Cook's literal last-commit SHA, detach at Head to run code; shared: read-only frozen head, inspect with git show, no mutation>. Keep the Cook's worktree untouched.
 Plan: <goal, every card's acceptance criteria and batch threat model>
 Evidence: <evidence you claim for the acceptance criteria in the subject>
 Docs: <doc layers, top docs PR or no-docs decision; loop 2 only>
@@ -56,7 +58,7 @@ Work folder: <absolute path>
 4. Answer each round's findings as review-loop says, via [Fix](#fix). "The user" in review-loop is Head Chef: send a dispute with both sides and apply its decision under [Decisions](../minestrone.md#decisions). Done when every finding has a ledger outcome
 5. Loop 2 ends APPROVE on a round in which each seat has no open `blocker` or `should` and gives a score of `pass-score` or more. Write the score of each seat for each round in the description of the top PR, in the table of 🧰 council. Record each loop's rounds, reviewer, ledger and end in Detail. Any end other than APPROVE: continue to Proof and merge gate with Head Chef's decision or remaining doubt. Done when loop's end is recorded
 
-Each isolated round reads its recorded SHAs → both loops can run at once. Apply fixes after their active rounds return. Failed or interrupted round is not approval: read its thread with `t3_thread_read` using its `childThreadId`, cancel it, confirm it stopped, start a fresh round with the ledger. Isolation failure goes to Head Chef for repair.
+Each round reads its recorded SHAs → both loops can run at once. Apply fixes after their active rounds return. Failed or interrupted round is not approval: read its thread with `t3_thread_read` using its `childThreadId`, cancel it, confirm it stopped, start a fresh round with the ledger. Isolation failure goes to Head Chef for repair.
 
 ## Docs
 
@@ -68,6 +70,8 @@ Each isolated round reads its recorded SHAs → both loops can run at once. Appl
 For `Release: yes`, add repository's required release content, e.g. `CHANGELOG.md`, as final stack layer. Done when assigned release content is pushed or `Release: no` applies.
 
 ## Proof
+
+For a known baseline failure, reproduce that exact test on clean main from `git archive`, with a separate target and no patch. If the repository procedure permits a waiver, record one signed comment with the baseline SHA, the failing command and output, the exact waived test and the linked fix. Waive only that test through the supported gate procedure, with no manually posted status and no bypass. The waiver expires when the fix merges. If no supported procedure exists, send the doubt to Head Chef. During a storage fault, run gates as [Storage fault](head-chef.md#storage-fault) says.
 
 1. Prove every acceptance criterion on current heads with 🧰 full-send Proof. Paste each criterion's evidence untruncated into its PR and read it back, keeping its signature. On each final head, or once on the stack's top head under the stack rule of the [Checks gate](../minestrone.md#merge-gates), post required owner statuses with repository's bare recipe under the gate lock in Shared rules, e.g. `just signoff`. Take an unresolved requirement, including a failing layer the Plan forbids changing, to Decisions. Done when each criterion's evidence is in its PR and each owner status is posted or its unresolved requirement is with Head Chef
 2. Babysit every PR with 🧰 babysit-pr, triaging wakes under [Watch findings](#watch-findings). Then follow [cook-closing](cook-closing.md). Done when bots have finished, findings have recorded outcomes, and required checks pass or an unconfirmed check has gone to Head Chef under Decisions
@@ -89,11 +93,11 @@ Treat CI failure or conflict as a finding to fix. Judge external review as 🧰 
 
 ## QA findings
 
-On `🧪 QA findings` after your batch is delivered:
+On `🧪 QA findings` after your batch is delivered, including a record-only message with no finding issue URLs:
 
 1. Show 🍳. Recreate your work folder. In your kept worktree, fetch `origin` and create branch `<branch>-qa<q>` from `origin/HEAD`. Done when the worktree is clean on that branch
-2. Treat each finding as a bug card. Run steps 1 to 5 of the Process on it, with loop 1 on each high PR, loop 2 and Proof. Use one layer per finding, or one layer per set of related findings. The QA item does not run again; Pascal reads its report. Done when every finding is fixed and merged, declined with a reason, or reported blocked
-3. Follow [cook-closing Closing](cook-closing.md#closing) on the fix stack. In its step 4, send `🧪 QA fixed` with each finding's outcome as your only final message, never a second batch outcome. Done when Head Chef received it and your settle returns `settlesWhenTurnEnds: true`
+2. Treat each finding as a bug card. Run steps 1 to 5 of the Process on it, with loop 1 on each high PR, loop 2 and Proof. Use one layer per finding, or one layer per set of related findings. A record step is a chore layer: copy the delivered run record from the durable relay folder into its repository path, and commit it. Apply the same checks and merge procedure to it, without bug diagnosis. The QA item does not run again; Pascal reads its report. A finding can be merged, declined with a reason or reported blocked. A mandatory record step stays assigned and pending until its PR merges. Report its blocker to Head Chef, and keep your worktree and the relay evidence. Done when each finding has an outcome and each assigned record PR is merged
+3. Follow [cook-closing Closing](cook-closing.md#closing) on the fix stack only after step 2 is complete. In its step 4, send `🧪 QA fixed` as your only final message, never a second batch outcome. Give each finding's outcome, and the merged record PR URL when a record was assigned. Do not finalize a record return without that merged URL. On a Stop, follow [Stop](#stop) and keep the unfinished record handoff for the report. Done when Head Chef received the completed outcome and your settle returns `settlesWhenTurnEnds: true`
 
 ## Stop
 
