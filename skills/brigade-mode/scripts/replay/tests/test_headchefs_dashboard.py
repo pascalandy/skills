@@ -378,6 +378,65 @@ def test_role_totals_count_each_cook_and_qa_thread_once_and_skip_other_roles(
     ]
 
 
+def test_product_owner_shares_the_planner_lane_and_its_delegates_stay_in_review(
+    tmp_path: Path,
+) -> None:
+    with closing(_brigade(tmp_path / "statev2.sqlite")) as db:
+        db.executemany(
+            "insert into orchestration_v2_projection_subagents values(?, ?)",
+            [
+                ("root-abcd", "planner"),
+                ("root-abcd", "owner"),
+                ("owner", "plan-review"),
+                ("owner", "owner-tool"),
+            ],
+        )
+        db.executemany(
+            "insert into orchestration_v2_projection_threads values(?, ?, ?, null, null, '{}')",
+            [
+                (thread, title, _local("10:10").isoformat())
+                for thread, title in (
+                    ("planner", "📐 Planner · W1"),
+                    ("owner", "📋 Product Owner 1 abcd 🍳 W12"),
+                    ("plan-review", "👀 plan-review-1 · Product Owner 1 abcd"),
+                    ("owner-tool", "🔧 verify · Product Owner 1 abcd"),
+                )
+            ],
+        )
+        db.executemany(
+            "insert into orchestration_v2_projection_runs values(?, ?, 'completed', ?, ?)",
+            [
+                (
+                    thread,
+                    1,
+                    _local(end).isoformat(),
+                    json.dumps({"startedAt": _local(start).isoformat()}),
+                )
+                for thread, start, end in (
+                    ("planner", "10:12", "10:18"),
+                    ("owner", "10:20", "10:28"),
+                    ("plan-review", "10:22", "10:26"),
+                    ("owner-tool", "10:23", "10:25"),
+                )
+            ],
+        )
+        db.commit()
+        current = snapshot.capture(db, captured=_local("12:17"))
+
+    chart = current["chefs"][0]["chart"]
+    lanes = {row["style"]: row["items"] for row in chart["rows"]}
+    # Runs from before rolling-wave-planning 3.3.0 still show the Planner (#1314)
+    plans = [item["label"] for item in lanes["production"] if item["style"] == "plan"]
+    assert plans == ["Planner", "Product Owner"]
+    assert [item["label"] for item in lanes["review"]] == [
+        "👀 plan-review-1 · Product Owner 1 abcd",
+        "Sous-agent",
+    ]
+    minute = 60_000
+    assert chart["active"] == 35 * minute
+    assert chart.get("workers") == {"cooks": 57 * minute, "qa": 0}
+
+
 def test_worker_totals_do_not_extend_the_archived_head_chef_timeline(
     tmp_path: Path,
 ) -> None:
