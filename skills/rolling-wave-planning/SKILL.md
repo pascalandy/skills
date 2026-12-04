@@ -211,7 +211,7 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_20 QA playbook** (§Maturity checkpoints): For each `FR-NN` and `NFR-NN` that an epic of the active wave traces, a QA scenario cites the ID, or a decision logs the waiver of the PM
 - [ ] **RWP_21 Traps** (§Traps): Each `Traps` line has the form `Want: … Not: …` and names an effort sink inside the deliverable
 - [ ] **RWP_22 Version** (§Version): Each new wave file records the current skill version in `skill_version`
-- [ ] **RWP_23 Demo** (§Demo): The active wave has one demo task `WNN-DEMO` with `Executor: agent`. Its `blocked_by` names each task that changes what a user sees, or its `After` says why the wave changed nothing that a user can see. `qa.md` has a `## Demo` section
+- [ ] **RWP_23 Demo** (§Demo): The active wave has one demo task `WNN-DEMO` with `Executor: agent`. Its `blocked_by` names each task of the wave and no QA task. Its `After` lists each change that a user can see, or says why the wave changed nothing that a user can see. `qa.md` has a `## Demo` section
 
 IDs never change and are never used again. To change the meaning of an item, move its line under `#### Voided` with `void <date>, replaced by RWP_NN`. Give the new item the next free ID.
 
@@ -248,7 +248,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 2. Write the task states and the QA verdicts in the wave file
 3. Give each task one state: `done`, `dropped` with a reason, or `carried→WNN`
    - Carry each QA task that has no verdict, together with its epic (ID rule 5)
-   - Never carry the demo task. If it is not done, remove each unfinished task from its `blocked_by`, then wait until it is done. The demo shows the work that merged
+   - Never carry the demo task. If it is not done, remove each unfinished task from its `blocked_by` and its `After` (write "No demo" when no visible change remains), sync its issue, then wait until it is done. The demo shows the work that merged
 4. Ask the PM to start a QA agent session on the QA machine, with the path of the wave file
    - The QA agent has no implementation context from this wave
    - The QA agent checks each exit criterion and reports it as met or not met, with evidence
@@ -325,9 +325,9 @@ W02 user-onboarding (active, ready for agents)
 │   ├── E03-T01 (#56) Session table
 │   ├── E03-T02 (#57) Login endpoint
 │   └── E03-QA1 (#60) QA: Users sign in with a password
-└── E04 A new user gets a welcome email (#52)
-    ├── E04-T01 (#61) Email template
-    └── E04-QA1 (#63) QA: A new user gets a welcome email
+├── E04 A new user gets a welcome email (#52)
+│   ├── E04-T01 (#61) Email template
+│   └── E04-QA1 (#63) QA: A new user gets a welcome email
 └── W02-DEMO (#64) Demo: user onboarding
 ```
 
@@ -376,6 +376,7 @@ For each open `discovery` or `qa-finding` issue that has no task, the Product Ow
 3. Give the task its QA:
    - For a `discovery` issue, add the task to the `verifies` of an open QA task of that epic. If that epic has no open QA task, create the next QA task
    - For a `qa-finding` issue, obey rules 4 and 5 of [Findings and verdicts](#findings-and-verdicts)
+   - If the demo task is `todo`, add the new task to its `blocked_by`, and to its `After` when a user can see the change, in place of a "No demo" line
 4. Do the [plan checks](#plan-checks) on the new task and on each QA brief that changed
 5. Sync the plan to GitHub
 6. Commit `plan: triage`
@@ -441,8 +442,8 @@ These rules apply to each finding:
 QA proves the work to the agents. The demo task tells the PM what to watch: what the wave changed for a user, or that it changed nothing that a user can see. A demo is not UAT: it has no scenario and no verdict.
 
 - Each active wave has one demo task, `WNN-DEMO`, under a `## Demo` heading after the epics
-- Its `blocked_by` names each task of the wave that changes what a user sees, with the `why` `the demo shows this change`
-- A wave with no such task still has its demo task, with no blocker. Its `After` tells the PM that the wave changed nothing that a user can see, and names the work that the wave did instead
+- Its `blocked_by` names each task of the wave, with the `why` `the demo shows the work of the wave`, so that it runs last. It names no QA task
+- Its `After` lists each change that a user can see. A wave with no such change still has its demo task: its `After` tells the PM that the wave changed nothing that a user can see, and names the work that the wave did instead
 - Its executor is `agent`. It tests nothing, so it needs no QA task and no independence
 - It does not wait for QA verdicts. The demo record gives the verdict of each QA task that tested a change that it shows, or `pending`
 - The `## Demo` section of `qa.md` gives the demo folder, the recipe, the video format, the record template and the index of the project

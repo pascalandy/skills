@@ -7,7 +7,7 @@ Read this file when you do a demo task. The demo tells the PM what to watch: wha
 3. If `After` starts with "No demo", go to step 6
 4. On the default branch, make one file for each line of `After`, in its order, with the recipe of `qa.md`:
    - For a journey: its guided video, in the video format of `qa.md`
-   - For a screen that no journey shows: a capture of the screen. Open one issue with the label `discovery` for the missing journey
+   - For a screen that no journey shows: a capture of the screen. Open one issue for the missing journey, with the label `discovery` and the label of the active wave, that names the task that changed the screen
 5. Name each file `WNN-NN-<journey or screen>.<extension>`, where `NN` is the viewing order from `01`. Put the files in the demo folder of the wave, `WNN-<slug>/`. Read back each file in the folder: it opens, and a video has the codec, the width and the height of the video format
 6. Write the demo record from the template of `qa.md`:
    - The first line: "Demo ready: watch it" with the folder path, or "No demo" with what the wave did instead, in plain words

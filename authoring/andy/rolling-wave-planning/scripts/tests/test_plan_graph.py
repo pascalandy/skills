@@ -25,7 +25,8 @@ def task(
         "touches": list(touches),
     }
     who = f" · Executor: {executor}" if executor else ""
-    return brief(brief_id, block, f"- Kind: feature{who} · State: {state}")
+    kind = "demo" if brief_id.endswith("-DEMO") else "feature"
+    return brief(brief_id, block, f"- Kind: {kind}{who} · State: {state}")
 
 
 def wave(

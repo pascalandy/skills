@@ -24,7 +24,7 @@ Read this file before you write the plan to GitHub or read issue states from Git
 | Task (`active` wave only) | Sub-issue of its epic, `[E03-T02] <name>`, with the label of its `Kind` |
 | `Kind` of a task | `feature` gives `2-type:feature`. `fix` gives `2-type:bug`. `spike`, `chore` and `demo` give `2-type:task` |
 | QA task | Sub-issue of its epic, `[E03-QA1] QA: <epic name>`, labels `2-type:task` and `qa` |
-| Task or QA task that obeys the Ready rule of `label-for-issues` | Label `1-ready-for-agent`, or `1-ready-for-human` when the brief has `Executor: human`. The plan checks are the review, and the `Ready review` line of the brief records it. An open blocker does not prevent the label |
+| Task, QA task or demo task that obeys the Ready rule of `label-for-issues` | Label `1-ready-for-agent`, or `1-ready-for-human` when the brief has `Executor: human`. The plan checks are the review, and the `Ready review` line of the brief records it. An open blocker does not prevent the label |
 | Demo task | Issue `[W02-DEMO] Demo: <wave name>`, labels `2-type:task`, `demo` and the wave label. It has no parent |
 | QA verdict | Label `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected` on the QA issue |
 | Finding | Sub-issue of the epic, `Finding (E03-QA1): <title>`, label `qa-finding` |
@@ -36,8 +36,8 @@ Read this file before you write the plan to GitHub or read issue states from Git
 
 ## Rules
 
-1. Each epic, task, QA, finding and discovery issue has one `wave:` label
-2. The body of an epic issue is the epic entry, word for word, without its briefs. For a continued epic, use the entry in the wave file where the epic started. The body of a task issue or QA issue is the brief. Each body ends with a link to the wave file
+1. Each epic, task, QA, demo, finding and discovery issue has one `wave:` label
+2. The body of an epic issue is the epic entry, word for word, without its briefs. For a continued epic, use the entry in the wave file where the epic started. The body of a task issue, QA issue or demo issue is the brief. Each body ends with a link to the wave file
 3. Write the issue number into the wave file: `#### E03-T02: <title> → #57`
 4. Before you create an issue, find its exact title prefix. If the issue exists, update it:
    `gh issue list --state all --limit 500 --json number,title --jq '.[] | select(.title | startswith("[E03-T02] "))'`
