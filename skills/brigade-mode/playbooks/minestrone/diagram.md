@@ -165,7 +165,7 @@ sequenceDiagram
         H->>H: Each answer goes to a Product Owner triage
     end
     opt Wave plan, every batch and QA item of the wave final
-        H->>H: Launch Product Owner: wave review<br>Two plan reviews, plan PR merged<br>📋 Plan ready: Step 0 again on the next wave
+        H->>H: Launch Product Owner: wave review<br>Unfinished WNN-DEMO: trim, run Cook, wait for Demo line<br>Two plan reviews, plan PR merged<br>📋 Plan ready: Step 0 again on the next wave
     end
     H->>U: Agent: ⛳ x/y batches done, QA and demo links, report <-
     H->>H: Delete Watchdog schedule<br>cancel task, remove work folders<br>Prune worktree records

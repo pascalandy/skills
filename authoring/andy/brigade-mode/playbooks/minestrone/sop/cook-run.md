@@ -7,7 +7,7 @@ Follow Implement, Docs, loop 2 under Loops and Proof in process order, then [coo
 Each step runs the solo skill it names. Brigade rules below override those skills:
 
 - Ask Head Chef with `t3_thread_send`; show ⏸️ until it answers. Never use a question tool, e.g. AskUserQuestion
-- When delegation has no permitted executor, run these yourself: the authorized repository fetch and push in the credential form of the brief, the PR control-plane and the unchanged standard gates of the repository, with the local clients that those gates start. Record each such command in the PR body. Reviewers, council seats and tool workers keep their network ban
+- Run your authorized network calls directly under the network rule in [Shared rules](../minestrone.md#shared-rules), and record each such command in the PR body
 - Delivery mode and merge rule in [Decisions](../minestrone.md#decisions) replace 🧰 full-send's merge gate; [cook-closing](cook-closing.md) replaces its Merge step. From full-send, use only Proof and its babysit step; loops replace its codex-loop step, [Report](../minestrone.md#report) replaces its report
 - Between rounds, follow [Fix](#fix) instead of review-loop's local-only restriction
 - [Shared rules](../minestrone.md#shared-rules) set one PR per card, layer ownership and repository's `AGENTS.md` first

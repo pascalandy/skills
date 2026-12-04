@@ -9,11 +9,13 @@ Load 🧰 rolling-wave-planning. Your launch message gives your `Task`: `hand-of
 - When rolling-wave-planning names the PM, send the request, the report or the notice to Head Chef. Only Head Chef writes to Pascal. Do not use a question tool, such as AskUserQuestion
 - The [PM item](../minestrone.md#decisions) row of Decisions replaces the PM checkpoint of Procedure B
 - When rolling-wave-planning tells you to ask for a QA agent session, ask Head Chef for a QA item. Give its scenarios. Show ⏸️ until Head Chef sends you its `🧪 QA done`
+- When Procedure B step 3 finds `WNN-DEMO` not done, remove each unfinished task from its `blocked_by` and `After` in the wave file (write "No demo" when no visible change remains), and run the graph script. Under full-stop, stop the demo request because code is not merged, and record why. Under full-send, sync the `WNN-DEMO` issue with that trimmed brief, then ask Head Chef to run the trimmed `WNN-DEMO` batch, giving the trimmed brief word for word, its issue number and `Demo steps`. Show ⏸️ until Head Chef sends back the merged `Demo` line or reports that batch stopped
+- Run your authorized network calls directly under the network rule in [Shared rules](../minestrone.md#shared-rules), and record each such command in your Detail or plan PR body
 - Your plan PR obeys [Shared rules](../minestrone.md#shared-rules), the delivery mode, and the Checks and Judgment gates of [Merge gates](../minestrone.md#merge-gates). [Plan review](#plan-review) replaces loop 1 and loop 2
 
 ## Task
 
-Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoint, and each write to GitHub that follows an approval or belongs to a sync. In step 1, stop before them.
+Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoint, and each write to GitHub that follows an approval or belongs to a sync. In step 1, stop before them, except syncing an unfinished `WNN-DEMO` issue before requesting its trimmed demo run.
 
 1. Show 🍳. Run the procedure for your `Task` on your `Inputs`:
    - `hand-off`: run Hand off a wave, then the Status report
