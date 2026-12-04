@@ -25,7 +25,8 @@ def task(
         "touches": list(touches),
     }
     who = f" · Executor: {executor}" if executor else ""
-    return brief(brief_id, block, f"- Kind: feature{who} · State: {state}")
+    kind = "demo" if brief_id.endswith("-DEMO") else "feature"
+    return brief(brief_id, block, f"- Kind: {kind}{who} · State: {state}")
 
 
 def wave(
@@ -128,6 +129,27 @@ class PlanGraph(unittest.TestCase):
         answer = json.loads(stale.stderr.splitlines()[-1])
         self.assertEqual(answer["changes"], [["write", str(graph_file)]])
         self.assertIn("does not match the briefs", answer["errors"][0])
+
+    def test_the_demo_of_the_wave_follows_the_tasks_that_it_shows(self):
+        answer = self.passes(
+            task("E04-T01", executor="agent"),
+            task(
+                "W02-DEMO",
+                blocked_by=["E04-T01"],
+                touches=["docs/demos/**"],
+                executor="agent",
+            ),
+            head=wave(),
+        )
+        self.assertEqual(answer["batches"], [["E04-T01"], ["W02-DEMO"]])
+        self.assertEqual(answer["nodes"][1]["kind"], "task")
+
+    def test_the_demo_of_another_wave_fails(self):
+        errors = self.fails(
+            task("W03-DEMO", touches=["docs/demos/**"], executor="agent"),
+            head=wave(),
+        )
+        self.assertIn("name it W02-DEMO", errors)
 
     def test_a_qa_task_that_no_task_names_gates_nothing(self):
         answer = self.passes(task("E04-T01"), qa("E04-QA1", ["E04-T01"]))

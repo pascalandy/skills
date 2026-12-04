@@ -1,6 +1,6 @@
 # Wave file
 
-Read this file before you write a file in `plan/waves/`, a task brief or a QA brief.
+Read this file before you write a file in `plan/waves/`, a task brief, a QA brief or a demo brief.
 
 ## `waves/WNN-<slug>.md`
 
@@ -10,7 +10,7 @@ id: W02
 project: ACME
 status: active   # proposed | planned | active | done | dropped
 label: wave:W02
-skill_version: "4.0.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.1.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -79,6 +79,28 @@ One sentence.
 {"id": "E04-QA1", "verifies": ["E04-T01", "E04-T02", "E04-T03"], "needs": []}
 ```
 
+## Demo
+
+#### W02-DEMO: Demo: <wave name> → #64
+- Kind: demo · Executor: agent · State: todo
+- Procedure: Read <absolute path to rolling-wave-planning/references/demo-task.md> and follow every step
+- Today: what the PM saw in the demo of the previous wave, in 1–2 sentences.
+- After: what the PM can watch, one line for each change that a user can see, with its journey or screen: "A new user signs up (journey `signup`)". For a wave that changed nothing that a user can see: "No demo: <what the wave did instead, in plain words>".
+- Acceptance:
+  - [ ] The demo folder of `qa.md` holds one file for each line of `After`, named `W02-NN-<journey or screen>`, in viewing order (omit for a "No demo" wave)
+  - [ ] The demo record and its line in the index exist, and the record gives the QA verdict of each change, or `pending`
+- Verify: `just check`
+- Ready review: Product Owner, YYYY-MM-DD, plan checks pass
+
+```json
+{
+  "id": "W02-DEMO",
+  "blocked_by": [{"id": "E04-T01", "why": "the demo shows the work of the wave"}],
+  "needs": [],
+  "touches": ["docs/demos/**"]
+}
+```
+
 ## Discoveries
 - E04-T02 (#58): <finding> → bucket (a|b|c|d), D###
 
@@ -92,15 +114,15 @@ One sentence.
 
 - Each acceptance item and each QA scenario is a command with an expected result, or exact steps with a result that a person can see. Never write "works correctly"
 - A QA scenario starts with each `FR-NN` or `NFR-NN` of `qa.md` that it tests
-- Before handoff, resolve the QA Procedure path to an installed or source skill and confirm the QA executor can read it
+- Before handoff, resolve the `Procedure` path of each QA brief and of the demo brief to an installed or source skill, and confirm the executor can read it
 - `Traps` is optional, as [Traps](../SKILL.md#traps) says
 
 ## Graph block
 
-Each brief ends with one fenced `json` block. The blocks of a wave file are its dependency graph, and [the graph script](../SKILL.md#dependency-graph) checks them and writes them as one graph file. A task block has exactly the keys `id`, `blocked_by`, `needs` and `touches`. A QA block has exactly the keys `id`, `verifies` and `needs`. An empty list is `[]`.
+Each brief ends with one fenced `json` block. The blocks of a wave file are its dependency graph, and [the graph script](../SKILL.md#dependency-graph) checks them and writes them as one graph file. A task block and a demo block have exactly the keys `id`, `blocked_by`, `needs` and `touches`. A QA block has exactly the keys `id`, `verifies` and `needs`. An empty list is `[]`.
 
 - **`blocked_by`:** the tasks and QA tasks that must be closed before this task starts. A task is ready when each of them is closed. An ID of an earlier wave file is permitted
-- **`why`:** the reason for the blocker. The permitted reasons are: an acceptance item or the current code needs the other task first, the other task defines a contract that this task uses, both tasks have a common path in `touches`, or the task must wait for a passing verdict of a QA task ([Blocking](../SKILL.md#blocking)). Possible later work is not a reason
+- **`why`:** the reason for the blocker. The permitted reasons are: an acceptance item or the current code needs the other task first, the other task defines a contract that this task uses, both tasks have a common path in `touches`, the demo task shows the work of the wave, or the task must wait for a passing verdict of a QA task ([Blocking](../SKILL.md#blocking)). Possible later work is not a reason
 - A task that uses a contract is `blocked_by` the task that defines the contract
 - **`verifies`:** the tasks that a QA task tests. The QA task is blocked by each of them
 - **`needs`:** what the executor must have before the work starts, and that the agent file does not give: an installed application, access to a machine, an API key or a test that passes before the change. Each `check` is one command that exits 0 when the need is met. A `check` never prints a secret

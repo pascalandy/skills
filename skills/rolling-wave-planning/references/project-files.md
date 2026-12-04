@@ -78,4 +78,11 @@ Verification skill: `verify-acme` (or none)
 | FR-03 | seed | `playwright test signup` | qa | the dashboard shows |
 | NFR-01 | seed | `hyperfine 'curl -s localhost:3000/dashboard'` | qa | mean < 2 s |
 | cleanup | FR-03, NFR-01 | `just stop && just reset-db` | qa | no process on port 3000 |
+
+## Demo
+- Folder: `/srv/demos/acme/WNN-<slug>/`, outside worktrees and caches
+- Recipe: `just demo WNN <slug> <journey>…` records each guided video, converts it to the video format and copies it to the folder
+- Video format: 1920×1080, H.264
+- Record: `docs/demos/WNN-<slug>.md`, from `docs/demos/TEMPLATE.md`
+- Index: `docs/demos/README.md`, one line for each wave: date, demo or "no demo", link to the record
 ```
