@@ -1,6 +1,6 @@
 ---
 name: "rolling-wave-planning"
-description: "Use as the Product Owner of a rolling-wave plan, when breaking a business case or large plan into rolling waves (Project → Wave → Epic → Task → Subtask) for coding agents, planning QA tasks, triaging discoveries or QA findings into the plan, reviewing a finished wave, re-planning or inserting a wave, reporting where the plan stands or what agents can implement, or syncing plan/ markdown to GitHub issues. An agent that implements, tests or reviews one task follows its brief instead."
+description: "Use as the Product Owner of a rolling-wave plan: breaking a plan into waves, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead."
 kind: "dev"
 version: "4.1.0"
 ---

@@ -1,6 +1,6 @@
 ---
 name: "corey-mode"
-description: "Use only when a request contains the word marketing, or invokes corey-mode, to run Corey Haines' marketing playbooks."
+description: "Use when a request contains the word `marketing`, or when invoked as `corey-mode`."
 kind: "general"
 ---
 

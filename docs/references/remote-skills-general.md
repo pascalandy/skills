@@ -33,7 +33,7 @@ A mode's routes run through that mode's SKILL.md.
   - `trello`: Manage Trello boards, lists, and cards through the Trello REST API.
   - `wiki-map`: Build or maintain a Markdown knowledge base with provenance, indexes, and cross-references.
   - `write-with-clarity`: Edit prose for clarity and concision, following Strunk's rules and removing AI writing patterns.
-- `corey-mode`: Use only when a request contains the word marketing, or invokes corey-mode, to run Corey Haines' marketing playbooks.
+- `corey-mode`: Use when a request contains the word `marketing`, or when invoked as `corey-mode`.
   - `ab-testing`: When the user wants to plan, design, or implement an A/B test or experiment, or build a growth experimentation program.
   - `ad-creative`: When the user wants to generate, iterate, or scale ad creative — headlines, descriptions, primary text, or full ad variations — for any paid advertising platform.
   - `ads`: When the user wants help with paid advertising campaigns on Google Ads, Meta (Facebook/Instagram), LinkedIn, Twitter/X, or other ad platforms.
@@ -102,26 +102,26 @@ A mode's routes run through that mode's SKILL.md.
 - `2nd-pass`: Use when the user asks for a `2pass` or a second pass, fresh-eyes review, final cleanliness check, or pre-delivery audit of work and related artifacts.
 - `asd-ste100`: Use when a request asks to write, rewrite, or review an English spec, GitHub issue, or idea in ASD-STE100 Simplified Technical English (STE), or cites an `STE_NN` checklist ID.
 - `brainstorm`: Use only when explicitly invoked as `brainstorm`.
-- `colorfigures`: Use when someone wants a colourful, hand-drawn or sketchy isometric figure of an everyday object or machine, such as a toaster, kettle, lamp, or claw machine; a Colorfigures figure; a "how does X work" or "what's inside X" cutaway; or a clickable object illustration as one HTML page. For a precise technical figure that explains an idea, use anatomy.
+- `colorfigures`: Use for a colourful, hand-drawn isometric figure or cutaway of an everyday object, as one HTML page. Use `anatomy` for a precise technical figure that explains an idea.
 - `concise`: Use when the user requests to be more concise.
 - `feel-me`: Use when explicitly invoked as `feel me`, `same page`, or `same foot`, or when the user says they want to be on the same page or aligned with the agent.
-- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+- `frontend-design`: Use when choosing the visual direction, typography, or aesthetic of a new or reshaped UI. Use `impeccable` to critique or polish an existing interface.
 - `graphviz`: Use when drawing, editing, or rendering a Graphviz or `dot` diagram, or a statechart when the request names no other tool.
 - `grilling`: Use when the user wants to stress-test a plan, decision, or idea through an interview or says `grill me`.
 - `handoff`: Use when the user asks to prepare a handoff for another agent.
-- `html-publish`: Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service with a durable receipt. Use html-mode for artifact design and browser review.
+- `html-publish`: Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service. Use html-mode for artifact design and browser review.
 - `image-creator`: Use when generating or editing images or animated GIFs from the terminal with OpenAI GPT Image (default), or through Antigravity and Nano Banana, including requests that name Flare, Sunburst, a quality level, or the API.
 - `mermaid`: Use when choosing, creating, editing, or validating Mermaid diagrams to explain concepts, systems, processes, or data.
-- `oem`: Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead. Shared definitions and conventions for every task.
+- `oem`: Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead.
 - `pele`: Use when a request names pele or pele.run, or a project depends on the `pele` npm package: writing, rendering, or theming its diagrams, or calling its API.
-- `search-online`: Use for any web research or web scout: « délègue une recherche », « délègue un scout », « fais une recherche », a search on X or Twitter such as « fais une recherche sur X », « dans X » or « sur Twitter », or a named web tool such as « avec Tavily », « avec Firecrawl », « avec Exa », including dictated spellings like « ta vidéo », « Tavilly », « fire crawl », « exact » or « exa ». Not for reading local files or the codebase.
+- `search-online`: Use for any web research or scout, including X or Twitter, or a request naming Tavily, Firecrawl, or Exa, even dictated as « ta vidéo », « Tavilly », « fire crawl » or « exact ». Not for local files or the codebase.
 - `sharpen`: Use only when explicitly invoked as `sharpen`.
 - `tavily`: Use when a request names Tavily, or when `search-online` reaches level 2.
 - `transcript`: Use when the user invokes `transcript`, asks to transcribe YouTube, Zoom, or local audio, or asks to refresh the YouTube cookies or login used by Transcript.
 - `unslop`: Use when communicating directly with the user or writing and editing documents.
 - `writing-for-agents`: Use when creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, or another document agents read.
-- `writing-great-skills`: Use when creating, modifying, evaluating a skill.
+- `writing-great-skills`: Use when creating, modifying, or evaluating a skill.
 
 ## Helpers
 
-- `t3-runtime`: Use inside T3 Code before orchestration, pull request tracking, scheduling, or thread-history work: delegating, launching or messaging a thread, linking or watching a pull request, scheduling, settling a thread, or reading thread history through the `t3-code` tools.
+- `t3-runtime`: Use inside T3 Code before delegating, launching or messaging a thread, linking or watching a PR, scheduling, settling a thread, or reading thread history.

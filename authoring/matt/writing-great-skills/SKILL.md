@@ -1,6 +1,6 @@
 ---
 name: "writing-great-skills"
-description: "Use when creating, modifying, evaluating a skill."
+description: "Use when creating, modifying, or evaluating a skill."
 kind: "general"
 ---
 

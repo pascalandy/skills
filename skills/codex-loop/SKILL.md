@@ -1,6 +1,6 @@
 ---
 name: "codex-loop"
-description: "Use when the user says 'codex loop' 'sol loop' or 'better call sol'."
+description: "Use when the user says 'codex loop', 'sol loop', or 'better call sol'."
 kind: "dev"
 ---
 
