@@ -255,77 +255,6 @@ class PlanGraph(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 2)
 
-    def hitl(self):
-        before = sorted(self.waves.iterdir())
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(self.waves.iterdir()), before)
-        return {each["wave"]: each for each in json.loads(result.stdout)["waves"]}
-
-    def test_a_human_task_blocks_the_wave_until_it_is_done(self):
-        human = task("E04-T02", touches=["b"], executor="human")
-        (self.waves / "W02-x.md").write_text(
-            wave(executor="human", epic="human")
-            + task("E04-T01", executor="agent")
-            + human
-        )
-        report = self.hitl()["W02"]
-        self.assertFalse(report["agent_ready"])
-        self.assertEqual(
-            report["unresolved"],
-            [{"id": "E04-T02", "executor": "human", "state": "todo"}],
-        )
-        (self.waves / "W02-x.md").write_text(
-            wave(executor="human", epic="human")
-            + task("E04-T01", executor="agent")
-            + human.replace("State: todo", "State: done")
-        )
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
-
-    def test_a_carried_human_task_counts_only_in_its_receiving_wave(self):
-        carried = task("E04-T02", executor="human", state="carried→W03")
-        (self.waves / "W02-x.md").write_text(
-            wave(status="done", executor="human", epic="human") + carried
-        )
-        receiving = wave(executor="human", epic=None).replace("W02", "W03")
-        receiving = receiving.replace("### E04: epic", "### E04 (continued from W02)")
-        copy = task("E04-T02", executor="human")
-        (self.waves / "W03-y.md").write_text(receiving + copy)
-        report = self.hitl()
-        self.assertTrue(report["W02"]["agent_ready"])
-        self.assertEqual(
-            [item["id"] for item in report["W03"]["unresolved"]], ["E04-T02"]
-        )
-        (self.waves / "W03-y.md").write_text(
-            receiving + copy.replace("State: todo", "State: done")
-        )
-        self.assertTrue(self.hitl()["W03"]["agent_ready"])
-
-    def test_each_tbd_is_unresolved_and_a_legacy_file_reports_unknown(self):
-        (self.waves / "W04-z.md").write_text(
-            wave(status="proposed", executor="tbd", epic="tbd").replace("W02", "W04")
-        )
-        (self.waves / "W01-y.md").write_text(
-            wave(status="done", executor=None, epic=None, version=None).replace(
-                "W02", "W01"
-            )
-            + task("E04-T01", state="done", executor="agent")
-        )
-        report = self.hitl()
-        self.assertFalse(report["W04"]["agent_ready"])
-        self.assertEqual(
-            report["W04"]["unresolved"],
-            [{"id": "W04", "executor": "tbd"}, {"id": "E04", "executor": "tbd"}],
-        )
-        self.assertEqual(report["W01"]["executor"], "unknown")
-        self.assertEqual(report["W01"]["epics"], {"E04": "unknown"})
-        self.assertTrue(report["W01"]["agent_ready"])
-
     def test_a_human_task_after_unfinished_agent_work_of_its_wave_fails(self):
         head = wave(executor="human", epic="human")
         agent = task("E04-T01", touches=["a"], executor="agent")
@@ -378,46 +307,6 @@ class PlanGraph(unittest.TestCase):
             "has `Executor: tbd`",
             self.fails(task("E04-T01", executor="tbd"), head=legacy),
         )
-
-    def test_hitl_fails_on_an_executor_that_the_graph_check_rejects(self):
-        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="humna"))
-        (self.waves / "W03-y.md").write_text(
-            wave(executor=None, epic=None, status="planned").replace("W02", "W03")
-        )
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stdout, "")
-        errors = " ".join(json.loads(result.stderr.splitlines()[-1])["errors"])
-        self.assertIn("E04-T01 has `Executor: humna`", errors)
-        self.assertIn("W03-y.md:1: the front matter has no `executor`", errors)
-        self.assertIn("E04 has no `- Executor:` line", errors)
-
-    def test_hitl_fails_on_an_active_wave_that_disagrees_with_its_tasks(self):
-        (self.waves / "W02-x.md").write_text(
-            wave(executor="human") + task("E04-T01", executor="agent")
-        )
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("the wave declares `human`", result.stderr)
-
-    def test_hitl_needs_a_folder(self):
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves / "none.md")],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 2)
 
 
 if __name__ == "__main__":
