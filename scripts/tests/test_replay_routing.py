@@ -454,7 +454,9 @@ def test_a_project_holding_an_old_copy_of_the_skill_gets_the_compiled_one(
 
 
 def test_a_missing_codex_fails_before_any_row(repo: Path) -> None:
-    result = replay(repo, {}, path="/usr/bin:/bin")
+    empty = repo.parent / "empty-bin"
+    empty.mkdir()
+    result = replay(repo, {}, path=str(empty))
 
     assert (result.returncode, result.stdout) == (1, "")
     assert "codex not found on PATH; install the Codex CLI, then rerun" in result.stderr
