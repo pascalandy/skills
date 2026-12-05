@@ -1,6 +1,6 @@
 ---
 name: "headless"
-description: "Use when running `codex exec`, `codex exec review`, Claude Code, Grok, OpenCode, or Pi headlessly or non-interactively, including a scripted review by one of them. `headless` may arrive as any voice-to-text spelling that sounds like it, such as `endless` or `adless`."
+description: "Use when running `codex exec`, Claude Code, Grok, OpenCode, or Pi headlessly, including a scripted review. `headless` may arrive dictated as `endless` or `adless`."
 kind: "dev"
 ---
 

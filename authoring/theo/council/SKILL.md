@@ -1,6 +1,6 @@
 ---
 name: "council"
-description: "Trigger this if the user says 'council'."
+description: "Use only when explicitly invoked as `council`."
 kind: "dev"
 configuration-is-needed: true
 ---

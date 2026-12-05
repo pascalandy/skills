@@ -1,6 +1,6 @@
 ---
 name: "full-stop"
-description: "Trigger this if the user says 'full stop'."
+description: "Use only when explicitly invoked as `full stop`."
 kind: "dev"
 ---
 

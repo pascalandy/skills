@@ -1,6 +1,6 @@
 ---
 name: "frontend-design"
-description: "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults."
+description: "Use when choosing the visual direction, typography, or aesthetic of a new or reshaped UI. Use `impeccable` to critique or polish an existing interface."
 license: "Complete terms in LICENSE.txt"
 kind: "general"
 ---

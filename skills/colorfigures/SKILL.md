@@ -1,6 +1,6 @@
 ---
 name: "colorfigures"
-description: "Use when someone wants a colourful, hand-drawn or sketchy isometric figure of an everyday object or machine, such as a toaster, kettle, lamp, or claw machine; a Colorfigures figure; a \"how does X work\" or \"what's inside X\" cutaway; or a clickable object illustration as one HTML page. For a precise technical figure that explains an idea, use anatomy."
+description: "Use for a colourful, hand-drawn isometric figure or cutaway of an everyday object, as one HTML page. Use `anatomy` for a precise technical figure that explains an idea."
 kind: "general"
 ---
 

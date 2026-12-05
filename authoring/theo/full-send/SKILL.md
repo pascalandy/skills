@@ -1,6 +1,6 @@
 ---
 name: "full-send"
-description: "Trigger this if the user says 'full send'."
+description: "Use only when explicitly invoked as `full send`."
 kind: "dev"
 ---
 

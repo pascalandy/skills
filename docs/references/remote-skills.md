@@ -35,7 +35,7 @@ A mode's routes run through that mode's SKILL.md.
   - `trello`: Manage Trello boards, lists, and cards through the Trello REST API.
   - `wiki-map`: Build or maintain a Markdown knowledge base with provenance, indexes, and cross-references.
   - `write-with-clarity`: Edit prose for clarity and concision, following Strunk's rules and removing AI writing patterns.
-- `corey-mode`: Use only when a request contains the word marketing, or invokes corey-mode, to run Corey Haines' marketing playbooks.
+- `corey-mode`: Use when a request contains the word `marketing`, or when invoked as `corey-mode`.
   - `ab-testing`: When the user wants to plan, design, or implement an A/B test or experiment, or build a growth experimentation program.
   - `ad-creative`: When the user wants to generate, iterate, or scale ad creative — headlines, descriptions, primary text, or full ad variations — for any paid advertising platform.
   - `ads`: When the user wants help with paid advertising campaigns on Google Ads, Meta (Facebook/Instagram), LinkedIn, Twitter/X, or other ad platforms.
@@ -104,29 +104,29 @@ A mode's routes run through that mode's SKILL.md.
 - `2nd-pass`: Use when the user asks for a `2pass` or a second pass, fresh-eyes review, final cleanliness check, or pre-delivery audit of work and related artifacts.
 - `asd-ste100`: Use when a request asks to write, rewrite, or review an English spec, GitHub issue, or idea in ASD-STE100 Simplified Technical English (STE), or cites an `STE_NN` checklist ID.
 - `brainstorm`: Use only when explicitly invoked as `brainstorm`.
-- `colorfigures`: Use when someone wants a colourful, hand-drawn or sketchy isometric figure of an everyday object or machine, such as a toaster, kettle, lamp, or claw machine; a Colorfigures figure; a "how does X work" or "what's inside X" cutaway; or a clickable object illustration as one HTML page. For a precise technical figure that explains an idea, use anatomy.
+- `colorfigures`: Use for a colourful, hand-drawn isometric figure or cutaway of an everyday object, as one HTML page. Use `anatomy` for a precise technical figure that explains an idea.
 - `concise`: Use when the user requests to be more concise.
 - `feel-me`: Use when explicitly invoked as `feel me`, `same page`, or `same foot`, or when the user says they want to be on the same page or aligned with the agent.
-- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+- `frontend-design`: Use when choosing the visual direction, typography, or aesthetic of a new or reshaped UI. Use `impeccable` to critique or polish an existing interface.
 - `graphviz`: Use when drawing, editing, or rendering a Graphviz or `dot` diagram, or a statechart when the request names no other tool.
 - `grilling`: Use when the user wants to stress-test a plan, decision, or idea through an interview or says `grill me`.
 - `handoff`: Use when the user asks to prepare a handoff for another agent.
-- `html-publish`: Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service with a durable receipt. Use html-mode for artifact design and browser review.
+- `html-publish`: Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service. Use html-mode for artifact design and browser review.
 - `image-creator`: Use when generating or editing images or animated GIFs from the terminal with OpenAI GPT Image (default), or through Antigravity and Nano Banana, including requests that name Flare, Sunburst, a quality level, or the API.
 - `mermaid`: Use when choosing, creating, editing, or validating Mermaid diagrams to explain concepts, systems, processes, or data.
-- `oem`: Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead. Shared definitions and conventions for every task.
+- `oem`: Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead.
 - `pele`: Use when a request names pele or pele.run, or a project depends on the `pele` npm package: writing, rendering, or theming its diagrams, or calling its API.
-- `search-online`: Use for any web research or web scout: « délègue une recherche », « délègue un scout », « fais une recherche », a search on X or Twitter such as « fais une recherche sur X », « dans X » or « sur Twitter », or a named web tool such as « avec Tavily », « avec Firecrawl », « avec Exa », including dictated spellings like « ta vidéo », « Tavilly », « fire crawl », « exact » or « exa ». Not for reading local files or the codebase.
+- `search-online`: Use for any web research or scout, including X or Twitter, or a request naming Tavily, Firecrawl, or Exa, even dictated as « ta vidéo », « Tavilly », « fire crawl » or « exact ». Not for local files or the codebase.
 - `sharpen`: Use only when explicitly invoked as `sharpen`.
 - `tavily`: Use when a request names Tavily, or when `search-online` reaches level 2.
 - `transcript`: Use when the user invokes `transcript`, asks to transcribe YouTube, Zoom, or local audio, or asks to refresh the YouTube cookies or login used by Transcript.
 - `unslop`: Use when communicating directly with the user or writing and editing documents.
 - `writing-for-agents`: Use when creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, or another document agents read.
-- `writing-great-skills`: Use when creating, modifying, evaluating a skill.
+- `writing-great-skills`: Use when creating, modifying, or evaluating a skill.
 
 ### Helpers
 
-- `t3-runtime`: Use inside T3 Code before orchestration, pull request tracking, scheduling, or thread-history work: delegating, launching or messaging a thread, linking or watching a pull request, scheduling, settling a thread, or reading thread history through the `t3-code` tools.
+- `t3-runtime`: Use inside T3 Code before delegating, launching or messaging a thread, linking or watching a PR, scheduling, settling a thread, or reading thread history.
 
 ## Dev
 
@@ -148,11 +148,11 @@ A mode's routes run through that mode's SKILL.md.
   - `sweep`: Sweep code that no diff touches for bugs, hard-coded values that should vary, and unfinished code, and draft one issue per finding.
   - `test-audit`: Audit tests, and production code that exists only for tests, keeping only tests that add real confidence.
   - `thermo-quality-review`: Run an unusually strict review of production code for structure, file size, branching, types, and layering.
-- `grooming-mode`: Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. Assemble and refine GitHub Stories, Epics and Milestones until ready.
+- `grooming-mode`: Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`.
   - `epic`: CU1: before one final approval, verify backlog issues, then assemble and refine Epics and, when useful, a Milestone.
   - `milestone`: CU2: assemble and refine eligible Epics into a Milestone that has its own checkable outcome, then deliver one combined proposal.
   - `refine`: CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps returned by Brigade.
-- `matt-mode`: Use when the user invokes matt-mode to clarify requirements, discuss design, map decisions, or prepare implementation through specs and tickets.
+- `matt-mode`: Use only when explicitly invoked as `matt-mode`.
   - `codebase-design`: Shared vocabulary for designing deep modules.
   - `domain-modeling`: Build and sharpen a project's domain model.
   - `grill-me`: A relentless interview to sharpen a plan or design.
@@ -188,39 +188,39 @@ A mode's routes run through that mode's SKILL.md.
 - `ag-loop`: Use when the user says 'ag loop', 'antigravity loop', 'neon loop', or 'better call neon'.
 - `architect`: Use when the user invokes `architect` or requests software architecture design.
 - `automate-me`: Use when the user wants their recurring working preferences captured or updated in a personal `-mode` skill. Do not use for a single task-specific workflow.
-- `babysit-pr`: Monitor a pull request through review and CI. Use when the user asks to monitor, watch, or babysit a PR.
+- `babysit-pr`: Use when asked to monitor, watch, or babysit a PR.
 - `blast-radius`: Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust.
 - `cc-loop`: Use when the user says 'cc loop', 'claude loop', 'opus loop', or 'better call opus'.
-- `codex-loop`: Use when the user says 'codex loop' 'sol loop' or 'better call sol'.
+- `codex-loop`: Use when the user says 'codex loop', 'sol loop', or 'better call sol'.
 - `coding-eng-laws`: Use when analyzing code, architecture, team, or planning decisions using software engineering laws and principles, or when `coding-eng-laws` is mentioned.
 - `coding-language`: Use when writing, debugging, linting, or reviewing Bash, Python, TypeScript, JavaScript-with-types, or Starlette/ASGI code.
 - `coding-standard`: Use when designing, implementing, or reviewing an agent-friendly CLI, including commands, flags, help text, output, errors, and safety behavior.
 - `commit`: Use when creating atomic git commits, staging logical changes, splitting commits, or formatting commit messages.
 - `correct`: Use only when explicitly invoked as `correct`.
-- `council`: Trigger this if the user says 'council'.
+- `council`: Use only when explicitly invoked as `council`.
 - `create-formal-verification-skill`: Use only when explicitly invoked as `create-formal-verification-skill`.
 - `create-verification-skill`: Use only when explicitly invoked as `create-verification-skill`.
-- `diagnose`: Use for any request to debug, find the root cause, or explain why something fails or got slower: incidents, latency jumps, error spikes, crashes, memory leaks, hangs and timeouts, regressions after a deploy or flag change. Load it before reading code. Also use when a verify-loop run fails, or when a claimed cause, repro, or fix needs checking against facts.
+- `diagnose`: Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a verify-loop run fails, or to check a claimed cause, repro, or fix.
 - `dsf-loop`: Use when the user says 'dsf loop', 'deepseek loop', or 'better call deepseek'.
-- `file-pr`: File a concise pull request. Use when the user asks to file, open, or create a PR.
-- `full-send`: Trigger this if the user says 'full send'.
-- `full-stop`: Trigger this if the user says 'full stop'.
-- `gh-stack`: Manages stacked PRs and splits multi-part work into reviewable branches with gh-stack. Use for stack creation, viewing, edits, push, submit, sync, rebase, merge, or checkout; when asked to split or isolate work for review; whenever a user mentions a stack, branch layers, dependent PRs, or gh stack; or when a stack is checked out.
+- `file-pr`: Use when asked to file, open, or create a PR.
+- `full-send`: Use only when explicitly invoked as `full send`.
+- `full-stop`: Use only when explicitly invoked as `full stop`.
+- `gh-stack`: Use for stacked or dependent PRs, splitting work into reviewable branches, any `gh stack` command, or when a stack is checked out.
 - `git-local`: Use instead of `git clone` when a request gives a GitHub URL or `owner/repo`, or when a task needs the code of an external GitHub repository.
 - `grill-for-unknowns`: Use when a complex implementation plan has material unknowns that require evidence from source or authoritative documentation before implementation. Do not use for ordinary idea stress tests or work with settled acceptance criteria.
-- `headless`: Use when running `codex exec`, `codex exec review`, Claude Code, Grok, OpenCode, or Pi headlessly or non-interactively, including a scripted review by one of them. `headless` may arrive as any voice-to-text spelling that sounds like it, such as `endless` or `adless`.
+- `headless`: Use when running `codex exec`, Claude Code, Grok, OpenCode, or Pi headlessly, including a scripted review. `headless` may arrive dictated as `endless` or `adless`.
 - `how`: Use for questions about how code works, code walkthroughs before changes, or questions about placement, ownership, and layering. Use `why` for design motivation.
 - `interrogate`: Use when the user asks for an adversarial or multi-model review, wants code or a plan stress-tested, or asks to uncover blind spots.
 - `json-config-schema`: Use when creating, reviewing, changing, versioning, or validating the JSON Schema of a JSON config file.
 - `label-for-issues`: Use when triaging GitHub issues, managing issue labels or decision comments, creating issues or PRs, or starting work on an issue.
 - `leaving-pr-comments`: Use whenever leaving comments on GitHub.
 - `maintain-verification-skill`: Use when the user invokes `maintain-verification-skill` or asks to audit a project's existing verification skill.
-- `modernize`: For getting old prs up to date. Use when asked to rebase a pr or "modernize".
-- `right-sized-architecture`: Use when writing the architecture section of a build plan for an end-user app (web, SaaS, mobile back end). Also use to assess whether the modules, layers, or deployables of an existing app are the right size. This skill covers the choice between monolith, modular monolith, Clean Architecture, hexagonal, and vertical slices at the scale of the whole app.
-- `rolling-wave-planning`: Use as the Product Owner of a rolling-wave plan, when breaking a business case or large plan into rolling waves (Project → Wave → Epic → Task → Subtask) for coding agents, planning QA tasks, triaging discoveries or QA findings into the plan, reviewing a finished wave, re-planning or inserting a wave, reporting where the plan stands or what agents can implement, or syncing plan/ markdown to GitHub issues. An agent that implements, tests or reviews one task follows its brief instead.
+- `modernize`: Use when asked to rebase or modernize an old PR.
+- `right-sized-architecture`: Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size.
+- `rolling-wave-planning`: Use as the Product Owner of a rolling-wave plan: breaking a plan into waves, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead.
 - `rust`: Use when writing, fixing, or reviewing Rust code, setting up a new Cargo crate or workspace, adding lints or a check recipe to an existing Rust project, or when a Clippy lint, a failing test, or a borrow-checker error tempts a shortcut.
 - `statechart`: Use only when explicitly invoked as `statechart`.
-- `takeover`: Take over existing work. Use when the user asks to take over a PR, branch, or agent thread, or requests a takeover.
+- `takeover`: Use when asked to take over a PR, branch, or agent thread.
 - `tool-call-delegation`: Use when asked to delegate every tool call.
 - `verify-skills`: Use when verifying `just compile-skills`, `just remote-skills`, `just install-skills`, or `just skills-discover` in the skills repository, such as after changing their scripts or adding, renaming, or moving a skill.
 - `verify-transcript`: Use when validating transcript CLI behavior, locating its verification features, or running the paid YouTube end-to-end check.
@@ -232,7 +232,7 @@ A mode's routes run through that mode's SKILL.md.
 - `figure-it-out`: Use when the user invokes `figure-it-out`, for a large migration or cross-cutting effort, for work a human will review after stepping away, or when no narrower playbook fits.
 - `make-bot-ui`: Use when building a custom UI that starts agent tasks through a webhook or local runner.
 - `no-comments`: Use only when explicitly invoked as `no-comments`, including `No comments` as an instruction.
-- `principle-prove-it-works`: Apply before declaring done, before acting on a claim, hypothesis, or theory, or when asked to prove empirically. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'
+- `principle-prove-it-works`: Use before declaring done, before acting on a claim or hypothesis, or when asked to prove something empirically.
 - `recall`: Use only when explicitly invoked as `recall`.
 - `reflect`: Use only when explicitly invoked as `reflect`.
 - `review-loop`: Use when the user says 'review loop', or when codex-loop, cc-loop, ag-loop, or dsf-loop hands over its reviewer.

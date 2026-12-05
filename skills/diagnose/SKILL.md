@@ -1,6 +1,6 @@
 ---
 name: "diagnose"
-description: "Use for any request to debug, find the root cause, or explain why something fails or got slower: incidents, latency jumps, error spikes, crashes, memory leaks, hangs and timeouts, regressions after a deploy or flag change. Load it before reading code. Also use when a verify-loop run fails, or when a claimed cause, repro, or fix needs checking against facts."
+description: "Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a verify-loop run fails, or to check a claimed cause, repro, or fix."
 kind: "dev"
 ---
 

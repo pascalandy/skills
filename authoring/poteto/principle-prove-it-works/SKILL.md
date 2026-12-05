@@ -1,6 +1,6 @@
 ---
 name: "principle-prove-it-works"
-description: "Apply before declaring done, before acting on a claim, hypothesis, or theory, or when asked to prove empirically. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'"
+description: "Use before declaring done, before acting on a claim or hypothesis, or when asked to prove something empirically."
 kind: "dev"
 role: "helper"
 ---

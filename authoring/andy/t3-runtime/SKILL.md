@@ -1,6 +1,6 @@
 ---
 name: "t3-runtime"
-description: "Use inside T3 Code before orchestration, pull request tracking, scheduling, or thread-history work: delegating, launching or messaging a thread, linking or watching a pull request, scheduling, settling a thread, or reading thread history through the `t3-code` tools."
+description: "Use inside T3 Code before delegating, launching or messaging a thread, linking or watching a PR, scheduling, settling a thread, or reading thread history."
 kind: "general"
 role: "helper"
 ---
