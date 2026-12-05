@@ -33,14 +33,15 @@ Skill progress:
 - [ ] Step 3: Frontmatter
 - [ ] Step 4: Body
 - [ ] Step 5: Scripts and prerequisites
-- [ ] Step 6: Skill validator passes
-- [ ] Step 7: Evaluations beat the baseline
-- [ ] Step 8: BP checklist complete
+- [ ] Step 6: 2nd pass
+- [ ] Step 7: Skill validator passes
+- [ ] Step 8: Evaluations beat the baseline
+- [ ] Step 9: BP checklist complete
 ```
 
 **Step 1: BP checklist filled.** For an existing target skill, fill the [BP checklist](#best-practices-checklist) with Review steps 1 and 2, so the evaluations and fixes target what fails. Done when each BP is ticked or open with its finding count. Skip this step for a new skill.
 
-**Step 2: Evaluations and baseline.** Run steps 2 and 7 only when the user asks for evaluations; otherwise tick BP_20 with the reason "no evaluations asked" and go to Step 3. Write three scenarios from real failures and run them with the [eval runner](#eval-runner) on the target skill's current version, or on a ref without it for a new skill (BP_20). Done when each scenario has a recorded baseline.
+**Step 2: Evaluations and baseline.** Run steps 2 and 8 only when the user asks for evaluations; otherwise tick BP_20 with the reason "no evaluations asked" and go to Step 3. Write three scenarios from real failures and run them with the [eval runner](#eval-runner) on the target skill's current version, or on a ref without it for a new skill (BP_20). Done when each scenario has a recorded baseline.
 
 **Step 3: Frontmatter.** Write the name and the trigger (BP_13, BP_14, BP_21). Done when the description says when to load the skill, the validator reports no BP_13 or BP_14 error, and any BP_21 warning has a reason.
 
@@ -48,11 +49,13 @@ Skill progress:
 
 **Step 5: Scripts and prerequisites.** Turn work that must give the same result every run into a script, and name each tool it needs (BP_17, BP_18). Before you write a script, read [script-output](https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md), which says what every script prints in any language. When the `coding-language` skill is installed, load it too, for the conventions of the script's language. Done when no step asks the agent to redo such work by hand and each script has tests that pass.
 
-**Step 6: Skill validator passes.** Run the skill validator, fix each `error` finding, and rerun. Done when it answers `{"ok":true}`, or every finding left is a `warning` with a reason you tell the user.
+**Step 6: 2nd pass.** Load the `2nd-pass` skill. Review the lines you wrote or changed. When the user asks, review the whole target skill. In that pass, apply the Review branch of the `asd-ste100` skill and fix each finding. Then use the `concise` skill only to remove filler, hedging, and repetition. When the two skills conflict, such as on articles or arrows, `asd-ste100` wins. If one of these skills is not installed, skip its part and name that skill in your reply. Done when each finding is fixed or kept with a reason, and your reply shows the `asd-ste100` report.
 
-**Step 7: Evaluations beat the baseline.** Rerun the scenarios with the eval runner on the commit you will merge. Done when the target skill passes every expected behavior; otherwise return to Step 4.
+**Step 7: Skill validator passes.** Run the skill validator, fix each `error` finding, and rerun. Done when it answers `{"ok":true}`, or every finding left is a `warning` with a reason you tell the user.
 
-**Step 8: BP checklist complete.** Fill the BP checklist again. Done when every BP is ticked, or left open with a reason only the user can resolve, such as a rename, and your reply shows this fill and, for an existing skill, the one from Step 1.
+**Step 8: Evaluations beat the baseline.** Rerun the scenarios with the eval runner on the commit you will merge. Done when the target skill passes every expected behavior; otherwise return to Step 4.
+
+**Step 9: BP checklist complete.** Fill the BP checklist again. Done when every BP is ticked, or left open with a reason only the user can resolve, such as a rename, and your reply shows this fill and, for an existing skill, the one from Step 1.
 
 ## Review
 
@@ -95,7 +98,7 @@ It runs each scenario in `evals/evals.json` in a fresh repo per agent, with the 
 
 ## Best practices checklist
 
-On the [Create, edit, or improve a skill](#create-edit-or-improve-a-skill) branch, copy the IDs and titles into your reply and fill them in: for an existing skill once before your changes (Step 1) and once at the end (Step 8), for a new skill at the end. Tick a BP when it passes, or when it does not apply and you give the reason. Leave it open with its finding count when it fails. A review reports in its own format instead, and a target document uses "Any agent document" alone.
+On the [Create, edit, or improve a skill](#create-edit-or-improve-a-skill) branch, copy the IDs and titles into your reply and fill them in: for an existing skill once before your changes (Step 1) and once at the end (Step 9), for a new skill at the end. Tick a BP when it passes, or when it does not apply and you give the reason. Leave it open with its finding count when it fails. A review reports in its own format instead, and a target document uses "Any agent document" alone.
 
 IDs never change and are never reused. To change a practice, move its line under a `### Voided` heading at the end with `void <date>, replaced by BP_NN`, and give the new practice the next free ID.
 
