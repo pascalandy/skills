@@ -27,11 +27,12 @@ Read this file before you write the plan to GitHub or read issue states from Git
 | Task, QA task or demo task that obeys the Ready rule of `label-for-issues` | Label `1-ready-for-agent`, or `1-ready-for-human` when the brief has `Executor: human`. The plan checks are the review, and the `Ready review` line of the brief records it. An open blocker does not prevent the label |
 | Demo task | Issue `[W02-DEMO] Demo: <wave name>`, labels `2-type:task`, `demo` and the wave label. It has no parent |
 | QA verdict | Label `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected` on the QA issue |
+| Waived QA task | Closed as not planned, with the decision ID in a comment |
 | Finding | Sub-issue of the epic, `Finding (E03-QA1): <title>`, label `qa-finding` |
 | Subtask | Checklist in the body of the task issue |
 | Each `blocked_by` and `verifies` of a graph block | Native `blocked by`. Remove a native `blocked by` that the graph block does not have |
 | `needs` check that failed | Label `0-impediment` and a comment from the executor |
-| Discovery in a wave | Labels `discovery`, `needs-replan` |
+| Discovery in a wave | Label `discovery`. The label `needs-replan` marks only a task that stops ([Procedure C](../SKILL.md#procedure-c-triage-during-a-wave)) |
 | Finding that the wave review found Fixed or Gone | Label `qa-recheck` and an evidence comment |
 
 ## Rules
@@ -43,7 +44,7 @@ Read this file before you write the plan to GitHub or read issue states from Git
    `gh issue list --state all --limit 500 --json number,title --jq '.[] | select(.title | startswith("[E03-T02] "))'`
 5. Create the issues in the order of the `batches` of [the graph file](../SKILL.md#dependency-graph), so that each blocker exists before the issues that depend on it
 6. A closed issue keeps the label of the wave in which it closed. A carried epic and its open tasks get the label of the receiving wave
-7. Close the issue of a dropped task as not planned, with the reason in a comment
+7. Close the issue of a dropped task as not planned, with the reason in a comment. When a wave is dropped, close the issue of each of its epics in the same way
 8. After each sync, read each issue that the sync wrote, commented or closed
 9. Compare the title, body, labels, parent, `blocked by`, state, close reason and new comments with the changes that the sync intended. Keep the execution state that GitHub owns
 10. Correct each difference. Then do rules 8 and 9 again for the corrected issues

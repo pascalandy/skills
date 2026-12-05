@@ -10,7 +10,7 @@ id: W02
 project: ACME
 status: active   # proposed | planned | active | done | dropped
 label: wave:W02
-skill_version: "4.1.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "5.0.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -62,6 +62,7 @@ One sentence.
 
 #### E04-QA1: QA: <epic name> → #60
 - Kind: qa · Executor: QA agent on the QA machine · State: todo · Verdict: —
+- Re-QA of: E04-QA1 (re-QA tasks only; omit the line otherwise)
 - Procedure: Read <absolute path to rolling-wave-planning/references/qa-task.md on the QA machine> and follow every applicable step
 - Context: what the epic delivers for the user, in 2–3 sentences.
 - Traces: [BC §4](../00-business-case.md#4-onboarding), SC2, FR-03
@@ -103,6 +104,7 @@ One sentence.
 
 ## Discoveries
 - E04-T02 (#58): <finding> → bucket (a|b|c|d), D###
+- E04-T03 (#59): <finding> → deferred, D###
 
 ## Changes since original plan
 - <change>. Why: … (D003)
@@ -112,6 +114,8 @@ One sentence.
 
 ## Brief rules
 
+- After the QA, the `Kind` line of a QA brief gives `State: done · Verdict: <verdict>`. When the PM waives the QA task, the line gives `State: waived · Verdict: — (D###)`
+- The `Traces` line of a triage task cites its issue, such as `#58`
 - Each acceptance item and each QA scenario is a command with an expected result, or exact steps with a result that a person can see. Never write "works correctly"
 - A QA scenario starts with each `FR-NN` or `NFR-NN` of `qa.md` that it tests
 - Before handoff, resolve the `Procedure` path of each QA brief and of the demo brief to an installed or source skill, and confirm the executor can read it

@@ -19,7 +19,7 @@ Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoin
 
 1. Show 🍳. Run the procedure for your `Task` on your `Inputs`:
    - `hand-off`: run Hand off a wave, then the Status report
-   - `wave review`: run Procedure B up to its checkpoint. Then, for the new active wave, do the file changes and the `--hitl` check of Hand off a wave
+   - `wave review`: run Procedure B up to its checkpoint. Then, for the new active wave, do the file changes and the plan state check of Hand off a wave
    - `triage`: run Procedure C on each discovery or finding, up to its sync
 
    Done when the wave files and the graph file hold the result, or when a PM item stops the procedure

@@ -6,9 +6,9 @@ If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5
 For any interruption after the GUI reservation and before the end notice, including transfer or readback failure, notify the coordinator with the blocker and available evidence, then stop this workflow. Keep a normal QA issue open and incomplete; a recheck-only run preserves its original verdict and state. The coordinator confirms the agent has stopped acting on the environment before releasing the slot, including when the agent died without a notice. It assigns resumption after the blocker clears and clears a stale assignee before a fresh agent takes the issue.
 
 1. Confirm that this session runs on the QA machine that `01-project.md` names. If it does not, stop and tell the PM. For any visible behavior, confirm the GUI agent link is reachable before launch, with `t3_environment_links` in T3; SSH access is insufficient. Use the GUI agent session and serialize GUI QA on that machine. If unreachable, keep a draft and tell the coordinator to continue independent work while access is restored
-2. Take a ready issue with the label `qa`: each of its blockers is closed and it has no assignee
+2. Take a ready issue with the label `qa`: each of its blockers is closed, and it has no assignee, no claim comment and no `qa:*` label
    - If this session wrote or reviewed code for a task that the issue tests, stop and tell the Product Owner
-3. Assign the issue to yourself
+3. Assign the issue to yourself and comment `claim <your session ID>`. Then read the comments again. If an earlier claim comment exists, take a different issue. QA agents can share one GitHub account, so an assignee does not show which session took the issue
 4. Read the QA brief, the briefs of the tasks that it tests, the linked sections of the business case, the agent file and `plan/qa.md`
    - Run each `check` of the `needs` in the QA brief. If one fails, stop, comment the command and its output on the issue, and add the label `0-impediment`
 5. Reserve the GUI session and send the coordinator `QA <run> starting now: please don't use <QA machine>` for immediate relay to the PM. Wholly nonvisual QA sends `QA <run> starting: <scope>` and needs no GUI reservation. Do the setup steps of `plan/qa.md` that apply, in the order of their `After` column. If `plan/qa.md` does not exist, start the system as the agent file says
@@ -29,7 +29,7 @@ For any interruption after the GUI reservation and before the end notice, includ
 11. For each open `qa-finding` issue whose fix task is closed, or that has the label `qa-recheck`, run its reproduction on the default branch and comment the evidence
     - Remove the label `qa-recheck`
     - If the reproduction passes, close the finding
-    - If the reproduction fails and the finding has a fix task, open the fix task again
+    - If the reproduction fails and the finding has a fix task in the active wave, open the fix task again. If the wave of the fix task is done, comment on the finding and add the label `needs-replan`. Procedure C then adds a new fix task
 12. Do the cleanup steps of `plan/qa.md`. If cleanup cannot finish, apply the interruption rule above and stop here
 13. Update the report and run record with recheck and cleanup results. Deliver the final record and display copies to the brief's durable relay folder through its authorized transfer step, and confirm readback. Post the report's text and artifact references on the QA issue, then send the full report and inline pictures to the coordinator for PM relay as the end notice. Release the GUI reservation only now, after rechecks, cleanup and report publication
 14. Set the verdict label: `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected`

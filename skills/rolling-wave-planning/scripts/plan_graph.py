@@ -23,9 +23,7 @@ why), `batches` (the IDs that can run at the same time, in execution order) and
 Answers in one JSON line: {"ok":true,"file":"...","changes":[["write","..."]]}.
 `changes` is absent when the file is already up to date.
 
-With --hitl, it reads every wave file of a waves folder, writes nothing, fails
-on an invalid or missing `Executor`, and answers `waves`: for each wave its `executor`, its `unresolved` items (human
-tasks that are not done or dropped, and each `tbd`) and `agent_ready`.
+plan_state.py imports the parsers of this file to check the full plan.
 """
 
 # >>> cli-block: canonical copy in scripts/_cli.py; do not edit a pasted copy
@@ -378,8 +376,7 @@ EPILOG = """\
 examples:
   uv run scripts/plan_graph.py plan/waves/W02-user-onboarding.md
   uv run scripts/plan_graph.py --check plan/waves/W02-user-onboarding.md
-  uv run scripts/plan_graph.py --dry-run plan/waves/W02-user-onboarding.md
-  uv run scripts/plan_graph.py --hitl plan/waves"""
+  uv run scripts/plan_graph.py --dry-run plan/waves/W02-user-onboarding.md"""
 
 EXIT_CODES = exit_codes(
     {1: "a brief or the graph has an error, or --check found a stale graph file"}
@@ -389,22 +386,29 @@ log = logging.getLogger("plan_graph")
 
 HEADING = re.compile(r"^#{1,6} ")
 BRIEF = re.compile(r"^#### (?P<id>E\d+-(?P<kind>T|QA)\d+|(?P<wave>W\d+[A-Z]?)-DEMO): ")
+ISSUE = re.compile(r"→ #(?P<number>\d+)(?:\s*\((?P<repo>[\w.-]+/[\w.-]+)\))?\s*$")
 STATE = re.compile(r"^- Kind:.*\bState: (?P<state>\S+)")
+VERDICT = re.compile(r"\bVerdict: (?P<verdict>[^\s·(]+)")
+DECISION = re.compile(r"\bD\d{3,}\b")
+REQA = re.compile(r"^- Re-QA of: (?P<id>E\d+-QA\d+)\b")
+CITES = re.compile(r"^- (?:Traces|Fixes finding):")
+NUMBER = re.compile(r"#(\d+)\b")
 TASK_KEYS = {"id", "blocked_by", "needs", "touches"}
 QA_KEYS = {"id", "verifies", "needs"}
 WILDCARD = re.compile(r"[*?]")
-STATES = re.compile(r"todo|done|dropped|carried→W\d+[A-Z]?")
+STATES = re.compile(r"todo|done|dropped|waived|carried→W\d+[A-Z]?")
 EXECUTOR = re.compile(r"\bExecutor: (?P<executor>[^·]*?)\s*(?:·|$)")
 EPIC = re.compile(r"^### (?P<id>E\d+)(?P<continued> \(continued from [^)]*\))?[: ]")
 EPIC_EXECUTOR = re.compile(r"^- Executor: (?P<executor>.*?)\s*$")
 EXECUTORS = {"agent", "human", "tbd"}
-FINISHED = {"done", "dropped"}
+FINISHED = {"done", "dropped", "waived"}
 
 
 def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
-    """Each brief of a wave file by ID: its line, kind, state and raw json block.
-    Then the lines of the level-4 headings that are not a brief heading, and
-    of a json fence that never closes."""
+    """Each brief of a wave file by ID: its line, kind, state, issue number,
+    verdict, `Re-QA of`, the issues that its `Traces` and `Fixes finding`
+    lines cite, and its raw json block. Then the lines of the level-4 headings
+    that are not a brief heading, and of a json fence that never closes."""
     briefs: dict[str, dict[str, Any]] = {}
     malformed: list[int] = []
     current: dict[str, Any] | None = None
@@ -435,11 +439,15 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             if line.startswith("#### ") and not found:
                 malformed.append(number)
             if found:
+                issue = ISSUE.search(line)
                 current = {
                     "line": number,
                     "qa": found["kind"] == "QA",
                     "wave": found["wave"],
                     "state": "todo",
+                    "issue": int(issue["number"]) if issue else None,
+                    "repo": issue["repo"] if issue else None,
+                    "cites": set(),
                     "blocks": [],
                     "duplicate": found["id"] in briefs,
                 }
@@ -448,6 +456,13 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             current["state"] = state["state"]
             if executor := EXECUTOR.search(line):
                 current["executor"] = executor["executor"]
+            if verdict := VERDICT.search(line):
+                current["verdict"] = verdict["verdict"]
+            current["decision"] = bool(DECISION.search(line))
+        elif current is not None and (reqa := REQA.match(line)):
+            current["reqa_of"] = reqa["id"]
+        elif current is not None and CITES.match(line):
+            current["cites"].update(int(each) for each in NUMBER.findall(line))
     if block is not None:
         malformed.append(opened)
     return briefs, malformed
@@ -607,59 +622,6 @@ def executor_errors(
                 "move it to a later wave"
             )
     return errors
-
-
-def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
-    """The unresolved human and `tbd` items of each wave file in a folder."""
-    folder = Path(args.wave_file)
-    if not folder.is_dir():
-        raise UsageError(
-            f"{folder} is not a folder; with --hitl, give the waves folder, "
-            "such as plan/waves"
-        )
-    waves = []
-    errors: list[str] = []
-    for path in sorted(folder.glob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        front = front_matter(text)
-        briefs = briefs_in(text)[0]
-        epics = epics_in(text)
-        # The deadlock rule needs the graph; the graph check runs it before handoff.
-        errors += executor_errors(path, text, briefs, {})
-        unresolved: list[dict[str, str]] = []
-        wave = front.get("executor", "unknown")
-        if wave == "tbd":
-            unresolved.append({"id": front.get("id", path.stem), "executor": "tbd"})
-        for epic_id, epic in epics.items():
-            if epic.get("executor") == "tbd":
-                unresolved.append({"id": epic_id, "executor": "tbd"})
-        for brief_id, brief in briefs.items():
-            value = brief.get("executor")
-            state = brief["state"]
-            if brief["qa"] or state.startswith("carried"):
-                continue
-            if value == "human" and state not in FINISHED:
-                unresolved.append({"id": brief_id, "executor": value, "state": state})
-        waves.append(
-            {
-                "wave": front.get("id", path.stem),
-                "file": str(path),
-                "status": front.get("status", "unknown"),
-                "executor": wave,
-                "epics": {
-                    epic_id: epic.get("executor", "unknown")
-                    for epic_id, epic in epics.items()
-                    if not epic["continued"]
-                },
-                "unresolved": unresolved,
-                "agent_ready": not unresolved,
-            }
-        )
-    if not waves:
-        raise UsageError(f"{folder} has no wave file; give the waves folder")
-    if errors:
-        raise ScriptError(*errors)
-    return {"waves": waves}
 
 
 def is_text(value: object) -> bool:
@@ -953,14 +915,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "wave_file",
         metavar="path",
-        help="the wave file, such as plan/waves/W02-x.md; with --hitl, the waves folder",
+        help="the wave file, such as plan/waves/W02-x.md",
     )
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "--hitl",
-        action="store_true",
-        help="write nothing; report the unresolved human and tbd items of each wave",
-    )
     mode.add_argument(
         "-n",
         "--dry-run",
@@ -972,7 +929,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="write nothing, and fail when the graph file does not match the briefs",
     )
-    return run_script(parser, lambda args: (hitl if args.hitl else check)(args), argv)
+    return run_script(parser, check, argv)
 
 
 if __name__ == "__main__":
