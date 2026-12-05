@@ -1,0 +1,29 @@
+---
+title: "Task"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: open
+    lg1: stopped
+    lg2: Path to the Ends bug
+    lg3: Repeats forever, so Ends breaks
+  }
+  class lg0 blue
+  class lg1 orange
+  class lg2 bugPath
+  class lg3 repeats
+  s0: Todo
+  s1: Todo, an executor has it
+  s2: Stopped: 0-impediment
+  [*] --> s0
+  s0 --> s0: the PO hands off the wave or an executor reads that the task is ready
+  s0 --> s1: an executor takes the task [it is ready]
+  s1 --> s2: a needs check fails
+  s2 --> s2: a wave review starts or the wave review continues or the PO asks the PM to approve the wave review or the PM approves the wave review or the wave review closes the wave, and the task is carried or the PO hands off the wave
+  class s0 blue
+  class s0 bugPath
+  class s1 blue
+  class s1 bugPath
+  class s2 orange
+  class s2 bugPath
+  class s2 repeats

@@ -1,0 +1,38 @@
+---
+title: "QA task and re-QA task"
+---
+stateDiagram-v2
+  direction LR
+  state "At the same time" as all {
+    state "QA task" as r0 {
+      s0: Todo
+      s1: Dropped: waived by the PM
+      s2: In work
+      s3: Verdict accepted, issue open
+      s4: Verdict rejected, issue open
+      s5: Done: accepted
+      s6: Done: rejected
+      [*] --> s0
+      s0 --> s1: the PM waives it
+      s0 --> s2: the QA agent takes it [the tasks that it tests are merged]
+      s2 --> s3: the QA agent sets the label of the verdict accepted
+      s2 --> s4: the QA agent sets the label of the verdict rejected
+      s3 --> s5: the QA agent closes the issue
+      s4 --> s6: the QA agent closes the issue
+    }
+    --
+    state "Re-QA task" as r1 {
+      s7: Not planned
+      s8: Todo
+      s9: Dropped: waived by the PM
+      s10: In work
+      s11: Verdict accepted, issue open
+      s12: Done: accepted
+      [*] --> s7
+      s7 --> s8: the PO adds the re-QA task [the verdict is rejected]
+      s8 --> s9: the PM waives it
+      s8 --> s10: the QA agent takes it [the tasks that it tests are merged]
+      s10 --> s11: the QA agent sets the label of the verdict accepted
+      s11 --> s12: the QA agent closes the issue
+    }
+  }

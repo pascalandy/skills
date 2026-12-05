@@ -1,0 +1,45 @@
+---
+title: "Sync of one task"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: ok
+    lg1: bad
+    lg2: Breaks OneIssue
+    lg3: Path to the BodyFollowsBrief or OneIssue bug
+    lg4: Repeats forever, so BodyFollowsBrief breaks
+  }
+  class lg0 blue
+  class lg1 pink
+  class lg2 breaks
+  class lg3 bugPath
+  class lg4 repeats
+  s0: No issue
+  s1: Issue on GitHub, number not in the wave file
+  s2: Number in the wave file, not committed
+  s3: Synced
+  s4: Two issues for one ID
+  s5: The brief changed
+  [*] --> s0
+  s0 --> s0: the lookup finds no issue
+  s0 --> s1: the PO creates the issue [the lookup found none]
+  s1 --> s1: other issues arrive or the PO session stops or the lookup finds the issue or the lookup finds no issue
+  s1 --> s2: the PO writes the number in the heading
+  s2 --> s1: the PO session stops, and a new checkout has no number
+  s2 --> s3: the PO commits the plan
+  s1 --> s4: the PO creates the issue [the lookup found none]
+  s3 --> s5: the brief changes
+  s4 --> s4: the PO writes the number in the heading or the PO reads the issue body or the PO writes the issue body again or the PO commits the plan or the brief changes or the lookup finds the issue
+  s5 --> s3: the PO writes the issue body again
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 blue
+  class s0 bugPath
+  class s1 blue
+  class s1 bugPath
+  class s2 blue
+  class s3 blue
+  class s4 pink
+  class s4 breaks
+  class s4 bugPath
+  class s4 repeats
+  class s5 blue
