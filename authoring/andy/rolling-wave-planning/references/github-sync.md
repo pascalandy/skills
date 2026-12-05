@@ -10,7 +10,8 @@ Read this file before you write the plan to GitHub or read issue states from Git
 ## Ownership
 
 - The markdown owns the definition: scope, briefs, order and decisions. Only the Product Owner changes it
-- GitHub owns the execution state in the active wave: open or closed, assignee, checked subtasks, verdicts and PR links
+- GitHub owns the execution state in the active wave: open or closed, assignee, labels of the executors, verdicts, comments and PR links
+- Only the Product Owner writes the body of an issue of the plan. An executor reports its progress in its PR or in a comment, so a sync never removes it
 - The Product Owner reads the GitHub states into the markdown at the wave review
 - If the two disagree on a definition, the wave file is correct. Correct the markdown first, then write the issue body again
 
@@ -28,10 +29,11 @@ Read this file before you write the plan to GitHub or read issue states from Git
 | Demo task | Issue `[W02-DEMO] Demo: <wave name>`, labels `2-type:task`, `demo` and the wave label. It has no parent |
 | QA verdict | Label `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected` on the QA issue |
 | Finding | Sub-issue of the epic, `Finding (E03-QA1): <title>`, label `qa-finding` |
-| Subtask | Checklist in the body of the task issue |
+| Subtask | Checklist in the body of the task issue. The PR of the task shows which steps are done |
 | Each `blocked_by` and `verifies` of a graph block | Native `blocked by`. Remove a native `blocked by` that the graph block does not have |
 | `needs` check that failed | Label `0-impediment` and a comment from the executor |
-| Discovery in a wave | Labels `discovery`, `needs-replan` |
+| Discovery in a wave | Label `discovery` |
+| Task or epic that waits for a change to the plan | Label `needs-replan`, until the Product Owner resolves it |
 | Finding that the wave review found Fixed or Gone | Label `qa-recheck` and an evidence comment |
 
 ## Rules
@@ -39,11 +41,11 @@ Read this file before you write the plan to GitHub or read issue states from Git
 1. Each epic, task, QA, demo, finding and discovery issue has one `wave:` label
 2. The body of an epic issue is the epic entry, word for word, without its briefs. For a continued epic, use the entry in the wave file where the epic started. The body of a task issue, QA issue or demo issue is the brief. Each body ends with a link to the wave file
 3. Write the issue number into the wave file: `#### E03-T02: <title> → #57`
-4. Before you create an issue, find its exact title prefix. If the issue exists, update it:
-   `gh issue list --state all --limit 500 --json number,title --jq '.[] | select(.title | startswith("[E03-T02] "))'`
+4. A heading that has `→ #NN` names the issue to update. With no number, find the exact title prefix before you create an issue. Search all the issues, because a list call reads only the most recent ones. If the issue exists, update it:
+   `gh issue list --state all --search '"[E03-T02]" in:title' --json number,title --jq '.[] | select(.title | startswith("[E03-T02] "))'`
 5. Create the issues in the order of the `batches` of [the graph file](../SKILL.md#dependency-graph), so that each blocker exists before the issues that depend on it
 6. A closed issue keeps the label of the wave in which it closed. A carried epic and its open tasks get the label of the receiving wave
-7. Close the issue of a dropped task as not planned, with the reason in a comment
+7. Close the issue of a dropped task as not planned, with the reason in a comment. An issue that is closed as not planned is not a finished blocker
 8. After each sync, read each issue that the sync wrote, commented or closed
 9. Compare the title, body, labels, parent, `blocked by`, state, close reason and new comments with the changes that the sync intended. Keep the execution state that GitHub owns
 10. Correct each difference. Then do rules 8 and 9 again for the corrected issues

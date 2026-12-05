@@ -15,17 +15,30 @@ the wave or an epic declares must agree with its tasks, a brief never says
 the same wave. A wave file with `skill_version` 3.0.0 or later must give each
 of these `Executor` values.
 
+It checks each invariant of references/state-machines.md that the files show:
+the states that the status of the wave permits, the copy of each carried task,
+one brief for each ID, the verdict of each QA task, the blockers of a finished
+task, the QA tasks that a task waits for, and the blockers of the demo task.
+
 It writes the graph beside the wave file, as `<wave file name>.graph.json`:
-`nodes` (each block with its kind and state), `edges` (blocker, blocked and
-why), `batches` (the IDs that can run at the same time, in execution order) and
-`gates` (for each blocking QA task, the tasks that it blocks).
+`status` and `tbd` (what stops the hand-off), `issues` (the issue number of
+each ID), `nodes` (each block with its kind, state and executor), `edges`
+(blocker, blocked and why), `batches` (the IDs that can run at the same time,
+in execution order) and `gates` (for each blocking QA task, the tasks that it
+blocks).
 
 Answers in one JSON line: {"ok":true,"file":"...","changes":[["write","..."]]}.
 `changes` is absent when the file is already up to date.
 
 With --hitl, it reads every wave file of a waves folder, writes nothing, fails
-on an invalid or missing `Executor`, and answers `waves`: for each wave its `executor`, its `unresolved` items (human
-tasks that are not done or dropped, and each `tbd`) and `agent_ready`.
+on an invalid or missing `Executor`, on two `active` or two `planned` waves and
+on a wave table that disagrees with the wave files, and answers `waves`: for
+each wave its `executor`, its `unresolved` items (human tasks that are not done
+or dropped, and each `tbd`) and `agent_ready`.
+
+With --ready, it reads a graph file and, on stdin, the JSON of `gh issue list`.
+It writes nothing, calls no network, and answers `ids`: for each ID whether it
+is ready, blocked, in impediment, taken or closed, with the reason.
 """
 
 # >>> cli-block: canonical copy in scripts/_cli.py; do not edit a pasted copy
@@ -379,7 +392,9 @@ examples:
   uv run scripts/plan_graph.py plan/waves/W02-user-onboarding.md
   uv run scripts/plan_graph.py --check plan/waves/W02-user-onboarding.md
   uv run scripts/plan_graph.py --dry-run plan/waves/W02-user-onboarding.md
-  uv run scripts/plan_graph.py --hitl plan/waves"""
+  uv run scripts/plan_graph.py --hitl plan/waves
+  gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \\
+    | uv run scripts/plan_graph.py --ready plan/waves/W02-user-onboarding.graph.json"""
 
 EXIT_CODES = exit_codes(
     {1: "a brief or the graph has an error, or --check found a stale graph file"}
@@ -389,7 +404,9 @@ log = logging.getLogger("plan_graph")
 
 HEADING = re.compile(r"^#{1,6} ")
 BRIEF = re.compile(r"^#### (?P<id>E\d+-(?P<kind>T|QA)\d+|(?P<wave>W\d+[A-Z]?)-DEMO): ")
+ISSUE = re.compile(r"→ #(?P<number>\d+)\s*$")
 STATE = re.compile(r"^- Kind:.*\bState: (?P<state>\S+)")
+VERDICT = re.compile(r"\bVerdict: `?(?P<verdict>[A-Za-z-]+|—)")
 TASK_KEYS = {"id", "blocked_by", "needs", "touches"}
 QA_KEYS = {"id", "verifies", "needs"}
 WILDCARD = re.compile(r"[*?]")
@@ -399,12 +416,21 @@ EPIC = re.compile(r"^### (?P<id>E\d+)(?P<continued> \(continued from [^)]*\))?[:
 EPIC_EXECUTOR = re.compile(r"^- Executor: (?P<executor>.*?)\s*$")
 EXECUTORS = {"agent", "human", "tbd"}
 FINISHED = {"done", "dropped"}
+PASSING = {"accepted", "accepted-with-findings"}
+VERDICTS = {*PASSING, "rejected"}
+TABLE_ROW = re.compile(r"^\|\s*(?P<id>W\d+[A-Z]?)\s*\|(?P<cells>.*)\|\s*$")
+STATUSES = {"proposed", "planned", "active", "done", "dropped"}
+# Labels of the issues, as references/github-sync.md and label-for-issues define
+STOP_LABELS = ("0-impediment", "needs-replan")
+WIP_LABELS = ("1-wip-by-agent", "1-wip-by-human")
+PASSING_LABELS = {"qa:accepted", "qa:accepted-with-findings"}
+VERDICT_LABELS = {*PASSING_LABELS, "qa:rejected"}
 
 
 def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
-    """Each brief of a wave file by ID: its line, kind, state and raw json block.
-    Then the lines of the level-4 headings that are not a brief heading, and
-    of a json fence that never closes."""
+    """Each brief of a wave file by ID: its line, kind, state, verdict, issue
+    number and raw json block. Then the lines of the level-4 headings that are
+    not a brief heading, and of a json fence that never closes."""
     briefs: dict[str, dict[str, Any]] = {}
     malformed: list[int] = []
     current: dict[str, Any] | None = None
@@ -435,11 +461,13 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             if line.startswith("#### ") and not found:
                 malformed.append(number)
             if found:
+                issue = ISSUE.search(line)
                 current = {
                     "line": number,
                     "qa": found["kind"] == "QA",
                     "wave": found["wave"],
                     "state": "todo",
+                    "issue": int(issue["number"]) if issue else None,
                     "blocks": [],
                     "duplicate": found["id"] in briefs,
                 }
@@ -448,6 +476,10 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             current["state"] = state["state"]
             if executor := EXECUTOR.search(line):
                 current["executor"] = executor["executor"]
+            if verdict := VERDICT.search(line):
+                current["verdict"] = verdict["verdict"]
+        elif current is not None and line.startswith("- Fixes finding:"):
+            current["fix"] = True
     if block is not None:
         malformed.append(opened)
     return briefs, malformed
@@ -493,6 +525,10 @@ def version_of(text: str) -> tuple[int, ...]:
 
 def epic_of(brief_id: str) -> str:
     return brief_id.split("-")[0]
+
+
+def is_carried(brief: Mapping[str, Any]) -> bool:
+    return brief["state"].startswith("carried")
 
 
 def declaration_errors(
@@ -609,9 +645,75 @@ def executor_errors(
     return errors
 
 
+def wave_files(folder: Path) -> list[Path]:
+    """Each wave file of a waves folder, also below a subfolder."""
+    return sorted(folder.rglob("*.md"))
+
+
+def table_errors(folder: Path, statuses: Mapping[str, str]) -> list[str]:
+    """Where the wave table of `01-project.md` disagrees with the wave files.
+    The table gives the order of the waves, so it also shows a wave that is
+    `active` before an earlier wave is closed."""
+    project = folder.parent / "01-project.md"
+    if not project.is_file():
+        return []
+    errors: list[str] = []
+    rows: list[tuple[int, str, str]] = []
+    lines = project.read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines, start=1):
+        found = TABLE_ROW.match(line)
+        if not found:
+            continue
+        words = [
+            cell.split()[0].strip("`*")
+            for cell in found["cells"].split("|")
+            if cell.split()
+        ]
+        status = next((word for word in words if word in STATUSES), None)
+        if status is not None:
+            rows.append((number, found["id"], status))
+    for number, wave, status in rows:
+        actual = statuses.get(wave)
+        if actual is None:
+            errors.append(
+                f"{project}:{number}: the wave table has {wave}, which no wave "
+                f"file in {folder} defines; add the wave file or correct the row"
+            )
+        elif actual != status:
+            errors.append(
+                f"{project}:{number}: the wave table gives {wave} the status "
+                f"`{status}`, and its wave file says `{actual}`; write one status "
+                "in the two places"
+            )
+    listed = {wave for _, wave, _ in rows}
+    if rows:
+        # A dropped wave without a row changes no order
+        errors += [
+            f"{project}: the wave table has no row for {wave}; add the row"
+            for wave in sorted(set(statuses) - listed)
+            if statuses[wave] != "dropped"
+        ]
+    order = [statuses.get(wave, status) for _, wave, status in rows]
+    if "active" in order:
+        at = order.index("active")
+        early = [rows[i][1] for i in range(at) if order[i] in ("proposed", "planned")]
+        late = [rows[i][1] for i in range(at + 1, len(order)) if order[i] == "done"]
+        if early:
+            errors.append(
+                f"{project}: {rows[at][1]} is `active` after {early}, which are not "
+                "closed; waves execute in the row order of the wave table"
+            )
+        if late:
+            errors.append(
+                f"{project}: {late} are `done` after the `active` wave "
+                f"{rows[at][1]}; waves execute in the row order of the wave table"
+            )
+    return errors
+
+
 def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
     """The unresolved human and `tbd` items of each wave file in a folder."""
-    folder = Path(args.wave_file)
+    folder = Path(args.path)
     if not folder.is_dir():
         raise UsageError(
             f"{folder} is not a folder; with --hitl, give the waves folder, "
@@ -619,7 +721,8 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
         )
     waves = []
     errors: list[str] = []
-    for path in sorted(folder.glob("*.md")):
+    statuses: dict[str, str] = {}
+    for path in wave_files(folder):
         text = path.read_text(encoding="utf-8")
         front = front_matter(text)
         briefs = briefs_in(text)[0]
@@ -628,6 +731,8 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
         errors += executor_errors(path, text, briefs, {})
         unresolved: list[dict[str, str]] = []
         wave = front.get("executor", "unknown")
+        status = front.get("status", "unknown")
+        statuses[front.get("id", path.stem)] = status
         if wave == "tbd":
             unresolved.append({"id": front.get("id", path.stem), "executor": "tbd"})
         for epic_id, epic in epics.items():
@@ -636,7 +741,7 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
         for brief_id, brief in briefs.items():
             value = brief.get("executor")
             state = brief["state"]
-            if brief["qa"] or state.startswith("carried"):
+            if brief["qa"] or is_carried(brief):
                 continue
             if value == "human" and state not in FINISHED:
                 unresolved.append({"id": brief_id, "executor": value, "state": state})
@@ -644,7 +749,7 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
             {
                 "wave": front.get("id", path.stem),
                 "file": str(path),
-                "status": front.get("status", "unknown"),
+                "status": status,
                 "executor": wave,
                 "epics": {
                     epic_id: epic.get("executor", "unknown")
@@ -652,11 +757,20 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
                     if not epic["continued"]
                 },
                 "unresolved": unresolved,
-                "agent_ready": not unresolved,
+                # Agents start only the active wave
+                "agent_ready": status == "active" and not unresolved,
             }
         )
     if not waves:
         raise UsageError(f"{folder} has no wave file; give the waves folder")
+    for status in ("active", "planned"):
+        several = sorted(wave["wave"] for wave in waves if wave["status"] == status)
+        if len(several) > 1:
+            errors.append(
+                f"{folder}: the waves {several} are all `{status}`; "
+                f"keep one `{status}` wave"
+            )
+    errors += table_errors(folder, statuses)
     if errors:
         raise ScriptError(*errors)
     return {"waves": waves}
@@ -731,13 +845,32 @@ def graph_of(brief_id: str, brief: dict[str, Any]) -> tuple[dict[str, Any], list
     return (data if not problems else {}), problems
 
 
-def other_wave_briefs(wave_file: Path) -> dict[str, dict[str, Any]]:
-    """The briefs of the other wave files in the same folder, by ID."""
-    found: dict[str, dict[str, Any]] = {}
-    for path in sorted(wave_file.parent.glob("*.md")):
-        if path.resolve() != wave_file.resolve():
-            found.update(briefs_in(path.read_text(encoding="utf-8"))[0])
+def other_wave_briefs(wave_file: Path) -> dict[str, list[dict[str, Any]]]:
+    """Each copy of a brief in the other wave files of the waves folder, by ID.
+    A copy also has the ID and the name of its wave file."""
+    # A wave file can be in a subfolder of the waves folder
+    folder = next(
+        (parent for parent in wave_file.resolve().parents if parent.name == "waves"),
+        wave_file.parent,
+    )
+    found: dict[str, list[dict[str, Any]]] = {}
+    for path in wave_files(folder):
+        if path.resolve() == wave_file.resolve():
+            continue
+        text = path.read_text(encoding="utf-8")
+        wave_id = front_matter(text).get("id")
+        for brief_id, brief in briefs_in(text)[0].items():
+            found.setdefault(brief_id, []).append(
+                {**brief, "wave_id": wave_id, "file": path.name}
+            )
     return found
+
+
+def current_copy(copies: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
+    """The copy that has the state of a task: a `carried→WNN` line is history."""
+    return next((copy for copy in copies if not is_carried(copy)), None) or (
+        copies[0] if copies else None
+    )
 
 
 def overlap(first: str, second: str) -> bool:
@@ -774,8 +907,170 @@ def cycle_in(blockers: Mapping[str, list[str]]) -> list[str] | None:
     return None
 
 
+def state_errors(
+    wave_file: Path,
+    text: str,
+    briefs: Mapping[str, dict[str, Any]],
+    elsewhere: Mapping[str, Sequence[dict[str, Any]]],
+) -> list[str]:
+    """What breaks an invariant of references/state-machines.md in the states
+    of one wave file: the wave status, the carried tasks, the IDs and the
+    verdicts. Each rule cites the invariant that it holds."""
+    errors: list[str] = []
+    front = front_matter(text)
+    status, wave_id = front.get("status"), front.get("id")
+    strict = version_of(text) >= (4,)
+    for brief_id, brief in briefs.items():
+        where = f"{wave_file}:{brief['line']}: {brief_id}"
+        state = brief["state"]
+        # S08: a `done` wave never has a `todo` task
+        if status in ("done", "dropped") and state == "todo":
+            errors.append(
+                f"{where} is `todo` in a wave that is `{status}`; give it `done`, "
+                "`dropped` or `carried→WNN`"
+            )
+        # S07: only the active wave has open tasks
+        if status in ("proposed", "planned"):
+            errors.append(
+                f"{where} is a brief in a wave that is `{status}`; only the active "
+                "wave has tasks: set the wave to `active` or move the brief"
+            )
+        copies = elsewhere.get(brief_id, [])
+        if is_carried(brief):
+            # S08: a carried task always has one copy, in its receiving wave.
+            # A wave review writes the copy after it marks the task, so the
+            # rule starts when the wave is closed
+            target = state.removeprefix("carried→")
+            if status != "active" and not any(
+                copy["wave_id"] == target for copy in copies
+            ):
+                errors.append(
+                    f"{where} is `{state}`, and no wave file with `id: {target}` "
+                    f"has a brief for it; add `#### {brief_id}` to that wave file"
+                )
+        else:
+            # S10: one ID names one task
+            twins = sorted(copy["file"] for copy in copies if not is_carried(copy))
+            if twins:
+                errors.append(
+                    f"{where} is also a brief of {twins}; an ID names one task: "
+                    f"mark the old line `carried→{wave_id or 'WNN'}`, or give the new "
+                    "task the next free ID"
+                )
+        if not brief["qa"]:
+            continue
+        verdict = brief.get("verdict")
+        if verdict is None:
+            if strict:
+                errors.append(f"{where} has no `Verdict:`; write a verdict or `—`")
+            continue
+        # A `done` QA task has one verdict, and no other QA task has one
+        if state == "done" and verdict not in VERDICTS:
+            errors.append(
+                f"{where} is `done` with the verdict {verdict!r}; write accepted, "
+                "accepted-with-findings or rejected"
+            )
+        if state != "done" and verdict != "—":
+            errors.append(
+                f"{where} is `{state}` with the verdict {verdict!r}; only a `done` "
+                "QA task has a verdict: write `State: done` or `Verdict: —`"
+            )
+        # S12 and finding rule 5: a re-QA task follows each `rejected` QA task
+        later = [
+            other
+            for other in (*briefs, *elsewhere)
+            if re.fullmatch(rf"{epic_of(brief_id)}-QA\d+", other)
+            and int(other.rsplit("QA", 1)[1]) > int(brief_id.rsplit("QA", 1)[1])
+        ]
+        if status == "active" and verdict == "rejected" and not later:
+            errors.append(
+                f"{where} is `rejected` and {epic_of(brief_id)} has no later QA "
+                "task; add the re-QA task with the next free QA ID"
+            )
+    return errors
+
+
+def graph_errors(
+    wave_file: Path,
+    text: str,
+    briefs: Mapping[str, dict[str, Any]],
+    graphs: Mapping[str, dict[str, Any]],
+    elsewhere: Mapping[str, Sequence[dict[str, Any]]],
+    before: Mapping[str, set[str]],
+) -> list[str]:
+    """What breaks an invariant of references/state-machines.md in the
+    blockers of one wave file: finished work, QA gates and the demo task."""
+    errors: list[str] = []
+    active = front_matter(text).get("status") == "active"
+
+    def named(brief_id: str) -> list[str]:
+        graph = graphs[brief_id]
+        if briefs[brief_id]["qa"]:
+            return graph["verifies"]
+        return [edge["id"] for edge in graph["blocked_by"]]
+
+    def found(blocker: str) -> dict[str, Any] | None:
+        return briefs.get(blocker) or current_copy(elsewhere.get(blocker, []))
+
+    for brief_id, brief in briefs.items():
+        where = f"{wave_file}:{brief['line']}: {brief_id}"
+        for blocker in named(brief_id):
+            other = found(blocker)
+            if other is None:
+                continue
+            # S02: a task never finishes before its blockers. A fix task can
+            # open again after the work that followed it, and a QA task keeps
+            # the tasks that it tested
+            if (
+                brief["state"] == "done"
+                and other["state"] == "todo"
+                and not brief["qa"]
+                and not other.get("fix")
+            ):
+                errors.append(
+                    f"{where} is `done` and its blocker {blocker} is `todo`; read "
+                    "the issue states again, or remove the blocker"
+                )
+            # S04: a task waits only for a QA task that can still pass
+            if (
+                brief["state"] == "todo"
+                and other["qa"]
+                and other.get("verdict") == "rejected"
+            ):
+                errors.append(
+                    f"{where} waits for {blocker}, which is `rejected`; name the "
+                    "re-QA task that replaces it"
+                )
+        if not brief["wave"] or brief["state"] != "todo" or not active:
+            continue
+        # S09: the demo task waits for each task of the wave and for no QA task
+        waits = before.get(brief_id, set())
+        gates = sorted(
+            blocker for blocker in named(brief_id) if briefs.get(blocker, {}).get("qa")
+        )
+        if gates:
+            errors.append(
+                f"{where} names the QA tasks {gates} in `blocked_by`; the demo "
+                "does not wait for QA verdicts: remove them"
+            )
+        missing = sorted(
+            other_id
+            for other_id, other in briefs.items()
+            if not other["qa"]
+            and other_id != brief_id
+            and other["state"] in ("todo", "done")
+            and other_id not in waits
+        )
+        if missing:
+            errors.append(
+                f"{where} does not wait for {missing}; the demo shows the work of "
+                "the wave: add each one to its `blocked_by`"
+            )
+    return errors
+
+
 def check(args: argparse.Namespace) -> Mapping[str, Any]:
-    wave_file = Path(args.wave_file)
+    wave_file = Path(args.path)
     if not wave_file.is_file():
         raise UsageError(f"{wave_file} is not a file; give the path of a wave file")
     text = wave_file.read_text(encoding="utf-8")
@@ -796,7 +1091,8 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
         )
     errors: list[str] = []
     graphs: dict[str, dict[str, Any]] = {}
-    wave_id = front_matter(text).get("id")
+    front = front_matter(text)
+    wave_id = front.get("id")
     for brief_id, brief in briefs.items():
         where = f"{wave_file}:{brief['line']}: {brief_id}"
         if brief["duplicate"]:
@@ -827,7 +1123,7 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
             if blocker == brief_id:
                 errors.append(f"{where} names itself as a blocker; remove it")
                 continue
-            other = briefs.get(blocker) or elsewhere.get(blocker)
+            other = briefs.get(blocker) or current_copy(elsewhere.get(blocker, []))
             if other is None:
                 errors.append(
                     f"{where} names {blocker}, which no wave file in "
@@ -894,6 +1190,8 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
                     f"`blocked_by` of {second}, or correct `touches`"
                 )
     errors += executor_errors(wave_file, text, briefs, before)
+    errors += state_errors(wave_file, text, briefs, elsewhere)
+    errors += graph_errors(wave_file, text, briefs, graphs, elsewhere, before)
     if errors:
         raise ScriptError(*errors)
 
@@ -907,6 +1205,11 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
             **graphs[brief_id],
             "kind": "qa" if brief["qa"] else "task",
             "state": brief["state"],
+            **(
+                {"executor": brief["executor"]}
+                if "executor" in brief and not brief["qa"]
+                else {}
+            ),
         }
         for brief_id, brief in briefs.items()
     ]
@@ -919,10 +1222,26 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
             else [(edge["id"], edge["why"]) for edge in graph["blocked_by"]]
         )
     ]
+    # The issue of each ID of the wave and of each blocker in another wave file
+    numbers = {
+        brief_id: found["issue"]
+        for brief_id in dict.fromkeys([*briefs, *(edge["from"] for edge in edges)])
+        if (found := briefs.get(brief_id) or current_copy(elsewhere.get(brief_id, [])))
+        and found["issue"] is not None
+    }
+    tbd = [wave_id or wave_file.stem] if front.get("executor") == "tbd" else []
+    tbd += [
+        epic_id
+        for epic_id, epic in epics_in(text).items()
+        if epic.get("executor") == "tbd"
+    ]
     content = (
         json.dumps(
             {
                 "wave_file": wave_file.name,
+                "status": front.get("status", "unknown"),
+                "tbd": tbd,
+                "issues": numbers,
                 "nodes": nodes,
                 "edges": edges,
                 "batches": batches,
@@ -948,18 +1267,195 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
     return report
 
 
+def names_of(values: object, key: str) -> list[str]:
+    """The names in a `labels` or `assignees` list of `gh issue list --json`."""
+    if not isinstance(values, list):
+        return []
+    return [
+        str(value.get(key, "")) if isinstance(value, dict) else str(value)
+        for value in values
+    ]
+
+
+def issues_on(stream: TextIO) -> dict[int, dict[str, Any]]:
+    """The issues of the `gh issue list` JSON on stdin, by number."""
+    try:
+        listed = json.load(stream)
+    except json.JSONDecodeError as error:
+        raise UsageError(
+            f"stdin is not JSON: {error}; pipe `gh issue list --state all --limit "
+            "1000 --json number,state,stateReason,labels,assignees`"
+        ) from error
+    if not isinstance(listed, list) or not all(
+        isinstance(issue, dict) and isinstance(issue.get("number"), int)
+        for issue in listed
+    ):
+        raise UsageError(
+            "stdin must be a JSON list of issues, each with `number`; pipe "
+            "`gh issue list --state all --limit 1000 --json "
+            "number,state,stateReason,labels,assignees`"
+        )
+    return {
+        issue["number"]: {
+            "closed": str(issue.get("state", "")).upper() == "CLOSED",
+            "dropped": str(issue.get("stateReason") or "").upper() == "NOT_PLANNED",
+            "labels": names_of(issue.get("labels"), "name"),
+            "assignees": names_of(issue.get("assignees"), "login"),
+        }
+        for issue in listed
+    }
+
+
+def ready(args: argparse.Namespace) -> Mapping[str, Any]:
+    """Whether each ID of a graph file is ready, blocked, in impediment, taken
+    or closed, from the issue states on stdin. Each guard is a rule of
+    references/state-machines.md, read from the live issue states."""
+    graph_file = Path(args.path)
+    if not graph_file.is_file():
+        raise UsageError(
+            f"{graph_file} is not a file; with --ready, give the graph file, such "
+            "as plan/waves/W02-user-onboarding.graph.json"
+        )
+    try:
+        graph = json.loads(graph_file.read_text(encoding="utf-8"))
+        nodes = {node["id"]: node for node in graph["nodes"]}
+        numbers: dict[str, int] = graph["issues"]
+        status: str = graph["status"]
+        tbd: list[str] = graph["tbd"]
+        edges: list[dict[str, str]] = graph["edges"]
+    except (json.JSONDecodeError, KeyError, TypeError) as error:
+        raise ScriptError(
+            f"{graph_file} is not a current graph file ({type(error).__name__}: "
+            f"{error}); write it again with `uv run {Path(__file__).resolve()} "
+            f"{graph_file.with_suffix('').with_suffix('.md')}`"
+        ) from error
+    issues = issues_on(sys.stdin)
+
+    def issue_of(brief_id: str) -> tuple[str, dict[str, Any] | None]:
+        """How to name an ID in a reason, and its issue when stdin has it."""
+        number = numbers.get(brief_id)
+        if number is None:
+            return brief_id, None
+        return f"{brief_id} (#{number})", issues.get(number)
+
+    def missing(brief_id: str) -> str:
+        if brief_id not in numbers:
+            return (
+                f"the graph file has no issue number for {brief_id}: sync the "
+                "plan to GitHub, then write the graph file again"
+            )
+        return (
+            f"stdin has no issue #{numbers[brief_id]} for {brief_id}: list the "
+            "issues with `--state all` and without a label filter"
+        )
+
+    def is_qa(brief_id: str) -> bool:
+        return nodes.get(brief_id, {}).get("kind") == "qa" or "-QA" in brief_id
+
+    # S03: agents start a wave only when each human task is done or dropped
+    humans = [
+        f"the wave waits for the human task {name}" if issue else missing(brief_id)
+        for brief_id, node in nodes.items()
+        if node.get("executor") == "human"
+        for name, issue in [issue_of(brief_id)]
+        if issue is None or not issue["closed"]
+    ]
+
+    def verdict(brief_id: str) -> tuple[str, list[str]]:
+        node = nodes[brief_id]
+        name, issue = issue_of(brief_id)
+        if issue is None:
+            return "blocked", [missing(brief_id)]
+        if issue["closed"]:
+            return "closed", ["not planned" if issue["dropped"] else "completed"]
+        # V05: a stop label holds the task until who resolves it removes it
+        stops = [label for label in STOP_LABELS if label in issue["labels"]]
+        if stops:
+            return "impediment", [
+                f"the issue has the label `{label}`" for label in stops
+            ]
+        # S01: one executor works on a task
+        holders = [f"assigned to {login}" for login in issue["assignees"]]
+        holders += [
+            f"label `{label}`" for label in WIP_LABELS if label in issue["labels"]
+        ]
+        if holders:
+            return "taken", holders
+        # A verdict never changes: a QA issue that stays open after `rejected`
+        # waits for the PO, and its re-QA task is the one to do
+        given = [label for label in issue["labels"] if label in VERDICT_LABELS]
+        if node["kind"] == "qa" and given:
+            return "blocked", [
+                f"the QA task already has the verdict label `{label}`"
+                for label in given
+            ]
+        reasons: list[str] = []
+        if node.get("executor") != "human":
+            if status != "active":
+                reasons.append(f"the wave is `{status}`, not `active`")
+            reasons += [f"{item} has the executor `tbd`" for item in tbd]
+            reasons += humans
+        for edge in edges:
+            if edge["to"] != brief_id:
+                continue
+            blocker = edge["from"]
+            name, other = issue_of(blocker)
+            if other is None:
+                reasons.append(missing(blocker))
+            elif not other["closed"]:
+                # S02: a task never starts while one of its blockers is open
+                reasons.append(f"waits for {name}")
+            elif other["dropped"]:
+                reasons.append(
+                    f"{name} is closed as not planned: wait for the plan commit "
+                    "that removes or replaces this blocker"
+                )
+            elif (
+                is_qa(blocker)
+                and node["kind"] != "qa"
+                and not PASSING_LABELS.intersection(other["labels"])
+            ):
+                # S04: a task waits for the passing verdict of its QA task
+                reasons.append(f"{name} is closed with no passing verdict label")
+        return ("blocked", reasons) if reasons else ("ready", [])
+
+    answers = []
+    for brief_id, node in nodes.items():
+        outcome, reasons = verdict(brief_id)
+        answer: dict[str, Any] = {"id": brief_id, "status": outcome}
+        if brief_id in numbers:
+            answer["issue"] = numbers[brief_id]
+        if "executor" in node:
+            answer["executor"] = node["executor"]
+        if reasons:
+            answer["reason"] = "; ".join(reasons)
+        answers.append(answer)
+    return {
+        "file": str(graph_file),
+        "ready": [answer["id"] for answer in answers if answer["status"] == "ready"],
+        "ids": answers,
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = Parser(exit_codes=EXIT_CODES, description=__doc__, epilog=EPILOG)
     parser.add_argument(
-        "wave_file",
+        "path",
         metavar="path",
-        help="the wave file, such as plan/waves/W02-x.md; with --hitl, the waves folder",
+        help="the wave file, such as plan/waves/W02-x.md; with --hitl, the waves "
+        "folder; with --ready, the graph file",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--hitl",
         action="store_true",
         help="write nothing; report the unresolved human and tbd items of each wave",
+    )
+    mode.add_argument(
+        "--ready",
+        action="store_true",
+        help="write nothing; read `gh issue list` JSON on stdin and say which IDs "
+        "of the graph file are ready, blocked, in impediment, taken or closed",
     )
     mode.add_argument(
         "-n",
@@ -972,7 +1468,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="write nothing, and fail when the graph file does not match the briefs",
     )
-    return run_script(parser, lambda args: (hitl if args.hitl else check)(args), argv)
+
+    def work(args: argparse.Namespace) -> Mapping[str, Any]:
+        return (hitl if args.hitl else ready if args.ready else check)(args)
+
+    return run_script(parser, work, argv)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Run plan_graph.py on wave files written in a temporary plan folder."""
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "plan_graph.py"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
 def task(
@@ -44,9 +46,9 @@ def wave(
     return "\n".join(lines) + "\n\n"
 
 
-def qa(brief_id, verifies):
+def qa(brief_id, verifies, state="todo", verdict="—"):
     block = {"id": brief_id, "verifies": list(verifies), "needs": []}
-    return brief(brief_id, block, "- Kind: qa · State: todo")
+    return brief(brief_id, block, f"- Kind: qa · State: {state} · Verdict: {verdict}")
 
 
 def brief(brief_id, block, line):
@@ -182,7 +184,15 @@ class PlanGraph(unittest.TestCase):
         self.assertIn(
             "has the state 'todo.'", self.fails(task("E04-T01", state="todo."))
         )
+        receiving = self.waves / "W03-y.md"
+        receiving.write_text(
+            wave(status="active").replace("W02", "W03")
+            + task("E04-T01", executor="agent")
+        )
         self.passes(task("E04-T01", state="carried→W03"))
+        receiving.unlink()
+        lost = self.fails(task("E04-T01", state="carried→W03"))
+        self.assertIn("no wave file with `id: W03` has a brief for it", lost)
         late = task("E04-T01") + "- [ ] a late acceptance item\n"
         self.assertIn("has text after its json block", self.fails(late))
         self.passes(task("E04-T01"), "## Discoveries\n- E04-T01: a finding\n")
@@ -297,7 +307,7 @@ class PlanGraph(unittest.TestCase):
         copy = task("E04-T02", executor="human")
         (self.waves / "W03-y.md").write_text(receiving + copy)
         report = self.hitl()
-        self.assertTrue(report["W02"]["agent_ready"])
+        self.assertEqual(report["W02"]["unresolved"], [])
         self.assertEqual(
             [item["id"] for item in report["W03"]["unresolved"]], ["E04-T02"]
         )
@@ -324,7 +334,7 @@ class PlanGraph(unittest.TestCase):
         )
         self.assertEqual(report["W01"]["executor"], "unknown")
         self.assertEqual(report["W01"]["epics"], {"E04": "unknown"})
-        self.assertTrue(report["W01"]["agent_ready"])
+        self.assertEqual(report["W01"]["unresolved"], [])
 
     def test_a_human_task_after_unfinished_agent_work_of_its_wave_fails(self):
         head = wave(executor="human", epic="human")
@@ -418,6 +428,380 @@ class PlanGraph(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 2)
+
+    def test_only_the_active_wave_is_ready_for_agents(self):
+        for name, status, ident in (
+            ("W01-y.md", "done", "E03-T01"),
+            ("W02-x.md", "active", "E04-T01"),
+        ):
+            state = "done" if status == "done" else "todo"
+            (self.waves / name).write_text(
+                wave(status=status).replace("W02", name[:3]).replace("E04", ident[:3])
+                + task(ident, state=state, executor="agent")
+            )
+        (self.waves / "W03-z.md").write_text(
+            wave(status="planned").replace("W02", "W03").replace("E04", "E05")
+        )
+        report = self.hitl()
+        self.assertEqual(
+            {name: each["agent_ready"] for name, each in report.items()},
+            {"W01": False, "W02": True, "W03": False},
+        )
+
+    def test_the_graph_file_gives_the_status_the_issues_and_the_executors(self):
+        (self.waves / "W01-y.md").write_text(
+            brief(
+                "E03-T09",
+                {"id": "E03-T09", "blocked_by": [], "needs": [], "touches": ["a"]},
+                "- Kind: feature · State: done",
+            ).replace("→ #1", "→ #41")
+        )
+        human = task("E04-T02", touches=["b"], executor="human").replace("#1", "#58")
+        answer = self.passes(
+            task("E04-T01", ["E03-T09"], executor="agent").replace("#1", "#57"),
+            human,
+            head=wave(executor="human", epic="human"),
+        )
+        self.assertEqual(answer["status"], "active")
+        self.assertEqual(answer["tbd"], [])
+        self.assertEqual(
+            answer["issues"], {"E04-T01": 57, "E04-T02": 58, "E03-T09": 41}
+        )
+        self.assertEqual(
+            [node.get("executor") for node in answer["nodes"]], ["agent", "human"]
+        )
+
+    def test_a_blocker_takes_its_state_from_the_copy_that_is_not_carried(self):
+        (self.waves / "W00-a.md").write_text(task("E03-T01", state="done"))
+        (self.waves / "W01-y.md").write_text(
+            wave(status="done").replace("W02", "W01")
+            + task("E03-T02", ["E03-T01"], state="carried→W03", executor="agent")
+        )
+        sub = self.waves / "later"
+        sub.mkdir()
+        (sub / "W03-z.md").write_text(
+            wave(status="done").replace("W02", "W03")
+            + task("E03-T02", state="dropped", executor="agent")
+        )
+        errors = self.fails(
+            task("E04-T01", blocked_by=["E03-T02"], executor="agent"), head=wave()
+        )
+        self.assertIn("is blocked by E03-T02, which is dropped", errors)
+
+    def test_a_wave_review_can_commit_the_trimmed_demo_before_it_closes_the_wave(self):
+        # Procedure B step 3: the wave is still `active`, and W03 has no copy yet
+        self.passes(
+            task("E04-T01", state="done", executor="agent"),
+            task("E04-T02", touches=["b"], state="carried→W03", executor="agent"),
+            task(
+                "W02-DEMO",
+                blocked_by=["E04-T01"],
+                touches=["docs/demos/**"],
+                executor="agent",
+            ),
+            head=wave(),
+        )
+
+    def test_a_fix_task_that_opens_again_keeps_the_work_that_followed_it(self):
+        # Row T9: the QA agent opens a fix task again after its re-QA task ran
+        fix = task("E04-T02", touches=["b"], executor="agent").replace(
+            "\n\n```json", "\n- Fixes finding: #71\n\n```json"
+        )
+        self.passes(
+            task("E04-T01", state="done", executor="agent"),
+            fix,
+            qa("E04-QA1", ["E04-T01"], state="done", verdict="rejected"),
+            qa("E04-QA2", ["E04-T02"], state="done", verdict="accepted"),
+            task("E04-T03", ["E04-T02"], touches=["c"], state="done", executor="agent"),
+            head=wave(),
+        )
+
+    def counterexample(self, case, target, *flags):
+        """Run the script on a fixture that holds the end state of one
+        counterexample of the TLA+ models, and give its errors."""
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                *flags,
+                str(FIXTURES / "counterexamples" / case / "plan" / target),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout, "")
+        return " ".join(json.loads(result.stderr.splitlines()[-1])["errors"])
+
+    def test_each_counterexample_of_the_models_fails_on_its_wave_files(self):
+        # (fixture, wave file, the rule of the model that breaks, the error)
+        cases = [
+            (
+                "done-wave-with-todo-task",
+                "W01-x.md",
+                "Lifecycle without RCarry: NoTodoInClosedWave",
+                "E01-T02 is `todo` in a wave that is `done`",
+            ),
+            (
+                "carried-task-without-copy",
+                "W01-x.md",
+                "Lifecycle without RCarryCopy: NoLostTask",
+                "no wave file with `id: W02` has a brief for it",
+            ),
+            (
+                "carried-task-without-wave",
+                "W01-x.md",
+                "Lifecycle without RLastWave: NoLostTask",
+                "no wave file with `id: W02` has a brief for it",
+            ),
+            (
+                "task-waits-for-rejected-qa",
+                "W01-x.md",
+                "Wave without RKeepOpen: StartsAfterVerdict",
+                "E02-T01 waits for E01-QA1, which is `rejected`",
+            ),
+            (
+                "rejected-qa-without-re-qa",
+                "W01-x.md",
+                "Wave without RReQa: Ends",
+                "E01-QA1 is `rejected` and E01 has no later QA task",
+            ),
+            (
+                "demo-misses-a-task",
+                "W01-x.md",
+                "Wave without RDemoAll: DemoShowsMergedWork",
+                "W01-DEMO does not wait for ['E01-T02']",
+            ),
+            (
+                "demo-waits-for-qa",
+                "W01-x.md",
+                "Wave.noqa: ReviewNeedsNoQa",
+                "W01-DEMO names the QA tasks ['E01-QA1']",
+            ),
+            (
+                "done-task-with-todo-blocker",
+                "W01-x.md",
+                "Wave without RBlockedBy: StartsAfterBlockers",
+                "E01-T02 is `done` and its blocker E01-T01 is `todo`",
+            ),
+            (
+                "id-in-two-wave-files",
+                "W02-x.md",
+                "Sync without RLookup: OneIssue",
+                "E01-T01 is also a brief of ['W01-x.md']",
+            ),
+            (
+                "brief-in-planned-wave",
+                "W02-x.md",
+                "Wave without RAgentReady: StartsInReadyWave",
+                "E02-T01 is a brief in a wave that is `planned`",
+            ),
+            (
+                "done-qa-without-verdict",
+                "W01-x.md",
+                "Wave without RClosureVerdict: EpicClosesClean",
+                "E01-QA1 is `done` with the verdict '—'",
+            ),
+        ]
+        for case, target, rule, error in cases:
+            with self.subTest(case=case, rule=rule):
+                self.assertIn(error, self.counterexample(case, f"waves/{target}"))
+
+    def test_each_counterexample_of_the_models_fails_on_its_waves_folder(self):
+        cases = [
+            (
+                "two-active-waves",
+                "Lifecycle: OneActive",
+                "the waves ['W01', 'W02'] are all `active`",
+            ),
+            (
+                "two-planned-waves",
+                "Lifecycle: OnePlanned",
+                "the waves ['W02', 'W03'] are all `planned`",
+            ),
+            (
+                "active-wave-out-of-order",
+                "Lifecycle without ROrder: TableOrder",
+                "W03 is `active` after ['W02'], which are not closed",
+            ),
+            (
+                "table-disagrees-with-wave-file",
+                "the wave table and the front matter give one status",
+                "the wave table gives W01 the status `active`",
+            ),
+        ]
+        for case, rule, error in cases:
+            with self.subTest(case=case, rule=rule):
+                self.assertIn(error, self.counterexample(case, "waves", "--hitl"))
+        fixtures = {path.name for path in (FIXTURES / "counterexamples").iterdir()}
+        self.assertEqual(len(fixtures), 15)
+
+    def ready(self, issues, status="active"):
+        """The answer of --ready for the wave of fixtures/ready and one issue
+        list, by ID. The graph file comes from the wave file of the fixture."""
+        plan = self.waves / "plan"
+        if not plan.exists():
+            shutil.copytree(FIXTURES / "ready" / "plan", plan)
+        wave_file = plan / "waves" / "W02-x.md"
+        wave_file.write_text(
+            wave_file.read_text().replace("status: active", f"status: {status}")
+        )
+        if status == "active":
+            written = subprocess.run(
+                [sys.executable, str(SCRIPT), str(wave_file)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(written.returncode, 0, written.stderr)
+        before = sorted(plan.rglob("*"))
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--ready",
+                str(wave_file.with_suffix(".graph.json")),
+            ],
+            input=(FIXTURES / "ready" / f"{issues}.json").read_text(),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sorted(plan.rglob("*")), before)
+        answer = json.loads(result.stdout)
+        self.assertEqual(
+            answer["ready"],
+            [each["id"] for each in answer["ids"] if each["status"] == "ready"],
+        )
+        return {each["id"]: each for each in answer["ids"]}
+
+    def test_ready_follows_the_blockers_and_names_each_one(self):
+        ids = self.ready("start")
+        self.assertEqual(
+            {name: each["status"] for name, each in ids.items()},
+            {
+                "E04-T01": "ready",
+                "E04-T02": "blocked",
+                "E04-T03": "closed",
+                "E04-QA1": "blocked",
+                "E05-T01": "blocked",
+                "W02-DEMO": "blocked",
+            },
+        )
+        self.assertEqual(ids["E04-T01"]["issue"], 57)
+        self.assertEqual(ids["E04-T03"]["executor"], "human")
+        self.assertEqual(ids["E04-T02"]["reason"], "waits for E04-T01 (#57)")
+        self.assertEqual(
+            ids["E04-QA1"]["reason"],
+            "waits for E04-T01 (#57); waits for E04-T02 (#58)",
+        )
+
+    def test_ready_holds_the_agent_tasks_while_a_human_task_is_open(self):
+        # Wave without RNoHumanTriage: StartsInReadyWave
+        ids = self.ready("human-task-open")
+        self.assertEqual(ids["E04-T03"]["status"], "ready")
+        self.assertEqual(ids["E04-T01"]["status"], "blocked")
+        self.assertEqual(
+            ids["E04-T01"]["reason"], "the wave waits for the human task E04-T03 (#59)"
+        )
+
+    def test_ready_shows_a_task_that_an_executor_has(self):
+        # Wave without RClaim: OneExecutor
+        ids = self.ready("taken")
+        self.assertEqual(
+            (ids["E04-T01"]["status"], ids["E04-T01"]["reason"]),
+            ("taken", "assigned to octocat"),
+        )
+        self.assertEqual(
+            (ids["E04-T02"]["status"], ids["E04-T02"]["reason"]),
+            ("taken", "label `1-wip-by-agent`"),
+        )
+
+    def test_ready_shows_a_stop_label_as_an_impediment(self):
+        # Wave without RClearStop: Ends
+        ids = self.ready("stop-labels")
+        self.assertEqual(ids["E04-T01"]["status"], "impediment")
+        self.assertEqual(
+            ids["E04-T01"]["reason"], "the issue has the label `0-impediment`"
+        )
+        self.assertEqual(
+            ids["E05-T01"]["reason"], "the issue has the label `needs-replan`"
+        )
+        self.assertEqual(ids["E04-T02"]["reason"], "waits for E04-T01 (#57)")
+
+    def test_ready_opens_a_qa_gate_only_on_a_passing_verdict_label(self):
+        # Wave without RKeepOpen: StartsAfterVerdict
+        rejected = self.ready("qa-rejected-and-closed")
+        self.assertEqual(rejected["E05-T01"]["status"], "blocked")
+        self.assertEqual(
+            rejected["E05-T01"]["reason"],
+            "E04-QA1 (#60) is closed with no passing verdict label",
+        )
+        self.assertEqual(self.ready("qa-accepted")["E05-T01"]["status"], "ready")
+
+    def test_ready_never_offers_a_qa_task_that_has_its_verdict(self):
+        # Row Q4: the issue of a rejected blocking QA task stays open
+        ids = self.ready("qa-rejected-and-open")
+        self.assertEqual(ids["E04-QA1"]["status"], "blocked")
+        self.assertEqual(
+            ids["E04-QA1"]["reason"],
+            "the QA task already has the verdict label `qa:rejected`",
+        )
+        self.assertEqual(ids["E05-T01"]["reason"], "waits for E04-QA1 (#60)")
+
+    def test_ready_holds_a_task_whose_blocker_closed_as_not_planned(self):
+        # Wave without RCompleted: StartsAfterBlockers
+        ids = self.ready("blocker-not-planned")
+        self.assertEqual(ids["E04-T01"]["reason"], "not planned")
+        self.assertEqual(ids["E04-T02"]["status"], "blocked")
+        self.assertIn(
+            "E04-T01 (#57) is closed as not planned", ids["E04-T02"]["reason"]
+        )
+
+    def test_ready_holds_each_agent_task_of_a_wave_that_is_not_active(self):
+        # Wave without RAgentReady: StartsInReadyWave
+        self.ready("start")
+        graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
+        graph = json.loads(graph_file.read_text())
+        graph_file.write_text(
+            json.dumps({**graph, "status": "planned", "tbd": ["E05"]})
+        )
+        ids = self.ready("start", status="planned")
+        self.assertEqual(ids["E04-T01"]["status"], "blocked")
+        self.assertEqual(
+            ids["E04-T01"]["reason"],
+            "the wave is `planned`, not `active`; E05 has the executor `tbd`",
+        )
+
+    def test_ready_says_which_issue_the_input_does_not_have(self):
+        ids = self.ready("issue-not-listed")
+        self.assertEqual(ids["E04-T01"]["status"], "blocked")
+        self.assertIn("stdin has no issue #41 for E03-T09", ids["E04-T01"]["reason"])
+
+    def test_ready_needs_a_current_graph_file_and_a_json_list(self):
+        self.ready("start")
+        graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
+
+        def run(path, text):
+            return subprocess.run(
+                [sys.executable, str(SCRIPT), "--ready", str(path)],
+                input=text,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        self.assertEqual(run(graph_file, "not json").returncode, 2)
+        self.assertEqual(run(graph_file, '{"number": 1}').returncode, 2)
+        self.assertEqual(run(self.waves / "none.graph.json", "[]").returncode, 2)
+        old = json.loads(graph_file.read_text())
+        del old["issues"]
+        graph_file.write_text(json.dumps(old))
+        stale = run(graph_file, "[]")
+        self.assertEqual(stale.returncode, 1)
+        self.assertIn("is not a current graph file", stale.stderr)
 
 
 if __name__ == "__main__":
