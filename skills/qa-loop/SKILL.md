@@ -144,4 +144,4 @@ Done when the PM has the report and, when this skill owns the demo, the demo.
 
 The author's own proof, from checks and a real run, comes before both and replaces neither.
 
-Outside a plan, a change is ready to merge when both reviews approve the same commit. A fix after either review restarts both on the new commit. A commit that changes only the QA map restarts neither, because it cannot change what the app does. Prove it with `git diff --name-only <accepted commit> HEAD`, which must name the QA map alone.
+Outside a plan, a change is ready to merge when both reviews approve the same commit. A fix after either review restarts both on the new commit. The commit of the promotion restarts neither, because it only moves the accepted rows of the QA map and fills `Accepted at`. Prove it with `git diff <accepted commit> HEAD`, which must show those rows alone. Any other change to the QA map, such as a `Setup` step, restarts QA.
