@@ -123,7 +123,7 @@ sequenceDiagram
     Note over H,K: Step 6: Closing
     rect rgba(239, 159, 118, 0.2)
         alt Every child closed and each Done when holds
-            K->>K: Close each merged card's Epic, clear state<br>Reserved closing: 1-ready-for-human instead
+            K->>K: Close each merged card's Epic, clear state<br>Reserved closing: 1-ready-for-human instead<br>Wave plan: leave the Epic to the Product Owner
         else Pending child or Done when item
             K->>K: Keep Epic open, name every pending item
         end
