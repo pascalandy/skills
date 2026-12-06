@@ -60,6 +60,18 @@ def test_the_gallery_shows_each_evidence_file_and_escapes_text(tmp_path: Path) -
     assert "a &lt;csv&gt; file" in page
 
 
+def test_a_path_with_a_space_or_a_hash_is_quoted_in_links(tmp_path: Path) -> None:
+    run_folder = make_run(tmp_path, ["shots/export-01.png"])
+    (run_folder / "shots" / "S1 #1.png").write_bytes(b"png")
+    record = json.loads((run_folder / "qa.json").read_text())
+    record["scenarios"][0]["evidence"] = ["shots/S1 #1.png"]
+    (run_folder / "qa.json").write_text(json.dumps(record))
+    assert run(str(run_folder)).returncode == 0
+    page = (run_folder / "index.html").read_text()
+    assert '<img src="shots/S1%20%231.png"' in page
+    assert "<figcaption>shots/S1 #1.png</figcaption>" in page
+
+
 def test_a_dry_run_writes_nothing(tmp_path: Path) -> None:
     run_folder = make_run(tmp_path, ["shots/export-01.png"])
     result = run("--dry-run", str(run_folder))

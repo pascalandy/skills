@@ -19,7 +19,7 @@ Run this preflight before any scenario. At the first failure, reply `VERDICT: BL
 
 - The machine is the one the brief names: `hostname`
 - Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder. When it exists already, stop: a round never writes into the folder of another round
-- Each surface in the brief has its driver, and a scenario with a video has `ffmpeg`. `drivers.md`, the file beside this one, gives the command that shows each one is available
+- Each surface in the brief has its driver, a scenario with a video has `ffmpeg`, and the gallery step has `uv` (`uv --version`). `drivers.md`, the file beside this one, gives the command that shows each one is available
 - A scenario with a visible part needs a screen you can capture: take one capture in the run folder, read back its size, then delete it
 
 ## 2. Launch

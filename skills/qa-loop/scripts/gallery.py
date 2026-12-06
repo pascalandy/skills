@@ -357,6 +357,7 @@ def answer_failure(
 
 import html
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 
 log = logging.getLogger("gallery")
 EXIT_CODES = exit_codes(
@@ -397,12 +398,13 @@ def evidence_paths(
 
 def show(path: str) -> str:
     suffix = PurePosixPath(path).suffix.lower()
-    src = text(path)
+    src = text(quote(path))
+    name = text(path)
     if suffix in IMAGES:
-        return f'<figure><a href="{src}"><img src="{src}" alt="{src}" loading="lazy"></a><figcaption>{src}</figcaption></figure>'
+        return f'<figure><a href="{src}"><img src="{src}" alt="{name}" loading="lazy"></a><figcaption>{name}</figcaption></figure>'
     if suffix in VIDEOS:
-        return f'<figure><video src="{src}" controls preload="metadata"></video><figcaption>{src}</figcaption></figure>'
-    return f'<p><a href="{src}">{src}</a></p>'
+        return f'<figure><video src="{src}" controls preload="metadata"></video><figcaption>{name}</figcaption></figure>'
+    return f'<p><a href="{src}">{name}</a></p>'
 
 
 def load(run: Path) -> dict[str, Any]:
