@@ -10,7 +10,7 @@ Andy-mode carries the tools Pascal wrote, one route per tool. Poteto-mode runs e
 
 ## Pick the route
 
-A request names its route after the mode, as in `andy-mode ; qa`. Compare names with case, spaces, hyphens, and underscores ignored, so `RetroSkillUsage`, `retro skill usage`, and `retro-skill-usage` name one route. An alias counts as its route's name.
+A request names its route after the mode, as in `andy-mode ; idea`. Compare names with case, spaces, hyphens, and underscores ignored, so `RetroSkillUsage`, `retro skill usage`, and `retro-skill-usage` name one route. An alias counts as its route's name.
 
 - **A name matches.** Read that route's file and follow it to the route's own result.
 - **No name, one clear owner.** Run the route whose "Use when" owns the request, and say which route you chose.
@@ -29,12 +29,11 @@ A path that starts with `playbooks/`, `scripts/`, or `references/<route>/` names
 | [`retro-skill-usage`](playbooks/retro-skill-usage.md) | | A skill loaded this session was wrong or confusing enough to cost a detour |
 | [`retro-global`](playbooks/retro-global.md) | | The agent's environment could serve the next run better: navigation, checks, steering files, or tools |
 
-### Ideas and quality
+### Ideas
 
 | Route | Aliases | Use when |
 |---|---|---|
 | [`idea`](playbooks/idea.md) | | Write down a rough idea in its author's voice and export it |
-| [`qa`](playbooks/qa.md) | | Validate a finished change, or capture a problem someone reports |
 
 ### Docs and knowledge
 

@@ -14,8 +14,7 @@ Replay these cases with `just replay-routing andy-mode`, and run `just replay-ro
 | `andy-mode ; pa-retro` | no route | |
 | `ND mode ; retro skill usage` | `playbooks/retro-skill-usage.md` | |
 | `indie mode ; retro global` | `playbooks/retro-global.md` | |
-| `andy-mode ; QA` | `playbooks/qa.md` | |
-| `andy-mode ; pa-qa` | no route | |
+| `andy-mode ; QA` | no route | |
 | `andy-mode ; note this idea: a shared inbox for agent feedback` | `playbooks/idea.md` | |
 | `andy-mode ; docs reorg` | `playbooks/docs-cleaner.md` | |
 | `andy-mode ; docs cleaner` | `playbooks/docs-cleaner.md` | |
