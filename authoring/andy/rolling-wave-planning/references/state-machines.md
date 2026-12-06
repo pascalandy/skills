@@ -7,6 +7,7 @@ Read this file before you change the state of a wave, a task, a QA task, a findi
 - [How to read the tables](#how-to-read-the-tables)
 - [Invariants](#invariants)
 - [Ready](#ready)
+- [Next step](#next-step)
 - [Wave](#wave)
 - [Task](#task)
 - [QA task](#qa-task)
@@ -95,6 +96,32 @@ It answers each ID with one `status` and its `reason`:
 - An executor that has the open PR of a blocker can put the blocked task on that PR, in one stack. The blocked task then merges after its blocker. No other executor starts it before the blocker is closed
 - **One executor for each task (S01):** one coordinator gives each task to one executor. Without a coordinator, each executor needs its own GitHub login. It assigns the issue to itself before the work, then reads the issue again. It starts only when it is the only assignee. If a login that comes before its own is also assigned, it leaves the task. If only later logins are assigned, it waits for them to leave. Agents that share one login cannot use the assignee as a claim: they need the coordinator
 - An executor reads the readiness again immediately before the work starts: a blocker can open again after the first read
+- A `blocked` answer also has `waits_for`, when an ID holds it: each blocker, each open human task and each `tbd` item
+
+## Next step
+
+The graph script answers which procedure is due for the Product Owner. It reads the wave files, the graph file of the `active` wave and the issue states. It makes no network call and writes nothing:
+
+```bash
+gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \
+  | uv run <this-skill-folder>/scripts/plan_graph.py --next plan/waves
+```
+
+`due` gives each procedure that is due, in the order to do them:
+
+| `procedure` | Due when | With |
+|---|---|---|
+| `sync` | An open issue has a brief that is `dropped`, or a brief in a `done` or `dropped` wave (Y5). Or a brief of the `active` wave has no issue | `items`: each ID with its `why` |
+| `C` | An open issue has the label `discovery`, `qa-finding` or `needs-replan`, and the plan does not have it | `issues` |
+| `B` | Each task of the `active` wave is finished, stopped, or blocked, directly or through other tasks, by a stopped task or by a QA task | |
+| `hand-off` | The wave file has an open human task, and each human task of the wave is closed on GitHub | |
+
+- The plan has an issue when a line of `## Discoveries` in a wave file names it, or when a `Fixes finding` line names it. An issue that has `needs-replan` is due until `## Discoveries` has it or the label is removed: a `Fixes finding` line does not hold a finding that row F7 sent to a triage
+- A finding that has `qa-recheck` waits for the QA agent, and is not due
+- A task that is `todo` in the wave file and closed on GitHub is not a `sync` item: GitHub owns that state, and each procedure starts with a read of it
+- `waits` gives what holds the plan and that no procedure resolves: an open human task, a `tbd` item, an epic that has `needs-replan`, and a heading that names an issue of a different repository. When no procedure is due and no executor can work, it gives each open ID with its reason
+- `ready` gives the IDs that `--ready` answers as `ready`. `complete` is true when each wave is `done` or `dropped`
+- It fails when `--hitl` fails, and when the `active` wave has no graph file
 
 ## Wave
 
@@ -208,6 +235,7 @@ The wave file owns the definition, and GitHub owns the execution state, as `gith
 | Y2 | Write the issue number in the heading, then commit after the sync | `RWriteNumber`, `RCommitAfter` |
 | Y3 | Only the PO writes the body of an issue of the plan. An executor reports its progress in its PR or in a comment, and does not edit the body | `RBodyIsBrief` |
 | Y4 | One Product Owner session changes `plan/` at a time. A triage ends before a wave review starts | Not in a model |
+| Y5 | An open issue never has a brief that is `dropped`, or a brief in a `done` or `dropped` wave. The one exception is a blocking QA issue that stays open after `rejected` (Q4). `--next` lists each breach | Not in a model |
 
 ## Models
 
@@ -217,4 +245,5 @@ The models are in `scripts/tests/model/`, beside this skill. `Wave.tla` has two 
 - `mutations.toml` removes each rule of the tables, one at a time, and names the invariant that then breaks. A rule that no mutation detects alone has its reason there
 - Run them with `just check --only rolling-wave-models` in the repository of this skill
 - Each scenario checks the invariants and the properties that its config names
+- `--next` is not in a model: fixtures test it. Its condition for Procedure B is the condition that `Wave.tla` checks with `RTransitive`
 - The models do not have: discoveries, more than one epic, more than one QA agent, two Product Owner sessions at the same time, the wave of a fix task whose reproduction fails, the independence of the QA session, the content of a brief, and the plan checks

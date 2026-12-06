@@ -10,7 +10,7 @@ id: W02
 project: ACME
 status: active   # proposed | planned | active | done | dropped
 label: wave:W02
-skill_version: "4.2.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.3.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -102,7 +102,7 @@ One sentence.
 ```
 
 ## Discoveries
-- E04-T02 (#58): <finding> → bucket (a|b|c|d), D###
+- E04-T02 (#58): <discovery> → E04-T07 | deferred to the wave review | bucket (a|b|c|d), D###
 
 ## Changes since original plan
 - <change>. Why: … (D003)

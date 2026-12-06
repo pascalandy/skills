@@ -1,6 +1,7 @@
 """Run plan_graph.py on wave files written in a temporary plan folder."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -53,6 +54,33 @@ def qa(brief_id, verifies, state="todo", verdict="—"):
 
 def brief(brief_id, block, line):
     return f"#### {brief_id}: title → #1\n{line}\n\n```json\n{json.dumps(block)}\n```\n"
+
+
+# The issue of each ID that the `--next` tests write
+ISSUES = {
+    "E03-T01": 31,
+    "E03-T02": 32,
+    "E03-QA1": 35,
+    "E03-QA2": 36,
+    "E04-T01": 41,
+    "E04-T02": 42,
+    "E04-T03": 43,
+    "E04-T04": 44,
+    "E04-QA1": 45,
+    "W02-DEMO": 49,
+}
+OPEN = {"state": "OPEN", "stateReason": "", "labels": [], "assignees": []}
+
+
+def issue(name, closed=False, reason="COMPLETED", labels=(), assignees=()):
+    """One issue of `gh issue list --json`, for the ID `name`."""
+    return {
+        "number": ISSUES[name],
+        "state": "CLOSED" if closed else "OPEN",
+        "stateReason": reason if closed else "",
+        "labels": [{"name": label} for label in labels],
+        "assignees": [{"login": login} for login in assignees],
+    }
 
 
 class PlanGraph(unittest.TestCase):
@@ -609,8 +637,13 @@ class PlanGraph(unittest.TestCase):
             "E04-QA1 has a verdict and tests E04-T02, which is `todo`", errors
         )
 
-    def table(self, *rows, header="| ID | Name | Goal | Status | File |"):
-        lines = [header, "|---|---|---|---|---|"]
+    def table(
+        self,
+        *rows,
+        header="| ID | Name | Goal | Status | File |",
+        next_ids="Next IDs: E90, D001",
+    ):
+        lines = [next_ids, "", header, "|---|---|---|---|---|"]
         lines += [
             f"| {w} | x | {goal} | {s} | [{w}](waves/{w}-x.md) |" for w, goal, s in rows
         ]
@@ -640,6 +673,8 @@ class PlanGraph(unittest.TestCase):
         # a second table with wave IDs and no status, and an ID that is a link
         project = self.waves.parent / "01-project.md"
         lines = [
+            "Next IDs: E90, D001",
+            "",
             "| Old | New |",
             "|---|---|",
             "| W01 | W02 |",
@@ -1115,6 +1150,258 @@ class PlanGraph(unittest.TestCase):
         stale = run(graph_file, "[]")
         self.assertEqual(stale.returncode, 1)
         self.assertIn("is not a current graph file", stale.stderr)
+
+    def test_next_ids_never_names_an_id_that_the_plan_uses(self):
+        # ID rule 3: a stale line gives the next epic or decision a used ID
+        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
+        decisions = self.waves.parent / "decisions.md"
+        decisions.write_text("## D001: first\n\n## D007 — seventh\n")
+        self.table(("W02", "x", "active"), next_ids="Next IDs: E05, D008")
+        self.hitl()
+        self.table(
+            ("W02", "x", "active"), next_ids="- **Next IDs:** E12, D010; E04-T02"
+        )
+        self.hitl()
+        self.table(("W02", "x", "active"), next_ids="Next IDs: E04, D007")
+        errors = self.hitl_errors()
+        self.assertIn("`Next IDs` gives E04, and the plan already uses E04", errors)
+        self.assertIn("`Next IDs` gives D007, and the plan already uses D007", errors)
+        self.assertIn("write `Next IDs: E05, D008`", errors)
+        self.table(("W02", "x", "active"), next_ids="Next IDs: E05")
+        self.assertIn("`Next IDs` gives no next D ID", self.hitl_errors())
+        self.table(("W02", "x", "active"), next_ids="")
+        self.assertIn(
+            "no `Next IDs:` line; add `Next IDs: E05, D008`", self.hitl_errors()
+        )
+
+    def plan(self, *briefs, w01=(), executor="agent"):
+        """A plan with W01 `done` and W02 `active`, each ID with its own issue."""
+
+        def numbered(text):
+            return re.sub(r"(E0\d-(?:T|QA)\d+|W0\d-DEMO)(: title → #)1", number, text)
+
+        def number(found):
+            name = found[1]
+            return f"{name}{found[2]}{ISSUES[name]}"
+
+        first = wave(status="done").replace("W02", "W01").replace("E04", "E03")
+        (self.waves / "W01-y.md").write_text(numbered(first + "\n".join(w01)))
+        path = self.waves / "W02-x.md"
+        path.write_text(numbered(wave(executor, executor) + "\n".join(briefs)))
+        self.table(("W01", "x", "done"), ("W02", "x", "active"))
+        written = subprocess.run(
+            [sys.executable, str(SCRIPT), str(path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(written.returncode, 0, written.stderr)
+
+    def next(self, *issues, code=0):
+        before = sorted(self.waves.rglob("*"))
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--next", str(self.waves)],
+            input=json.dumps(list(issues)),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, code, result.stderr)
+        self.assertEqual(sorted(self.waves.rglob("*")), before)
+        answer = json.loads(result.stdout or result.stderr.splitlines()[-1])
+        return answer, {each["procedure"]: each for each in answer.get("due", [])}
+
+    def test_next_says_nothing_is_due_while_the_executors_can_work(self):
+        self.plan(
+            task("E04-T01", executor="agent"),
+            task("E04-T02", ["E04-T01"], ["b"], executor="agent"),
+            qa("E04-QA1", ["E04-T01", "E04-T02"]),
+            w01=[task("E03-T01", state="done", executor="agent")],
+        )
+        answer, due = self.next(
+            issue("E03-T01", closed=True),
+            issue("E04-T01", assignees=["one"]),
+            issue("E04-T02"),
+            issue("E04-QA1"),
+        )
+        self.assertEqual(due, {})
+        self.assertEqual(answer["active"], "W02")
+        self.assertFalse(answer["complete"])
+        self.assertEqual(answer["waits"], [])
+        # A task that closed on GitHub is not a sync to do: GitHub owns that state
+        answer, due = self.next(
+            issue("E04-T01", closed=True), issue("E04-T02"), issue("E04-QA1")
+        )
+        self.assertEqual(due, {})
+        self.assertEqual(answer["ready"], ["E04-T02"])
+
+    def test_next_gives_the_wave_review_without_a_wait_for_the_qa_tasks(self):
+        # Wave without RTransitive: ReviewNeedsNoQa
+        self.plan(
+            task("E04-T01", executor="agent"),
+            task("E04-T02", ["E04-T01"], ["b"], executor="agent"),
+            qa("E04-QA1", ["E04-T01"]),
+            task("E04-T03", ["E04-QA1"], ["c"], executor="agent"),
+            task("E04-T04", ["E04-T03"], ["d"], executor="agent"),
+            task(
+                "W02-DEMO", ["E04-T02", "E04-T04"], ["docs/demos/**"], executor="agent"
+            ),
+        )
+        stopped = issue("E04-T02", labels=["0-impediment"])
+        rest = [issue(name) for name in ("E04-QA1", "E04-T03", "E04-T04", "W02-DEMO")]
+        # E04-T02 is stopped, E04-T03 waits for a QA task, and the rest wait for them
+        _, due = self.next(issue("E04-T01", closed=True), stopped, *rest)
+        self.assertIn("each task of W02 is finished, stopped", due["B"]["why"])
+        # One task that an executor can still do holds the review
+        _, due = self.next(issue("E04-T01"), stopped, *rest)
+        self.assertNotIn("B", due)
+        _, due = self.next(issue("E04-T01", closed=True), issue("E04-T02"), *rest)
+        self.assertNotIn("B", due)
+
+    def test_next_lists_the_issues_that_wait_for_a_triage(self):
+        fix = task("E04-T02", touches=["b"], executor="agent").replace(
+            "\n\n```json", "\n- Fixes finding: #71 (the QA agent closes #71)\n\n```json"
+        )
+        self.plan(task("E04-T01", executor="agent"), fix)
+        path = self.waves / "W02-x.md"
+        path.write_text(
+            path.read_text()
+            + "\n## Discoveries\n- E04-T01 (#80): a gap → E04-T02\n"
+            + "- E04-T01 (#81): a contract → deferred to the wave review\n"
+            + "\n## Learnings\n- #83 is only a note\n"
+        )
+        briefs = [issue("E04-T01"), issue("E04-T02")]
+        answer, due = self.next(
+            *briefs,
+            {**OPEN, "number": 71, "labels": ["qa-finding"]},
+            {**OPEN, "number": 72, "labels": ["qa-finding"]},
+            {**OPEN, "number": 73, "labels": ["qa-finding", "qa-recheck"]},
+            {**OPEN, "number": 74, "labels": ["qa-finding"], "state": "CLOSED"},
+            {**OPEN, "number": 80, "labels": ["discovery"]},
+            {**OPEN, "number": 81, "labels": ["needs-replan"]},
+            {**OPEN, "number": 82, "labels": ["discovery", "wave:W02"]},
+            {**OPEN, "number": 83, "labels": ["needs-replan"]},
+            {**OPEN, "number": 84, "labels": ["4-epic", "needs-replan"]},
+            {**OPEN, "number": 85, "labels": ["2-type:bug"]},
+        )
+        self.assertEqual(due["C"]["issues"], [72, 82, 83])
+        self.assertEqual([wait["issue"] for wait in answer["waits"]], [84])
+        # F7: a finding that has `needs-replan` needs a new fix task
+        _, due = self.next(
+            *briefs, {**OPEN, "number": 71, "labels": ["qa-finding", "needs-replan"]}
+        )
+        self.assertEqual(due["C"]["issues"], [71])
+
+    def test_next_shows_an_open_issue_whose_brief_has_a_final_state(self):
+        self.plan(
+            task("E04-T01", executor="agent"),
+            task("E04-T02", touches=["b"], state="dropped", executor="agent"),
+            task("E04-T03", touches=["c"], state="done", executor="agent"),
+            w01=[
+                task("E03-T01", state="done", executor="agent"),
+                task("E03-T02", touches=["b"], state="carried→W02", executor="agent"),
+                qa("E03-QA1", ["E03-T01"], state="done", verdict="rejected"),
+                qa("E03-QA2", ["E03-T01"], state="done", verdict="accepted"),
+            ],
+        )
+        (self.waves / "W02-x.md").write_text(
+            (self.waves / "W02-x.md").read_text()
+            + "### E03 (continued from W01) → #1\n\n"
+            + task("E03-T02", touches=["e"], executor="agent").replace("#1", "#32")
+        )
+        _, due = self.next(
+            issue("E04-T01"),
+            issue("E04-T02"),
+            # T9: a fix task of the active wave can open again
+            issue("E04-T03"),
+            issue("E03-T01"),
+            issue("E03-T02"),
+            # Q4: a blocking QA issue stays open after `rejected`
+            issue("E03-QA1", labels=["qa:rejected"]),
+            issue("E03-QA2", labels=["qa:accepted"]),
+        )
+        self.assertEqual(
+            {item["id"]: item["issue"] for item in due["sync"]["items"]},
+            {"E04-T02": 42, "E03-T01": 31, "E03-QA2": 36},
+        )
+        why = {item["id"]: item["why"] for item in due["sync"]["items"]}
+        self.assertIn("close the issue as not planned", why["E04-T02"])
+        self.assertIn("the issue is open, and W01 is `done`", why["E03-T01"])
+
+    def test_next_shows_a_brief_that_has_no_issue(self):
+        self.plan(task("E04-T01", executor="agent"))
+        path = self.waves / "W02-x.md"
+        path.write_text(
+            path.read_text().replace("E04-T01: title → #41", "E04-T01: title")
+        )
+        subprocess.run([sys.executable, str(SCRIPT), str(path)], check=True)
+        _, due = self.next()
+        self.assertEqual([item["id"] for item in due["sync"]["items"]], ["E04-T01"])
+        self.assertIn("has no issue number for E04-T01", due["sync"]["items"][0]["why"])
+        # A plan uses the issues of its own repository: the PO reads this one
+        path.write_text(
+            path.read_text().replace(
+                "E04-T01: title", "E04-T01: title → #24 (owner/repo)"
+            )
+        )
+        subprocess.run([sys.executable, str(SCRIPT), str(path)], check=True)
+        answer, due = self.next()
+        self.assertEqual(due, {})
+        self.assertEqual([wait["id"] for wait in answer["waits"]], ["E04-T01"])
+        self.assertIn(
+            "gives its issue as `#24 (owner/repo)`", answer["waits"][0]["why"]
+        )
+
+    def test_next_gives_the_hand_off_when_github_closed_each_human_task(self):
+        self.plan(
+            task("E04-T01", executor="human"),
+            task("E04-T02", ["E04-T01"], ["b"], executor="agent"),
+            executor="human",
+        )
+        answer, due = self.next(issue("E04-T01"), issue("E04-T02"))
+        self.assertEqual(due, {})
+        self.assertEqual(
+            answer["waits"],
+            [{"id": "E04-T01", "why": "the wave starts after this human item"}],
+        )
+        _, due = self.next(issue("E04-T01", closed=True), issue("E04-T02"))
+        self.assertIn("each human task of the wave is closed", due["hand-off"]["why"])
+
+    def test_next_says_what_holds_a_wave_in_which_nobody_can_work(self):
+        self.plan(
+            task("E04-T01", executor="agent"),
+            task("E04-T02", ["E04-T01"], ["b"], executor="agent"),
+        )
+        # E04-T01 closed as not planned, and the plan still names it
+        answer, due = self.next(
+            issue("E04-T01", closed=True, reason="NOT_PLANNED"), issue("E04-T02")
+        )
+        self.assertEqual(due, {})
+        self.assertEqual([wait["id"] for wait in answer["waits"]], ["E04-T02"])
+        self.assertIn("is closed, but not as completed", answer["waits"][0]["why"])
+
+    def test_next_says_when_the_project_is_complete(self):
+        (self.waves / "W02-x.md").write_text(
+            wave(status="done") + task("E04-T01", state="done", executor="agent")
+        )
+        self.table(("W02", "x", "done"))
+        answer, due = self.next()
+        self.assertEqual((answer["active"], answer["complete"], due), (None, True, {}))
+
+    def test_next_fails_on_a_plan_that_hitl_refuses_and_on_a_missing_graph_file(self):
+        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
+        self.table(("W02", "x", "active"))
+        answer, _ = self.next(code=1)
+        self.assertIn("W02-x.graph.json does not exist; write it", answer["errors"][0])
+        self.table(("W02", "x", "planned"))
+        answer, _ = self.next(code=1)
+        self.assertIn("the wave table gives W02 the status", answer["errors"][0])
+
+    def test_ready_names_each_id_that_holds_a_blocked_id(self):
+        ids = self.ready("human-task-open")
+        self.assertEqual(ids["E04-T01"]["waits_for"], ["E04-T03"])
+        self.assertEqual(ids["E04-QA1"]["waits_for"], ["E04-T03", "E04-T01", "E04-T02"])
+        self.assertNotIn("waits_for", ids["E04-T03"])
 
 
 if __name__ == "__main__":

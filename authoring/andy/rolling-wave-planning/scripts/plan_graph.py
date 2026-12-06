@@ -31,14 +31,21 @@ Answers in one JSON line: {"ok":true,"file":"...","changes":[["write","..."]]}.
 `changes` is absent when the file is already up to date.
 
 With --hitl, it reads every wave file of a waves folder, writes nothing, fails
-on an invalid or missing `Executor`, on two `active` or two `planned` waves and
-on a wave table that disagrees with the wave files, and answers `waves`: for
+on an invalid or missing `Executor`, on two `active` or two `planned` waves, on
+a wave table that disagrees with the wave files and on a `Next IDs` line that
+gives an ID that the plan uses, and answers `waves`: for
 each wave its `executor`, its `unresolved` items (human tasks that are not done
 or dropped, and each `tbd`) and `agent_ready`.
 
 With --ready, it reads a graph file and, on stdin, the JSON of `gh issue list`.
 It writes nothing, calls no network, and answers `ids`: for each ID whether it
 is ready, blocked, in impediment, taken or closed, with the reason.
+
+With --next, it reads the waves folder and, on stdin, the same JSON. It writes
+nothing, calls no network, and answers `due`: each procedure that is due for
+the Product Owner (a sync, Procedure C, Procedure B or a hand-off), and `waits`:
+what holds the plan. The `Next step` section of references/state-machines.md
+gives each condition.
 """
 
 # >>> cli-block: canonical copy in scripts/_cli.py; do not edit a pasted copy
@@ -394,7 +401,9 @@ examples:
   uv run scripts/plan_graph.py --dry-run plan/waves/W02-user-onboarding.md
   uv run scripts/plan_graph.py --hitl plan/waves
   gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \\
-    | uv run scripts/plan_graph.py --ready plan/waves/W02-user-onboarding.graph.json"""
+    | uv run scripts/plan_graph.py --ready plan/waves/W02-user-onboarding.graph.json
+  gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \\
+    | uv run scripts/plan_graph.py --next plan/waves"""
 
 EXIT_CODES = exit_codes(
     {1: "a brief or the graph has an error, or --check found a stale graph file"}
@@ -432,6 +441,14 @@ STOP_LABELS = ("0-impediment", "needs-replan")
 WIP_PREFIX = "1-wip-"
 PASSING_LABELS = {"qa:accepted", "qa:accepted-with-findings"}
 VERDICT_LABELS = {*PASSING_LABELS, "qa:rejected"}
+# An open issue with one of these labels waits for Procedure C
+TRIAGE_LABELS = {"discovery", "qa-finding", "needs-replan"}
+EPIC_LABEL = "4-epic"
+# ID rule 3: `Next IDs: E12, D007` in 01-project.md
+NEXT_IDS = re.compile(r"^\W*Next IDs:(?P<ids>.*)$", re.MULTILINE)
+DECISION = re.compile(r"^#{1,6} D(?P<number>\d+)\b", re.MULTILINE)
+EPIC_NUMBER = re.compile(r"E(\d+)")
+ISSUE_NUMBER = re.compile(r"#(\d+)\b")
 
 
 def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
@@ -756,6 +773,39 @@ def table_errors(folder: Path, statuses: Mapping[str, str]) -> list[str]:
     return errors
 
 
+def next_id_errors(folder: Path, epics: set[int]) -> list[str]:
+    """Where the `Next IDs` line of `01-project.md` gives an ID that the plan
+    already uses (ID rule 3). `epics` has the number of each epic ID of the
+    wave files; the decisions are the headings of `decisions.md`."""
+    project = folder.parent / "01-project.md"
+    if not project.is_file():
+        return []
+    line = NEXT_IDS.search(project.read_text(encoding="utf-8"))
+    decisions = folder.parent / "decisions.md"
+    logged = decisions.read_text(encoding="utf-8") if decisions.is_file() else ""
+    highest = {
+        "E": max(epics, default=0),
+        "D": max((int(n) for n in DECISION.findall(logged)), default=0),
+    }
+    free = f"E{highest['E'] + 1:02d}, D{highest['D'] + 1:03d}"
+    if line is None:
+        return [f"{project}: no `Next IDs:` line; add `Next IDs: {free}`"]
+    errors: list[str] = []
+    for letter, used in highest.items():
+        given = re.search(rf"\b{letter}(\d+)\b", line["ids"])
+        if given is None:
+            errors.append(
+                f"{project}: `Next IDs` gives no next {letter} ID; write "
+                f"`Next IDs: {free}`"
+            )
+        elif int(given[1]) <= used:
+            errors.append(
+                f"{project}: `Next IDs` gives {given[0]}, and the plan already "
+                f"uses {letter}{used:0{len(given[1])}d}; write `Next IDs: {free}`"
+            )
+    return errors
+
+
 def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
     """The unresolved human and `tbd` items of each wave file in a folder."""
     folder = Path(args.path)
@@ -767,11 +817,17 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
     waves = []
     errors: list[str] = []
     statuses: dict[str, str] = {}
+    epic_numbers: set[int] = set()
     for path in wave_files(folder):
         text = path.read_text(encoding="utf-8")
         front = front_matter(text)
         briefs = briefs_in(text)[0]
         epics = epics_in(text)
+        epic_numbers.update(
+            int(found[1])
+            for name in (*epics, *briefs)
+            if (found := EPIC_NUMBER.match(name))
+        )
         # The deadlock rule needs the graph; the graph check runs it before handoff.
         errors += executor_errors(path, text, briefs, {})
         unresolved: list[dict[str, str]] = []
@@ -837,6 +893,7 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
             "the next wave of the wave table to `active`, or drop them"
         )
     errors += table_errors(folder, statuses)
+    errors += next_id_errors(folder, epic_numbers)
     if errors:
         raise ScriptError(*errors)
     return {"waves": waves}
@@ -1409,10 +1466,15 @@ def issues_on(stream: TextIO) -> dict[int, dict[str, Any]]:
 
 
 def ready(args: argparse.Namespace) -> Mapping[str, Any]:
+    return readiness(Path(args.path))
+
+
+def readiness(
+    graph_file: Path, listed: Mapping[int, dict[str, Any]] | None = None
+) -> Mapping[str, Any]:
     """Whether each ID of a graph file is ready, blocked, in impediment, taken
-    or closed, from the issue states on stdin. Each guard is a rule of
-    references/state-machines.md, read from the live issue states."""
-    graph_file = Path(args.path)
+    or closed, from the issue states on stdin, or from `listed`. Each guard is
+    a rule of references/state-machines.md, read from the live issue states."""
     if not graph_file.is_file():
         raise UsageError(
             f"{graph_file} is not a file; with --ready, give the graph file, such "
@@ -1432,7 +1494,7 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
             f"{error}); write it again with `uv run {Path(__file__).resolve()} "
             f"{graph_file.with_suffix('').with_suffix('.md')}`"
         ) from error
-    issues = issues_on(sys.stdin)
+    issues = issues_on(sys.stdin) if listed is None else listed
 
     def issue_of(brief_id: str) -> tuple[str, dict[str, Any] | None]:
         """How to name an ID in a reason, and its issue when stdin has it."""
@@ -1467,30 +1529,33 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
         return nodes.get(brief_id, {}).get("kind") == "qa" or "-QA" in brief_id
 
     # S03: agents start a wave only when each human task is done or dropped
-    humans = [
-        f"the wave waits for the human task {name}" if issue else missing(brief_id)
+    humans = {
+        brief_id: (
+            f"the wave waits for the human task {name}" if issue else missing(brief_id)
+        )
         for brief_id, node in nodes.items()
         if node.get("executor") == "human" and not carried(node)
         for name, issue in [issue_of(brief_id)]
         if issue is None or not issue["closed"]
-    ]
+    }
 
-    def verdict(brief_id: str) -> tuple[str, list[str]]:
+    def verdict(brief_id: str) -> tuple[str, list[str], list[str]]:
+        """The status of an ID, each reason, and each ID that holds it."""
         node = nodes[brief_id]
         name, issue = issue_of(brief_id)
         if issue is None:
-            return "blocked", [missing(brief_id)]
+            return "blocked", [missing(brief_id)], []
         if issue["closed"]:
-            return "closed", ["not completed" if issue["dropped"] else "completed"]
+            return "closed", ["not completed" if issue["dropped"] else "completed"], []
         # S08: the receiving wave has the brief of a carried task
         if receiving := carried(node):
-            return "blocked", [f"carried to {receiving}: its brief is in that wave"]
+            reason = f"carried to {receiving}: its brief is in that wave"
+            return "blocked", [reason], []
         # V05: a stop label holds the task until who resolves it removes it
         stops = [label for label in STOP_LABELS if label in issue["labels"]]
         if stops:
-            return "impediment", [
-                f"the issue has the label `{label}`" for label in stops
-            ]
+            reasons = [f"the issue has the label `{label}`" for label in stops]
+            return "impediment", reasons, []
         # S01: one executor works on a task
         holders = [f"assigned to {login}" for login in issue["assignees"]]
         holders += [
@@ -1499,26 +1564,30 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
             if label.startswith(WIP_PREFIX)
         ]
         if holders:
-            return "taken", holders
+            return "taken", holders, []
         # A verdict never changes: a QA issue that stays open after `rejected`
         # waits for the PO, and its re-QA task is the one to do
         given = [label for label in issue["labels"] if label in VERDICT_LABELS]
         if node["kind"] == "qa" and given:
-            return "blocked", [
+            reasons = [
                 f"the QA task already has the verdict label `{label}`"
                 for label in given
             ]
-        reasons: list[str] = []
+            return "blocked", reasons, []
+        reasons = []
+        waits_for: list[str] = []
         if node.get("executor") != "human":
             if status != "active":
                 reasons.append(f"the wave is `{status}`, not `active`")
             reasons += [f"{item} has the executor `tbd`" for item in tbd]
-            reasons += humans
+            reasons += humans.values()
+            waits_for += [*tbd, *humans]
         for edge in edges:
             if edge["to"] != brief_id:
                 continue
             blocker = edge["from"]
             name, other = issue_of(blocker)
+            held = len(reasons)
             if other is None:
                 reasons.append(missing(blocker))
             elif not other["closed"]:
@@ -1536,11 +1605,13 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
                     reasons.append(
                         f"{name} is closed without one passing verdict label"
                     )
-        return ("blocked", reasons) if reasons else ("ready", [])
+            if len(reasons) > held:
+                waits_for.append(blocker)
+        return ("blocked", reasons, waits_for) if reasons else ("ready", [], [])
 
     answers = []
     for brief_id, node in nodes.items():
-        outcome, reasons = verdict(brief_id)
+        outcome, reasons, waits_for = verdict(brief_id)
         answer: dict[str, Any] = {"id": brief_id, "status": outcome}
         if brief_id in numbers:
             answer["issue"] = numbers[brief_id]
@@ -1548,6 +1619,8 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
             answer["executor"] = node["executor"]
         if reasons:
             answer["reason"] = "; ".join(reasons)
+        if waits_for:
+            answer["waits_for"] = waits_for
         answers.append(answer)
     return {
         "file": str(graph_file),
@@ -1556,13 +1629,185 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
     }
 
 
+def recorded_issues(text: str) -> tuple[set[int], set[int]]:
+    """The issues that a wave file already has in the plan: each finding of a
+    `Fixes finding` line, then each issue of a line of `## Discoveries`."""
+    fixed: set[int] = set()
+    listed: set[int] = set()
+    inside = False
+    for line in text.splitlines():
+        if HEADING.match(line):
+            inside = line.strip() == "## Discoveries"
+        elif line.startswith("- Fixes finding:"):
+            fixed.update(int(number) for number in ISSUE_NUMBER.findall(line))
+        elif inside:
+            listed.update(int(number) for number in ISSUE_NUMBER.findall(line))
+    return fixed, listed
+
+
+def drift_of(
+    waves: Sequence[Mapping[str, Any]], issues: Mapping[int, dict[str, Any]]
+) -> tuple[list[dict[str, Any]], set[int], set[int]]:
+    """Each open issue whose brief has a final state in the plan. Then the
+    issues that the wave files record, as `recorded_issues` gives them."""
+    drift: list[dict[str, Any]] = []
+    fixed: set[int] = set()
+    listed: set[int] = set()
+    for wave in waves:
+        text = Path(wave["file"]).read_text(encoding="utf-8")
+        found = recorded_issues(text)
+        fixed |= found[0]
+        listed |= found[1]
+        for brief_id, brief in briefs_in(text)[0].items():
+            issue = issues.get(brief["issue"])
+            if issue is None or issue["closed"] or is_carried(brief):
+                continue
+            if brief["state"] == "dropped":
+                # T7 and Q6: the issue of a dropped task closes as not planned
+                why = "the task is `dropped`: close the issue as not planned"
+            elif wave["status"] in ("done", "dropped") and not (
+                brief["qa"] and "qa:rejected" in issue["labels"]
+            ):
+                # Only the active wave has open tasks. A blocking QA issue
+                # stays open after `rejected` until its chain passes (Q4, Q5)
+                why = (
+                    f"the issue is open, and {wave['wave']} is `{wave['status']}`: "
+                    "close it again, and give new work a task in a triage"
+                )
+            else:
+                continue
+            drift.append({"id": brief_id, "issue": brief["issue"], "why": why})
+    return drift, fixed, listed
+
+
+def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
+    """The procedures that are due for the Product Owner, in the order to do
+    them, from the wave files and the issue states on stdin. `Pick the
+    procedure` of SKILL.md gives each condition."""
+    plan = hitl(args)
+    issues = issues_on(sys.stdin)
+    waves = plan["waves"]
+    due: list[dict[str, Any]] = []
+    waits: list[dict[str, Any]] = []
+    drift, fixed, listed = drift_of(waves, issues)
+
+    active = next((wave for wave in waves if wave["status"] == "active"), None)
+    nodes: dict[str, dict[str, Any]] = {}
+    answers: dict[str, dict[str, Any]] = {}
+    unread: dict[str, str] = {}
+    if active is not None:
+        graph_file = Path(active["file"]).with_suffix(".graph.json")
+        if not graph_file.is_file():
+            raise ScriptError(
+                f"{graph_file} does not exist; write it with "
+                f"`uv run {Path(__file__).resolve()} {active['file']}`"
+            )
+        answers = {a["id"]: a for a in readiness(graph_file, issues)["ids"]}
+        graph = json.loads(graph_file.read_text(encoding="utf-8"))
+        nodes = {node["id"]: node for node in graph["nodes"]}
+        unread = graph["unread"]
+    # What the wave still has to finish, from the live issue states. The wave
+    # file gives the state of an ID whose issue the script cannot read
+    open_ids = [
+        brief_id
+        for brief_id, node in nodes.items()
+        if not is_carried(node)
+        and node["state"] != "dropped"
+        and answers[brief_id]["status"] != "closed"
+        and ("issue" in answers[brief_id] or node["state"] != "done")
+    ]
+    for brief_id in open_ids:
+        if "issue" in answers[brief_id]:
+            continue
+        item = {"id": brief_id, "why": answers[brief_id]["reason"]}
+        # A plan uses the issues of its own repository: the Product Owner
+        # reads a heading that names a different one
+        (waits if brief_id in unread else drift).append(item)
+    if drift:
+        why = "GitHub does not have a state that the plan gives"
+        due.append({"procedure": "sync", "why": why, "items": drift})
+
+    triage = []
+    for number, issue in sorted(issues.items()):
+        labels = issue["labels"]
+        if issue["closed"] or not TRIAGE_LABELS.intersection(labels):
+            continue
+        if EPIC_LABEL in labels:
+            # E3: the Product Owner set the label and asked the PM
+            why = "the epic has `needs-replan`: the PM answers (finding rule 6)"
+            waits.append({"issue": number, "why": why})
+        elif "needs-replan" in labels:
+            triage += [number] * (number not in listed)
+        elif "qa-recheck" not in labels and number not in fixed | listed:
+            triage.append(number)
+    if triage:
+        why = "these open issues have no task, and no line in `## Discoveries`"
+        due.append({"procedure": "C", "why": why, "issues": triage})
+
+    # Procedure B is due when each task is finished, stopped, or blocked,
+    # directly or through other tasks, by a stopped task or by a QA task
+    tasks = [brief_id for brief_id in open_ids if nodes[brief_id]["kind"] != "qa"]
+    held = {
+        brief_id
+        for brief_id in open_ids
+        if nodes[brief_id]["kind"] == "qa"
+        or answers[brief_id]["status"] == "impediment"
+    }
+    changed = True
+    while changed:
+        changed = False
+        for brief_id in tasks:
+            waits_for = answers[brief_id].get("waits_for", [])
+            if brief_id not in held and waits_for and held.issuperset(waits_for):
+                held.add(brief_id)
+                changed = True
+    if active is not None and held.issuperset(tasks):
+        why = (
+            f"each task of {active['wave']} is finished, stopped, or blocked "
+            "by a stopped task or by a QA task"
+        )
+        due.append({"procedure": "B", "why": why})
+    elif active is not None and active["unresolved"]:
+        # Hand off again when GitHub closed each human task of the wave
+        still = [
+            item
+            for item in active["unresolved"]
+            if item["executor"] == "tbd"
+            or answers.get(item["id"], {}).get("status") != "closed"
+        ]
+        waits += [
+            {
+                "id": item["id"],
+                "why": f"the wave starts after this {item['executor']} item",
+            }
+            for item in still
+        ]
+        if not still:
+            why = "each human task of the wave is closed on GitHub"
+            due.append({"procedure": "hand-off", "why": why})
+    working = [a["id"] for a in answers.values() if a["status"] in ("ready", "taken")]
+    if not due and not waits and not working:
+        # Nothing is due and nobody can work: say what holds each open ID
+        waits += [
+            {"id": brief_id, "why": answers[brief_id].get("reason", "")}
+            for brief_id in open_ids
+        ]
+    return {
+        "active": active["wave"] if active else None,
+        "complete": all(wave["status"] in ("done", "dropped") for wave in waves),
+        "due": due,
+        "waits": waits,
+        "ready": [a["id"] for a in answers.values() if a["status"] == "ready"],
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = Parser(exit_codes=EXIT_CODES, description=__doc__, epilog=EPILOG)
     parser.add_argument(
         "path",
         metavar="path",
-        help="the wave file, such as plan/waves/W02-x.md; with --hitl, the waves "
-        "folder; with --ready, the graph file",
+        help="the wave file, such as plan/waves/W02-x.md; with --hitl or --next, "
+        "the waves folder; with --ready, the graph file",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -1577,6 +1822,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "of the graph file are ready, blocked, in impediment, taken or closed",
     )
     mode.add_argument(
+        "--next",
+        action="store_true",
+        help="write nothing; read `gh issue list` JSON on stdin and say which "
+        "procedure is due for the Product Owner, and what the plan waits for",
+    )
+    mode.add_argument(
         "-n",
         "--dry-run",
         action="store_true",
@@ -1589,6 +1840,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     def work(args: argparse.Namespace) -> Mapping[str, Any]:
+        if args.next:
+            return next_step(args)
         return (hitl if args.hitl else ready if args.ready else check)(args)
 
     return run_script(parser, work, argv)
