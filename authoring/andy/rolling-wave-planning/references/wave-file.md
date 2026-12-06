@@ -102,7 +102,7 @@ One sentence.
 ```
 
 ## Discoveries
-- E04-T02 (#58), issue #80: <discovery> → E04-T07 | deferred to the wave review | bucket (a|b|c|d), D###
+- E04-T02, issue #80: <discovery> → E04-T07 | deferred to the wave review | bucket (a|b|c|d), D###
 
 ## Changes since original plan
 - <change>. Why: … (D003)
