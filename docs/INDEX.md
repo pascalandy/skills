@@ -13,7 +13,7 @@ date_updated: 2026-11-24
 # Docs
 
 > Content catalog. Read this first to find relevant pages
-> **Total pages:** 32 | **Last updated:** 2026-12-05
+> **Total pages:** 34 | **Last updated:** 2026-12-05
 
 `AGENTS.md` holds what every session needs. These pages hold procedures that only some tasks need, and the guide teaches readers who never open a terminal
 
@@ -35,6 +35,8 @@ date_updated: 2026-11-24
 | `ideas/references/2026-11-24-headchefs-shadcn/plan.md` | Build shadcn/ui controls once and reuse the standalone dashboard template on every data refresh |
 | `ideas/references/2026-12-05-rwp-state-machines/leads.md` | Register of the state machines of `rolling-wave-planning` 4.1.0 and of 44 leads, written before the TLA+ models: states, transitions, actors, guards, GitHub signals, and what the graph script applied |
 | `ideas/references/2026-12-05-rwp-state-machines/report.md` | Outcome of each lead after TLC and three reviews, 55 mutations with their traces, the replay of real issue timelines and plan commits, and the charts of the statechart skill |
+| `ideas/references/2026-12-05-minestrone-merge-decision/leads.md` | Ledger of the leads on the batch merge decision of the `minestrone` route of `brigade-mode`, with the writers, readers and parity checks of each state variable |
+| `ideas/references/2026-12-05-minestrone-merge-decision/report.md` | The TLA+ model of that merge decision: rules, TLC results, seeded bugs, the counterexamples of the route as written, the prose fix and the rule-by-rule comparison after it |
 
 ### kind/doc
 
