@@ -306,7 +306,8 @@ PoTriageDone ==
      \/ \E x \in {"a", "b"} : TriageDefers(x)
      \/ (wv["c"] # 0 \/ active > 2) /\ UNCHANGED <<wv, bs, deps, epic, reopened, deferred, cutPend>>
   \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task".
-  \* A rejection that came while this task ran still waits in findings
+  \* A rejection that came while this task ran still waits in findings. When
+  \* any finding waits at its end, the next triage adds r; b stays queued
   /\ rq' = IF verdict = "fail" /\ rq = "none" /\ findings = 0 THEN "todo" ELSE rq
   /\ UNCHANGED <<ready, active, aligned, rv, ts, qw, verdict, qs, qAgents, qPend,
                  qLost, findings, lost, poPend, poLost, trim, stopped, closed,
@@ -884,7 +885,7 @@ RejectionGetsReQa ==
 \* was aligned, with no wave review and its QA item stopped (HC/:114, HC/:183)
 FullStopClosesAfterWave1 ==
   (closed /\ Mode = "stop" /\ ~stopped)
-    => /\ aligned >= 1 /\ rv = 0
+    => /\ aligned >= 1 /\ rv = 0 /\ AllFinal(1)
        /\ Delivered("a") => \E s \in W : qs[s] = "stopped"
 
 \* Rule 9: each wave review starts once every batch of the wave is final,
