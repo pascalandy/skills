@@ -179,27 +179,33 @@ def test_the_demo_waits_for_a_task_that_a_triage_added_after_align(
     assert plan.demo()["status"] == "ready"
 
 
-def test_a_blocker_in_another_repository_needs_its_own_issue_check(
+def test_the_demo_waits_on_its_own_repository_before_another_one(
     tmp_path: Path,
 ) -> None:
     """A task of the wave can live in another repository, as in a real plan
     of andy-conseils-core. `--ready` reads only the issues of the plan's
-    repository, so it names that blocker, and the Head Chef checks its issue
-    with `gh issue view`."""
+    repository and names each blocker it cannot clear. Once it names only
+    blockers in another repository, the Head Chef checks each with `gh issue
+    view` and launches when each closed as completed."""
     plan = Plan(tmp_path)
     fix = plan.add_task()
     plan.elsewhere[fix] = "24 (acme/site)"
     plan.commit()
-    for brief_id in ("E01-T01", "E01-T02"):
-        plan.close(brief_id)
+    plan.close("E01-T01")
     plan.close(QA, "qa:accepted")
-
-    answer = plan.demo()
-    assert answer["status"] == "blocked"
-    assert answer["reason"] == (
+    elsewhere = (
         f"the heading of {fix} gives its issue as `#24 (acme/site)`: the script "
         "reads only `→ #57`, an issue of the repository of the plan"
     )
+
+    answer = plan.demo()
+    assert answer["status"] == "blocked"
+    assert answer["reason"] == f"waits for E01-T02 (#102); {elsewhere}"
+
+    plan.close("E01-T02")
+    answer = plan.demo()
+    assert answer["status"] == "blocked"
+    assert answer["reason"] == elsewhere
 
 
 class DemoLaunchCheck(RuleBasedStateMachine):
