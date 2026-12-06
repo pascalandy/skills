@@ -8,9 +8,9 @@ The machine is the Head Chef's enforcement of a rolling-wave plan in the `minest
 
 - Route as written: `37fc20112c403833e4660ae35281d8e34367d684`, `origin/main` when phase B started
 - Phase B model: `7d3a7346afcbbda3fc42dda29aad2adb0fef80b8`
-- Red run: `c1f3fb41`, the spec with every phase C rule FALSE
-- Route fix: `6427a581` and `8cbf58f7`. Citations of the route below are `path:line` at `8cbf58f7`, under `authoring/andy/brigade-mode/playbooks/minestrone/`
-- Branch `brigade-minestrone-wave-cycle`, stacked on `brigade-minestrone-merge-decision`
+- Red run: `c1f3fb41` before the stack, `3e0497a3` after it, the spec with every phase C rule FALSE
+- Route fix: `eda6623e`, `6f4183e3` and `7adf5c06`, which were `6427a581` and `8cbf58f7` before the rebase. Citations of the route below are `path:line` at `7adf5c06`, under `authoring/andy/brigade-mode/playbooks/minestrone/`
+- Branch `brigade-minestrone-wave-cycle`, rebased on `04b601212a102eb63faf67f710850eafaa69b71c`, the head of `brigade-minestrone-merge-decision` (PR 1338). No route line that this report or the spec cites moved, and none of them is a line PR 1338 rewrote
 
 Three kinds of evidence stay separate. **src** means read from source. **mc** means model-checked by TLC. **run** means run against the real thing: a real plan, real issues or a real registry.
 
@@ -20,7 +20,7 @@ Each change removes a state or a stored value where it could. The prose diff is 
 
 | Counterexample | Route change | Rule constant |
 |---|---|---|
-| C1 demo before a triage task | The `WNN-DEMO` batch stores no dependencies (`sop/head-chef.md:8`). Launch runs `plan_graph.py --ready` on a graph written from `plan/` at `origin/HEAD`, and checks a blocker of another repository with `gh issue view` (`sop/head-chef.md:15`). The Head Chef runs this one script of rolling-wave-planning and does not load the skill (`sop/head-chef.md:8`) | `RDemoFromPlan` |
+| C1 demo before a triage task | The `WNN-DEMO` batch stores no dependencies (`sop/head-chef.md:8`). Launch runs `plan_graph.py --ready` on a graph written from `plan/` at `origin/HEAD`, and, once `--ready` names only blockers in another repository, checks each with `gh issue view` (`sop/head-chef.md:15`). The Head Chef runs this one script of rolling-wave-planning and does not load the skill (`sop/head-chef.md:8`) | `RDemoFromPlan` |
 | C2, C3 carried QA task run twice | A QA task keeps one slot `qa-<q>` for the run, also when a wave review carries it (`sop/head-chef.md:65`) | `ROneQaSlot` |
 | C4 lost QA taskId write | "Before a retry, check whether a launch already created the QA agent", as for a Cook and a Product Owner (`sop/head-chef.md:72`) | `RQaRetryCheck` |
 | C5 lost pending finding | `[[forProductOwner]]` in `watch.toml` holds each finding, Cook report or answer that waits for a Product Owner task (`sop/head-chef.md:3`). The rebuild restores it (`sop/head-chef.md:46`). Launch messages give it as `Inputs` (`sop/head-chef.md:155`) | `RKeepFindings` |
@@ -65,7 +65,7 @@ Not modeled: phase B's list (batches of several cards, more than two waves, Prod
 
 ## TLC on the fixed route
 
-TLC 1.7.4 and Java temurin-25 from the statechart pins through mise, `-workers 1`. Weak fairness on every Head Chef step, Cook step, QA done, Product Owner done, re-QA done and link restore. No fairness on a discovery, a link outage, a lost write, a rebuild, a QA failure or Stop. Each scenario ran once with every rule and deadlock checking on, as the shared check runs it, and once per rule. Every rule holds in every scenario (mc).
+TLC 1.7.4 and Java temurin-25 from the statechart pins through mise, `-workers 1`. Weak fairness on every Head Chef step, Cook step, QA done, Product Owner done, re-QA done and link restore. No fairness on a discovery, a link outage, a lost write, a rebuild, a QA failure or Stop. Each scenario ran once with every rule and deadlock checking on, as the shared check runs it, and, in phase C before the stack, once per rule. Every rule holds in every scenario (mc).
 
 | Scenario | What it adds to `base` | Distinct states | Depth |
 |---|---|---|---|
@@ -82,7 +82,7 @@ TLC 1.7.4 and Java temurin-25 from the statechart pins through mise, `-workers 1
 
 Phase B's `fullstopB`, `qw1a`, `qw1c` and `qw1any` scenarios are gone. The options Pascal did not choose are mutations or were dropped (see the comparison). Phase B's `fixed` became `faults`.
 
-The full matrix, one row per TLC run, is `tlc/summary.md` in this folder, with the red run below it.
+The shared runner records one row per TLC run in `authoring/andy/brigade-mode/scripts/tests/model/WaveCycle.tlc/summary.md`, with the full output of each counterexample and each seed beside it.
 
 ## Rule-by-rule comparison
 
@@ -113,7 +113,7 @@ Q-W1: the mutation that removes `RFindingJoinsReview` breaks no rule, 9,267 dist
 
 ## Counterexamples: red before, green after
 
-Each counterexample is a mutation of `WaveCycle.mutations.toml` with an `as_written` line: the scenario with its phase C rule FALSE breaks the rule it names. At `c1f3fb41` the scenario itself breaks it. At `8cbf58f7` the scenario holds and the mutation still breaks it. The trace of each is under `tlc/counterexamples/` (mc).
+Each counterexample is a mutation of `WaveCycle.mutations.toml` with a `finding` line: the scenario with its phase C rule FALSE breaks the rule it names. At `c1f3fb41` the scenario itself breaks it. At `8cbf58f7` the scenario holds and the mutation still breaks it. On the stack, `check_models.py` runs each mutation and fails unless TLC reports that rule, which is the red half (mc). Its trace is `WaveCycle.tlc/<scenario>-<rule off>-<rule broken>.out`.
 
 | ID | Mutation | Red at `c1f3fb41`, scenario | Green at `8cbf58f7`, scenario | Mutation at `8cbf58f7` |
 |---|---|---|---|---|
@@ -129,14 +129,14 @@ Each counterexample is a mutation of `WaveCycle.mutations.toml` with an `as_writ
 C1 also has an executable test, because the fixed route calls a script at Launch. `authoring/andy/brigade-mode/scripts/tests/test_demo_ready.py` drives `plan_graph.py` the way the Head Chef does: it writes the graph of the wave file in a copy of `plan/`, then pipes the issue list into `--ready`. Three tests:
 
 - The C1 plan. `E01-T01` and `E01-T02` merged, the QA task passed with a finding, and its triage added `E01-T03`. Every blocker that Align saw is closed, and `--ready` answers `blocked` with "waits for E01-T03 (#103)". It answers `ready` once `E01-T03` closes
-- A blocker in another repository, as in a real plan (see "Run against real plans"). `--ready` names it, and the route sends the Head Chef to `gh issue view`
+- A blocker in another repository, as in a real plan (see "Run against real plans"). While `E01-T02` is open, `--ready` names both blockers, so the Head Chef waits. Once `E01-T02` closes, it names only the blocker in another repository, which the route sends to `gh issue view`
 - A Hypothesis stateful test. Its rules are `TriageAddsFix` and `CookMerge` of the spec, and its invariant is `DemoAfterWave` with its converse: the demo is ready exactly when every task of the wave closed. 20 examples of up to 6 steps
 
 These tests pass at `c1f3fb41` too. The script answered correctly before the fix, and the route did not call it. The red half of C1 is the model, as phase B predicted. C2 to C7 have no executable surface (see below), so they stay model-checked only.
 
 ## Seeded bugs from git history
 
-Each seed puts back the defect that a past fix removed. TLC catches each one at `8cbf58f7`, and the check catches each one as a mutation (mc). Traces are under `tlc/seeds/`.
+Each seed puts back the defect that a past fix removed. TLC catches each one at `8cbf58f7`, and the check catches each one as a mutation (mc). Traces are in `WaveCycle.tlc/`.
 
 | Fix SHA | Parent SHA | Rules off | Scenario | TLC reports |
 |---|---|---|---|---|
@@ -167,20 +167,21 @@ No surface reads `watch.toml`, so no check ran against a real registry. The regi
 
 ## Check and reproduction
 
-The spec, its configs and its mutations live in `authoring/andy/brigade-mode/scripts/tests/model/` in the format of `MergeDecision.mutations.toml`: `[[mutation]]` with the full scenario name, and `[[reach]]`. The shared runner `check_models.py` and the row `brigade-minestrone-models` of `scripts/check.py` come from the merge-decision branch. This branch plugs into them once stacked; until then the phase C scratch runner reproduces everything:
+The spec, its configs and its mutations live in `authoring/andy/brigade-mode/scripts/tests/model/`. The shared runner `check_models.py` of PR 1338 runs them with no change: each scenario, each mutation, each reachability check and each anchor, a quoted sentence of the fixed route that must stay. The row `brigade-minestrone-models` of `scripts/check.py` also runs `authoring/andy/brigade-mode/scripts/tests/test_demo_ready.py`, with `hypothesis==6.135.0`. One command reproduces both machines:
 
 ```sh
-uv run /home/pascal/.t3/worktrees/projects/t3-565500d9-56c56bc364a683c0/wip/minestrone-sm/WaveCycle/run_models.py \
-  authoring/andy/brigade-mode/scripts/tests/model --out <folder>
-uvx --from pytest@9.1.1 --with hypothesis==6.135.0 pytest authoring/andy/brigade-mode/scripts/tests/test_demo_ready.py
+just check --only brigade-minestrone-models
 ```
 
-The runner took 125 s of wall clock with 10 parallel TLC jobs on this machine, once, for 10 scenario runs, 170 per-rule runs, 26 mutations and 34 reachability checks. The 10 scenario runs alone took 59 s. The pytest file takes about 9 s.
+Measured once each on 2026-12-06, on a 20-core machine, with `time` (run). The row's own pytest command, `-n auto`, took 25.8 s of wall clock at `04b60121` with `MergeDecision` alone, 67 tests. With the wave-cycle files and `test_demo_ready.py` it took 63.1 s, 144 tests, and CPU time went from 3 min 10 s to 9 min 57 s. `just check --only brigade-minestrone-models` took 73.2 s, with uv setup included. The row runs only when a change touches `brigade-mode`, `plan_graph.py`, the statechart pins or `scripts/check.py`, so other changes do not pay for it. The heavy `MergeDecision.reach` scenario stays outside the row.
 
-The compile step copies the model folder into `skills/brigade-mode/`, as it does for rolling-wave-planning since PR 1336. The TLC output lives here, outside the skill package, so it is not copied: the summaries, 8 counterexample traces and 4 seed traces. Phase B committed 618 raw outputs in the model folder and again under `skills/`; they are gone, and the runner writes them again.
+`BRIGADE_MODELS_RECORD=1` rewrites `WaveCycle.tlc/` beside the spec: `summary.md` and the full output of each counterexample and each seed, 13 files. The compile step copies the model folder into `skills/brigade-mode/`, as it does for `MergeDecision.tlc/`. Phase B committed 618 raw outputs and phase C's scratch runner wrote a 495-line matrix with 170 per-rule runs into this folder. Both are gone, since the runner regenerates what it checks.
 
 ## What was not modeled, not swept and not run
 
 - Not modeled: the items under "The spec", leads W-L11 to W-L16 and W-L18, rule 12
 - Not swept: the Watchdog SOP beyond `sop/watchdog.md:25`, the QA SOP beyond the lines cited, the record Cook path, and Procedure B and C of rolling-wave-planning in full
 - Not run: no minestrone run used the fixed route. No T3 delegate ran. C6 still rests on T3 behavior nobody confirmed: a delegate that looks failed while it keeps acting
+- Model-checked only: C2 to C7. No executable surface drives them, so no test outside TLC replays them
+- Not modeled: a blocker in another repository. `test_demo_ready.py` checks only what `--ready` answers, and nothing runs `gh issue view`
+- Not run: the per-rule sweep of phase C (170 runs) on the stacked head; the shared runner checks each scenario with every rule on and each mutation

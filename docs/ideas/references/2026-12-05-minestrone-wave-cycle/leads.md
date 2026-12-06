@@ -53,7 +53,7 @@ One row for each state variable of the machine. Exit, sibling, pair and suspensi
 
 ## Phase C outcomes
 
-Route citations in this section are at `8cbf58f7`, under `authoring/andy/brigade-mode/playbooks/minestrone/`. The report gives the red and green runs.
+Route citations in this section are at `7adf5c06` (`8cbf58f7` before the rebase on PR 1338), under `authoring/andy/brigade-mode/playbooks/minestrone/`. The report gives the red and green runs. The `WaveCycle.tlc/<scenario>/` paths of the phase B rows name phase B outputs, which are no longer committed. `check_models.py` records the current runs in `WaveCycle.tlc/` beside the spec.
 
 | ID | Phase C outcome | Rule constant | Evidence |
 |---|---|---|---|
@@ -71,6 +71,6 @@ Route citations in this section are at `8cbf58f7`, under `authoring/andy/brigade
 | ID | Lead | Cited lines | Outcome | Evidence |
 |---|---|---|---|---|
 | W-L19 | Committed graph files of real plans predate the `issues` key, and `--ready` refuses them | `sop/head-chef.md:15` | Fixed in the route: the Head Chef writes the graph from a copy of `plan/` at `origin/HEAD` | run: `pascalandy/mixtape` W11 and `pascalandy/andy-conseils-core` W02E |
-| W-L20 | A demo can wait on a task whose issue lives in another repository, and `--ready` reads only the plan's repository | `sop/head-chef.md:15` | Fixed in the route: the Head Chef checks that issue with `gh issue view`. Not modeled | run: `W02E-DEMO` waits on `#24 (pascalandy/andy-conseils-website)`. `test_demo_ready.py` covers the answer |
+| W-L20 | A demo can wait on a task whose issue lives in another repository, and `--ready` reads only the plan's repository | `sop/head-chef.md:15` | Fixed in the route: once `--ready` names only blockers in another repository, the Head Chef checks each with `gh issue view`. Not modeled | run: `W02E-DEMO` waits on `#24 (pascalandy/andy-conseils-website)`. `test_demo_ready.py` covers the answer |
 | W-L21 | With `RDemoFromPlan`, the full-stop launch rule no longer guards the demo batch in the model, since full-stop never closes an issue | `sop/head-chef.md:15` | Not a defect. The rule still guards the other batches that need merged code, which the model does not hold. The seed of `6cb19af9` switches off both rules | mc |
 | W-L22 | A triage under full-stop keeps its plan PR open, so a new task is not in the plan at `origin/HEAD` while its Cook may launch | `sop/product-owner.md:42`, `sop/head-chef.md:146` | Not modeled. Under full-stop the demo never launches, so C1 cannot occur. The new task's own Cook is outside this machine | src |
