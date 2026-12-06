@@ -82,7 +82,7 @@ TLC 1.7.4 and Java temurin-25 from the statechart pins through mise, `-workers 1
 
 Phase B's `fullstopB`, `qw1a`, `qw1c` and `qw1any` scenarios are gone. The options Pascal did not choose are mutations or were dropped (see the comparison). Phase B's `fixed` became `faults`.
 
-The full matrix, one row per TLC run, is `tlc/summary.md` in this folder. The red run is `tlc/summary-as-written.md`.
+The full matrix, one row per TLC run, is `tlc/summary.md` in this folder, with the red run below it.
 
 ## Rule-by-rule comparison
 
