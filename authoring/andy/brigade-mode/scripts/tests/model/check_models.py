@@ -114,22 +114,37 @@ def mutation_name(mutation: dict) -> str:
 def runs() -> list[Run]:
     found: list[Run] = []
     for model, table in TABLES.items():
-        aside = {entry["scenario"] for entry in table.get("open", []) + table.get("heavy", [])}
+        aside = {
+            entry["scenario"]
+            for entry in table.get("open", []) + table.get("heavy", [])
+        }
         heavy = {entry["scenario"] for entry in table.get("heavy", [])}
         for path in sorted(MODELS.glob(f"{model}.*.cfg")):
             if path.stem in aside - heavy:
                 continue
             kind = "heavy" if path.stem in heavy else "holds"
-            found.append(Run(path.stem, kind, model, read(path.stem), True, "nothing", False))
+            found.append(
+                Run(path.stem, kind, model, read(path.stem), True, "nothing", False)
+            )
         for mutation in table.get("mutation", []):
             config, deadlock, expects = mutated(read(mutation["scenario"]), mutation)
             trace = "seed" in mutation or "finding" in mutation
             found.append(
-                Run(mutation_name(mutation), "mutation", model, config, deadlock, expects, trace)
+                Run(
+                    mutation_name(mutation),
+                    "mutation",
+                    model,
+                    config,
+                    deadlock,
+                    expects,
+                    trace,
+                )
             )
         for reach in table.get("reach", []):
             config = only(read(reach["scenario"]), reach["rule"], "INVARIANTS")
-            found.append(Run(reach["rule"], "reach", model, config, False, reach["rule"], False))
+            found.append(
+                Run(reach["rule"], "reach", model, config, False, reach["rule"], False)
+            )
         for entry in table.get("open", []):
             config = only(read(entry["scenario"]), entry["breaks"], "INVARIANTS")
             name = f"{entry['scenario'].split('.', 1)[1]}-open-{entry['breaks']}"
@@ -143,7 +158,9 @@ RUNS = runs()
 def pins() -> tuple[str, str, str, str]:
     """The mise tool, URL and checksum of TLC, and the mise tool of Java."""
     text = PINS.read_text(encoding="utf-8")
-    tlc = re.search(r'"(http:tla2tools\[url=([^,\]]+),checksum=sha256:(\w+)\]@[^"]+)"', text)
+    tlc = re.search(
+        r'"(http:tla2tools\[url=([^,\]]+),checksum=sha256:(\w+)\]@[^"]+)"', text
+    )
     java = re.search(r'JAVA_TOOL = "([^"]+)"', text)
     if tlc is None or java is None:
         raise RuntimeError(f"{PINS} no longer names the TLC and Java tools")
@@ -178,21 +195,29 @@ def downloaded(url: str, checksum: str, folder: Path) -> Path:
     return jar
 
 
+def cache() -> Path:
+    """A folder on disk: the jar, and the state files of the recording."""
+    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    folder = root / "brigade-minestrone-models"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
 def tools() -> tuple[str, str]:
     """The Java binary and the TLC jar."""
     if jar := os.environ.get("TLA2TOOLS"):
         return os.environ.get("JAVA", "java"), jar
     tlc_tool, url, checksum, java_tool = pins()
-    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    folder = cache / "brigade-minestrone-models"
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = cache()
     # One pytest worker installs; the others wait for it
     with (folder / "lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if shutil.which("mise"):
 
             def found() -> tuple[str | None, str | None]:
-                return mise("where", tlc_tool), mise("which", "java", "--tool", java_tool)
+                return mise("where", tlc_tool), mise(
+                    "which", "java", "--tool", java_tool
+                )
 
             where, java = found()
             if not where or not java:
@@ -264,26 +289,38 @@ def check(run: Run, tlc: tuple[str, str], folder: Path) -> None:
     assert verdict(run_tlc(tlc, run, folder)) == run.expects
 
 
-@pytest.mark.parametrize("run", [r for r in RUNS if r.kind == "holds"], ids=lambda r: r.name)
-def test_each_rule_of_a_scenario_holds(run: Run, tlc: tuple[str, str], tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "run", [r for r in RUNS if r.kind == "holds"], ids=lambda r: r.name
+)
+def test_each_rule_of_a_scenario_holds(
+    run: Run, tlc: tuple[str, str], tmp_path: Path
+) -> None:
     assert section(run.config, "INVARIANTS"), "the scenario checks no invariant"
     assert section(run.config, "PROPERTIES"), "the scenario checks no property"
     check(run, tlc, tmp_path)
 
 
-@pytest.mark.parametrize("run", [r for r in RUNS if r.kind == "mutation"], ids=lambda r: r.name)
+@pytest.mark.parametrize(
+    "run", [r for r in RUNS if r.kind == "mutation"], ids=lambda r: r.name
+)
 def test_a_mutation_breaks_the_rule_that_it_names(
     run: Run, tlc: tuple[str, str], tmp_path: Path
 ) -> None:
     check(run, tlc, tmp_path)
 
 
-@pytest.mark.parametrize("run", [r for r in RUNS if r.kind == "reach"], ids=lambda r: r.name)
-def test_each_state_is_reachable(run: Run, tlc: tuple[str, str], tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "run", [r for r in RUNS if r.kind == "reach"], ids=lambda r: r.name
+)
+def test_each_state_is_reachable(
+    run: Run, tlc: tuple[str, str], tmp_path: Path
+) -> None:
     check(run, tlc, tmp_path)
 
 
-@pytest.mark.parametrize("run", [r for r in RUNS if r.kind == "open"], ids=lambda r: r.name)
+@pytest.mark.parametrize(
+    "run", [r for r in RUNS if r.kind == "open"], ids=lambda r: r.name
+)
 def test_an_open_counterexample_still_breaks_its_rule(
     run: Run, tlc: tuple[str, str], tmp_path: Path
 ) -> None:
@@ -300,7 +337,11 @@ def test_each_rule_of_a_model_has_a_mutation(model: str) -> None:
     """A rule without a mutation is a rule that nothing proves."""
     rules = declared(model)
     assert rules, f"{model}.tla declares no rule"
-    covered = {rule for mutation in TABLES[model].get("mutation", []) for rule in mutation["off"]}
+    covered = {
+        rule
+        for mutation in TABLES[model].get("mutation", [])
+        for rule in mutation["off"]
+    }
     assert rules - covered == set(), f"{model}: no mutation removes these rules"
 
 
@@ -331,7 +372,10 @@ def summary_rows(model: str) -> list[str]:
 @pytest.mark.parametrize("model", sorted(TABLES))
 def test_the_recorded_summary_lists_each_run(model: str) -> None:
     """Rerun with BRIGADE_MODELS_RECORD=1 when a run is added or removed."""
-    recorded = {tuple(cell.strip() for cell in row.split("|")[1:4]) for row in summary_rows(model)}
+    recorded = {
+        tuple(cell.strip() for cell in row.split("|")[1:4])
+        for row in summary_rows(model)
+    }
     wanted = {(f"`{r.name}`", r.kind, r.expects) for r in RUNS if r.model == model}
     assert recorded == wanted
 
@@ -346,18 +390,19 @@ def distinct(output: str) -> str:
     return found[-1].replace(",", "") if found else "?"
 
 
-@pytest.mark.skipif(not RECORD, reason="set BRIGADE_MODELS_RECORD=1 to rewrite <Model>.tlc/")
+@pytest.mark.skipif(
+    not RECORD, reason="set BRIGADE_MODELS_RECORD=1 to rewrite <Model>.tlc/"
+)
 def test_record(tlc: tuple[str, str]) -> None:
     """Run every scenario, heavy one included, and rewrite the recorded output."""
 
     def one(run: Run) -> tuple[Run, str]:
-        with tempfile.TemporaryDirectory() as folder:
+        # The liveness graph of a heavy scenario outgrows a tmpfs /tmp
+        with tempfile.TemporaryDirectory(dir=cache()) as folder:
             return run, run_tlc(tlc, run, Path(folder))
 
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
-        done = list(pool.map(one, [r for r in RUNS if r.kind != "heavy"]))
-    # A heavy scenario runs alone, after the others, so that it has the memory
-    done += [one(r) for r in RUNS if r.kind == "heavy"]
+        done = list(pool.map(one, RUNS))
     for model in TABLES:
         folder = MODELS / f"{model}.tlc"
         shutil.rmtree(folder, ignore_errors=True)
