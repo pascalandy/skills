@@ -26,7 +26,7 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 
 ## Budget
 
-- 3 rounds. Round 1 runs every scenario. A later round runs each scenario that did not pass and those that the fix touches
+- 3 rounds. Round 1 runs every scenario. A later round runs each scenario that did not pass, those that the fix touches, and those with an open finding
 - One QA agent at a time on a QA machine, since it has one desktop. A QA agent starts no subagent
 - Keep a ledger: finding id, severity, scenario, your answer, evidence path
 - A timeout, an error, no reply, or the end of the budget is not acceptance. Before you replace a QA agent that failed, cancel it and confirm that it stopped
@@ -93,7 +93,14 @@ Done when each finding is fixed, declined with a reason, or disputed with eviden
 
 ## 4. Next round
 
-Start another round while budget remains and a scenario has no `pass` on the current commit. That is the case after a fix, after a corrected scenario, after a voided line, and after a round with no valid reply. After a `BLOCKED` verdict, remove the obstacle first. When you cannot, stop as blocked.
+Start another round while budget remains and one of these is true:
+
+- A `blocker` or `should` finding is open
+- The commit changed since the last round
+- A scenario of the last round has no valid `pass`, such as a corrected scenario or a voided line
+- The last round gave no valid reply
+
+After a `BLOCKED` verdict, remove the obstacle first. When you cannot, stop as blocked.
 
 Use a fresh QA agent. Send the brief again with the current commit, only the scenarios to rerun, and the ledger (`fixed:`, `disagree:` or `declined:`, with evidence).
 
@@ -102,6 +109,7 @@ Done when the new round has its reply, or no round is needed.
 ## 5. Stop and report
 
 - **Accepted**: `ACCEPTED` on the current commit, with no concern of your own
+- **Rejected**: in a wave plan or a brigade, the plan owns the fix, and the findings went to its triage
 - **Stuck**: a finding stays disputed after two replies, or the budget ends. For a dispute, show both sides in 2-3 lines each. List each finding that is still open. The PM decides
 - **Blocked**: the QA machine, a driver or the launch failed. Say what is needed
 
@@ -111,7 +119,7 @@ Report to the PM, starting with exactly these lines:
 
 ```
 Demo ready: <what a user can do now, in plain words>
-Outcome: <accepted | stuck | blocked> on <sha>, <n> rounds, QA agent <model> <effort if verified>
+Outcome: <accepted | rejected | stuck | blocked> on <sha>, <n> rounds, QA agent <model> <effort if verified>
 Scenarios: <S1 pass, S2 pass, ...>
 Findings: <fixed and declined, each with its reason, or none>
 Evidence: <the run folder of each round, on the QA machine>
@@ -120,7 +128,7 @@ Untested: <what no round covered, or nothing>
 
 Then show the demo in the conversation. Show up to 6 key captures inline and a `What each picture shows` table that describes each capture in words. When a scenario has a video, show the video. For a `terminal` scenario, quote the key lines of its transcript and name the file. Use the local copies of step 3. The demo asks the PM for no answer and blocks nothing.
 
-When the loop ends stuck or blocked, write `No demo: <reason>` in place of the `Demo ready:` line. Then show the evidence of the failure instead. In a wave plan, the wave's demo task owns the demo: write `Demo: see <the demo task>` in place of that line, and show no demo.
+When the loop ends rejected, stuck or blocked, write `No demo: <reason>` in place of the `Demo ready:` line. Then show the evidence of the failure instead. In a wave plan, the wave's demo task owns the demo: write `Demo: see <the demo task>` in place of that line, and show no demo.
 
 Done when the PM has the report and, when this skill owns the demo, the demo.
 

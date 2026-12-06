@@ -24,7 +24,7 @@ Run this preflight before any scenario. At the first failure, reply `VERDICT: BL
 
 ## 2. Launch
 
-Get the brief's commit and start the app as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. When the commit is not the brief's, reply `VERDICT: BLOCKED` and stop. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
+Get the brief's commit as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. When the commit is not the brief's, reply `VERDICT: BLOCKED` and stop. Then start the app. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
 
 ## 3. Scenarios
 
@@ -76,7 +76,7 @@ Stop each process you started, by its PID, never by name. Close the driver sessi
 
 Derive the verdict, never feel it. Take the first line that fits:
 
-1. `REJECTED` when a scenario is `fail`, or a finding is a `blocker` or a `should`
+1. `REJECTED` when a scenario is `fail`, or an open finding is a `blocker` or a `should`
 2. `BLOCKED` when the preflight or the launch failed, or a scenario is `blocked` or `not run`
 3. `ACCEPTED` otherwise: every scenario is `pass`
 
