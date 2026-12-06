@@ -1,0 +1,65 @@
+-- deadlock checking: off
+-- config:
+\* The QA agent can reject. The model has no re-QA task (SM/:149), so a
+\* rejected gate never releases batch b: liveness is not checked here.
+SPECIFICATION Spec
+CONSTANTS
+  Mode = "send"
+  QW1 = "b"
+  QW2 = "a"
+  Gate = TRUE
+  Findings = TRUE
+  Defer = FALSE
+  Verdicts = {"pass", "fail"}
+  WithE = TRUE
+  Flaky = FALSE
+  Crash = FALSE
+  FalseFail = FALSE
+  StopEv = FALSE
+  RReadyWave = TRUE
+  ROnePo = TRUE
+  RRetryCheck = TRUE
+  RDemoDeps = TRUE
+  RDemoStop = TRUE
+  RTrimRelaunch = TRUE
+  RQaOnMerge = TRUE
+  RQaPassGate = TRUE
+  RPoClosesEpic = TRUE
+  RFullStopLaunch = TRUE
+  RFullStopQa = TRUE
+  RDeferCut = TRUE
+  RDeferNoQa = TRUE
+  RDeferStopWaiters = TRUE
+  RReviewGate = TRUE
+  RStopNoLaunch = TRUE
+  RStopMarks = TRUE
+  FixDemoDeps = FALSE
+  FixStopQueuedQa = FALSE
+  FixQaRetryCheck = FALSE
+  FixQaConfirmStop = FALSE
+  FixKeepFindings = FALSE
+INVARIANTS
+  OnePoAtATime
+
+-- TLC:
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 98 and seed -530687126426985952 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 3524218] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /tmp/tmpxd7fv98t/WaveCycle.tla
+Parsing file /tmp/tmpxd7fv98t/tmp/Naturals.tla
+Parsing file /tmp/tmpxd7fv98t/tmp/FiniteSets.tla
+Parsing file /tmp/tmpxd7fv98t/tmp/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WaveCycle
+Starting... (2026-12-05 23:45:43)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-05 23:45:43.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 6.2E-13
+6954 states generated, 2635 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 33.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 5 and the 95th percentile is 2).
+Finished in 01s at (2026-12-05 23:45:44)
