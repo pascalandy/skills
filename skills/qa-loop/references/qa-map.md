@@ -1,0 +1,64 @@
+# QA map
+
+Read this file when a project has no QA map yet, when a change adds scenarios, when QA accepts a change, or when a wave ends.
+
+The QA map is one file that tells any agent how to test the project end to end: the environments, the setup, and two graphs of scenarios. Put it where the project already keeps its QA playbook, such as `plan/qa.md` of a wave plan, else in `docs/qa.md`.
+
+## Template
+
+````markdown
+# <Project>: QA map
+
+Verification skill: `verify-<app>` (or none)
+
+## Environments
+
+| Name | Machine | Evidence root | Tools |
+|---|---|---|---|
+| qa | <QA machine> | `<absolute path>` | <drivers and tools> |
+
+## Setup
+
+| Step | After | Command or tool | Expected result |
+|---|---|---|---|
+| prepare | — | `<build command>` | exit 0 |
+| start | prepare | `<start command>` | <how to tell the app is usable> |
+| cleanup | every scenario | `<stop command>` | no process of this run is left |
+
+## Regression
+
+What already works. It runs at the end of a wave, or on request.
+
+| Scenario | After | Surface | User does | User sees | Accepted at |
+|---|---|---|---|---|---|
+| R-signup | start | web | Opens the sign-up page, enters an email and a password, submits | The dashboard, with the email in the header | `<sha>` |
+
+## Current
+
+What the change in progress adds or modifies. Every `qa-loop` round runs it.
+
+| Scenario | After | Surface | User does | User sees |
+|---|---|---|---|---|
+| C-export | R-signup | gui | Opens a note, chooses File > Export as PDF, saves | A PDF with the note's title on the desktop |
+````
+
+## Rules
+
+- The `After` column makes the rows a dependency graph. A row runs after each row it names. When a row fails, the scenarios that depend on it are `blocked`, not `fail`
+- A row of either graph is one scenario: what a user does, and a result the user can see. `Surface` is `gui`, `terminal` or `web`. A row of `Setup` is a step, not a scenario
+- Scenario IDs are stable. The ID of a regression scenario starts with `R-`, and the ID of a current scenario starts with `C-`
+- Keep one regression scenario per user goal, not one per screen. When a feature is removed, remove its scenario
+- When the project has a verification skill, `User does` cites its feature file instead of repeating the recipe
+
+## Promotion
+
+When QA accepts a change, move its rows from `Current` to `Regression`. Rename each `C-` ID to `R-`, and fill `Accepted at` with the accepted commit. A row that replaces an older regression scenario takes its place.
+
+- Outside a plan, the author does the promotion in the same pull request
+- In a wave plan, the Product Owner does the promotion at the wave review
+
+## Regression at the end of a wave
+
+A wave gets one regression QA item, blocked by every task of the wave. It is a regression round on the default branch, and it follows the steps of `qa-loop`. Its findings go to the plan's triage. It does not gate the wave review.
+
+Outside a plan, the regression graph runs when the user asks.

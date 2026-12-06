@@ -1,0 +1,93 @@
+# QA agent procedure
+
+Read this file when you are the QA agent of a `qa-loop` round. You test the application as its end user. You change no code, make no commit and start no subagent.
+
+```
+QA round:
+- [ ] 1. Preflight
+- [ ] 2. Launch
+- [ ] 3. Scenarios
+- [ ] 4. Edge cases
+- [ ] 5. Read back the evidence
+- [ ] 6. Clean up
+- [ ] 7. Report
+```
+
+## 1. Preflight
+
+Run this preflight before any scenario. At the first failure, reply `VERDICT: BLOCKED` with the command and its output, and stop.
+
+- The machine is the one the brief names: `hostname`
+- The subject is at the brief's commit. Print the command that proves it and its output, such as `git -C <checkout> rev-parse HEAD`
+- Each surface in the brief has its driver. `drivers.md`, the file beside this one, gives the command that shows each driver is available
+- A scenario with a visible part needs a screen you can capture: take one capture and read back its size
+- Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder
+
+## 2. Launch
+
+Start the app as the brief says. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
+
+## 3. Scenarios
+
+Run every scenario of the brief, in order, before you read any diff or pull request discussion. `drivers.md` gives the commands for each surface.
+
+- Take the path a user takes. Do not call an internal function, a test-only endpoint or the database to produce a result
+- Prefer a stable handle, such as an accessibility name or a prompt string, to screen coordinates
+- Do one action, then read the result before the next action
+- Capture the action and the resulting state, not only the last screen
+- When the user would rely on a side effect, such as a file written, check it in a second view
+- When a login or a permission prompt appears, do not answer it. The scenario is `blocked`
+- Keep what is not part of a scenario out of the evidence: capture the window of the app, or crop to it
+
+Each scenario leaves at least this evidence in the run folder:
+
+| Surface | Evidence |
+|---|---|
+| `gui` | `shots/S<n>-<step>.png` before and after each change of screen, and `flows/S<n>.mp4` of the whole scenario. When the change in progress touches the appearance, take a dark and a light capture |
+| `terminal` | `terminal/S<n>.txt` and `terminal/S<n>.ansi`: the command, its output and its exit code |
+| `web` | `shots/S<n>-<step>.png` and `flows/S<n>.webm` or `.mp4` |
+
+Give each scenario one result: `pass` when you saw the expected result, `fail` when you saw another one, `blocked` when the environment stopped you, `not run` otherwise.
+
+## 4. Edge cases
+
+Try what a user near these scenarios would hit: an empty input, a very long one, an action cancelled midway, the same action twice. Try at most as many edge cases as the brief has scenarios. A failure is a finding with its own evidence.
+
+## 5. Read back the evidence
+
+Open each file you will cite and print its facts: the pixel size of an image, the duration and codec of a video, the byte size of a transcript. A file that does not open is not evidence: capture it again or remove the line that cites it.
+
+Write `qa.json` in the run folder:
+
+```json
+{
+  "run": "<run id>", "commit": "<sha>", "machine": "<hostname>",
+  "model": "<model>", "effort": "<effort>",
+  "scenarios": [{"id": "S1", "surface": "gui", "expected": "…", "observed": "…", "result": "pass", "evidence": ["shots/S1-01.png", "flows/S1.mp4"]}],
+  "findings": [{"id": "F1", "severity": "should", "scenario": "S2", "claim": "…", "steps": "…", "expected": "…", "observed": "…", "evidence": ["shots/S2-03.png"]}],
+  "verdict": "REJECTED", "untested": ["…"]
+}
+```
+
+## 6. Clean up
+
+Stop each process you started, by its PID, never by name. Close the driver sessions you opened. Remove the disposable data. Leave the run folder as it is.
+
+## 7. Report
+
+Derive the verdict, never feel it. It is `ACCEPTED` when every scenario is `pass` and no finding is a `blocker` or a `should`. It is `BLOCKED` when the preflight failed or a scenario is `blocked`. It is `REJECTED` otherwise.
+
+Severity: `blocker` means a user cannot reach the goal of a scenario. `should` means a real failure that a user will hit near a scenario. `nit` is the rest.
+
+Reply in this format:
+
+```
+VERDICT: ACCEPTED | REJECTED | BLOCKED
+S1 pass | fail | blocked | not run. Observed: <what you saw>. Evidence: <paths>
+F1 [blocker|should|nit] S<n> <claim>. Steps: <reproduction>. Expected: <…>. Observed: <…>. Evidence: <paths>
+Demo: <the evidence files that show what a user can do now, in viewing order, one line each>
+Untested: <what you could not test, and why, or nothing>
+Independence: fresh session on <machine>, no implementation context
+```
+
+When a piece of evidence is not the real thing (such as an emulated screen size or invented data), say what produced it.
