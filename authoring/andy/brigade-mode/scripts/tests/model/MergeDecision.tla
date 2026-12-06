@@ -67,7 +67,7 @@ CONSTANTS
   RTrunkCheck,           \* right before the merge command, fetch trunk and apply the trunk rule (MN/sop/cook-closing.md:12)
   RWithdrawOnFix,        \* Fix sends `Readiness withdrawn` if `Batch ready` was sent (MN/sop/cook-run.md:85)
   RWithdrawAfterMerging, \* ... and also if `Batch merging` was sent, a failed merge included (MN/sop/cook-run.md:85)
-  RFreezeNumbers,        \* readiness messages and decisions carry the freeze number; each side acts only on the latest freeze (MN/minestrone.md:268, MN/sop/cook-closing.md:8, MN/sop/head-chef.md:56)
+  RFreezeNumbers,        \* readiness messages and decisions carry the freeze number; each side acts only on the latest freeze (MN/minestrone.md:268, MN/sop/cook-closing.md:8, MN/sop/head-chef.md:52)
   RFaultTwice,           \* a merge that fails twice is a fault for Pascal (MN/sop/cook-closing.md:24, MN/minestrone.md:179)
   RCheckBeforeRetry,     \* before a retry, check whether the merge or deploy already ran (MN/minestrone.md:243)
   RCountSlots,           \* the HC counts delivered batches, not messages (MN/minestrone.md:85, MN/sop/head-chef.md:54)
@@ -189,7 +189,7 @@ GatePass == /\ ck.subj \in ck.ok
 \* MN/sop/cook-closing.md:7-8: freeze, check, apply the gates. Pass under
 \* full-send: show the merging status and send `Batch merging`; under
 \* full-stop: Closing. Otherwise: send `Batch ready` and wait
-\* (MN/minestrone.md:95). Both name the frozen heads (MN/minestrone.md:268).
+\* (MN/minestrone.md:95). Both carry the freeze number (MN/minestrone.md:268).
 CookGate ==
   /\ ck.ph = "gate"
   /\ IF GatePass
@@ -203,7 +203,7 @@ CookGate ==
   /\ UNCHANGED <<w, hc, bad>>
 
 \* MN/sop/cook-run.md:85: "If you sent Batch ready or Batch merging for the
-\* frozen heads, send Readiness withdrawn with those heads". A failed merge
+\* current freeze, send Readiness withdrawn for it". A failed merge
 \* enters Fix after `Batch merging` (MN/sop/cook-closing.md:24).
 \* S9 breaks when the HC last heard a phase report and the Cook enters Fix
 \* without telling it.
@@ -379,8 +379,10 @@ OnMerge(m, inq) ==
   /\ bad' = IF m.s # ck.subj THEN bad \cup {"S4"} ELSE bad
   /\ UNCHANGED <<w, hc>>
 
-\* MN/sop/cook-run.md:102-106 and MN/minestrone.md:102: on Stop, finish what
-\* runs, then Closing. Without RStopVoidsAnnounced and RLandWholeStack, the
+\* MN/sop/cook-run.md:102-106 and MN/minestrone.md:102: on Stop, finish a
+\* running merge command or release and the rest of a stack whose first PR
+\* landed, then Closing; an announced merge whose first command has not run
+\* does not run (MN/sop/cook-run.md:104, MN/minestrone.md:159). Without RStopVoidsAnnounced and RLandWholeStack, the
 \* Cook may read an announced merge (Q-M1) or a plain stack in the middle
 \* (Q-M2) either way.
 StopOptions ==
@@ -403,7 +405,7 @@ OnStop(inq) ==
   /\ CkPost(inq, <<>>)
   /\ UNCHANGED <<w, hc>>
 
-\* MN/sop/cook-closing.md:8: a decision for another freeze is stale
+\* MN/sop/cook-closing.md:8: "A decision for another freeze is stale"
 ForMe(m) == RFreezeNumbers => m.h = ck.head
 
 CookRecv(i) ==
@@ -434,7 +436,7 @@ HcChoices ==
             \cup (IF ~RDropNeedsPascal THEN {"drop"} ELSE {})
 
 \* MN/sop/head-chef.md:53: on `Batch ready`, decide each doubted gate and send
-\* `Merge`, `Rework` or `Hold` for its heads; for an open hard stop, ask
+\* `Merge`, `Rework` or `Hold` for its freeze; for an open hard stop, ask
 \* Pascal and wait. MN/sop/head-chef.md:179: after Stop, clear open merge items.
 HcOnReady(m, inq) ==
   IF hc.stopRelayed /\ RStopClears
@@ -473,7 +475,7 @@ HcOnReady(m, inq) ==
               /\ bad' = IF hc.cut THEN bad ELSE bad \cup {"S7"}
               /\ UNCHANGED <<ck, w>>
 
-\* MN/sop/head-chef.md:56: the HC keeps the latest freeze number of the Cook
+\* MN/sop/head-chef.md:52: the HC keeps the latest freeze number of the Cook
 \* and whether it was withdrawn. A report for an older freeze, or a ready or
 \* merging report for a withdrawn one, is stale.
 Stale(m) ==
