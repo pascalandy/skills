@@ -1,10 +1,11 @@
 """The launch check of a `WNN-DEMO` batch in the minestrone route.
 
 The Head Chef launches the demo batch of a wave only when `plan_graph.py
---ready` of rolling-wave-planning answers `ready` for the demo task, on the
-graph file of the wave at `origin/HEAD`, with the issue list on stdin
-(Launch in playbooks/minestrone/sop/head-chef.md). These tests drive that
-command line on the plans of counterexample C1 in
+--ready` of rolling-wave-planning answers `ready` for the demo task. It copies
+`plan/` at `origin/HEAD` into its work folder, writes the graph of the wave
+file there, and pipes the issue list into `--ready` (Launch in
+playbooks/minestrone/sop/head-chef.md). These tests drive those command lines
+on the plans of counterexample C1 in
 docs/ideas/references/2026-12-05-minestrone-wave-cycle/report.md, where a
 triage adds a task to the wave after Align.
 """
@@ -20,24 +21,28 @@ from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, rule
 
-SCRIPT = Path(__file__).resolve().parents[3] / "rolling-wave-planning/scripts/plan_graph.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[3] / "rolling-wave-planning/scripts/plan_graph.py"
+)
 DEMO = "W01-DEMO"
 FIRST = 101
 QA = "E01-QA1"
 
 
-def brief(brief_id: str, number: int, line: str, block: dict) -> str:
+def brief(brief_id: str, number: int | str, line: str, block: dict) -> str:
     return f"#### {brief_id}: x → #{number}\n- {line}\n\n```json\n{json.dumps(block)}\n```\n"
 
 
-def task(brief_id: str, number: int, blocked_by: list[str]) -> str:
+def task(brief_id: str, number: int | str, blocked_by: list[str]) -> str:
     block = {
         "id": brief_id,
         "blocked_by": [{"id": blocker, "why": "contract"} for blocker in blocked_by],
         "needs": [],
         "touches": [f"src/{brief_id}.ts"],
     }
-    return brief(brief_id, number, "Kind: feature · Executor: agent · State: todo", block)
+    return brief(
+        brief_id, number, "Kind: feature · Executor: agent · State: todo", block
+    )
 
 
 class Plan:
@@ -46,10 +51,13 @@ class Plan:
     must (state-machines.md D2), the demo task waits on every task."""
 
     def __init__(self, folder: Path) -> None:
-        self.wave = folder / "plan" / "waves" / "W01-x.md"
+        self.trunk = folder / "trunk" / "plan"
+        self.work = folder / "head-chef" / "plan"
+        self.wave = self.trunk / "waves" / "W01-x.md"
         self.wave.parent.mkdir(parents=True)
         self.tasks = ["E01-T01", "E01-T02"]
         self.closed: dict[str, list[str]] = {}
+        self.elsewhere: dict[str, str] = {}
 
     def number(self, brief_id: str) -> int:
         return {QA: 90, DEMO: 99}.get(brief_id) or FIRST + self.tasks.index(brief_id)
@@ -72,7 +80,12 @@ class Plan:
             "### E01: An outcome → #1\n- Executor: agent\n"
         )
         briefs = [
-            task(t, self.number(t), [QA] if t == "E01-T02" else []) for t in self.tasks
+            task(
+                t,
+                self.elsewhere.get(t) or self.number(t),
+                [QA] if t == "E01-T02" else [],
+            )
+            for t in self.tasks
         ]
         briefs.append(
             brief(
@@ -88,15 +101,15 @@ class Plan:
             "needs": [],
             "touches": ["docs/demos/**"],
         }
-        briefs.append(brief(DEMO, self.number(DEMO), "Kind: demo · Executor: agent · State: todo", demo))
-        self.wave.write_text(head + "".join(briefs), encoding="utf-8")
-        written = subprocess.run(
-            [sys.executable, str(SCRIPT), str(self.wave)],
-            capture_output=True,
-            text=True,
-            check=False,
+        briefs.append(
+            brief(
+                DEMO,
+                self.number(DEMO),
+                "Kind: demo · Executor: agent · State: todo",
+                demo,
+            )
         )
-        assert written.returncode == 0, written.stdout + written.stderr
+        self.wave.write_text(head + "".join(briefs), encoding="utf-8")
 
     def issues(self) -> list[dict]:
         """What `gh issue list --state all --json number,state,stateReason,labels,assignees` gives."""
@@ -109,22 +122,42 @@ class Plan:
                 "assignees": [],
             }
             for brief_id in [*self.tasks, QA, DEMO]
+            if brief_id not in self.elsewhere
         ]
 
     def demo(self) -> dict:
         """The answer of the Head Chef's launch check for the demo task."""
+        shutil.rmtree(self.work.parent, ignore_errors=True)
+        shutil.copytree(self.trunk, self.work)
+        wave = self.work / "waves" / self.wave.name
+        written = subprocess.run(
+            [sys.executable, str(SCRIPT), str(wave)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert written.returncode == 0, written.stdout + written.stderr
         answered = subprocess.run(
-            [sys.executable, str(SCRIPT), "--ready", str(self.wave.with_suffix(".graph.json"))],
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--ready",
+                str(wave.with_suffix(".graph.json")),
+            ],
             input=json.dumps(self.issues()),
             capture_output=True,
             text=True,
             check=False,
         )
         assert answered.returncode == 0, answered.stdout + answered.stderr
-        return next(each for each in json.loads(answered.stdout)["ids"] if each["id"] == DEMO)
+        return next(
+            each for each in json.loads(answered.stdout)["ids"] if each["id"] == DEMO
+        )
 
 
-def test_the_demo_waits_for_a_task_that_a_triage_added_after_align(tmp_path: Path) -> None:
+def test_the_demo_waits_for_a_task_that_a_triage_added_after_align(
+    tmp_path: Path,
+) -> None:
     """C1: Align saw E01-T01 and E01-T02. Both merged, and the QA task passed
     with a finding, whose triage added E01-T03. The route at 37fc2011 launched
     the demo batch on the dependencies it stored at Align."""
@@ -144,6 +177,29 @@ def test_the_demo_waits_for_a_task_that_a_triage_added_after_align(tmp_path: Pat
 
     plan.close(fix)
     assert plan.demo()["status"] == "ready"
+
+
+def test_a_blocker_in_another_repository_needs_its_own_issue_check(
+    tmp_path: Path,
+) -> None:
+    """A task of the wave can live in another repository, as in a real plan
+    of andy-conseils-core. `--ready` reads only the issues of the plan's
+    repository, so it names that blocker, and the Head Chef checks its issue
+    with `gh issue view`."""
+    plan = Plan(tmp_path)
+    fix = plan.add_task()
+    plan.elsewhere[fix] = "24 (acme/site)"
+    plan.commit()
+    for brief_id in ("E01-T01", "E01-T02"):
+        plan.close(brief_id)
+    plan.close(QA, "qa:accepted")
+
+    answer = plan.demo()
+    assert answer["status"] == "blocked"
+    assert answer["reason"] == (
+        f"the heading of {fix} gives its issue as `#24 (acme/site)`: the script "
+        "reads only `→ #57`, an issue of the repository of the plan"
+    )
 
 
 class DemoLaunchCheck(RuleBasedStateMachine):
