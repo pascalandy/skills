@@ -19,7 +19,7 @@ Run this preflight before any scenario. At the first failure, reply `VERDICT: BL
 
 - The machine is the one the brief names: `hostname`
 - Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder. When it exists already, stop: a round never writes into the folder of another round
-- Each surface in the brief has its driver, and a scenario with a video has `ffmpeg`. `drivers.md`, the file beside this one, gives the command that shows each one is available
+- Each surface in the brief has its driver, a scenario with a video has `ffmpeg`, and the gallery step has `uv` (`uv --version`). `drivers.md`, the file beside this one, gives the command that shows each one is available
 - A scenario with a visible part needs a screen you can capture: take one capture in the run folder, read back its size, then delete it
 
 ## 2. Launch
@@ -43,7 +43,7 @@ Each scenario leaves at least this evidence in the run folder:
 | Surface | Evidence |
 |---|---|
 | `gui` | `shots/S<n>-<step>.png` before and after each change of screen, and `flows/S<n>.mp4` of the whole scenario. When the change in progress touches the appearance, take a dark and a light capture |
-| `terminal` | `terminal/S<n>.txt` and `terminal/S<n>.ansi`: the command, its output and its exit code |
+| `terminal` | `terminal/S<n>.txt` and `terminal/S<n>.ansi`: the command, its output and its exit code. When you can, add `flows/S<n>.mp4` of a visible terminal window for the demo |
 | `web` | `shots/S<n>-<step>.png` and `flows/S<n>.webm` or `.mp4` |
 
 Give each scenario one result: `pass` when you saw the expected result, `fail` when you saw another one, `blocked` when the environment or a scenario it depends on stopped you, `not run` otherwise.
@@ -67,6 +67,8 @@ Write `qa.json` in the run folder:
   "verdict": "REJECTED", "untested": ["…"]
 }
 ```
+
+Then write the gallery, `index.html` in the run folder, with the `scripts/gallery.py` of this skill: `uv run <skill folder>/scripts/gallery.py "$RUN"`. It checks that each evidence path in `qa.json` exists in the run folder. Fix each error it names, and run it again until it answers `{"ok":true,...}`.
 
 ## 6. Clean up
 

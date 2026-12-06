@@ -69,7 +69,7 @@ S1 [gui|terminal|web] <steps a user does> => <result the user sees>
 S2 ...
 ```
 
-The run id is `<date>-<short sha>-r<round>`, with a suffix such as `-2` when that folder exists already. The evidence root comes from the QA map's environment, else it is `qa-runs/<project>` in the home folder of the QA machine. Write it as an absolute path. When the QA machine does not have this skill, paste [qa-agent.md](references/qa-agent.md) and [drivers.md](references/drivers.md) into the brief.
+The run id is `<date>-<short sha>-r<round>`, with a suffix such as `-2` when that folder exists already. The evidence root comes from the QA map's environment, else it is `qa-runs/<project>` in the home folder of the QA machine. Write it as an absolute path. When the QA machine does not have this skill, paste [qa-agent.md](references/qa-agent.md) and [drivers.md](references/drivers.md) into the brief, and copy [gallery.py](scripts/gallery.py) to the QA machine and give its path in the brief.
 
 Keep the subject unchanged while the round runs. Wait for the QA agent's reply. Do not poll, and do not start a second QA agent.
 
@@ -122,7 +122,7 @@ Demo ready: <what a user can do now, in plain words>
 Outcome: <accepted | rejected | stuck | blocked> on <sha>, <n> rounds, QA agent <model> <effort if verified>
 Scenarios: <S1 pass, S2 pass, ...>
 Findings: <fixed and declined, each with its reason, or none>
-Evidence: <the run folder of each round, on the QA machine>
+Evidence: <the run folder and its index.html gallery, for each round, on the QA machine>
 Untested: <what no round covered, or nothing>
 ```
 
