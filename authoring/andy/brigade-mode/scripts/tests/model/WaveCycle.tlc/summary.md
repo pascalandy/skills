@@ -12,6 +12,7 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `WaveCycle.fullstopDemo` | holds | nothing | nothing | 420 | 17 |
 | `WaveCycle.gate` | holds | nothing | nothing | 4361 | 35 |
 | `WaveCycle.nodefer` | holds | nothing | nothing | 3287 | 34 |
+| `WaveCycle.reqa` | holds | nothing | nothing | 11869 | 37 |
 | `WaveCycle.stop` | holds | nothing | nothing | 7003 | 35 |
 | `WaveCycle.timeout` | holds | nothing | nothing | 3287 | 34 |
 | `base-RReadyWave-StartsInReadyWave` | mutation | StartsInReadyWave | StartsInReadyWave | 8 | 3 |
@@ -19,8 +20,8 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `crash-RRetryCheck-OnePoAtATime` | mutation | OnePoAtATime | OnePoAtATime | 7 | 4 |
 | `base-RDemoFromPlan-DemoAfterWave` | mutation | DemoAfterWave | DemoAfterWave | 762 | 15 |
 | `base-RDemoNoPo-DemoAfterWave` | mutation | DemoAfterWave | DemoAfterWave | 709 | 14 |
-| `base-RDemoStop-ReviewStarts` | mutation | a property | a property | 1655 | partial |
-| `base-RTrimRelaunch-Ends` | mutation | a property | a property | 1139 | partial |
+| `base-RDemoStop-ReviewStarts` | mutation | a property | a property | 5211 | partial |
+| `base-RTrimRelaunch-Ends` | mutation | a property | a property | 5349 | partial |
 | `base-RQaOnMerge-QaStartsOnMerge` | mutation | QaStartsOnMerge | QaStartsOnMerge | 10 | 6 |
 | `gate-RQaPassGate-GateNeedsPass` | mutation | GateNeedsPass | GateNeedsPass | 49 | 9 |
 | `base-ROneQaSlot-OneQaAgent` | mutation | OneQaAgent | OneQaAgent | 3626 | 20 |
@@ -37,10 +38,10 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `fullstop-RFullStopNoReview-OneCookPerTask` | mutation | OneCookPerTask | OneCookPerTask | 111 | 12 |
 | `base-RDeferCut-DeferredStaysCut` | mutation | DeferredStaysCut | DeferredStaysCut | 28 | 8 |
 | `base-RDeferNoQa-DeferredStaysCut` | mutation | DeferredStaysCut | DeferredStaysCut | 104 | 10 |
-| `base-RDeferStopWaiters-ReviewStarts` | mutation | a property | a property | 1757 | partial |
+| `base-RDeferStopWaiters-ReviewStarts` | mutation | a property | a property | 7045 | partial |
 | `base-RReviewGate-ReviewSeesFinalWave` | mutation | ReviewSeesFinalWave | ReviewSeesFinalWave | 8 | 5 |
 | `stop-RStopNoLaunch-NothingStartsAfterStop` | mutation | NothingStartsAfterStop | NothingStartsAfterStop | 7 | 3 |
-| `stop-RStopMarks-Ends` | mutation | a property | a property | 2495 | partial |
+| `stop-RStopMarks-Ends` | mutation | a property | a property | 7158 | partial |
 | `NotBatchQueued` | reach | NotBatchQueued | NotBatchQueued | 6 | 4 |
 | `NotBatchRun` | reach | NotBatchRun | NotBatchRun | 8 | 5 |
 | `NotBatchMerged` | reach | NotBatchMerged | NotBatchMerged | 10 | 6 |

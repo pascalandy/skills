@@ -22,8 +22,9 @@
 (* can add the fix task c to the active wave. Wave 2 holds the task e when *)
 (* WithE, plus what a wave review carries or adds. The QA task q verifies  *)
 (* a. One card per batch: the batch of task t in wave w is <<t, w>>.       *)
-(* After a rejected verdict, the triage adds the re-QA task r, which      *)
-(* verifies c; batch b then waits on r (MN/minestrone.md:138).            *)
+(* After a rejected verdict, the Product Owner task that takes its        *)
+(* finding, a triage or a due wave review (HC/:115), adds the re-QA       *)
+(* task r, which verifies c; b then waits on r (MN/minestrone.md:138).    *)
 (* The plan-level rules of rolling-wave-planning are assumptions of the    *)
 (* environment, each cited to SM/.                                         *)
 (***************************************************************************)
@@ -395,7 +396,8 @@ PoReviewDone ==
   /\ po' = [po EXCEPT !["review"] = @ - 1]
   /\ poIn' = 0
   /\ deferred' = {}
-  \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task"
+  \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task":
+  \* a rejection that came while the review was due is in its Inputs (HC/:115)
   /\ rq' = IF verdict = "fail" /\ rq = "none" /\ poIn > 0 THEN "todo" ELSE rq
   /\ UNCHANGED <<aligned, rv, ts, cutPend, bs, deps, verdict, qs, qAgents, qPend,
                  qLost, findings, lost, poPend, poLost, trim, stopped,
@@ -866,6 +868,12 @@ OneCookPerTask ==
   \A x \in Impl : Cardinality({v \in W : bs[<<x, v>>] \in Launched}) <= 1
 \* Added rule C: after Pascal's Stop, nothing new starts (HC/:179)
 NothingStartsAfterStop == ~badStop
+\* Added rule D: once a Product Owner task took the finding of a rejected
+\* verdict, a triage or a due wave review, the plan holds the re-QA task,
+\* unless Stop came first (MN/minestrone.md:138, HC/:115)
+RejectionGetsReQa ==
+  (verdict = "fail" /\ qaFound /\ findings = 0 /\ PoRunning = 0 /\ ~stopped)
+    => rq # "none"
 
 \* Rule 9: each wave review starts once every batch of the wave is final,
 \* whatever happened to the demo (full-send)

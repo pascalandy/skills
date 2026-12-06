@@ -327,7 +327,7 @@ scenario = "WaveCycle.fullstop"
 rule = "NotDeferredMerged"
 scenario = "WaveCycle.base"
 
-# --- Anchors: the prose of each rule that phase C added -------------------
+# --- Anchors: the prose of each rule that phase C or a review added -------
 
 [[anchor]]
 rule = "RDemoFromPlan"
@@ -423,3 +423,8 @@ text = "the findings go to a Product Owner, as the `triage` row of [Product Owne
 rule = "RFindingJoinsReview"
 file = "playbooks/minestrone/minestrone.md"
 text = "Each finding goes to a Product Owner task under the `triage` row of [Product Owner](sop/head-chef.md#product-owner)"
+
+[[anchor]]
+rule = "RQaPassGate"
+file = "playbooks/minestrone/minestrone.md"
+text = "After `rejected`, that task also adds the re-QA task, and the batch waits on that task"
