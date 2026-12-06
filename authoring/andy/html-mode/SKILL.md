@@ -38,7 +38,7 @@ For pages readers use, read these when applicable:
 
 - [Quality bar](references/quality-bar.md): when building or reviewing
 - [Pitfalls](references/pitfalls.md): for a matching feature or defect
-- [QA loop](references/qa-loop.md): for QA rounds
+- [QA rounds](references/qa-rounds.md): for QA rounds
 - [Learnings](learnings/README.md): when recording lessons or tracing a rule's origin
 
 ## Levels
