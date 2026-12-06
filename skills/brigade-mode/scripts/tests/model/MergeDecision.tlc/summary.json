@@ -1,0 +1,4023 @@
+[
+ {
+  "run": "scenario-advance",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "advance"
+ },
+ {
+  "run": "rule-advance-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-advance-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-advance-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-advance-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-advance-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-advance-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-advance-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-advance-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-advance-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-advance-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-advance-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-advance-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-advance-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-advance-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-advance-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-advance-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-advance-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 157,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "advance",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-away",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "away"
+ },
+ {
+  "run": "rule-away-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-away-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-away-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-away-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-away-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-away-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-away-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-away-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-away-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-away-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-away-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-away-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-away-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-away-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-away-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-away-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-away-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 38,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "away",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-deploy",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "deploy"
+ },
+ {
+  "run": "rule-deploy-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-deploy-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-deploy-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-deploy-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-deploy-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-deploy-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-deploy-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-deploy-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-deploy-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-deploy-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-deploy-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-deploy-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-deploy-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-deploy-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-deploy-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-deploy-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-deploy-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 25,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "deploy",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-dup",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "dup"
+ },
+ {
+  "run": "rule-dup-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-dup-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-dup-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-dup-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-dup-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-dup-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-dup-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-dup-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-dup-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-dup-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-dup-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-dup-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-dup-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-dup-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-dup-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-dup-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-dup-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 924,
+  "depth": 17,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "dup",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-faults",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "faults"
+ },
+ {
+  "run": "rule-faults-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-faults-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-faults-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-faults-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-faults-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-faults-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-faults-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-faults-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-faults-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-faults-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-faults-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-faults-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-faults-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-faults-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-faults-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-faults-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-faults-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 358,
+  "depth": 28,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "faults",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-fullstop",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "fullstop"
+ },
+ {
+  "run": "rule-fullstop-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-fullstop-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-fullstop-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-fullstop-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-fullstop-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-fullstop-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-fullstop-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-fullstop-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-fullstop-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-fullstop-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-fullstop-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-fullstop-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-fullstop-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-fullstop-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-fullstop-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-fullstop-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-fullstop-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 36,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "fullstop",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-hardstop",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "hardstop"
+ },
+ {
+  "run": "rule-hardstop-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-hardstop-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-hardstop-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-hardstop-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-hardstop-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-hardstop-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-hardstop-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-hardstop-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-hardstop-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-hardstop-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-hardstop-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-hardstop-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-hardstop-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-hardstop-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-hardstop-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-hardstop-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-hardstop-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "hardstop",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-race",
+  "verdict": "MergesOnCheckedTrunk",
+  "distinct": 17,
+  "depth": 5,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "race"
+ },
+ {
+  "run": "rule-race-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-race-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-race-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-race-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-race-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-race-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-race-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-race-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-race-MergesOnCheckedTrunk",
+  "verdict": "MergesOnCheckedTrunk",
+  "distinct": 17,
+  "depth": 5,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-race-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-race-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-race-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-race-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-race-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-race-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-race-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-race-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 98,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "race",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-reorder",
+  "verdict": "deadlock",
+  "distinct": 126,
+  "depth": 10,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "reorder"
+ },
+ {
+  "run": "rule-reorder-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-reorder-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-reorder-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-reorder-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-reorder-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-reorder-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-reorder-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-reorder-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-reorder-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-reorder-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-reorder-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-reorder-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-reorder-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-reorder-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-reorder-BatchEnds",
+  "verdict": "property",
+  "distinct": 612,
+  "depth": null,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-reorder-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-reorder-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 612,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorder",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-reorderask",
+  "verdict": "deadlock",
+  "distinct": 342,
+  "depth": 9,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "reorderask"
+ },
+ {
+  "run": "rule-reorderask-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-reorderask-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-reorderask-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-reorderask-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-reorderask-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-reorderask-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-reorderask-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-reorderask-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-reorderask-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-reorderask-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-reorderask-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-reorderask-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-reorderask-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-reorderask-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-reorderask-BatchEnds",
+  "verdict": "property",
+  "distinct": 2624,
+  "depth": null,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-reorderask-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-reorderask-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 2860,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "reorderask",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-send",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "send"
+ },
+ {
+  "run": "rule-send-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-send-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-send-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-send-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-send-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-send-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-send-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-send-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-send-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-send-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-send-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-send-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-send-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-send-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-send-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-send-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-send-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 3293,
+  "depth": 32,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "send",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-stale",
+  "verdict": "FixIsReported",
+  "distinct": 12,
+  "depth": 3,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "stale"
+ },
+ {
+  "run": "rule-stale-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-stale-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-stale-MergesWhatWasReviewed",
+  "verdict": "MergesWhatWasReviewed",
+  "distinct": 187,
+  "depth": 9,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-stale-DecisionCoversItsHeads",
+  "verdict": "DecisionCoversItsHeads",
+  "distinct": 100,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-stale-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-stale-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-stale-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-stale-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-stale-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-stale-FixIsReported",
+  "verdict": "FixIsReported",
+  "distinct": 12,
+  "depth": 3,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-stale-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-stale-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-stale-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-stale-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-stale-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-stale-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-stale-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 441,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stale",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-stop",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "stop"
+ },
+ {
+  "run": "rule-stop-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-stop-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-stop-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-stop-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-stop-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-stop-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-stop-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-stop-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-stop-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-stop-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-stop-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-stop-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-stop-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-stop-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-stop-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-stop-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-stop-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-stop.qm1a",
+  "verdict": "StopVoidsUnusedApproval",
+  "distinct": 72,
+  "depth": 7,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "stop.qm1a"
+ },
+ {
+  "run": "rule-stop.qm1a-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-stop.qm1a-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-stop.qm1a-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-stop.qm1a-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-stop.qm1a-StopVoidsUnusedApproval",
+  "verdict": "StopVoidsUnusedApproval",
+  "distinct": 72,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-stop.qm1a-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-stop.qm1a-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-stop.qm1a-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-stop.qm1a-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-stop.qm1a-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-stop.qm1a-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-stop.qm1a-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-stop.qm1a-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-stop.qm1a-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-stop.qm1a-NoLandAfterStop",
+  "verdict": "NoLandAfterStop",
+  "distinct": 72,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "NoLandAfterStop"
+ },
+ {
+  "run": "rule-stop.qm1a-AnnouncedMergeRuns",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "AnnouncedMergeRuns"
+ },
+ {
+  "run": "rule-stop.qm1a-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-stop.qm1a-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-stop.qm1a-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 230,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm1a",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-stop.qm2b",
+  "verdict": "AnnouncedMergeRuns",
+  "distinct": 37,
+  "depth": 5,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "stop.qm2b"
+ },
+ {
+  "run": "rule-stop.qm2b-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-stop.qm2b-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-stop.qm2b-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-stop.qm2b-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-stop.qm2b-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-stop.qm2b-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-stop.qm2b-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-stop.qm2b-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-stop.qm2b-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-stop.qm2b-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-stop.qm2b-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-stop.qm2b-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-stop.qm2b-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-stop.qm2b-StackLandsWhole",
+  "verdict": "StackLandsWhole",
+  "distinct": 71,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-stop.qm2b-NoLandAfterStop",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "NoLandAfterStop"
+ },
+ {
+  "run": "rule-stop.qm2b-AnnouncedMergeRuns",
+  "verdict": "AnnouncedMergeRuns",
+  "distinct": 37,
+  "depth": 5,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "AnnouncedMergeRuns"
+ },
+ {
+  "run": "rule-stop.qm2b-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-stop.qm2b-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-stop.qm2b-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 200,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qm2b",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-stop.qmdefault",
+  "verdict": "AnnouncedMergeRuns",
+  "distinct": 37,
+  "depth": 5,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "stop.qmdefault"
+ },
+ {
+  "run": "rule-stop.qmdefault-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-stop.qmdefault-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-stop.qmdefault-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-stop.qmdefault-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-stop.qmdefault-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-stop.qmdefault-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-stop.qmdefault-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-stop.qmdefault-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-stop.qmdefault-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-stop.qmdefault-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-stop.qmdefault-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-stop.qmdefault-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-stop.qmdefault-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-stop.qmdefault-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-stop.qmdefault-NoLandAfterStop",
+  "verdict": "NoLandAfterStop",
+  "distinct": 93,
+  "depth": 8,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "NoLandAfterStop"
+ },
+ {
+  "run": "rule-stop.qmdefault-AnnouncedMergeRuns",
+  "verdict": "AnnouncedMergeRuns",
+  "distinct": 37,
+  "depth": 5,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "AnnouncedMergeRuns"
+ },
+ {
+  "run": "rule-stop.qmdefault-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-stop.qmdefault-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-stop.qmdefault-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stop.qmdefault",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-stopfast",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "stopfast"
+ },
+ {
+  "run": "rule-stopfast-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-stopfast-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-stopfast-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-stopfast-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-stopfast-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-stopfast-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-stopfast-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-stopfast-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-stopfast-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-stopfast-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-stopfast-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-stopfast-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-stopfast-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-stopfast-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-stopfast-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-stopfast-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-stopfast-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 83,
+  "depth": 13,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopfast",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "scenario-stopwritten",
+  "verdict": "StackLandsWhole",
+  "distinct": 75,
+  "depth": 7,
+  "deadlock_check": true,
+  "kind": "scenario",
+  "scenario": "stopwritten"
+ },
+ {
+  "run": "rule-stopwritten-NoMergeUnderFullStop",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "rule-stopwritten-NoMergeOpenHardStop",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "rule-stopwritten-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "rule-stopwritten-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "DecisionCoversItsHeads"
+ },
+ {
+  "run": "rule-stopwritten-StopVoidsUnusedApproval",
+  "verdict": "StopVoidsUnusedApproval",
+  "distinct": 80,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "rule-stopwritten-NoMergeDecisionAfterStop",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "rule-stopwritten-DeploysOnce",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "DeploysOnce"
+ },
+ {
+  "run": "rule-stopwritten-OnlyPascalDrops",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "OnlyPascalDrops"
+ },
+ {
+  "run": "rule-stopwritten-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "rule-stopwritten-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "FixIsReported"
+ },
+ {
+  "run": "rule-stopwritten-CountedOnce",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "CountedOnce"
+ },
+ {
+  "run": "rule-stopwritten-OutcomeTellsTruth",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "OutcomeTellsTruth"
+ },
+ {
+  "run": "rule-stopwritten-FullSendUnlessAsked",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "FullSendUnlessAsked"
+ },
+ {
+  "run": "rule-stopwritten-StackLandsWhole",
+  "verdict": "StackLandsWhole",
+  "distinct": 75,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "StackLandsWhole"
+ },
+ {
+  "run": "rule-stopwritten-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "BatchEnds"
+ },
+ {
+  "run": "rule-stopwritten-ReadyGetsAnswer",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "ReadyGetsAnswer"
+ },
+ {
+  "run": "rule-stopwritten-FaultReachesPascal",
+  "verdict": "nothing",
+  "distinct": 260,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "rule",
+  "scenario": "stopwritten",
+  "rule": "FaultReachesPascal"
+ },
+ {
+  "run": "mutation-01-away-RAdvance",
+  "verdict": "property",
+  "distinct": 6,
+  "depth": null,
+  "deadlock_check": false,
+  "kind": "mutation",
+  "scenario": "MergeDecision.away",
+  "off": [
+   "RAdvance"
+  ],
+  "breaks": "BatchEnds",
+  "seed": "5d1e7bcd (parent 51c7506f): a gate exception known at Align surfaced only at merge"
+ },
+ {
+  "run": "mutation-02-fullstop-RDefer",
+  "verdict": "property",
+  "distinct": 6,
+  "depth": null,
+  "deadlock_check": false,
+  "kind": "mutation",
+  "scenario": "MergeDecision.fullstop",
+  "off": [
+   "RDefer"
+  ],
+  "breaks": "BatchEnds",
+  "seed": "6cb19af9 (parent 89a5de12): under full-stop a merge-only hard stop blocked readiness"
+ },
+ {
+  "run": "mutation-03-send-RDefaultSend",
+  "verdict": "FullSendUnlessAsked",
+  "distinct": 11,
+  "depth": 3,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.send",
+  "off": [
+   "RDefaultSend"
+  ],
+  "breaks": "FullSendUnlessAsked",
+  "seed": "3a7084ff (parent c5c52e0a): default full-stop left batches that need merged code waiting"
+ },
+ {
+  "run": "mutation-04-hardstop-RHcWaitsPascal",
+  "verdict": "NoMergeOpenHardStop",
+  "distinct": 25,
+  "depth": 6,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.hardstop",
+  "off": [
+   "RHcWaitsPascal"
+  ],
+  "breaks": "NoMergeOpenHardStop",
+  "seed": "synthetic"
+ },
+ {
+  "run": "mutation-05-fullstop-RFullStopNoMerge",
+  "verdict": "NoMergeUnderFullStop",
+  "distinct": 11,
+  "depth": 4,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.fullstop",
+  "off": [
+   "RFullStopNoMerge"
+  ],
+  "breaks": "NoMergeUnderFullStop"
+ },
+ {
+  "run": "mutation-06-advance-RAdvScope",
+  "verdict": "NoMergeOpenHardStop",
+  "distinct": 52,
+  "depth": 8,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.advance",
+  "off": [
+   "RAdvScope"
+  ],
+  "breaks": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "mutation-07-hardstop-RHardStopGate",
+  "verdict": "NoMergeOpenHardStop",
+  "distinct": 10,
+  "depth": 4,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.hardstop",
+  "off": [
+   "RHardStopGate"
+  ],
+  "breaks": "NoMergeOpenHardStop"
+ },
+ {
+  "run": "mutation-08-send-RDropNeedsPascal",
+  "verdict": "OnlyPascalDrops",
+  "distinct": 10,
+  "depth": 3,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.send",
+  "off": [
+   "RDropNeedsPascal"
+  ],
+  "breaks": "OnlyPascalDrops"
+ },
+ {
+  "run": "mutation-09-hardstop-RWithdrawAsk",
+  "verdict": "nothing",
+  "distinct": 50,
+  "depth": 14,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.hardstop",
+  "off": [
+   "RWithdrawAsk"
+  ],
+  "breaks": "nothing",
+  "why": "no `Readiness withdrawn` reaches the HC while its ask is open in this scenario, and a stale Pascal answer is the M-L1 path: the withdrawal only removes a stale ask line"
+ },
+ {
+  "run": "mutation-10-send-RHeldAsks",
+  "verdict": "property",
+  "distinct": 1749,
+  "depth": null,
+  "deadlock_check": false,
+  "kind": "mutation",
+  "scenario": "MergeDecision.send",
+  "off": [
+   "RHeldAsks"
+  ],
+  "breaks": "ReadyGetsAnswer"
+ },
+ {
+  "run": "mutation-11-send-RReapprove",
+  "verdict": "MergesWhatWasReviewed",
+  "distinct": 84,
+  "depth": 7,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.send",
+  "off": [
+   "RReapprove"
+  ],
+  "breaks": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "mutation-12-send-RRecheck",
+  "verdict": "MergesWhatWasReviewed",
+  "distinct": 95,
+  "depth": 7,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.send",
+  "off": [
+   "RRecheck"
+  ],
+  "breaks": "MergesWhatWasReviewed"
+ },
+ {
+  "run": "mutation-13-send-RTrunkCheck",
+  "verdict": "MergesOnCheckedTrunk",
+  "distinct": 23,
+  "depth": 4,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.send",
+  "off": [
+   "RTrunkCheck"
+  ],
+  "breaks": "MergesOnCheckedTrunk"
+ },
+ {
+  "run": "mutation-14-send-RWithdrawOnFix",
+  "verdict": "FixIsReported",
+  "distinct": 16,
+  "depth": 4,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.send",
+  "off": [
+   "RWithdrawOnFix"
+  ],
+  "breaks": "FixIsReported"
+ },
+ {
+  "run": "mutation-15-faults-RWithdrawOnFail",
+  "verdict": "FixIsReported",
+  "distinct": 6,
+  "depth": 4,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.faults",
+  "off": [
+   "RWithdrawOnFail"
+  ],
+  "breaks": "FixIsReported"
+ },
+ {
+  "run": "mutation-16-faults-RFaultTwice",
+  "verdict": "property",
+  "distinct": 554,
+  "depth": null,
+  "deadlock_check": false,
+  "kind": "mutation",
+  "scenario": "MergeDecision.faults",
+  "off": [
+   "RFaultTwice"
+  ],
+  "breaks": "FaultReachesPascal"
+ },
+ {
+  "run": "mutation-17-deploy-RCheckBeforeRetry",
+  "verdict": "DeploysOnce",
+  "distinct": 12,
+  "depth": 7,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.deploy",
+  "off": [
+   "RCheckBeforeRetry"
+  ],
+  "breaks": "DeploysOnce"
+ },
+ {
+  "run": "mutation-18-dup-RCountSlots",
+  "verdict": "CountedOnce",
+  "distinct": 733,
+  "depth": 13,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.dup",
+  "off": [
+   "RCountSlots"
+  ],
+  "breaks": "CountedOnce"
+ },
+ {
+  "run": "mutation-19-stop-RStopClears",
+  "verdict": "NoMergeDecisionAfterStop",
+  "distinct": 29,
+  "depth": 5,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.stop",
+  "off": [
+   "RStopClears"
+  ],
+  "breaks": "NoMergeDecisionAfterStop"
+ },
+ {
+  "run": "mutation-20-stopfast-RStopCook",
+  "verdict": "StopVoidsUnusedApproval",
+  "distinct": 40,
+  "depth": 7,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.stopfast",
+  "off": [
+   "RStopCook"
+  ],
+  "breaks": "StopVoidsUnusedApproval"
+ },
+ {
+  "run": "mutation-21-stop-RFinishRunning",
+  "verdict": "OutcomeTellsTruth",
+  "distinct": 136,
+  "depth": 10,
+  "deadlock_check": true,
+  "kind": "mutation",
+  "scenario": "MergeDecision.stop",
+  "off": [
+   "RFinishRunning"
+  ],
+  "breaks": "OutcomeTellsTruth"
+ },
+ {
+  "run": "finding-M-L1-written-DecisionCoversItsHeads",
+  "verdict": "DecisionCoversItsHeads",
+  "distinct": 100,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "finding",
+  "id": "M-L1",
+  "rule": "DecisionCoversItsHeads",
+  "expect": "broken"
+ },
+ {
+  "run": "finding-M-L1-fixed-DecisionCoversItsHeads",
+  "verdict": "nothing",
+  "distinct": 377,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "finding-fixed",
+  "id": "M-L1",
+  "rule": "DecisionCoversItsHeads",
+  "fix": [
+   "FMergeNamesHeads"
+  ],
+  "expect": "nothing"
+ },
+ {
+  "run": "finding-M-L1-written-MergesWhatWasReviewed",
+  "verdict": "MergesWhatWasReviewed",
+  "distinct": 187,
+  "depth": 9,
+  "deadlock_check": false,
+  "kind": "finding",
+  "id": "M-L1",
+  "rule": "MergesWhatWasReviewed",
+  "expect": "broken"
+ },
+ {
+  "run": "finding-M-L1-fixed-MergesWhatWasReviewed",
+  "verdict": "nothing",
+  "distinct": 377,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "finding-fixed",
+  "id": "M-L1",
+  "rule": "MergesWhatWasReviewed",
+  "fix": [
+   "FMergeNamesHeads"
+  ],
+  "expect": "nothing"
+ },
+ {
+  "run": "finding-M-L7-written-FixIsReported",
+  "verdict": "FixIsReported",
+  "distinct": 12,
+  "depth": 3,
+  "deadlock_check": false,
+  "kind": "finding",
+  "id": "M-L7",
+  "rule": "FixIsReported",
+  "expect": "broken"
+ },
+ {
+  "run": "finding-M-L7-fixed-FixIsReported",
+  "verdict": "nothing",
+  "distinct": 458,
+  "depth": 18,
+  "deadlock_check": false,
+  "kind": "finding-fixed",
+  "id": "M-L7",
+  "rule": "FixIsReported",
+  "fix": [
+   "FWithdrawAfterMerging"
+  ],
+  "expect": "nothing"
+ },
+ {
+  "run": "finding-M-L2-written-StopVoidsUnusedApproval",
+  "verdict": "StopVoidsUnusedApproval",
+  "distinct": 80,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "finding",
+  "id": "M-L2",
+  "rule": "StopVoidsUnusedApproval",
+  "expect": "broken"
+ },
+ {
+  "run": "finding-M-L2-fixed-StopVoidsUnusedApproval",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "finding-fixed",
+  "id": "M-L2",
+  "rule": "StopVoidsUnusedApproval",
+  "fix": [
+   "FDecided"
+  ],
+  "expect": "nothing"
+ },
+ {
+  "run": "finding-M-L3-written-StackLandsWhole",
+  "verdict": "StackLandsWhole",
+  "distinct": 75,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "finding",
+  "id": "M-L3",
+  "rule": "StackLandsWhole",
+  "expect": "broken"
+ },
+ {
+  "run": "finding-M-L3-fixed-StackLandsWhole",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "finding-fixed",
+  "id": "M-L3",
+  "rule": "StackLandsWhole",
+  "fix": [
+   "FDecided"
+  ],
+  "expect": "nothing"
+ },
+ {
+  "run": "finding-M-L8-written-BatchEnds",
+  "verdict": "property",
+  "distinct": 612,
+  "depth": null,
+  "deadlock_check": false,
+  "kind": "finding",
+  "id": "M-L8",
+  "rule": "BatchEnds",
+  "expect": "broken"
+ },
+ {
+  "run": "finding-M-L8-fixed-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 180,
+  "depth": 21,
+  "deadlock_check": false,
+  "kind": "finding-fixed",
+  "id": "M-L8",
+  "rule": "BatchEnds",
+  "fix": [
+   "Reorder=FALSE"
+  ],
+  "expect": "nothing"
+ },
+ {
+  "run": "finding-M-L8-ask-written-BatchEnds",
+  "verdict": "property",
+  "distinct": 2860,
+  "depth": null,
+  "deadlock_check": false,
+  "kind": "finding",
+  "id": "M-L8-ask",
+  "rule": "BatchEnds",
+  "expect": "broken"
+ },
+ {
+  "run": "finding-M-L8-ask-fixed-BatchEnds",
+  "verdict": "nothing",
+  "distinct": 674,
+  "depth": 19,
+  "deadlock_check": false,
+  "kind": "finding-fixed",
+  "id": "M-L8-ask",
+  "rule": "BatchEnds",
+  "fix": [
+   "Reorder=FALSE"
+  ],
+  "expect": "nothing"
+ },
+ {
+  "run": "finding-M-L4-written-MergesOnCheckedTrunk",
+  "verdict": "MergesOnCheckedTrunk",
+  "distinct": 17,
+  "depth": 5,
+  "deadlock_check": false,
+  "kind": "finding",
+  "id": "M-L4",
+  "rule": "MergesOnCheckedTrunk",
+  "expect": "broken"
+ },
+ {
+  "run": "finding-M-L4-fixed-MergesOnCheckedTrunk",
+  "verdict": "nothing",
+  "distinct": 87,
+  "depth": 16,
+  "deadlock_check": false,
+  "kind": "finding-fixed",
+  "id": "M-L4",
+  "rule": "MergesOnCheckedTrunk",
+  "fix": [
+   "FUpToDate"
+  ],
+  "expect": "nothing"
+ },
+ {
+  "run": "fixed-all-stale",
+  "verdict": "nothing",
+  "distinct": 394,
+  "depth": 18,
+  "deadlock_check": true,
+  "kind": "finding-fixed-all",
+  "scenario": "MergeDecision.stale",
+  "fix": [
+   "FMergeNamesHeads",
+   "FWithdrawAfterMerging"
+  ]
+ },
+ {
+  "run": "fixed-all-stopwritten",
+  "verdict": "nothing",
+  "distinct": 216,
+  "depth": 16,
+  "deadlock_check": true,
+  "kind": "finding-fixed-all",
+  "scenario": "MergeDecision.stopwritten",
+  "fix": [
+   "FDecided"
+  ]
+ },
+ {
+  "run": "fixed-all-reorder",
+  "verdict": "nothing",
+  "distinct": 180,
+  "depth": 21,
+  "deadlock_check": true,
+  "kind": "finding-fixed-all",
+  "scenario": "MergeDecision.reorder",
+  "fix": [
+   "Reorder=FALSE"
+  ]
+ },
+ {
+  "run": "fixed-all-reorderask",
+  "verdict": "nothing",
+  "distinct": 674,
+  "depth": 19,
+  "deadlock_check": true,
+  "kind": "finding-fixed-all",
+  "scenario": "MergeDecision.reorderask",
+  "fix": [
+   "Reorder=FALSE"
+  ]
+ },
+ {
+  "run": "fixed-all-race",
+  "verdict": "nothing",
+  "distinct": 87,
+  "depth": 16,
+  "deadlock_check": true,
+  "kind": "finding-fixed-all",
+  "scenario": "MergeDecision.race",
+  "fix": [
+   "FUpToDate"
+  ]
+ },
+ {
+  "run": "reach-ReachServed",
+  "verdict": "ReachServed",
+  "distinct": 3,
+  "depth": 2,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachServed",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachAnnounced",
+  "verdict": "ReachAnnounced",
+  "distinct": 105,
+  "depth": 5,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachAnnounced",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachLanding",
+  "verdict": "ReachLanding",
+  "distinct": 465,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachLanding",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachDeploying",
+  "verdict": "ReachDeploying",
+  "distinct": 860,
+  "depth": 8,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachDeploying",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachFix",
+  "verdict": "ReachFix",
+  "distinct": 4,
+  "depth": 2,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachFix",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachClosing",
+  "verdict": "ReachClosing",
+  "distinct": 56,
+  "depth": 4,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachClosing",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachDelivered",
+  "verdict": "ReachDelivered",
+  "distinct": 3738,
+  "depth": 11,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachDelivered",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachStopped",
+  "verdict": "ReachStopped",
+  "distinct": 130,
+  "depth": 5,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachStopped",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachHcServed",
+  "verdict": "ReachHcServed",
+  "distinct": 12,
+  "depth": 3,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachHcServed",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachHcMerging",
+  "verdict": "ReachHcMerging",
+  "distinct": 233,
+  "depth": 6,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachHcMerging",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachHcMerged",
+  "verdict": "ReachHcMerged",
+  "distinct": 5893,
+  "depth": 12,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachHcMerged",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachHcFinal",
+  "verdict": "ReachHcFinal",
+  "distinct": 270,
+  "depth": 6,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachHcFinal",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachAsk",
+  "verdict": "ReachAsk",
+  "distinct": 12,
+  "depth": 3,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachAsk",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachHeld",
+  "verdict": "ReachHeld",
+  "distinct": 1243,
+  "depth": 9,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachHeld",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachStopRead",
+  "verdict": "ReachStopRead",
+  "distinct": 56,
+  "depth": 4,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachStopRead",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachRebased",
+  "verdict": "ReachRebased",
+  "distinct": 474,
+  "depth": 7,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachRebased",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachCrashed",
+  "verdict": "ReachCrashed",
+  "distinct": 2365,
+  "depth": 10,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachCrashed",
+  "scenario": "MergeDecision.reach"
+ },
+ {
+  "run": "reach-ReachFault",
+  "verdict": "ReachFault",
+  "distinct": 56,
+  "depth": 8,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachFault",
+  "scenario": "MergeDecision.faults"
+ },
+ {
+  "run": "reach-ReachHcFault",
+  "verdict": "ReachHcFault",
+  "distinct": 133,
+  "depth": 12,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachHcFault",
+  "scenario": "MergeDecision.faults"
+ },
+ {
+  "run": "reach-ReachFullStopReady",
+  "verdict": "ReachFullStopReady",
+  "distinct": 4,
+  "depth": 2,
+  "deadlock_check": false,
+  "kind": "reach",
+  "rule": "ReachFullStopReady",
+  "scenario": "MergeDecision.fullstop"
+ }
+]

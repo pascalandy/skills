@@ -1,0 +1,1262 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 128 and seed 6718789254794752371 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 3325005] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /tmp/tmpuqig_s9r/MergeDecision.tla
+Parsing file /tmp/tmpuqig_s9r/tmp/Integers.tla
+Parsing file /tmp/tmpuqig_s9r/tmp/Sequences.tla
+Parsing file /tmp/tmpuqig_s9r/tmp/FiniteSets.tla
+Parsing file /tmp/tmpuqig_s9r/tmp/Naturals.tla
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module MergeDecision
+Starting... (2026-12-05 23:39:33)
+Implied-temporal checking--satisfiability problem has 1 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-05 23:39:34.
+Progress(27) at 2026-12-05 23:39:36: 1,054 states generated, 554 distinct states found, 0 states left on queue.
+Checking temporal properties for the complete state space with 554 total distinct states at (2026-12-05 23:39:36)
+Error: Temporal properties were violated.
+
+Error: The following behavior constitutes a counter-example:
+
+State 1: <Initial predicate>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "gate",
+  head |-> 0,
+  subj |-> 0,
+  tst |-> {0},
+  ready |-> FALSE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 0,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 0,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<>>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {}
+
+State 2: <CookGate line 193, col 3 to line 202, col 29 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "announced",
+  head |-> 0,
+  subj |-> 0,
+  tst |-> {0},
+  ready |-> FALSE,
+  merging |-> TRUE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 0,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 0,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "merging", s |-> 0]>>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0]}
+
+State 3: <CookTrunkCheck line 254, col 3 to line 264, col 10 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "announced",
+  head |-> 0,
+  subj |-> 0,
+  tst |-> {0},
+  ready |-> FALSE,
+  merging |-> TRUE,
+  dec |-> -1,
+  trunkOk |-> TRUE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 0,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 0,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "merging", s |-> 0]>>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0]}
+
+State 4: <CookStartLand line 270, col 3 to line 287, col 10 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "landing",
+  head |-> 0,
+  subj |-> 0,
+  tst |-> {0},
+  ready |-> FALSE,
+  merging |-> TRUE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 0,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "merging", s |-> 0]>>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0]}
+
+State 5: <CookMergeFails line 302, col 3 to line 312, col 17 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "fix",
+  head |-> 0,
+  subj |-> 0,
+  tst |-> {0},
+  ready |-> FALSE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 1,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]>>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]}
+
+State 6: <CookFixDone line 243, col 3 to line 249, col 10 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "gate",
+  head |-> 1,
+  subj |-> 0,
+  tst |-> {0, 1},
+  ready |-> FALSE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 1,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]>>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]}
+
+State 7: <CookGate line 193, col 3 to line 202, col 29 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "announced",
+  head |-> 1,
+  subj |-> 0,
+  tst |-> {0, 1},
+  ready |-> FALSE,
+  merging |-> TRUE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 1,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0],
+   [k |-> "merging", s |-> 0] >>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]}
+
+State 8: <CookTrunkCheck line 254, col 3 to line 264, col 10 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "announced",
+  head |-> 1,
+  subj |-> 0,
+  tst |-> {0, 1},
+  ready |-> FALSE,
+  merging |-> TRUE,
+  dec |-> -1,
+  trunkOk |-> TRUE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 1,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0],
+   [k |-> "merging", s |-> 0] >>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]}
+
+State 9: <CookMergeFails line 302, col 3 to line 312, col 17 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "fix",
+  head |-> 1,
+  subj |-> 0,
+  tst |-> {0, 1},
+  ready |-> FALSE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0],
+   [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0] >>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]}
+
+State 10: <CookFixDone line 243, col 3 to line 249, col 10 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "gate",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> FALSE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0],
+   [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0] >>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]}
+
+State 11: <Next line 602, col 6 to line 602, col 37 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "gate",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> FALSE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << [k |-> "withdrawn", s |-> 0],
+   [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0] >>
+/\ hc = [ phase |-> "merging",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = {[k |-> "merging", s |-> 0], [k |-> "withdrawn", s |-> 0]}
+
+State 12: <CookGate line 193, col 3 to line 202, col 29 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "served",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << [k |-> "withdrawn", s |-> 0],
+   [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0],
+   [k |-> "ready", s |-> 1] >>
+/\ hc = [ phase |-> "merging",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0] }
+
+State 13: <Next line 602, col 6 to line 602, col 37 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "served",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << [k |-> "merging", s |-> 0],
+   [k |-> "withdrawn", s |-> 0],
+   [k |-> "ready", s |-> 1] >>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0] }
+
+State 14: <Next line 602, col 6 to line 602, col 37 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "served",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "withdrawn", s |-> 0], [k |-> "ready", s |-> 1]>>
+/\ hc = [ phase |-> "merging",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0] }
+
+State 15: <Next line 602, col 6 to line 602, col 37 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "served",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "ready", s |-> 1]>>
+/\ hc = [ phase |-> "cooking",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0] }
+
+State 16: <Next line 602, col 6 to line 602, col 37 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<[k |-> "merge", s |-> 1]>>
+/\ ck = [ ok |-> {0},
+  ph |-> "served",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << >>
+/\ hc = [ phase |-> "served",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 17: <Next line 601, col 6 to line 601, col 39 of module MergeDecision>
+/\ bad = {}
+/\ toCk = << >>
+/\ ck = [ ok |-> {0},
+  ph |-> "announced",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "merging", s |-> 0]>>
+/\ hc = [ phase |-> "served",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 18: <Next line 602, col 6 to line 602, col 37 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "announced",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << >>
+/\ hc = [ phase |-> "merging",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 19: <CookTrunkCheck line 254, col 3 to line 264, col 10 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "announced",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> TRUE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 1,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << >>
+/\ hc = [ phase |-> "merging",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 20: <CookStartLand line 270, col 3 to line 287, col 10 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "deploying",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 2,
+  deploys |-> 0,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << >>
+/\ hc = [ phase |-> "merging",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 21: <CookDeploy line 327, col 3 to line 332, col 10 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "deploying",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 2,
+  deploys |-> 1,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << >>
+/\ hc = [ phase |-> "merging",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 22: <CookRecord line 347, col 3 to line 353, col 29 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "closing",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> TRUE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 2,
+  deploys |-> 1,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "merged", s |-> 0]>>
+/\ hc = [ phase |-> "merging",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merged", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 23: <Next line 602, col 6 to line 602, col 37 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "closing",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> TRUE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 2,
+  deploys |-> 1,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << >>
+/\ hc = [ phase |-> "merged",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merged", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 24: <CookClose line 358, col 3 to line 362, col 29 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "done",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> TRUE,
+  crashed |-> FALSE,
+  outcome |-> "delivered" ]
+/\ w = [ gh |-> 2,
+  deploys |-> 1,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<[k |-> "delivered", s |-> 0]>>
+/\ hc = [ phase |-> "merged",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merged", s |-> 0],
+  [k |-> "delivered", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 25: <Next line 602, col 6 to line 602, col 37 of module MergeDecision>
+/\ bad = {}
+/\ toCk = <<>>
+/\ ck = [ ok |-> {0},
+  ph |-> "done",
+  head |-> 2,
+  subj |-> 1,
+  tst |-> {0, 1, 2},
+  ready |-> TRUE,
+  merging |-> TRUE,
+  dec |-> 1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  readyFS |-> FALSE,
+  recorded |-> TRUE,
+  crashed |-> FALSE,
+  outcome |-> "delivered" ]
+/\ w = [ gh |-> 2,
+  deploys |-> 1,
+  reviewed |-> {0},
+  tested |-> {0, 1, 2},
+  settled |-> {1},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 2,
+  findings |-> 0,
+  reworks |-> 0,
+  holds |-> 0,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = << >>
+/\ hc = [ phase |-> "final",
+  decided |-> TRUE,
+  ask |-> -1,
+  held |-> FALSE,
+  heldSubj |-> -1,
+  count |-> 1,
+  final |-> TRUE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", s |-> 1],
+  [k |-> "merging", s |-> 0],
+  [k |-> "withdrawn", s |-> 0],
+  [k |-> "merged", s |-> 0],
+  [k |-> "delivered", s |-> 0],
+  [k |-> "merge", s |-> 1] }
+
+State 26: Stuttering
+Finished checking temporal properties in 00s at 2026-12-05 23:39:36
+1054 states generated, 554 distinct states found, 0 states left on queue.
+Finished in 05s at (2026-12-05 23:39:36)
