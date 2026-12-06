@@ -47,7 +47,7 @@ What the change in progress adds or modifies. `qa-loop` tests it.
 - The `After` column makes the rows a dependency graph. A row runs after each row it names. When a row fails, the scenarios that depend on it are `blocked`, not `fail`
 - A row of either graph is one scenario: what a user does, and a result the user can see. `Surface` is `gui`, `terminal` or `web`. A row of `Setup` is a step, not a scenario
 - A scenario ID is a short stable name. It stays the same when the scenario moves from one graph to the other
-- When the `After` of a current scenario names a regression scenario, that scenario is a prerequisite. The brief puts its actions at the start of the current scenario's steps, and it gets no result of its own. When the prerequisite fails, the current scenario is `blocked`
+- When the `After` of a current scenario names a regression scenario, that scenario is a prerequisite. The brief puts its actions at the start of the current scenario's steps, and its surface beside the scenario's own, such as `[web, gui]`, so that the preflight checks both drivers. It gets no result of its own. When the prerequisite fails, the current scenario is `blocked`
 - Keep one regression scenario per user goal, not one per screen. When a feature is removed, remove its scenario
 - When the project has a verification skill, `User does` cites its feature file instead of repeating the recipe
 
