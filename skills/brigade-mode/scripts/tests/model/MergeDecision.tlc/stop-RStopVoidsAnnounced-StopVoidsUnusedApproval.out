@@ -1,18 +1,18 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 17 and seed 1292373482435351504 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 598222] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp4s41pet3/MergeDecision.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp4s41pet3/tmp/Integers.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp4s41pet3/tmp/Sequences.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp4s41pet3/tmp/FiniteSets.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp4s41pet3/tmp/Naturals.tla
+Running breadth-first search Model-Checking with fp 112 and seed -6540908130611519569 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 921182] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmplr60rofb/MergeDecision.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmplr60rofb/tmp/Integers.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmplr60rofb/tmp/Sequences.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmplr60rofb/tmp/FiniteSets.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmplr60rofb/tmp/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module Integers
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module MergeDecision
-Starting... (2026-12-06 00:41:50)
+Starting... (2026-12-06 01:55:16)
 Computing initial states...
-Finished computing initial states: 2 distinct states generated at 2026-12-06 00:41:50.
+Finished computing initial states: 2 distinct states generated at 2026-12-06 01:55:17.
 Error: Invariant StopVoidsUnusedApproval is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -29,6 +29,7 @@ State 1: <Initial predicate>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -66,7 +67,7 @@ State 1: <Initial predicate>
   fault |-> FALSE ]
 /\ sent = {}
 
-State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
+State 2: <CookGate line 195, col 3 to line 204, col 29 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {0},
@@ -80,6 +81,7 @@ State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -117,7 +119,7 @@ State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   fault |-> FALSE ]
 /\ sent = {[k |-> "merging", h |-> 0, s |-> 0]}
 
-State 3: <CookTrunkCheck line 255, col 3 to line 265, col 10 of module MergeDecision>
+State 3: <CookTrunkCheck line 257, col 3 to line 271, col 17 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {0},
@@ -131,6 +133,7 @@ State 3: <CookTrunkCheck line 255, col 3 to line 265, col 10 of module MergeDeci
   trunkOk |-> TRUE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -168,7 +171,7 @@ State 3: <CookTrunkCheck line 255, col 3 to line 265, col 10 of module MergeDeci
   fault |-> FALSE ]
 /\ sent = {[k |-> "merging", h |-> 0, s |-> 0]}
 
-State 4: <PascalStop line 559, col 3 to line 563, col 10 of module MergeDecision>
+State 4: <PascalStop line 563, col 3 to line 567, col 10 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {0},
@@ -182,6 +185,7 @@ State 4: <PascalStop line 559, col 3 to line 563, col 10 of module MergeDecision
   trunkOk |-> TRUE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -219,7 +223,7 @@ State 4: <PascalStop line 559, col 3 to line 563, col 10 of module MergeDecision
   fault |-> FALSE ]
 /\ sent = {[k |-> "merging", h |-> 0, s |-> 0]}
 
-State 5: <HcStop line 568, col 3 to line 576, col 29 of module MergeDecision>
+State 5: <HcStop line 572, col 3 to line 580, col 29 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<[k |-> "stop", h |-> 0, s |-> 0]>>
 /\ ck = [ ok |-> {0},
@@ -233,6 +237,7 @@ State 5: <HcStop line 568, col 3 to line 576, col 29 of module MergeDecision>
   trunkOk |-> TRUE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -270,7 +275,7 @@ State 5: <HcStop line 568, col 3 to line 576, col 29 of module MergeDecision>
   fault |-> FALSE ]
 /\ sent = {[k |-> "merging", h |-> 0, s |-> 0], [k |-> "stop", h |-> 0, s |-> 0]}
 
-State 6: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
+State 6: <Next line 618, col 6 to line 618, col 39 of module MergeDecision>
 /\ bad = {}
 /\ toCk = << >>
 /\ ck = [ ok |-> {0},
@@ -284,6 +289,7 @@ State 6: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
   trunkOk |-> TRUE,
   stop |-> TRUE,
   stopAt |-> "announced",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -321,7 +327,7 @@ State 6: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
   fault |-> FALSE ]
 /\ sent = {[k |-> "merging", h |-> 0, s |-> 0], [k |-> "stop", h |-> 0, s |-> 0]}
 
-State 7: <CookStartLand line 271, col 3 to line 286, col 10 of module MergeDecision>
+State 7: <CookStartLand line 277, col 3 to line 292, col 10 of module MergeDecision>
 /\ bad = {"S5"}
 /\ toCk = << >>
 /\ ck = [ ok |-> {0},
@@ -335,6 +341,7 @@ State 7: <CookStartLand line 271, col 3 to line 286, col 10 of module MergeDecis
   trunkOk |-> FALSE,
   stop |-> TRUE,
   stopAt |-> "announced",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -375,4 +382,4 @@ State 7: <CookStartLand line 271, col 3 to line 286, col 10 of module MergeDecis
 244 states generated, 142 distinct states found, 61 states left on queue.
 The depth of the complete state graph search is 7.
 The average outdegree of the complete state graph is 2 (minimum is 0, the maximum 5 and the 95th percentile is 4).
-Finished in 03s at (2026-12-06 00:41:50)
+Finished in 03s at (2026-12-06 01:55:17)

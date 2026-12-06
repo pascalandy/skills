@@ -1,18 +1,18 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 79 and seed -4317458428636452976 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 596907] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpjqzay_ox/MergeDecision.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpjqzay_ox/tmp/Integers.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpjqzay_ox/tmp/Sequences.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpjqzay_ox/tmp/FiniteSets.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpjqzay_ox/tmp/Naturals.tla
+Running breadth-first search Model-Checking with fp 19 and seed -5517066298918858015 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 920300] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp6s9x6x99/MergeDecision.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp6s9x6x99/tmp/Integers.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp6s9x6x99/tmp/Sequences.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp6s9x6x99/tmp/FiniteSets.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp6s9x6x99/tmp/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module Integers
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module MergeDecision
-Starting... (2026-12-06 00:41:46)
+Starting... (2026-12-06 01:55:12)
 Computing initial states...
-Finished computing initial states: 2 distinct states generated at 2026-12-06 00:41:47.
+Finished computing initial states: 2 distinct states generated at 2026-12-06 01:55:13.
 Error: Invariant MergesWhatWasReviewed is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -29,6 +29,7 @@ State 1: <Initial predicate>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -66,7 +67,7 @@ State 1: <Initial predicate>
   fault |-> FALSE ]
 /\ sent = {}
 
-State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
+State 2: <CookGate line 195, col 3 to line 204, col 29 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {},
@@ -80,6 +81,7 @@ State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -117,7 +119,7 @@ State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   fault |-> FALSE ]
 /\ sent = {[k |-> "ready", h |-> 0, s |-> 0]}
 
-State 3: <Finding line 221, col 3 to line 226, col 17 of module MergeDecision>
+State 3: <Finding line 222, col 3 to line 227, col 17 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {},
@@ -131,6 +133,7 @@ State 3: <Finding line 221, col 3 to line 226, col 17 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -168,7 +171,7 @@ State 3: <Finding line 221, col 3 to line 226, col 17 of module MergeDecision>
   fault |-> FALSE ]
 /\ sent = {[k |-> "ready", h |-> 0, s |-> 0], [k |-> "withdrawn", h |-> 0, s |-> 0]}
 
-State 4: <CookFixDone line 244, col 3 to line 250, col 10 of module MergeDecision>
+State 4: <CookFixDone line 245, col 3 to line 251, col 10 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {},
@@ -182,6 +185,7 @@ State 4: <CookFixDone line 244, col 3 to line 250, col 10 of module MergeDecisio
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -219,7 +223,7 @@ State 4: <CookFixDone line 244, col 3 to line 250, col 10 of module MergeDecisio
   fault |-> FALSE ]
 /\ sent = {[k |-> "ready", h |-> 0, s |-> 0], [k |-> "withdrawn", h |-> 0, s |-> 0]}
 
-State 5: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
+State 5: <CookGate line 195, col 3 to line 204, col 29 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {},
@@ -233,6 +237,7 @@ State 5: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -274,7 +279,7 @@ State 5: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   [k |-> "ready", h |-> 1, s |-> 1],
   [k |-> "withdrawn", h |-> 0, s |-> 0] }
 
-State 6: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
+State 6: <Next line 619, col 6 to line 619, col 37 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<[k |-> "merge", h |-> 0, s |-> 0]>>
 /\ ck = [ ok |-> {},
@@ -288,6 +293,7 @@ State 6: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -328,7 +334,7 @@ State 6: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
   [k |-> "withdrawn", h |-> 0, s |-> 0],
   [k |-> "merge", h |-> 0, s |-> 0] }
 
-State 7: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
+State 7: <Next line 618, col 6 to line 618, col 39 of module MergeDecision>
 /\ bad = {"S4"}
 /\ toCk = << >>
 /\ ck = [ ok |-> {},
@@ -342,6 +348,7 @@ State 7: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -385,7 +392,7 @@ State 7: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
   [k |-> "withdrawn", h |-> 0, s |-> 0],
   [k |-> "merge", h |-> 0, s |-> 0] }
 
-State 8: <CookTrunkCheck line 255, col 3 to line 265, col 10 of module MergeDecision>
+State 8: <CookTrunkCheck line 257, col 3 to line 271, col 17 of module MergeDecision>
 /\ bad = {"S4"}
 /\ toCk = << >>
 /\ ck = [ ok |-> {},
@@ -399,6 +406,7 @@ State 8: <CookTrunkCheck line 255, col 3 to line 265, col 10 of module MergeDeci
   trunkOk |-> TRUE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -442,7 +450,7 @@ State 8: <CookTrunkCheck line 255, col 3 to line 265, col 10 of module MergeDeci
   [k |-> "withdrawn", h |-> 0, s |-> 0],
   [k |-> "merge", h |-> 0, s |-> 0] }
 
-State 9: <CookStartLand line 271, col 3 to line 286, col 10 of module MergeDecision>
+State 9: <CookStartLand line 277, col 3 to line 292, col 10 of module MergeDecision>
 /\ bad = {"S3", "S4"}
 /\ toCk = << >>
 /\ ck = [ ok |-> {},
@@ -456,6 +464,7 @@ State 9: <CookStartLand line 271, col 3 to line 286, col 10 of module MergeDecis
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -502,4 +511,4 @@ State 9: <CookStartLand line 271, col 3 to line 286, col 10 of module MergeDecis
 301 states generated, 193 distinct states found, 45 states left on queue.
 The depth of the complete state graph search is 9.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 4 and the 95th percentile is 2).
-Finished in 03s at (2026-12-06 00:41:47)
+Finished in 01s at (2026-12-06 01:55:13)
