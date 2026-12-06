@@ -1,281 +1,186 @@
-# Wave cycle at the Head Chef: model-checked state bugs of the minestrone route
+# Wave cycle at the Head Chef: state bugs of the minestrone route, found and removed
 
-Phase B, machine 1, launch attempt `minestrone-sm-B1-1`. Written for Pascal and for the phase C worker.
+Phase B modeled the machine and found the counterexamples (launch attempt `minestrone-sm-B1-1`). Phase C replayed them as failing checks, fixed the route and checked the same spec on the fixed route (`minestrone-sm-C1-1`). Written for Pascal, and for the next agent who edits the route and needs the check to refuse a defect that comes back.
 
-## Scope and SHA
+## Scope and SHAs
 
 The machine is the Head Chef's enforcement of a rolling-wave plan in the `minestrone` route of `brigade-mode`. It decides which batch, QA item, demo batch and Product Owner task may start, from which registry state, and when a wave ends.
 
-- Start SHA: `37fc20112c403833e4660ae35281d8e34367d684`, which is `origin/main` after `git fetch` and the SHA of the phase A inventory
-- Branch `brigade-minestrone-wave-cycle`, worktree `/home/pascal/projects/.worktrees/skills-brigade-minestrone-wave-cycle`
-- Every citation is `path:line` at that SHA
-- The plan-level rules that PR 1336 checked are assumptions of the environment, each cited to `authoring/andy/rolling-wave-planning/references/state-machines.md`
-- The merge decision of a batch is one atomic step: it merges, ends ready under full-stop, or is cut or stopped
+- Route as written: `37fc20112c403833e4660ae35281d8e34367d684`, `origin/main` when phase B started
+- Phase B model: `7d3a7346afcbbda3fc42dda29aad2adb0fef80b8`
+- Red run: `c1f3fb41`, the spec with every phase C rule FALSE
+- Route fix: `6427a581` and `8cbf58f7`. Citations of the route below are `path:line` at `8cbf58f7`, under `authoring/andy/brigade-mode/playbooks/minestrone/`
+- Branch `brigade-minestrone-wave-cycle`, stacked on `brigade-minestrone-merge-decision`
 
-Three kinds of evidence stay separate. **src** means read from source. **mc** means model-checked by TLC. **run** means run against the real route. Nothing in this report is **run**: no code executes the minestrone protocol today.
+Three kinds of evidence stay separate. **src** means read from source. **mc** means model-checked by TLC. **run** means run against the real thing: a real plan, real issues or a real registry.
+
+## What changed in the route
+
+Each change removes a state or a stored value where it could. The prose diff is 13 lines changed in 3 files.
+
+| Counterexample | Route change | Rule constant |
+|---|---|---|
+| C1 demo before a triage task | The `WNN-DEMO` batch stores no dependencies (`sop/head-chef.md:8`). Launch runs `plan_graph.py --ready` on a graph written from `plan/` at `origin/HEAD`, and checks a blocker of another repository with `gh issue view` (`sop/head-chef.md:15`). The Head Chef runs this one script of rolling-wave-planning and does not load the skill (`sop/head-chef.md:8`) | `RDemoFromPlan` |
+| C2, C3 carried QA task run twice | A QA task keeps one slot `qa-<q>` for the run, also when a wave review carries it (`sop/head-chef.md:65`) | `ROneQaSlot` |
+| C4 lost QA taskId write | "Before a retry, check whether a launch already created the QA agent", as for a Cook and a Product Owner (`sop/head-chef.md:72`) | `RQaRetryCheck` |
+| C5 lost pending finding | `[[forProductOwner]]` in `watch.toml` holds each finding, Cook report or answer that waits for a Product Owner task (`sop/head-chef.md:3`). The rebuild restores it (`sop/head-chef.md:46`). Launch messages give it as `Inputs` (`sop/head-chef.md:155`) | `RKeepFindings` |
+| C6 false QA failure | The first failure also asks the Head Chef to confirm the agent stopped acting, one clause in a sentence C4 already changed (`sop/head-chef.md:72`) | `RQaConfirmStop` |
+| C7, Q-W2 (a) | No wave review under full-stop. The run closes after the first wave (`sop/head-chef.md:114`, `diagram.md:177`). The full-stop branch of the trimmed demo request goes, since it can no longer run (`sop/product-owner.md:12`) | `RFullStopNoReview` |
+| Q-W1 (b) | While a wave review is due, new work goes in its `Inputs` (`sop/head-chef.md:115`). The Product Owner runs Procedure C on it inside the wave review (`sop/product-owner.md:22`) | `RFindingJoinsReview` |
+
+`minestrone.md` is unchanged. `diagram.md:156` now shows the demo launch condition. No shared file of `brigade-mode` changed, so the older routes behave as before (src).
 
 ## Intended rules
 
-Each rule is written in domain words. "Safety" means it must never happen. "Liveness" means it must happen in the end. The spec name follows each rule.
+Unchanged from phase B. Safety rules must never break, liveness rules must hold in the end.
 
-1. Safety. No Cook starts a task of a wave before a Product Owner reported that wave ready (`StartsInReadyWave`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:130`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:8`
-2. Safety. Two Product Owner tasks never change one repository's plan at the same time (`OnePoAtATime`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:109`, `authoring/andy/rolling-wave-planning/SKILL.md:360`
-3. Safety. The demo batch never starts before every task of its wave's committed plan merged, including a task a triage added while the demo waited (`DemoAfterWave`). Source: `authoring/andy/rolling-wave-planning/references/state-machines.md:49`, `:197-198`
-4. Safety. One QA task has at most one QA agent at a time (`OneQaAgent`). Source: `authoring/andy/rolling-wave-planning/references/state-machines.md:41`, `:96`, `:147`
-5. Safety. In a wave plan, a batch that waits on a QA item starts only after a passing verdict (`GateNeedsPass`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:138`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:77`
-6. Safety. An epic of a wave plan closes only when its tasks merged, its QA task has a passing verdict and its findings are closed (`EpicClosesClean`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:33`, `authoring/andy/rolling-wave-planning/references/state-machines.md:174-186`
-7. Safety. Under full-stop, nothing that needs merged code starts (`NeedsMergedCode`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:15`, `:65`
-8. Safety. A card that a triage deferred is cut from its Cook, and no QA item that tests it starts (`DeferredStaysCut`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:117-121`
-9. Liveness. Each wave review starts once every batch of the wave is final, whatever happened to the demo (`ReviewStarts`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:114`, `:121`
-10. Liveness, checked as a timing invariant. A QA item is registered when its cards merge, while their batch is still deploying or closing (`QaStartsOnMerge`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:65`
-11. Safety and liveness. Every finding and discovery reaches a Product Owner triage or the wave review's inputs, and a registry rebuild loses none (`NoFindingLost`, `FindingsReachPo`). After Stop, a pending finding goes to the final report instead. Source: `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:46`, `:78`, `:115`, `:179`
-12. Liveness. Each PM item that blocks the next wave gets Pascal's answer or stays on his list. Not modeled: the Head Chef relays PM items and gates no launch on them (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:137`)
-13. Liveness. The run ends with the Head Chef's final report (`Ends`). Source: `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:183-186`
-
-I added three rules that section 6.1 of the inventory lacks:
-
-- A. Safety. A wave review starts only when every batch of its wave is final and no QA agent of the wave still acts (`ReviewSeesFinalWave`). Why: the inputs of a wave review are the outcome of each batch and the verdict of each QA item (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:155`). A verdict that arrives after the review started has no reader
-- B. Safety. No task gets a second Cook while an earlier Cook's PR for it is in work, open or merged (`OneCookPerTask`). Why: lead W-L4 shows the full-stop path that breaks it, and no rule of section 6.1 names the harm
-- C. Safety. After Pascal's Stop, nothing new starts (`NothingStartsAfterStop`). Why: `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:179` states it, and the model must show that Stop does not race a launch
+1. Safety. No Cook starts a task of a wave before a Product Owner reported that wave ready (`StartsInReadyWave`)
+2. Safety. Two Product Owner tasks never change one repository's plan at once (`OnePoAtATime`)
+3. Safety. The demo batch never starts before every task of its wave's committed plan merged (`DemoAfterWave`)
+4. Safety. One QA task has at most one QA agent at a time (`OneQaAgent`)
+5. Safety. A batch that waits on a QA item starts only after a passing verdict, of the QA task or of its re-QA task (`GateNeedsPass`)
+6. Safety. An epic closes only under the closure rule of the plan (`EpicClosesClean`)
+7. Safety. Nothing that needs merged code starts without it (`NeedsMergedCode`)
+8. Safety. A deferred card is cut from its Cook, and nothing that tests it starts (`DeferredStaysCut`)
+9. Liveness. Each wave review starts once every batch of the wave is final (`ReviewStarts`)
+10. Timing invariant. A QA item is registered when its cards merge (`QaStartsOnMerge`)
+11. Safety and liveness. No finding is lost, and each reaches a Product Owner (`NoFindingLost`, `FindingsReachPo`)
+12. PM items. Not modeled (lead W-L12)
+13. Liveness. The run ends with the final report (`Ends`)
+14. A. Safety. A wave review starts only when its wave is final and no QA agent of it acts (`ReviewSeesFinalWave`)
+15. B. Safety. No task gets a second Cook (`OneCookPerTask`)
+16. C. Safety. Nothing starts after Stop (`NothingStartsAfterStop`)
 
 ## The spec
 
-`authoring/andy/brigade-mode/scripts/tests/model/WaveCycle.tla` models wave 1 with tasks `a` and `b` and the demo task `d`, a fix task `c` that a triage or a wave review can add, and wave 2 with the task `e` plus whatever the wave review carries. The QA task `q` verifies `a`. It can gate batch `b`, and it has one slot for each wave. The actors are the Head Chef, one Cook for each batch with up to four Cooks at once, QA agents, Product Owner tasks, and Pascal. The environment holds one lost Head Chef write, one false QA failure, one link outage and one Stop. Each rule the prose states is a constant `R<Name>`, `TRUE` in every scenario. Each `Fix<Name>` constant is a candidate fix that the prose does not state, `FALSE` except in the `fixed` scenario. Every action and guard cites its line in a comment.
+`authoring/andy/brigade-mode/scripts/tests/model/WaveCycle.tla`. The universe is phase B's: wave 1 with tasks `a`, `b` and demo `d`, fix task `c`, wave 2 with task `e`, QA task `q` that verifies `a` and gates `b`. Each rule of the route is a constant `R<Name>`, TRUE in every scenario. Phase C added seven rule constants (table above) and removed the five `Fix` constants and the `QW1` and `QW2` options. Each action cites its line of the fixed route.
 
-What the spec does not model:
+Model changes besides the rules (mc):
 
-- Batches of more than one card. A deferred card inside a batch that still delivers is out of scope
-- More than two waves, more than one epic, more than one QA task, and re-QA tasks. The `gate` scenario lets the QA agent reject, and its deadlock comes from the missing re-QA task, not from the route
-- Product Owner failure and its one relaunch, Cook and Product Owner replacement, and batch split (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:148`, `:161-173`)
-- Batches that must run in series, and `max-parallel`
-- PM items (rule 12), the Watchdog, the wave-end feedback round, the GUI reservation, the evidence handshake and the record Cook
-- The merge decision itself, which belongs to machine 2
-- A late `Cards merged` notice. The Head Chef's reaction folds into the Cook's merge step
-- A missing trigger for a carried QA item (lead W-L11). The model lets the Head Chef register a QA item on any of its steps
+- `QaRuns(w)` now reads the QA item that the plan holds in wave `w`, whatever slot runs it. Phase B read the slot registered in wave `w`. A carried QA task running from its wave-1 slot would otherwise not hold the wave-2 review. The as-written verdicts do not change: the red run breaks the same rules phase B reported
+- The re-QA task `r` (`rq`): after a rejection, the triage adds it, batch `b` waits on its passing verdict, and it passes once `c` merged. Its slot is not modeled. This ends the deadlock of phase B's `gate` scenario, so `gate` now checks liveness too
+- The demo batch reads its blockers as `PlanBlockers(w)`, every task of its wave in the plan, finished when the issue closed as completed, which is what `--ready` reads. Without `RDemoFromPlan`, Align stores them as phase B modeled
 
-## TLC results per scenario
+Not modeled: phase B's list (batches of several cards, more than two waves, Product Owner failure, replacement and split, series batches and `max-parallel`, PM items, the Watchdog, the feedback round, the GUI reservation, the evidence handshake, the record Cook, the merge decision, a late `Cards merged`, W-L11). Also not modeled: a blocker in another repository, a graph file the Product Owner has not yet written, and the re-QA task's own slot.
 
-TLC 1.7.4 and Java temurin-25 came from the statechart pins through mise. Each scenario ran once per rule with `-workers 1`: each invariant alone with deadlock checking off, each property alone with weak fairness, and once with no rule and deadlock checking on. Weak fairness covers every Head Chef step, every Cook step, QA done, Product Owner done and link restore. Environment choices have no fairness: a discovery, a link outage, a lost write, a registry rebuild, a QA failure and Stop.
+## TLC on the fixed route
 
-Distinct states and depth come from the deadlock run, which explores the whole state graph.
+TLC 1.7.4 and Java temurin-25 from the statechart pins through mise, `-workers 1`. Weak fairness on every Head Chef step, Cook step, QA done, Product Owner done, re-QA done and link restore. No fairness on a discovery, a link outage, a lost write, a rebuild, a QA failure or Stop. Each scenario ran once with every rule and deadlock checking on, as the shared check runs it, and once per rule. Every rule holds in every scenario (mc).
 
-| Scenario | What it adds to `base` | Distinct states | Depth | Rules that break |
-|---|---|---|---|---|
-| `base` | Full-send, gate on `b`, findings, deferral, Q-W1 (b) | 12,397 | 39 | 3, 4, 6 |
-| `nodefer` | No deferral | 2,467 | 33 | 3 |
-| `carry` | QA link can go down, no gate, no deferral | 39,117 | 40 | 3, 4, 6 |
-| `crash` | One lost Head Chef write | 10,872 | 34 | 3, 4, 11 |
-| `timeout` | One QA attempt looks failed while it acts | 3,315 | 32 | 3, 4 |
-| `stop` | Pascal can say Stop | 5,591 | 34 | 3 |
-| `gate` | QA can reject; liveness not checked | 897 | 16 | 3, deadlock (missing re-QA task) |
-| `fullstop` | Full-stop, Q-W2 (a) | 124 | 15 | none |
-| `fullstopDemo` | Full-stop, Q-W2 (a), no gate | 420 | 17 | none |
-| `fullstopB` | Full-stop, Q-W2 (b), the prose as written | 798 | 27 | B |
-| `qw1a` | Q-W1 (a) | 11,775 | 39 | 3, 4, 6 |
-| `qw1c` | Q-W1 (c) | 12,505 | 39 | 3, 4, 6 |
-| `qw1any` | Q-W1 unordered, the prose as written | 12,505 | 39 | 3, 4, 6 |
-| `fixed` | Every candidate fix, flaky link, lost write, false QA failure | 81,411 | 41 | none |
-
-Rule verdicts for the current route under full-send, with every stated rule on:
-
-| Rule | Verdict | Where it breaks |
-|---|---|---|
-| 1 `StartsInReadyWave` | holds | |
-| 2 `OnePoAtATime` | holds | |
-| 3 `DemoAfterWave` | broken | every full-send scenario except `fixed` |
-| 4 `OneQaAgent` | broken | `base`, `carry`, `crash`, `timeout`, `qw1*` |
-| 5 `GateNeedsPass` | holds | |
-| 6 `EpicClosesClean` | broken | `base`, `carry`, `qw1*` |
-| 7 `NeedsMergedCode` | holds | |
-| 8 `DeferredStaysCut` | holds | |
-| 9 `ReviewStarts` | holds with fairness | |
-| 10 `QaStartsOnMerge` | holds | |
-| 11 `NoFindingLost` | broken | `crash` |
-| 11 `FindingsReachPo` | holds with fairness | |
-| 12 PM items | not checked | not modeled |
-| 13 `Ends` | holds with fairness | |
-| A `ReviewSeesFinalWave` | holds | |
-| B `OneCookPerTask` | holds under full-send, broken under full-stop Q-W2 (b) | `fullstopB` |
-| C `NothingStartsAfterStop` | holds | |
-
-The full matrix, one row for each TLC run, is `authoring/andy/brigade-mode/scripts/tests/model/WaveCycle.tlc/summary.md`.
-
-### The open product decisions
-
-Q-W1, a finding while a wave review is due:
-
-| Option | Rules that hold | Rules that break | Distinct states |
+| Scenario | What it adds to `base` | Distinct states | Depth |
 |---|---|---|---|
-| (a) triage first | 1, 2, 5, 7 to 11, 13, A to C | 3, 4, 6, from causes Q-W1 does not touch | 11,775 |
-| (b) default, finding joins the wave review | same | same | 12,397 |
-| (c) wave review first | same | same | 12,505 |
-| prose, no order | same | same | 12,505 |
+| `base` | Full-send, gate on `b`, findings, deferral | 9,245 | 38 |
+| `nodefer` | No deferral | 3,095 | 33 |
+| `carry` | QA link can go down, no gate, no deferral | 18,909 | 37 |
+| `crash` | One lost Head Chef write | 10,699 | 34 |
+| `timeout` | One QA attempt looks failed while it acts | 3,095 | 33 |
+| `stop` | Pascal can say Stop | 6,811 | 34 |
+| `gate` | QA can reject, re-QA task | 4,073 | 34 |
+| `fullstop` | Full-stop | 124 | 15 |
+| `fullstopDemo` | Full-stop, no gate | 420 | 17 |
+| `faults` | Flaky link, lost write and false QA failure at once | 95,922 | 41 |
 
-No rule separates the options (mc). Rule 2 holds under each one because the one-task-at-a-time rule orders the two tasks whatever the choice. The choice is about cost and latency. Under (b), one Product Owner task handles both, and the fix task goes to the next wave. Under (a), the fix task can join the active wave and delay its review.
+Phase B's `fullstopB`, `qw1a`, `qw1c` and `qw1any` scenarios are gone. The options Pascal did not choose are mutations or were dropped (see the comparison). Phase B's `fixed` became `faults`.
 
-Q-W2, full-stop with a wave plan:
+The full matrix, one row per TLC run, is `tlc/summary.md` in this folder. The red run is `tlc/summary-as-written.md`.
 
-| Option | Rules that hold | Rules that break |
-|---|---|---|
-| (a) default, report after the first wave's batches are final | every modeled rule | none |
-| (b) the prose as written, review unmerged work | every rule except B | B `OneCookPerTask` |
+## Rule-by-rule comparison
 
-Under (b), the wave review carries every task, because a task is done only when its PR merged (`authoring/andy/rolling-wave-planning/references/state-machines.md:127`). The next Align then gives each carried task a second Cook while the first Cook's PR stays open. A second problem sits at the plan level and is not modeled: a wave becomes `done` only when its demo task is done (`authoring/andy/rolling-wave-planning/references/state-machines.md:108`), and under full-stop the Product Owner stops the demo request (`authoring/andy/brigade-mode/playbooks/minestrone/sop/product-owner.md:12`). I recommend (a).
+Same spec, same bounds, phase C rules FALSE (red, `c1f3fb41`) against TRUE (green, `8cbf58f7`) (mc).
+
+| Rule | As written | Fixed | Result |
+|---|---|---|---|
+| 1 `StartsInReadyWave` | holds | holds | unchanged |
+| 2 `OnePoAtATime` | holds | holds | unchanged |
+| 3 `DemoAfterWave` | broken in 9 of 10 scenarios | holds | fixed |
+| 4 `OneQaAgent` | broken in `base`, `carry`, `crash`, `timeout`, `faults` | holds | fixed |
+| 5 `GateNeedsPass` | holds | holds | unchanged |
+| 6 `EpicClosesClean` | broken in `base`, `carry`, `faults` | holds | fixed |
+| 7 `NeedsMergedCode` | holds | holds | unchanged |
+| 8 `DeferredStaysCut` | holds | holds | unchanged |
+| 9 `ReviewStarts` | holds | holds | unchanged |
+| 10 `QaStartsOnMerge` | holds | holds | unchanged |
+| 11 `NoFindingLost` | broken in `crash`, `faults` | holds | fixed |
+| 11 `FindingsReachPo` | holds | holds | unchanged |
+| 13 `Ends` | holds | holds | unchanged |
+| A `ReviewSeesFinalWave` | holds | holds | unchanged |
+| B `OneCookPerTask` | broken in `fullstop`, `fullstopDemo` | holds | fixed |
+| C `NothingStartsAfterStop` | holds | holds | unchanged |
+
+No rule is broken by the fix. One rule became redundant in the model: with `RDemoFromPlan`, the demo batch waits for closed issues, which full-stop never gives, so `RFullStopLaunch` alone no longer guards it. In the route, the full-stop launch rule still guards every other batch that needs merged code, which the model does not represent. The seed of `6cb19af9` therefore switches off both rules.
+
+Q-W1: the mutation that removes `RFindingJoinsReview` breaks no rule, 9,267 distinct states (mc). That matches phase B: the options differ in cost, not in safety. Options (a) and (c) are not in the spec any more.
+
+## Counterexamples: red before, green after
+
+Each counterexample is a mutation of `WaveCycle.mutations.toml` with an `as_written` line: the scenario with its phase C rule FALSE breaks the rule it names. At `c1f3fb41` the scenario itself breaks it. At `8cbf58f7` the scenario holds and the mutation still breaks it. The trace of each is under `tlc/counterexamples/` (mc).
+
+| ID | Mutation | Red at `c1f3fb41`, scenario | Green at `8cbf58f7`, scenario | Mutation at `8cbf58f7` |
+|---|---|---|---|---|
+| C1 | `base`, `RDemoFromPlan` off | `DemoAfterWave` broken, 761 states | holds | breaks `DemoAfterWave`, 762 states, depth 15 |
+| C2 | `base`, `ROneQaSlot` off | `OneQaAgent` broken, 2,446 states | holds | breaks `OneQaAgent`, 3,628 states |
+| C2 | `carry`, `ROneQaSlot` off | `OneQaAgent` broken, 5,429 states | holds | breaks `OneQaAgent`, 8,204 states |
+| C3 | `base`, `ROneQaSlot` off | `EpicClosesClean` broken, 10,581 states | holds | breaks `EpicClosesClean`, 11,774 states |
+| C4 | `crash`, `RQaRetryCheck` off | `OneQaAgent` broken, 79 states | holds | breaks `OneQaAgent`, 77 states |
+| C5 | `crash`, `RKeepFindings` off | `NoFindingLost` broken, 28 states | holds | breaks `NoFindingLost`, 28 states |
+| C6 | `timeout`, `RQaConfirmStop` off | `OneQaAgent` broken, 50 states | holds | breaks `OneQaAgent`, 50 states |
+| C7 | `fullstop`, `RFullStopNoReview` off | `OneCookPerTask` broken, 111 states | holds | breaks `OneCookPerTask`, 111 states |
+
+C1 also has an executable test, because the fixed route calls a script at Launch. `authoring/andy/brigade-mode/scripts/tests/test_demo_ready.py` drives `plan_graph.py` the way the Head Chef does: it writes the graph of the wave file in a copy of `plan/`, then pipes the issue list into `--ready`. Three tests:
+
+- The C1 plan. `E01-T01` and `E01-T02` merged, the QA task passed with a finding, and its triage added `E01-T03`. Every blocker that Align saw is closed, and `--ready` answers `blocked` with "waits for E01-T03 (#103)". It answers `ready` once `E01-T03` closes
+- A blocker in another repository, as in a real plan (see "Run against real plans"). `--ready` names it, and the route sends the Head Chef to `gh issue view`
+- A Hypothesis stateful test. Its rules are `TriageAddsFix` and `CookMerge` of the spec, and its invariant is `DemoAfterWave` with its converse: the demo is ready exactly when every task of the wave closed. 20 examples of up to 6 steps
+
+These tests pass at `c1f3fb41` too. The script answered correctly before the fix, and the route did not call it. The red half of C1 is the model, as phase B predicted. C2 to C7 have no executable surface (see below), so they stay model-checked only.
 
 ## Seeded bugs from git history
 
-Each seed switches off the rule that the fix added, in a scenario where that rule holds with every rule on. TLC reports the defect that the fix describes (mc). I read the route text at each parent with `git show <parent>:<path>` (src).
+Each seed puts back the defect that a past fix removed. TLC catches each one at `8cbf58f7`, and the check catches each one as a mutation (mc). Traces are under `tlc/seeds/`.
 
-| Fix SHA | Parent SHA | Rule off | Scenario | TLC reports | Trace |
-|---|---|---|---|---|---|
-| `37fc20112c403833e4660ae35281d8e34367d684` | `e9a87b5b4fc5c5127ae2a0a28caa8ec9845d5d65` | `RPoClosesEpic` | `nodefer` | `EpicClosesClean` violated, 11 states | `WaveCycle.tlc/mutations/nodefer-RPoClosesEpic-EpicClosesClean.out` |
-| `9a09581a39c112e2fd2fb1fb58f24b5d8251f30f` | `319c726a35926e897220ad53268b5f6f01f57172` | `RDemoStop` | `base` | `ReviewStarts` violated, 13 states then stuttering | `WaveCycle.tlc/mutations/base-RDemoStop-ReviewStarts.out` |
-| `53a5feca9006a348de3bbf832472c04150a132e5` | `862cb310281207e3240d4938e2be3e710b49c229` | `RQaOnMerge` | `base` | `QaStartsOnMerge` violated, 6 states | `WaveCycle.tlc/mutations/base-RQaOnMerge-QaStartsOnMerge.out` |
-| `6cb19af909dda16cd20813bc6ca5dfac28a8c09b` | `89a5de124cd0d78e98494194296bfbce3c982485` | `RFullStopLaunch` | `fullstopDemo` | `NeedsMergedCode` violated, 9 states | `WaveCycle.tlc/mutations/fullstopDemo-RFullStopLaunch-NeedsMergedCode.out` |
+| Fix SHA | Parent SHA | Rules off | Scenario | TLC reports |
+|---|---|---|---|---|
+| `37fc20112c403833e4660ae35281d8e34367d684` | `e9a87b5b4fc5c5127ae2a0a28caa8ec9845d5d65` | `RPoClosesEpic` | `nodefer` | `EpicClosesClean` violated, 138 states |
+| `9a09581a39c112e2fd2fb1fb58f24b5d8251f30f` | `319c726a35926e897220ad53268b5f6f01f57172` | `RDemoStop` | `base` | `ReviewStarts` violated |
+| `53a5feca9006a348de3bbf832472c04150a132e5` | `862cb310281207e3240d4938e2be3e710b49c229` | `RQaOnMerge` | `base` | `QaStartsOnMerge` violated, 10 states |
+| `6cb19af909dda16cd20813bc6ca5dfac28a8c09b` | `89a5de124cd0d78e98494194296bfbce3c982485` | `RFullStopLaunch`, `RDemoFromPlan` | `fullstopDemo` | `NeedsMergedCode` violated, 57 states |
 
-- `37fc2011`, a safety seed. At `e9a87b5b`, `cook-closing.md` Closing step 1 tells the Cook to "Close an Epic with proof only when every child is closed". In the trace, the QA agent passes `q` with a finding. Cooks `a` and `b` merge, and the Cook of `b` closes the epic at Closing while the finding is open. The commit body names the same defect: "an Epic no longer closes before its QA and opens again"
-- `9a09581a`, a liveness seed. In the trace, a triage defers `b`, and its queued batch stops. The demo batch waits on `b` forever, so the wave review never starts. The parent `319c726a` has no `WNN-DEMO` batch at all: the defect lived between commits of PR 1328, which says "Fix S2 by unblocking wave review when WNN-DEMO waits on unfinished tasks"
-- `53a5feca`, a delay. At the parent, involtini `head-chef.md` QA step 1 reads "Once every batch a QA item tests is delivered, register slot `qa-<q>`". In the trace, the Cook of `a` merges, and its batch is still closing while the QA item is unregistered. The timing invariant catches it. A liveness property would not, because the QA item starts in the end
-- `6cb19af9`, a safety seed. At the parent, gravlax `head-chef.md` Launch lacks "do not launch a batch that needs its merged code". In the trace, Cooks `a` and `b` end ready with open PRs, and the demo batch launches on that unmerged code
+Every rule constant has a mutation: 26 mutations in all, and each gives what it names. 34 reachability checks, one per non-initial state, each reached (mc).
 
-Every rule of the spec has a mutation in `authoring/andy/brigade-mode/scripts/tests/model/WaveCycle.mutations.toml`: 18 mutations of the 17 `R` rules, and 5 for the candidate fixes. Each one breaks what it names. No mutation breaks nothing.
+## Executable surface
 
-## Reachability
+- C1: `plan_graph.py --ready` of rolling-wave-planning, the surface that PR 1336 built. The Head Chef runs it at Launch before each `WNN-DEMO` batch. It replaces a stored dependency list that went stale. It is not new code
+- C2 to C6: none. Keying the slot by the QA task removes the duplicate state, and the other three are one sentence each. Phase B proposed a `watch.toml` checker. The real registries argue against it: the Head Chefs stored QA slots in at least three shapes, `[[slots]]` entries named `qa-<q>` (3 files), `[qa.qa-<n>]` tables (1 file) and `[[qa]]` entries (1 run, 2 copies). A checker would parse a format the route does not fix (run, key and slot names only)
+- C7: none. It is one sentence of the route
 
-`run_models.py` checks 33 negated state predicates (`Not<State>` in the spec), each in the scenario its `REACH` table names. TLC violates each one, so each non-initial state is reachable (mc). The states are each batch phase, the stopped and running demo, each trimmed-demo phase, each QA slot phase, each running Product Owner kind, a pending threadId write, each lost write, a deferral, a Cut in flight, a pending finding, a closed epic, wave 2 aligned and active, the project complete, Stop, Close, a link outage, an open full-stop PR, and a deferred card that merged before its Cut. The outputs are in `WaveCycle.tlc/reach/`.
+No property-based test covers C2 to C7, since there is no surface to drive.
 
-## Counterexamples of the current route
+## Run against real plans and registries
 
-Each trace is TLC's shortest one for its rule, written in domain words. Before calling each one a finding, I reread the cited prose and looked for a sentence that forbids a step.
+Read-only, on 2026-12-06 (run). The Head Chef's new launch check ran on the active wave of two repositories that use wave plans, with their issues from `gh issue list`:
 
-### C1. The demo batch starts before a task a triage added (W-L1, rule 3)
+- `pascalandy/mixtape`, `W11-backlog-and-checks`, and `pascalandy/andy-conseils-core`, `W02E-contenu-prive`. Both committed graph files predate PR 1336: `--ready` refuses them, "not a current graph file (KeyError: 'issues')". This is why the route writes the graph from a copy of `plan/` instead of reading the committed graph file
+- On a graph written from `plan/` at `origin/HEAD`, both answer. `W11-DEMO` and `W02E-DEMO` are `closed completed`, as those demos ran
+- `W02E-DEMO` waits on `E20-T01`, whose issue is `#24 (pascalandy/andy-conseils-website)`. `--ready` answers it `blocked`, "the script reads only `→ #57`". Had the demo been open, the Head Chef would never have launched it. This is why the route checks such a blocker with `gh issue view`
 
-Trace, `WaveCycle.tlc/base/DemoAfterWave.out`, 15 states:
+No surface reads `watch.toml`, so no check ran against a real registry. The registries confirm C5 (run, key names only): `[discoveries]` in `/home/pascal/.cache/brigade-5611/head-chef/watch.toml`, `[[queuedQaFindings]]` in `/home/pascal/.local/state/brigade-0541/head-chef/watch.toml`, and `[[pending]]` in `/home/pascal/.cache/brigade-3bfc/head-chef/watch.toml`. Three Head Chefs gave pending work a home the route never named.
 
-1. The Head Chef runs a hand-off, because no `📋 Plan ready` names a wave (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:8`, `:113`)
-2. The Product Owner sends `📋 Plan ready` for wave 1, and the Head Chef records it (`authoring/andy/brigade-mode/playbooks/minestrone/sop/product-owner.md:47`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:142`)
-3. Align registers batches `a` and `b` and the `WNN-DEMO` batch, whose stored dependencies are `a` and `b` (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:8`, `:3`)
-4. Cook `a` launches, merges and sends `Cards merged`. The Head Chef registers `qa-q` (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:15`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:21`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:65`)
-5. Batch `a` delivers. The QA agent launches and passes with one finding (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:72-78`)
-6. The finding starts a triage (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:78`, `:115`)
-7. The triage adds fix task `c` to wave 1 and to the demo task's `blocked_by` (`authoring/andy/rolling-wave-planning/references/state-machines.md:198`). The Head Chef puts `c` in a batch (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:146`). No line updates the dependencies stored in the queued demo slot
-8. Batch `b` launches on the passing verdict, merges and delivers (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:77`)
-9. The demo batch launches, because its stored dependencies `a` and `b` are delivered (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:15`). Task `c` is still open
+## Check and reproduction
 
-Observable: a thread `🧑‍🍳 Cook <b>.1 <id4> 🍳` for the `WNN-DEMO` batch starts while the issue of `c` is open. `plan_graph.py --ready` answers `blocked` for the demo task. The demo videos relayed to Pascal leave out `c`.
-
-Refutation attempt. `head-chef.md:8` says the demo batch "waits on every task of the wave", which a reader could take as the current task list. The registry stores dependencies (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:3`), and `:146` handles a changed brief only for "the Cook that holds its card", and the demo batch has no Cook yet. The Cook's `Implementer steps` may tell it to read readiness again before work (`authoring/andy/rolling-wave-planning/references/state-machines.md:97`). That would be a mitigation by another actor, and I did not confirm that the steps say it. The finding stands, with that reading named.
-
-### C2. Two QA agents test one carried QA task (W-L2, rule 4)
-
-Trace, `WaveCycle.tlc/base/OneQaAgent.out`, 20 states. The `carry` scenario gives a 19-state variant with no deferral and no gate.
-
-1. Wave 1 is aligned and Cook `a` launches (steps 1 to 3 of C1)
-2. A discovery starts a triage, which defers `b`. The queued batch `b` is marked stopped (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:117-121`)
-3. Cook `a` merges. The Head Chef registers `qa-q` but has not launched it yet. The prose lets a turn end there: "keep the QA draft, continue independent work" when the agent link is not reachable (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:69`), or "Resolve a missing owner before launch" (`:66`)
-4. Batch `a` delivers. The demo batch, blocked by `b`, is marked stopped (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:114`, `:121`)
-5. The wave review starts, because each batch is final and no QA item "runs". A registered slot that has not launched does not run (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:114`)
-6. The Product Owner runs the trimmed demo and ends the review. It carries `b` and `q` to wave 2, because `q` has no verdict (`authoring/andy/rolling-wave-planning/references/state-machines.md:147`)
-7. Align of wave 2 takes `q` as a QA item of the wave (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:8`)
-8. The Head Chef launches the old wave-1 slot `qa-q`. No line stops it after the carry, and `:54` starts "newly eligible QA items"
-9. The Head Chef registers and launches the wave-2 slot, since the card of `q` merged (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:65`). Two QA agents act on `q`
-
-Observable: two `delegate_task` QA threads for one QA task, two `🧪 QA start` notices to Pascal, and two `qa-<q>` slots in `watch.toml` with a taskId each.
-
-Refutation attempt. No line of `head-chef.md` stops a queued QA slot on a wave review. `:123` says the wave review "carries the card, the QA item and the other stopped batches", which concerns the plan and not the slot. Stop marks queued QA items stopped (`:179`), and only on Stop. An assignee claim does not separate two agents that share one GitHub account (`authoring/andy/rolling-wave-planning/references/state-machines.md:96`, `authoring/andy/rolling-wave-planning/SKILL.md:409`). The finding stands.
-
-### C3. A carried QA task runs twice, and its second run files a finding under a closed epic (W-L2b, rule 6)
-
-Trace, `WaveCycle.tlc/base/EpicClosesClean.out`, 30 states. The first steps match C2 up to the carry. Then the old wave-1 slot runs `q`, which passes with no finding. Batches `b` and `e` deliver, and the wave-2 review starts. The Product Owner closes the epic under its closure rule (`authoring/andy/rolling-wave-planning/references/state-machines.md:186`). The Head Chef then registers and launches the wave-2 slot of `q`, whose agent files a finding.
-
-Observable: two verdict reports on the issue of `q`, a `qa-finding` issue under a closed epic, and an epic that opens again (`authoring/andy/rolling-wave-planning/references/state-machines.md:189`). A verdict never changes (`:151`), so the second report contradicts the plan.
-
-Refutation attempt. Same lines as C2. The finding stands as a second consequence of the same cause.
-
-### C4. A lost QA taskId write leads to a second QA agent (W-L6, rule 4)
-
-Trace, `WaveCycle.tlc/crash/OneQaAgent.out`, 9 states:
-
-1. Wave 1 is aligned, Cook `a` launches and merges, and `qa-q` is registered (as in C1)
-2. The Head Chef calls `delegate_task` for the QA agent (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:72`)
-3. The Head Chef's turn ends before it writes the taskId in the slot. This is an environment step: a crash, a compaction or a failed turn
-4. On its next turn the slot has no taskId, so step 1 of QA items is not done ("Done when the slot holds its taskId", `:72`). The Head Chef delegates again. A Cook launch and a Product Owner launch first check whether a launch already created the thread (`:20`, `:130`). The QA launch has no such line
-
-Observable: two QA threads for one slot. `watch.toml` holds the second taskId only.
-
-Refutation attempt. `delegate_task` dedupes on a `clientRequestId`, and `head-chef.md:72` gives none for the QA launch, while the plan review does (`authoring/andy/brigade-mode/playbooks/minestrone/sop/product-owner.md:79`). The finding stands. The crash step is an environment assumption, which the brief asks the model to include.
-
-### C5. A registry rebuild loses a pending finding (W-L3, rule 11)
-
-Trace, `WaveCycle.tlc/crash/NoFindingLost.out`, 7 states. Wave 1 is aligned and Cook `a` runs. The Cook reports work the plan did not include, which is due for a triage (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:78`, `:115`). The Head Chef loses its context and rebuilds from `watch.toml` and its thread under `:46`. That rule restores "all registered slots", and a pending triage has no slot or field (`:3`).
-
-Observable: no `po-<p>` triage slot ever appears for the report, and the work is in no `📋 Plan ready` `Changed` line.
-
-Refutation attempt. The rebuild reads the thread history, which holds the Cook's message, so a careful Head Chef could recover the triage. No line asks it to. The inventory's citation of a general "rebuild from that thread" rule at `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:264` does not hold at this SHA. The finding stands with one assumed step, the context loss. Real registries support it: two Head Chefs added keys the route never names to hold such work (see "What phase C can run").
-
-### C6. A QA attempt that looks failed gets a fresh agent beside it (W-L5, rule 4)
-
-Trace, `WaveCycle.tlc/timeout/OneQaAgent.out`, 9 states. The QA agent launches, then looks failed while it keeps acting. The Head Chef starts a fresh one, because "If the QA agent fails or stops without `🧪 QA done` ... start a fresh one once" (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:72`). Only the second failure asks it to "confirm that it stopped acting on the environment".
-
-Observable: two QA threads, with the first one still writing evidence.
-
-This one is a question, not a finding. The step "a delegate looks failed while it keeps acting" rests on T3 behavior that I did not confirm.
-
-### C7. Under full-stop, the prose gives a carried task a second Cook (W-L4, rule B, Q-W2 (b))
-
-Trace, `WaveCycle.tlc/fullstopB/OneCookPerTask.out`, 12 states:
-
-1. Wave 1 is aligned under full-stop. Cook `a` ends ready with its PR open (`authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:8`)
-2. The demo batch and the gated batch `b` are marked stopped (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:15`, `:65`)
-3. The wave review starts, because `:114` has no full-stop exception
-4. The Product Owner carries `a` and `b`, which are not done because their PRs did not merge (`authoring/andy/rolling-wave-planning/references/state-machines.md:127-129`)
-5. Align of wave 2 registers `a` again, and a second Cook launches on it (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:145`, `:15`)
-
-Observable: two Cook threads and two open PRs for one card.
-
-This trace depends on Q-W2. Under the default (a), every rule holds. Step 4 also assumes the Product Owner can end a wave review whose demo task is not done (W-L17).
-
-### Leads that TLC refuted
-
-- W-L7. A `⏹️ Cut` can land after the Cook's merge ran, so a deferred card merges (reachable, 9 states). `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:120` still keeps the QA item from launching, and rule 8 holds
-- W-L8. A lost Product Owner threadId write leads to no second Product Owner, because `:130` checks first. Rule 2 holds in `crash`
-- W-L9. The order of a due triage and a due wave review changes no verdict
-- W-L10. Stop during a Product Owner task, a queued QA item or an asked trimmed demo breaks no rule
-
-## What phase C can run
-
-No code executes the Head Chef today. `authoring/andy/brigade-mode/scripts/replay/t3.py` parses `watch.toml` but not Product Owner or QA slots. The model is the one executable check, and phase C can add a `scripts/check.py` row for it like `rolling-wave-models`. Each `Fix` constant is a candidate rule: switching it off in `fixed` breaks the rule its mutation names.
-
-| Counterexample | Smallest surface the route itself could call | Red before the fix, green after |
-|---|---|---|
-| C1 demo before a triage task | The Head Chef runs `plan_graph.py --ready` (`authoring/andy/rolling-wave-planning/references/state-machines.md:78-83`) on the committed graph before it launches a `WNN-DEMO` batch, or a triage updates the stored demo dependencies (`FixDemoDeps`) | The script already answers `blocked` correctly. The red test is the model: `FixDemoDeps` off breaks `DemoAfterWave`. A prose change stays model-checked |
-| C2, C3 carried QA task run twice | A registry checker over `watch.toml` that the Head Chef runs before each QA launch. It refuses a second live `qa-<q>` slot for one QA task and a queued slot of a wave whose review started (`FixStopQueuedQa`). It can reuse the parser of `authoring/andy/brigade-mode/scripts/replay/t3.py:321-415` | Red on a registry fixture with two live slots for one QA task, green once the checker refuses it |
-| C4 lost QA write | The same checker refuses a QA launch while a slot of that QA task has no taskId, or the QA launch passes a `clientRequestId` (`FixQaRetryCheck`) | The `clientRequestId` half is prose and stays model-checked. The checker half tests on a fixture |
-| C5 lost finding | A `watch.toml` field for pending findings that the rebuild restores (`FixKeepFindings`), checked by the same checker | Red on a fixture whose rebuild drops the field |
-| C6 false QA failure | Prose only: confirm the old agent stopped before the first fresh agent (`FixQaConfirmStop`) | Stays model-checked |
-| C7 full-stop with a plan | Prose only: Q-W2 (a) | Stays model-checked |
-
-Real artifacts to replay later (src, a read-only search with `fd` under `/home/pascal` that skipped `.Trash-1000`, `node_modules` and `.git`):
-
-- 43 files: 25 `watch.toml` and 18 `wake.toml`
-- Locations: 14 under `/home/pascal/.cache/brigade-<id4>/`, 10 under `/home/pascal/.cache.old/brigade-<id4>/`, 7 under `/home/pascal/.local/state/brigade-<id4>/`, 5 under `/home/pascal/.local/state/handoffs/brigade-<id4>/`, 5 under `/home/pascal/.local/share/brigade-<id4>/`, and 2 under `/home/pascal/.local/state/brigade-evidence/`
-- 8 `watch.toml` files hold a `qa-` slot. 2 hold Product Owner keys: `/home/pascal/.cache/brigade-5611/head-chef/watch.toml` (2026-12-01) and `/home/pascal/.local/state/brigade-0541/head-chef/watch.toml` (2026-12-05)
-- The first one has a `[discoveries]` table. The second has `[[queuedQaFindings]]`. Both are keys that `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:3` does not name. Two Head Chefs added a home for pending work on their own, which supports C5. I read only the table names, not their content
-
-## What was not modeled, not swept and not run
-
-- Not modeled: the items under "The spec", leads W-L11 to W-L18 in `leads.md`, and rule 12
-- Not swept: the Watchdog SOP beyond `authoring/andy/brigade-mode/playbooks/minestrone/sop/watchdog.md:25`, the QA SOP beyond the lines cited, the record Cook path, and `rolling-wave-planning` Procedure B. Its full text decides W-L17
-- Not run: nothing here ran against the real route or a real T3 thread. Each counterexample is model-checked only
-- Tool use: the brief asked me to delegate tool calls through `tool-call-delegation`. I ran the reads, edits and TLC runs myself, because each spec iteration needed the previous TLC trace. TLC output stayed in files, and I read bounded excerpts
-
-## Reproduce
-
-From a clean checkout of the branch, with mise on the PATH:
+The spec, its configs and its mutations live in `authoring/andy/brigade-mode/scripts/tests/model/` in the format of `MergeDecision.mutations.toml`: `[[mutation]]` with the full scenario name, and `[[reach]]`. The shared runner `check_models.py` and the row `brigade-minestrone-models` of `scripts/check.py` come from the merge-decision branch. This branch plugs into them once stacked; until then the phase C scratch runner reproduces everything:
 
 ```sh
 uv run /home/pascal/.t3/worktrees/projects/t3-565500d9-56c56bc364a683c0/wip/minestrone-sm/WaveCycle/run_models.py \
-  <checkout>/authoring/andy/brigade-mode/scripts/tests/model
+  authoring/andy/brigade-mode/scripts/tests/model --out <folder>
+uvx --from pytest@9.1.1 --with hypothesis==6.135.0 pytest authoring/andy/brigade-mode/scripts/tests/test_demo_ready.py
 ```
 
-The runner is a scratch file outside the repository, as the brief asks. It runs every scenario rule, every mutation and every reachability check, rewrites `WaveCycle.tlc/`, and exits 0 when each mutation and each reachability check gives what it names. One full run took 2 min 22 s of wall clock with 6 parallel TLC jobs on this machine, measured once before the last two scenarios were added. The scenario configs come from `gen_cfgs.py` in the same folder.
+The runner took 125 s of wall clock with 10 parallel TLC jobs on this machine, once, for 10 scenario runs, 170 per-rule runs, 26 mutations and 34 reachability checks. The 10 scenario runs alone took 59 s. The pytest file takes about 9 s.
+
+The compile step copies the model folder into `skills/brigade-mode/`, as it does for rolling-wave-planning since PR 1336. The TLC output lives here, outside the skill package, so it is not copied: the summaries, 8 counterexample traces and 4 seed traces. Phase B committed 618 raw outputs in the model folder and again under `skills/`; they are gone, and the runner writes them again.
+
+## What was not modeled, not swept and not run
+
+- Not modeled: the items under "The spec", leads W-L11 to W-L16 and W-L18, rule 12
+- Not swept: the Watchdog SOP beyond `sop/watchdog.md:25`, the QA SOP beyond the lines cited, the record Cook path, and Procedure B and C of rolling-wave-planning in full
+- Not run: no minestrone run used the fixed route. No T3 delegate ran. C6 still rests on T3 behavior nobody confirmed: a delegate that looks failed while it keeps acting

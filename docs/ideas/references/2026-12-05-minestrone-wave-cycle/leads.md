@@ -50,3 +50,27 @@ One row for each state variable of the machine. Exit, sibling, pair and suspensi
 
 - The inventory cites `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:264` for "after compaction or replacement, the role rebuilds from that thread". At `37fc2011` that line is the Cook's `Detail` rule. `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:46` is the only rebuild rule of the Head Chef, and it names slots only
 - At `319c726a`, the parent of `9a09581a`, the minestrone Head Chef has no `WNN-DEMO` batch at all. The demo deadlock lived between commits of PR 1328 and was fixed there ("Fix S2" in the commit body)
+
+## Phase C outcomes
+
+Route citations in this section are at `8cbf58f7`, under `authoring/andy/brigade-mode/playbooks/minestrone/`. The report gives the red and green runs.
+
+| ID | Phase C outcome | Rule constant | Evidence |
+|---|---|---|---|
+| W-L1 | Fixed. The demo batch stores no dependencies and launches when `plan_graph.py --ready` answers `ready` (`sop/head-chef.md:8`, `:15`) | `RDemoFromPlan` | mc, and `test_demo_ready.py` on the C1 plan |
+| W-L2, W-L2b | Fixed. A QA task keeps one slot for the run, also when carried (`sop/head-chef.md:65`) | `ROneQaSlot` | mc |
+| W-L3 | Fixed. `[[forProductOwner]]` in `watch.toml`, restored by the rebuild (`sop/head-chef.md:3`, `:46`, `:155`) | `RKeepFindings` | mc. Three real registries hold such a table under other names (run) |
+| W-L4 | Fixed by Pascal's Q-W2 (a). No wave review under full-stop (`sop/head-chef.md:114`) | `RFullStopNoReview` | mc |
+| W-L5 | Fixed in one clause: confirm a failed QA agent stopped acting before the fresh one (`sop/head-chef.md:72`). The T3 behavior behind it stays unconfirmed | `RQaConfirmStop` | mc |
+| W-L6 | Fixed. The QA launch checks for an earlier launch before a retry (`sop/head-chef.md:72`) | `RQaRetryCheck` | mc |
+| W-L9 | Settled by Pascal's Q-W1 (b): new work joins a due wave review's `Inputs` (`sop/head-chef.md:115`, `sop/product-owner.md:22`). Its mutation breaks no rule | `RFindingJoinsReview` | mc |
+| W-L17 | Settled by Q-W2 (a): no wave review runs under full-stop, so the stopped demo request is gone (`sop/product-owner.md:12`) | `RFullStopNoReview` | src |
+
+## Leads found in phase C
+
+| ID | Lead | Cited lines | Outcome | Evidence |
+|---|---|---|---|---|
+| W-L19 | Committed graph files of real plans predate the `issues` key, and `--ready` refuses them | `sop/head-chef.md:15` | Fixed in the route: the Head Chef writes the graph from a copy of `plan/` at `origin/HEAD` | run: `pascalandy/mixtape` W11 and `pascalandy/andy-conseils-core` W02E |
+| W-L20 | A demo can wait on a task whose issue lives in another repository, and `--ready` reads only the plan's repository | `sop/head-chef.md:15` | Fixed in the route: the Head Chef checks that issue with `gh issue view`. Not modeled | run: `W02E-DEMO` waits on `#24 (pascalandy/andy-conseils-website)`. `test_demo_ready.py` covers the answer |
+| W-L21 | With `RDemoFromPlan`, the full-stop launch rule no longer guards the demo batch in the model, since full-stop never closes an issue | `sop/head-chef.md:15` | Not a defect. The rule still guards the other batches that need merged code, which the model does not hold. The seed of `6cb19af9` switches off both rules | mc |
+| W-L22 | A triage under full-stop keeps its plan PR open, so a new task is not in the plan at `origin/HEAD` while its Cook may launch | `sop/product-owner.md:42`, `sop/head-chef.md:146` | Not modeled. Under full-stop the demo never launches, so C1 cannot occur. The new task's own Cook is outside this machine | src |
