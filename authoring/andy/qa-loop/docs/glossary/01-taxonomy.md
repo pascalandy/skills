@@ -6,7 +6,7 @@
 
 - Check
   - Def: a command that the author or CI runs on the code, such as lint, a type check or the tests
-  - Is not: QA, since a passing check does not show that a user can do the task; the preflight of a QA agent, which checks its machine, the commit and each driver
+  - Is not: QA, since a passing check does not show that a user can do the task; the preflight of a QA agent, which checks its machine, the run folder and each driver
   - Note: the `Acceptance` and `Verify` commands of a wave-plan task are checks
 - Code review
   - Def: a reviewer reads the diff from a base commit and cites `file:line`; it never uses the app as its evidence
@@ -65,10 +65,10 @@
 - Verdict
   - Def: the answer of a QA agent for one round, derived from the scenario results and the findings, never felt
   - Values:
-    - `REJECTED`: a scenario is `fail`, or a finding is a `blocker` or a `should`
+    - `REJECTED`: a scenario is `fail`, or an open finding is a `blocker` or a `should`
     - `BLOCKED`: no rejection, and the preflight or the launch failed, or a scenario is `blocked` or `not run`
     - `ACCEPTED`: any other case, so every scenario is `pass`
-  - Is not: the outcome of the loop, accepted, stuck or blocked, that the author reports to the PM
+  - Is not: the outcome of the loop, accepted, rejected, stuck or blocked, that the author reports to the PM
 
 ### Scenarios
 
