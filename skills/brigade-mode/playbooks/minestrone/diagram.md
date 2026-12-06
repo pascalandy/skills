@@ -142,7 +142,7 @@ sequenceDiagram
         H->>U: Agent: 🧪 QA done, full PM report inline<br>Key pictures, gallery and video links <-
         rect rgba(239, 159, 118, 0.2)
             alt Wave plan
-                H->>H: Passing verdict: launch batches that wait on it<br>Each finding goes to a Product Owner triage
+                H->>H: Passing verdict: launch batches that wait on it<br>Each finding goes to a Product Owner, as the triage row says
                 H->>K: Agent: 🧪 QA findings, record-only<br>qa.json relay path and destination ->
             else No wave plan
                 H->>H: 🧪 QA done: launch batches that wait on it
@@ -162,7 +162,7 @@ sequenceDiagram
     opt The repository defines a separate wave-end feedback round
         H->>U: Agent: Wave feedback, build, gallery, videos and report <-
         U->>H: USER: Answers ->
-        H->>H: Each answer goes to a Product Owner triage
+        H->>H: Each answer goes to a Product Owner, as the triage row says
     end
     opt Wave plan, every batch and QA item of the wave final
         H->>H: Launch Product Owner: wave review<br>Unfinished WNN-DEMO: trim, run Cook, wait for Demo line<br>Two plan reviews, plan PR merged<br>📋 Plan ready: Step 0 again on the next wave
