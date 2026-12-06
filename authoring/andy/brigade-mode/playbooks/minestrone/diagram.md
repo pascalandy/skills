@@ -142,7 +142,7 @@ sequenceDiagram
         H->>U: Agent: 🧪 QA done, full PM report inline<br>Key pictures, gallery and video links <-
         rect rgba(239, 159, 118, 0.2)
             alt Wave plan
-                H->>H: Passing verdict: launch batches that wait on it<br>Each finding goes to a Product Owner triage
+                H->>H: Passing verdict: launch batches that wait on it<br>Each finding goes to a Product Owner, as the triage row says
                 H->>K: Agent: 🧪 QA findings, record-only<br>qa.json relay path and destination ->
             else No wave plan
                 H->>H: 🧪 QA done: launch batches that wait on it
@@ -153,7 +153,7 @@ sequenceDiagram
         K-->>H: Agent: 🧪 QA fixed, merged record PR <-
     end
     H->>H: Keep Cook and QA worktrees until QA reported,<br>evidence secured and record PR merged
-    opt Wave plan, every task of the wave delivered
+    opt Wave plan, plan_graph.py --ready answers ready for WNN-DEMO
         H->>K: Agent: Launch the WNN-DEMO batch with its Demo steps ->
         K->>K: Guided videos and screenshots in the demo folder<br>Record and index line in one PR, merged
         K-->>H: Agent: ⛳ Batch delivered with its Demo line <-
@@ -162,7 +162,7 @@ sequenceDiagram
     opt The repository defines a separate wave-end feedback round
         H->>U: Agent: Wave feedback, build, gallery, videos and report <-
         U->>H: USER: Answers ->
-        H->>H: Each answer goes to a Product Owner triage
+        H->>H: Each answer goes to a Product Owner, as the triage row says
     end
     opt Wave plan, every batch and QA item of the wave final
         H->>H: Launch Product Owner: wave review<br>Unfinished WNN-DEMO: trim, run Cook, wait for Demo line<br>Two plan reviews, plan PR merged<br>📋 Plan ready: Step 0 again on the next wave
@@ -174,6 +174,6 @@ sequenceDiagram
 
 The Head Chef's decision or Pascal's answer may produce `⏳ Rework` or `🍽️ Hold`; only Pascal can `⏹️ Drop`. Rework returns the Cook to 🍳. Hold keeps it 🍽️; `❓ held batch <b>` appears once nothing else can progress. Drop closes it at ⏹️ and removes the cut batch from the count.
 
-The sequence shows full-send. Under full-stop, which Pascal asks for by name, a batch whose gates pass, or whose doubt the Head Chef settles with `🔀 Merge`, skips the merge and release and goes to Closing with its PRs open; the Cook closes at ⛳ and nobody asks Pascal to merge.
+The sequence shows full-send. Under full-stop, which Pascal asks for by name, a batch whose gates pass, or whose doubt the Head Chef settles with `🔀 Merge`, skips the merge and release and goes to Closing with its PRs open; the Cook closes at ⛳ and nobody asks Pascal to merge. A wave plan then stops after its first wave, with no wave review.
 
 Fast track implements required release content, skips docs and both loops, then goes to Proof and the same merge gate. A batch without PRs runs in its Cook alone and goes to Closing. On `⏹️ Stop`, the Head Chef tells each Cook; a merge or release already running finishes, then each Cook follows Closing and closes at ⛳ for a merged and released batch, otherwise ⏹️.
