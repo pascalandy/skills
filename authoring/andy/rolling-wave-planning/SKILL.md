@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use as the Product Owner of a rolling-wave plan: breaking a plan into waves, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead."
 kind: "dev"
-version: "4.2.0"
+version: "4.3.0"
 ---
 
 # Rolling Wave Planning
@@ -41,7 +41,7 @@ The Product Owner plans the later waves again at each wave review.
 - The plan says what to build and how the QA agent tests it. The plan does not say how to implement a task: see [Actors](#actors)
 - Do not write the word "milestone" in the plan. Do not use GitHub Milestones or GitHub Projects
 - Write each epic entry and each brief in English with the `asd-ste100` skill, because GitHub issues get this text. Write the other plan prose in the PM's language
-- Keep IDs, file names, labels and commands in English
+- Keep IDs, file names, labels, commands and the section headings of a wave file in English
 
 ## Levels
 
@@ -134,6 +134,8 @@ plan/
 - Never edit the business case, so that its section anchors stay stable for `Traces`
 
 ## Pick the procedure
+
+To find which procedure is due, run the graph script with `--next`, as [Next step](references/state-machines.md#next-step) says.
 
 - To make the first plan from a business case, follow **Procedure A**
 - When each task of the active wave is finished, dropped, stopped by a `needs-replan` or `0-impediment` label, or blocked, directly or through other tasks, by a stopped task or by a QA task, follow **Procedure B**. Do not wait for the QA tasks
@@ -239,8 +241,9 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 - It fails and writes nothing when a brief has no valid graph block, an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, an `Executor` breaks a rule of [Levels](#levels), or the states of the wave file break an invariant of [State machines](references/state-machines.md). The last line of stderr lists each error with its correction. Correct the wave file and run it again
 - With `--check`, it writes nothing and fails when the graph file does not match the briefs
 - Prefer short, independent chains to long serial chains across epics. Report the longest chain, the number of `batches`, in the hand-off
-- With `--hitl plan/waves`, it writes nothing and answers each wave with its `executor`, its `unresolved` items and `agent_ready`. It fails on an `Executor` that the graph check rejects, on two `active` or two `planned` waves, on no `active` wave while a wave is open, and on a wave table of `01-project.md` that disagrees with the wave files. An unresolved item is a human task that is not `done` or `dropped`, or a `tbd` item. Only the `active` wave can have `agent_ready: true`. It ignores a `carried→WNN` task, because the receiving wave has its copy
+- With `--hitl plan/waves`, it writes nothing and answers each wave with its `executor`, its `unresolved` items and `agent_ready`. It fails on an `Executor` that the graph check rejects, on two `active` or two `planned` waves, on no `active` wave while a wave is open, on a wave table of `01-project.md` that disagrees with the wave files, and on a `Next IDs` line that gives an ID that the plan uses. An unresolved item is a human task that is not `done` or `dropped`, or a `tbd` item. Only the `active` wave can have `agent_ready: true`. It ignores a `carried→WNN` task, because the receiving wave has its copy
 - With `--ready`, it reads a graph file and the issue states on stdin, and answers which IDs are [ready](references/state-machines.md#ready)
+- With `--next plan/waves`, it writes nothing, reads the issue states on stdin, and answers each procedure that is due for the Product Owner, and what the plan waits for
 - A wave file with `skill_version` 3.0.0 or later must give each `Executor`. In an older wave file, the script reports a missing wave or epic `Executor` as `unknown`
 
 ## Procedure B: review a wave
@@ -368,13 +371,13 @@ When a task shows something that the plan did not include, one of these cases ap
 
 Before the Product Owner changes the wave file in this procedure, the Product Owner gets the issue states of the wave from GitHub, as step 1 of Procedure B says, and writes the state of each task in the wave file, including a task that is open again. Thus the graph script does not compare a new task with finished work.
 
-For each `needs-replan` issue, the Product Owner amends the wave file, logs a decision and removes the label, or defers the issue to the wave review. To defer an issue, comment `Deferred to the wave review` on it.
+For each `needs-replan` issue, the Product Owner amends the wave file, logs a decision and removes the label, or defers the issue to the wave review. To defer an issue, comment `Deferred to the wave review` on it, and add a line that names the issue to `## Discoveries` of the active wave file. That line tells a later session that the plan has the issue.
 
 For each open `discovery` or `qa-finding` issue that has no task, the Product Owner does these steps:
 
 1. If the wave would exceed 40 tasks, or if the new task is a human task and agents started the wave, defer the issue to the wave review and stop
 2. Add a task to the active wave file, with the next free task ID of its epic
-   - For a `discovery` issue, the epic is the epic of the task that reported the issue
+   - For a `discovery` issue, the epic is the epic of the task that reported the issue. Add a line that names the issue to `## Discoveries`, with the ID of the new task
    - For a `qa-finding` issue, the epic is the parent of the issue
 3. Give the task its QA:
    - For a `discovery` issue, add the task to the `verifies` of a QA task of that epic that is `todo` and that no QA agent has. If that epic has no such QA task, create the next QA task
