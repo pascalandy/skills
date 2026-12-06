@@ -7,9 +7,12 @@ Read this file when you are the QA agent and a scenario names a surface. Each se
 The QA machine needs `ffmpeg` (`brew install ffmpeg`). Check it with `ffmpeg -version`.
 
 ```bash
-# One capture of the whole screen, or of a rectangle given in points: x,y,width,height
+# One capture of the whole screen
 /usr/sbin/screencapture -x "$RUN/shots/S1-01.png"
-/usr/sbin/screencapture -x -R451,565,210,346 "$RUN/shots/S1-01.png"
+
+# One capture of one window: read its kCGWindowNumber and kCGWindowBounds, then capture it
+swift -e 'import CoreGraphics; for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String:Any]] ?? [] { if w[kCGWindowOwnerName as String] as? String == "<App name>" { print(w) } }'
+/usr/sbin/screencapture -x -o -l<window number> "$RUN/shots/S1-01.png"
 sips -g pixelWidth -g pixelHeight "$RUN/shots/S1-01.png"
 
 # Find the screen device: read the index N of "Capture screen 0"
@@ -25,7 +28,7 @@ ffprobe -v error -count_frames -select_streams v:0 \
   -show_entries stream=codec_name,width,height,nb_read_frames:format=duration -of default=nw=1 "$RUN/flows/S1.mp4"
 ```
 
-To record one window only, replace `scale=1920:-2` with `crop=<width>:<height>:<x>:<y>` in pixels. On a Retina screen, one point is two pixels. `-t 300` limits a recording to 5 minutes if the stop step fails. Record with `ffmpeg`, because `screencapture -V` keeps less than one second of a five-second request. A session that cannot capture the screen, such as a plain SSH session, fails the preflight.
+To record one window only, replace `scale=1920:-2` with `crop=<width>:<height>:<x>:<y>` in pixels, from the window bounds. The bounds are in points, and on a Retina screen one point is two pixels. Read the video only after the recorder has exited, because `ffprobe` fails on a file that `ffmpeg` has not finished. `-t 300` limits a recording to 5 minutes if the stop step fails. Record with `ffmpeg`, because `screencapture -V` keeps less than one second of a five-second request. A session that cannot capture the screen, such as a plain SSH session, fails the preflight.
 
 ## `gui`: Cua
 
@@ -64,10 +67,10 @@ herdr --session "<run id>" pane process-info --pane "<pane>"                    
 herdr session stop "<run id>" --json; herdr session delete "<run id>" --json
 ```
 
+- Start the server from a shell that stays open for the whole run. A background job can end with the command that started it, and `workspace create` then answers `server_not_running`
 - Read the pane before the first command. A shell can open on a question of its own, such as an update prompt, that takes the first key you send. Answer the question, then send the first command
 - `pane run` returns when the server accepts the command, not when the command ends. Wait for its output
-- `wait-output` matches one line at a time, and it also sees the command you typed. Use `--regex` with a pattern anchored on the output, such as `^exit=[0-9]+$`. `wait-output` exits 1 on a timeout, and without `--timeout` it waits forever
-- To record an exit code, run `<command>; echo "exit=$?"` and read it back
+- `wait-output` matches one line at a time. It also sees the command you typed and the output of earlier commands. End each command with a marker of its own, such as `<command>; echo "S1-a exit=$?"`, and wait for `--regex "^S1-a exit=[0-9]+$"`. The marker also records the exit code. `wait-output` exits 1 on a timeout, and without `--timeout` it waits forever
 - A shell alias can clear the screen and lose the earlier output. Call the real program, such as `/bin/ls`
 - Save each scenario's transcript twice, as text in `$RUN/terminal/S1.txt` and with `--format ansi` in `$RUN/terminal/S1.ansi`
 - `herdr pane help` gives the syntax of the installed version
