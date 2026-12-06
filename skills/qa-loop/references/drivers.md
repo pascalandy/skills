@@ -21,14 +21,15 @@ ffmpeg -hide_banner -f avfoundation -list_devices true -i "" 2>&1 | grep -i "cap
 # Record a scenario: start, drive the app, then stop
 ffmpeg -hide_banner -y -f avfoundation -framerate 30 -capture_cursor 1 -i "N:none" \
   -t 300 -vf scale=1920:-2 -pix_fmt yuv420p "$RUN/flows/S1.mp4" </dev/null >"$RUN/flows/S1.log" 2>&1 &
-REC=$!
+echo $! > "$RUN/flows/S1.pid"                                        # a later shell call does not see a variable
 # ... the actions of the scenario ...
-kill -INT "$REC"; wait "$REC"
+kill -INT "$(cat "$RUN/flows/S1.pid")"
+while kill -0 "$(cat "$RUN/flows/S1.pid")" 2>/dev/null; do sleep 1; done   # wait until the recorder has written the file
 ffprobe -v error -count_frames -select_streams v:0 \
   -show_entries stream=codec_name,width,height,nb_read_frames:format=duration -of default=nw=1 "$RUN/flows/S1.mp4"
 ```
 
-To record one window only, replace `scale=1920:-2` with `crop=<width>:<height>:<x>:<y>` in pixels, from the window bounds. The bounds are in points, and on a Retina screen one point is two pixels. Read the video only after the recorder has exited, because `ffprobe` fails on a file that `ffmpeg` has not finished. `-t 300` limits a recording to 5 minutes if the stop step fails. Record with `ffmpeg`, because `screencapture -V` keeps less than one second of a five-second request. A session that cannot capture the screen, such as a plain SSH session, fails the preflight.
+To record one window only, replace `scale=1920:-2` with `crop=<width>:<height>:<x>:<y>` in pixels, from the window bounds. The bounds are in points, and on a Retina screen one point is two pixels. `-t 300` limits a recording to 5 minutes if the stop step fails. Record with `ffmpeg`, because `screencapture -V` keeps less than one second of a five-second request. A session that cannot capture the screen, such as a plain SSH session, fails the preflight.
 
 ## `gui`: Cua
 
