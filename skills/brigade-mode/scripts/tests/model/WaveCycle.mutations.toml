@@ -372,7 +372,7 @@ text = "While a wave review is due, that work goes in its `Inputs` instead"
 [[anchor]]
 rule = "RDemoNoPo"
 file = "playbooks/minestrone/sop/head-chef.md"
-text = "Run that check while no Product Owner task runs, and launch in the same turn"
+text = "Run that check while no Product Owner task runs, and launch the batch before you start one"
 
 [[anchor]]
 rule = "RDemoFromPlan"
@@ -403,3 +403,13 @@ text = "the verdict and the report link of each QA item, and each entry of `[[fo
 rule = "RFindingJoinsReview"
 file = "playbooks/minestrone/sop/product-owner.md"
 text = "run Procedure B up to its checkpoint, with Procedure C on each discovery or finding of your `Inputs`"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "In a wave plan, send each finding to a Product Owner instead, as the `triage` row of [Product Owner](#product-owner) says"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Send each answer to a Product Owner under the `triage` row of [Product Owner](#product-owner)"
