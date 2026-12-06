@@ -2,6 +2,8 @@
 
 Read this file when you are the QA agent and a scenario names a surface. Each section gives the command that shows the driver is available, the commands that drive the app, and the commands that capture the evidence. The commands are for a macOS QA machine. On another system, use its capture tool and name it in the report.
 
+Start each process that must outlive one command, such as the recorder or the herdr server, from a shell that stays open until you stop it. A background job can end with the command call that started it: the recorder then leaves no file, and `workspace create` answers `server_not_running`. Define `RUN` again in each new shell.
+
 ## Captures and videos
 
 The QA machine needs `ffmpeg` (`brew install ffmpeg`). Check it with `ffmpeg -version`.
@@ -31,11 +33,13 @@ ffprobe -v error -count_frames -select_streams v:0 \
 
 To record one window only, replace `scale=1920:-2` with `crop=<width>:<height>:<x>:<y>` in pixels, from the window bounds. The bounds are in points, and on a Retina screen one point is two pixels. `-t 300` limits a recording to 5 minutes if the stop step fails. Record with `ffmpeg`, because `screencapture -V` keeps less than one second of a five-second request. A session that cannot capture the screen, such as a plain SSH session, fails the preflight.
 
+The crop records a rectangle of the screen, with every window over it. Move other windows out of it before you start. A dialog you must not answer, such as a permission prompt, voids the part of the video it covers. Right after `open`, the window list can miss the new window: read it again.
+
 ## `gui`: Cua
 
 Cua ships in the Cua Spaces app. Install it from the `cua-spaces-<version>-darwin-universal.dmg` of the newest `cua-spaces-v<version>` release of [trycua/cua](https://github.com/trycua/cua/releases), into `/Applications`. The app updates itself. Then put its command on the `PATH`: `ln -s "/Applications/Cua Spaces.app/Contents/MacOS/cua" ~/.local/bin/cua`. Check Cua with `cua --version` and `cua do --no-record status`. The status names the target desktop: it must be the one under test. When the fleet skill is installed, its `references/CUA-MINI.md` gives the setup of the QA machine.
 
-Cua records a trajectory of each `do` call unless it gets `--no-record`. Pass `--no-record` on every call, because the evidence of the run is the captures above.
+Cua window ids differ from the window numbers of the captures. Cua records a trajectory of each `do` call unless it gets `--no-record`. Pass `--no-record` on every call, because the evidence of the run is the captures above.
 
 ```bash
 cua do --no-record window ls "<App name>"                          # the window id
@@ -68,12 +72,12 @@ herdr --session "<run id>" pane process-info --pane "<pane>"                    
 herdr session stop "<run id>" --json; herdr session delete "<run id>" --json
 ```
 
-- Start the server from a shell that stays open for the whole run. A background job can end with the command that started it, and `workspace create` then answers `server_not_running`
 - Read the pane before the first command. A shell can open on a question of its own, such as an update prompt, that takes the first key you send. Answer the question, then send the first command
 - `pane run` returns when the server accepts the command, not when the command ends. Wait for its output
 - `wait-output` matches one line at a time. It also sees the command you typed and the output of earlier commands. End each command with a marker of its own, as the `pane run` line above does, and wait for `--regex "^S1-a exit=[0-9]+$"`. The marker also records the exit code. Put the command in single quotes, or your own shell replaces `$?` before the pane sees it. `wait-output` exits 1 on a timeout, and without `--timeout` it waits forever
 - A shell alias can clear the screen and lose the earlier output. Call the real program, such as `/bin/ls`
 - Save each scenario's transcript twice, as text in `$RUN/terminal/S1.txt` and with `--format ansi` in `$RUN/terminal/S1.ansi`
+- For a video of a terminal scenario, attach a visible terminal window to the session, such as `open -na Ghostty --args -e herdr session attach "<run id>"`. Then record that window with the crop of [Captures and videos](#captures-and-videos)
 - `herdr pane help` gives the syntax of the installed version
 
 ## `web`: agent-browser
