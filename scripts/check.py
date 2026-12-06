@@ -233,6 +233,7 @@ HEADLESS = "authoring/andy/headless/scripts"
 ANDY_MODE = "authoring/andy/andy-mode"
 BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
 BRIGADE_MODELS = "authoring/andy/brigade-mode/scripts/tests/model"
+HYPOTHESIS = "hypothesis==6.135.0"
 COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
 RUST = "authoring/andy/rust/scripts"
@@ -419,10 +420,20 @@ CHECKS = [
     Check(
         "brigade-minestrone-models",
         # TLC checks the TLA+ models of the minestrone route, each mutation of a
-        # rule and each reachable state; the anchors tie each new rule to its prose
-        pytest(f"{BRIGADE_MODELS}/check_models.py"),
-        # The statechart skill owns the TLC and Java pins
-        reads=("authoring/poteto/statechart/scripts/run.ts",),
+        # rule and each reachable state; the anchors tie each new rule to its prose.
+        # test_demo_ready.py drives the demo launch check through plan_graph.py
+        pytest(
+            (
+                f"{BRIGADE_MODELS}/check_models.py",
+                "authoring/andy/brigade-mode/scripts/tests/test_demo_ready.py",
+            ),
+            HYPOTHESIS,
+        ),
+        reads=(
+            # The statechart skill owns the TLC and Java pins
+            "authoring/poteto/statechart/scripts/run.ts",
+            f"{ROLLING_WAVE}/plan_graph.py",
+        ),
     ),
     Check(
         "brigade-replay",

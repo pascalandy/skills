@@ -1,0 +1,889 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 34 and seed 7250441230982721117 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 772588] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpam9rjzjk/WaveCycle.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpam9rjzjk/tmp/Naturals.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpam9rjzjk/tmp/FiniteSets.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpam9rjzjk/tmp/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WaveCycle
+Starting... (2026-12-06 01:24:48)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-06 01:24:49.
+Error: Invariant DemoAfterWave is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ qaFound = FALSE
+/\ cutPend = {}
+/\ ready = 0
+/\ active = 1
+/\ aligned = 0
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "none" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "none" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "none" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"none", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "none"
+/\ trim = "none"
+/\ ts = [a |-> "todo", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "none"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 2: <StartHandoff line 191, col 3 to line 196, col 80 of module WaveCycle>
+/\ qaFound = FALSE
+/\ cutPend = {}
+/\ ready = 0
+/\ active = 1
+/\ aligned = 0
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "none" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "none" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "none" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 1, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"none", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "handoff"
+/\ trim = "none"
+/\ ts = [a |-> "todo", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "none"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 3: <PoHandoffDone line 232, col 3 to line 239, col 37 of module WaveCycle>
+/\ qaFound = FALSE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 0
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "none" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "none" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "none" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"none", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "handoff"
+/\ trim = "none"
+/\ ts = [a |-> "todo", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "none"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 4: <Align line 408, col 3 to line 420, col 82 of module WaveCycle>
+/\ qaFound = FALSE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "queued" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "queued" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"none", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "handoff"
+/\ trim = "none"
+/\ ts = [a |-> "todo", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "none"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 5: <Launch line 430, col 3 to line 442, col 71 of module WaveCycle>
+/\ qaFound = FALSE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "run" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "queued" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"none", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "handoff"
+/\ trim = "none"
+/\ ts = [a |-> "todo", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "none"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 6: <CookMerge line 476, col 3 to line 484, col 37 of module WaveCycle>
+/\ qaFound = FALSE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "merged" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "queued" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"queued", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "handoff"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "none"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 7: <CookDeliver line 489, col 3 to line 499, col 26 of module WaveCycle>
+/\ qaFound = FALSE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "queued" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"queued", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "handoff"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "none"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 8: <LaunchQa line 593, col 3 to line 605, col 56 of module WaveCycle>
+/\ qaFound = FALSE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<TRUE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "queued" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"run", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<1, 0>>
+/\ poPend = "handoff"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "none"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 9: <QaDone line 634, col 3 to line 646, col 57 of module WaveCycle>
+/\ qaFound = TRUE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "queued" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 1
+/\ poIn = 0
+/\ qs = <<"done", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "handoff"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "pass"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 10: <StartTriage line 258, col 3 to line 264, col 65 of module WaveCycle>
+/\ qaFound = TRUE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "queued" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "none" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 1]
+/\ findings = 0
+/\ poIn = 1
+/\ qs = <<"done", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "triage"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "pass"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
+
+State 11: <PoTriageDone line 297, col 3 to line 308, col 46 of module WaveCycle>
+/\ qaFound = TRUE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "queued" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "queued" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"done", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "triage"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "pass"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 1, d |-> 1]
+
+State 12: <Launch line 430, col 3 to line 442, col 71 of module WaveCycle>
+/\ qaFound = TRUE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "run" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "queued" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"done", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "triage"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "todo", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "pass"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 1, d |-> 1]
+
+State 13: <CookMerge line 476, col 3 to line 484, col 37 of module WaveCycle>
+/\ qaFound = TRUE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "merged" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "queued" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"done", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "triage"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "merged", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "pass"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 1, d |-> 1]
+
+State 14: <CookDeliver line 489, col 3 to line 499, col 26 of module WaveCycle>
+/\ qaFound = TRUE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "delivered" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "queued" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "queued" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"done", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = FALSE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "triage"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "merged", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "pass"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 1, d |-> 1]
+
+State 15: <Launch line 430, col 3 to line 442, col 71 of module WaveCycle>
+/\ qaFound = TRUE
+/\ cutPend = {}
+/\ ready = 1
+/\ active = 1
+/\ aligned = 1
+/\ poLost = FALSE
+/\ qPend = <<FALSE, FALSE>>
+/\ deps = ( <<"a", 1>> :> {} @@
+  <<"a", 2>> :> {} @@
+  <<"b", 1>> :> {} @@
+  <<"b", 2>> :> {} @@
+  <<"e", 1>> :> {} @@
+  <<"e", 2>> :> {} @@
+  <<"c", 1>> :> {} @@
+  <<"c", 2>> :> {} @@
+  <<"d", 1>> :> {"a", "b"} @@
+  <<"d", 2>> :> {} )
+/\ deferred = {}
+/\ stopped = FALSE
+/\ bs = ( <<"a", 1>> :> "delivered" @@
+  <<"a", 2>> :> "none" @@
+  <<"b", 1>> :> "delivered" @@
+  <<"b", 2>> :> "none" @@
+  <<"e", 1>> :> "none" @@
+  <<"e", 2>> :> "none" @@
+  <<"c", 1>> :> "queued" @@
+  <<"c", 2>> :> "none" @@
+  <<"d", 1>> :> "run" @@
+  <<"d", 2>> :> "none" )
+/\ fails = 0
+/\ po = [handoff |-> 0, review |-> 0, triage |-> 0]
+/\ findings = 0
+/\ poIn = 0
+/\ qs = <<"done", "none">>
+/\ qw = 1
+/\ reopened = FALSE
+/\ qLost = <<FALSE, FALSE>>
+/\ rq = "none"
+/\ rv = 0
+/\ early = TRUE
+/\ linkUp = TRUE
+/\ qAgents = <<0, 0>>
+/\ poPend = "triage"
+/\ trim = "none"
+/\ ts = [a |-> "merged", b |-> "merged", e |-> "todo", c |-> "todo", d |-> "todo"]
+/\ crashes = 0
+/\ lost = 0
+/\ badStop = FALSE
+/\ badCode = FALSE
+/\ discovered = FALSE
+/\ badReview = FALSE
+/\ closed = FALSE
+/\ epic = "open"
+/\ verdict = "pass"
+/\ downs = 0
+/\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 1, d |-> 1]
+
+1844 states generated, 762 distinct states found, 224 states left on queue.
+The depth of the complete state graph search is 15.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 5 and the 95th percentile is 4).
+Finished in 04s at (2026-12-06 01:24:50)
