@@ -1,59 +1,16 @@
--- deadlock checking: off
--- config:
-\* Full-stop, no QA gate: the demo batch is the batch that needs the
-\* merged code of a and b (seed 6cb19af9).
-SPECIFICATION Spec
-CONSTANTS
-  Mode = "stop"
-  Gate = FALSE
-  Findings = TRUE
-  Defer = TRUE
-  Verdicts = {"pass"}
-  WithE = TRUE
-  Flaky = FALSE
-  Crash = FALSE
-  FalseFail = FALSE
-  StopEv = FALSE
-  RReadyWave = TRUE
-  ROnePo = TRUE
-  RRetryCheck = TRUE
-  RDemoStop = TRUE
-  RTrimRelaunch = TRUE
-  RQaOnMerge = TRUE
-  RQaPassGate = TRUE
-  RPoClosesEpic = TRUE
-  RFullStopLaunch = FALSE
-  RFullStopQa = TRUE
-  RDeferCut = TRUE
-  RDeferNoQa = TRUE
-  RDeferStopWaiters = TRUE
-  RReviewGate = TRUE
-  RStopNoLaunch = TRUE
-  RStopMarks = TRUE
-  RDemoFromPlan = FALSE
-  ROneQaSlot = TRUE
-  RQaRetryCheck = TRUE
-  RQaConfirmStop = TRUE
-  RKeepFindings = TRUE
-  RFindingJoinsReview = TRUE
-  RFullStopNoReview = TRUE
-INVARIANTS
-  NeedsMergedCode
-
--- TLC:
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 86 and seed 1989242110525774930 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 373974] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /tmp/tmpezgat2mf/WaveCycle.tla
-Parsing file /tmp/tmpezgat2mf/tmp/Naturals.tla
-Parsing file /tmp/tmpezgat2mf/tmp/FiniteSets.tla
-Parsing file /tmp/tmpezgat2mf/tmp/Sequences.tla
+Running breadth-first search Model-Checking with fp 101 and seed 2150413989785259707 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 773819] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmph86p91pt/WaveCycle.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmph86p91pt/tmp/Naturals.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmph86p91pt/tmp/FiniteSets.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmph86p91pt/tmp/Sequences.tla
 Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module WaveCycle
-Starting... (2026-12-06 00:19:31)
+Starting... (2026-12-06 01:24:57)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-06 00:19:32.
+Finished computing initial states: 1 distinct state generated at 2026-12-06 01:24:58.
 Error: Invariant NeedsMergedCode is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -581,4 +538,4 @@ State 9: <Launch line 430, col 3 to line 442, col 71 of module WaveCycle>
 106 states generated, 57 distinct states found, 20 states left on queue.
 The depth of the complete state graph search is 9.
 The average outdegree of the complete state graph is 2 (minimum is 0, the maximum 5 and the 95th percentile is 5).
-Finished in 01s at (2026-12-06 00:19:32)
+Finished in 03s at (2026-12-06 01:24:58)

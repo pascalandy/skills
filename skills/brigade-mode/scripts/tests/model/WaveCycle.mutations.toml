@@ -1,6 +1,5 @@
-# Each [[mutation]] removes rules from one scenario of WaveCycle.tla and names
-# what TLC must then report, in the format of
-# authoring/andy/rolling-wave-planning/scripts/tests/model/mutations.toml.
+# Each [[mutation]] removes rules from one scenario of WaveCycle.tla and
+# names what TLC must then report. check_models.py runs them.
 #
 #   scenario  the config file, without `.cfg`
 #   off       the rules to set FALSE
@@ -8,11 +7,12 @@
 #   why       for "nothing" only: why no rule of the model breaks
 #   seed      the fix commit and its parent when the mutation puts back a
 #             defect from git history
-#   as_written  the counterexample of the route at 37fc2011 that the
-#             mutation replays: the rule that phase C added, switched off
+#   finding   the counterexample of the route at 37fc2011 that the mutation
+#             replays: the rule that phase C added, switched off
 #
 # Each [[reach]] names an invariant that TLC must violate in its scenario:
-# each says that one state of the machine is never reached.
+# each says that one state of the machine is never reached. Each [[anchor]]
+# quotes the prose of a rule; `file` is relative to authoring/andy/brigade-mode/.
 
 # --- Launch of a wave -----------------------------------------------------
 
@@ -39,7 +39,7 @@ breaks = "OnePoAtATime"
 scenario = "WaveCycle.base"
 off = ["RDemoFromPlan"]
 breaks = "DemoAfterWave"
-as_written = "C1: the demo batch starts before a task that a triage added"
+finding = "C1: the demo batch starts before a task that a triage added"
 
 [[mutation]]
 scenario = "WaveCycle.base"
@@ -69,31 +69,31 @@ breaks = "GateNeedsPass"
 scenario = "WaveCycle.base"
 off = ["ROneQaSlot"]
 breaks = "OneQaAgent"
-as_written = "C2: two QA agents test one carried QA task"
+finding = "C2: two QA agents test one carried QA task"
 
 [[mutation]]
 scenario = "WaveCycle.carry"
 off = ["ROneQaSlot"]
 breaks = "OneQaAgent"
-as_written = "C2: the same, with no deferral and no gate"
+finding = "C2: the same, with no deferral and no gate"
 
 [[mutation]]
 scenario = "WaveCycle.base"
 off = ["ROneQaSlot"]
 breaks = "EpicClosesClean"
-as_written = "C3: a second run of a carried QA task files a finding under a closed epic"
+finding = "C3: a second run of a carried QA task files a finding under a closed epic"
 
 [[mutation]]
 scenario = "WaveCycle.crash"
 off = ["RQaRetryCheck"]
 breaks = "OneQaAgent"
-as_written = "C4: a lost QA taskId write leads to a second QA agent"
+finding = "C4: a lost QA taskId write leads to a second QA agent"
 
 [[mutation]]
 scenario = "WaveCycle.timeout"
 off = ["RQaConfirmStop"]
 breaks = "OneQaAgent"
-as_written = "C6: a QA attempt that looks failed gets a fresh agent beside it"
+finding = "C6: a QA attempt that looks failed gets a fresh agent beside it"
 
 # --- Findings -------------------------------------------------------------
 
@@ -101,7 +101,7 @@ as_written = "C6: a QA attempt that looks failed gets a fresh agent beside it"
 scenario = "WaveCycle.crash"
 off = ["RKeepFindings"]
 breaks = "NoFindingLost"
-as_written = "C5: a registry rebuild loses a pending finding"
+finding = "C5: a registry rebuild loses a pending finding"
 
 [[mutation]]
 scenario = "WaveCycle.base"
@@ -142,7 +142,7 @@ breaks = "NeedsMergedCode"
 scenario = "WaveCycle.fullstop"
 off = ["RFullStopNoReview"]
 breaks = "OneCookPerTask"
-as_written = "C7: under full-stop, a wave review carries unmerged tasks to a second Cook"
+finding = "C7: under full-stop, a wave review carries unmerged tasks to a second Cook"
 
 # --- Deferral by a triage -------------------------------------------------
 
@@ -317,3 +317,45 @@ scenario = "WaveCycle.fullstop"
 [[reach]]
 rule = "NotDeferredMerged"
 scenario = "WaveCycle.base"
+
+# --- Anchors: the prose of each rule that phase C added -------------------
+
+[[anchor]]
+rule = "RDemoFromPlan"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Put it in its own batch, with no stored dependencies: Launch reads them from the plan"
+
+[[anchor]]
+rule = "RDemoFromPlan"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Launch a `WNN-DEMO` batch only when `plan_graph.py --ready` answers `ready` for its task"
+
+[[anchor]]
+rule = "ROneQaSlot"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "unless the QA task has one: it keeps one slot for the run, also when a wave review carries it"
+
+[[anchor]]
+rule = "RQaRetryCheck"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Before a retry, check whether a launch already created the QA agent"
+
+[[anchor]]
+rule = "RQaConfirmStop"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "If the QA agent fails or stops without `🧪 QA done`, and no Stop came, confirm that it stopped acting on the environment, then start a fresh one once"
+
+[[anchor]]
+rule = "RKeepFindings"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "list under `[[forProductOwner]]` each finding, Cook report or answer of Pascal that waits for a Product Owner task, with its URL, until a launch message gives it as `Inputs`"
+
+[[anchor]]
+rule = "RFullStopNoReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Never under full-stop: the run closes after the first wave, as a wave review would give its unmerged tasks a second Cook"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "While a wave review is due, that work goes in its `Inputs` instead"
