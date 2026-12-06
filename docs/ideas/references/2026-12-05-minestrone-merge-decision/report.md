@@ -1,285 +1,191 @@
-# Minestrone merge decision: phase B model and counterexamples
+# Minestrone merge decision: model, counterexamples and fix
 
-Phase B for the batch merge decision of the `minestrone` route of `brigade-mode`: the intended rules, one TLA+ spec, TLC runs, seeded bugs and the counterexamples of the route as written. Phase C turns the counterexamples into failing tests and fixes the prose. [leads.md](leads.md) holds the lead ledger.
+The batch merge decision of the `minestrone` route of `brigade-mode`, from a Cook's merge gate to `⛳ Batch delivered` or `⏹️ Batch stopped`. Phase B modeled it in TLA+ and found counterexamples of the route as written. Phase C fixed the prose, reran the same spec on the fixed route and wired the check into `just check`. [leads.md](leads.md) holds the lead ledger.
 
-Three kinds of evidence stay apart below. **Source** means I read it in the prose. **Model-checked** means TLC reported it on `MergeDecision.tla`. **Run against the real thing**: nothing in this phase. No minestrone run was driven or replayed.
+Three kinds of evidence stay apart below:
+
+- **Source**: read in the prose
+- **Model-checked**: TLC reported it on `MergeDecision.tla`
+- **Run against the real thing**: nothing. No surface of the fix reads a run's files, so no minestrone run was driven, replayed or read
 
 ## Scope and SHA
 
 | What | Value |
 |---|---|
-| Start SHA | `37fc20112c403833e4660ae35281d8e34367d684`, `origin/main` after `git fetch origin`. It matches the brief, so the inventory's citations needed no shift |
+| Start SHA | `37fc20112c403833e4660ae35281d8e34367d684`, `origin/main` at the start of phase B and phase C |
+| Fix SHA | `e14fbe9d`, the prose fix. `9d65e8d9` holds the tests before it |
 | Branch | `brigade-minestrone-merge-decision` |
 | Machine | One batch from `authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:7` (freeze) to `⛳ Batch delivered` or `⏹️ Batch stopped` (`authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:36`) |
 | Actors | One Cook that can crash once, the Head Chef, Pascal, a trunk that another Cook or somebody outside the run moves, and the message queues between Cook and Head Chef |
-| Out of scope | Which batch, QA item, demo batch or Product Owner task launches: the wave-cycle machine of the other worker |
-| Files | `authoring/andy/brigade-mode/scripts/tests/model/MergeDecision.tla`, 19 `MergeDecision.<scenario>.cfg`, `MergeDecision.mutations.toml`, `MergeDecision.tlc/` |
+| Out of scope | Which batch, QA item, demo batch or Product Owner task launches: the wave-cycle machine |
+| Files | `authoring/andy/brigade-mode/scripts/tests/model/`: `MergeDecision.tla`, 15 `MergeDecision.<scenario>.cfg`, `MergeDecision.mutations.toml`, `MergeDecision.tlc/`, and the shared runner `check_models.py` |
 
-All paths below are repository-relative. `minestrone.md` is `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md` and `sop/` is `authoring/andy/brigade-mode/playbooks/minestrone/sop/` only in the trace tables, where the full path would not fit. Every line number is at the start SHA.
+`minestrone.md` is `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md` and `sop/` is `authoring/andy/brigade-mode/playbooks/minestrone/sop/` in the tables below. The fix changed lines in place: every line number of the start SHA still holds.
 
-## Intended rules
+## What changed in the route
 
-Rules 1 to 12 restate section 6.2 of the phase A inventory. I reread each citation at the start SHA. The model rule is the TLA+ name.
+One mechanism closes M-L1 and M-L8: a freeze number. Each freeze of new heads takes the next number. Every readiness message and every decision carries it. The Cook acts only on a decision for its current freeze. The Head Chef keeps each Cook's latest freeze and treats a withdrawal as final for it. A message for an older freeze changes nothing, whatever order it arrives in.
 
-| # | Kind | Rule in domain words | Model rule | Source |
-|---|---|---|---|---|
-| 1 | Safety | A batch never merges under full-stop | `NoMergeUnderFullStop` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:126`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:8` |
-| 2 | Safety | A batch never merges while a hard stop is open that Pascal has neither answered nor authorized in advance within the diff's scope | `NoMergeOpenHardStop` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:170`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:53` |
-| 3 | Safety | What merges was reviewed, or its doubt settled by the Head Chef, and tested on its own heads | `MergesWhatWasReviewed` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:148`, `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:157-159` |
-| 4 | Safety | A Head Chef `🔀 Merge` covers only the heads it saw | `DecisionCoversItsHeads` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:96`, `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:100` |
-| 5 | Safety | After the Cook reads Stop, no merge command starts unless one already runs. The Head Chef sends no `🔀 Merge` after it reads Stop | `StopVoidsUnusedApproval`, `NoMergeDecisionAfterStop` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:159`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-run.md:104`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:179` |
-| 6 | Safety | No deploy runs twice | `DeploysOnce` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:243` |
-| 7 | Safety | Only Pascal drops a batch | `OnlyPascalDrops` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:104` |
-| 8 | Liveness | Every `🍽️ Batch ready` the Head Chef reads gets a decision or a line for Pascal | `ReadyGetsAnswer` | `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:53`, `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:80` |
-| 9 | Liveness | A hard stop the cards will hit is asked at Align, so the merge does not wait on an absent Pascal | `BatchEnds` in `MergeDecision.away` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:177`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:10` |
-| 10 | Liveness | Under full-stop, a batch reaches ready even with an open hard stop that only the merge would cross | `BatchEnds` in `MergeDecision.fullstop` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:126` |
-| 11 | Liveness | A merge that fails twice reaches Pascal as a fault | `FaultReachesPascal` | `authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:24`, `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:179` |
-| 12 | Liveness and safety | Every batch ends delivered or stopped, and the Head Chef counts it once | `BatchEnds`, `CountedOnce` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:85`, `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:101` |
-| 13 | Safety, added | No merge command starts while a trunk commit since the base touches the PR's files. Added because the inventory listed M-L4 without a rule for it | `MergesOnCheckedTrunk` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:148`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:12` |
-| 14 | Safety, added | The Head Chef's record of a Cook's phase never stays on a phase report while the Cook went back to work without telling it. Added because the Watchdog's long-batch alert reads that record | `FixIsReported` | `authoring/andy/brigade-mode/playbooks/minestrone/sop/watchdog.md:43`, `authoring/andy/brigade-mode/playbooks/minestrone/sop/watchdog.md:82` |
-| 15 | Safety, added | The final outcome matches GitHub and the deploy. Added so that the rule "finish a release already running" has something to break | `OutcomeTellsTruth` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:67` |
-| 16 | Safety, added | Without Pascal's "full stop", a delivered batch has merged. Seed `3a7084ff` as a rule on the end state | `FullSendUnlessAsked` | `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:24` |
+| Line | Before | After | Lead |
+|---|---|---|---|
+| `minestrone.md:68` | 🔀 after the merge rule authorizes frozen heads or Head Chef sends `🔀 Merge`, through release | Adds "for their freeze" and "a Stop read before the first merge command ends it with no merge" | M-L1, M-L2 |
+| `minestrone.md:96` | `🔀 Merge` settles the doubted gate "for frozen heads" | "for the heads of its freeze" | M-L1 |
+| `minestrone.md:100` | `Readiness withdrawn` "withdraws a pending merge decision" | "withdraws its freeze and any merge decision for it" | M-L8 |
+| `minestrone.md:102` | Stop closes remaining work "after an active merge finishes" | "once a stack whose first PR landed has landed" | M-L3 |
+| `minestrone.md:159` | "Stop voids unused approval." | Adds ": approval that no merge command used yet." | M-L2 |
+| `minestrone.md:264` | Detail names "the frozen heads it covers" | "the freeze number and frozen heads it covers" | M-L1 |
+| `minestrone.md:268` | A Cook lists its PRs and heads in ready or merging, "and again after a restack" | Defines the freeze number, puts it in ready, merging and withdrawal, and has `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat it | M-L1, M-L8 |
+| `minestrone.md:277` | `🍽️ Batch ready · Cook <b>.1 <id4>` | `🍽️ Batch ready · freeze <n> · Cook <b>.1 <id4>` | M-L1 |
+| `sop/cook-closing.md:8` | Waits for Head Chef's decision | Adds "A decision for another freeze is stale: record it and keep waiting." | M-L1 |
+| `sop/cook-closing.md:24` | "Report partial outcome and withdrawn readiness" | "Report partial outcome"; Fix step 1 now sends the withdrawal | M-L7 |
+| `sop/cook-run.md:85` | "If `🍽️ Batch ready` was sent, send `Readiness withdrawn`." | "If you sent `🍽️ Batch ready` or `🔀 Batch merging` for the current freeze, send `Readiness withdrawn` for it." | M-L7 |
+| `sop/cook-run.md:104` | "Finish a merge or release already running" | Finishes a running merge command or release, lands the rest of a stack whose first PR landed unless a merge fails, and runs no announced merge whose first command has not run | M-L2, M-L3, M-L12 |
+| `sop/head-chef.md:52` | Records each Cook's received phase | Also its freeze number. A report for an older freeze, or a ready or merging report for a withdrawn one, is stale | M-L8 |
+| `sop/head-chef.md:53` | Sends `🔀 Merge`, `⏳ Rework` or `🍽️ Hold` | Adds "for its freeze" | M-L1 |
 
-### Product decisions Q-M1 and Q-M2
+Pascal's decisions of 2026-12-05 are rules of the route now:
 
-Each option is a constant, `QM1` and `QM2`. The Cook follows them only when the fix constant `FDecided` is TRUE. As written, the prose lets the Cook read either way, so `FDecided` is FALSE in the scenario that models it. Each option asserts its own rule:
+- Q-M1 (b): a Stop read after `🔀 Batch merging` and before the first merge command means no merge. Only a merge command already running counts as running
+- Q-M2 (a): a Stop in the middle of a plain stack lands the rest of the approved stack
 
-| Rule | Asserted by | Meaning |
+Only minestrone changed. No shared file of the skill changed: `SKILL.md`, `references/` and `scripts/replay/` are as they were, so every older route behaves as before. The message prefixes that `scripts/replay/t3.py` matches, such as `🍽️ Batch ready`, still open each message.
+
+## No executable surface
+
+Phase B proposed a pre-merge script for M-L1: does this decision cover these heads. It does not earn its place:
+
+- The freeze number makes the Cook compare one small integer from the decision with its own, not a list of SHAs
+- The tree comparison of `minestrone.md:159` decides whether loop approval carries across a restack. The fix does not touch it, and a decision never carries across freezes
+- A script that wraps `git rev-parse <top>^{tree}` and two base SHAs is a pass-through. It needs the script-conventions CLI block and tests for one comparison
+- An independent design read on GPT-6.2 Sol, briefed with the code and not with this conclusion, recommended prose only for the same reasons
+
+For M-L7 and M-L8, phase B proposed a Watchdog checker of title and slot combinations. The fix makes those combinations unreachable instead, so no checker was added.
+
+Every counterexample therefore stays model-checked only. Without a surface, the brief's stateful property-based tests have nothing to drive, and none were written. No surface reads `watch.toml` or `wake.toml`, so nothing ran against the 43 files of past runs that phase B found.
+
+## Rules
+
+Each rule the prose states is a constant `R<Name>` of `MergeDecision.tla`, `TRUE` in every scenario. 25 rules. Each cites its `path:line` in the spec. The rules phase C added:
+
+| Rule | Prose | Replaces |
 |---|---|---|
-| `StopVoidsUnusedApproval` | The prose, `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:159` | No first merge command after the Cook reads Stop |
-| `AnnouncedMergeRuns` | Q-M1 (a) | Stop never drops a merge already announced with `🔀 Batch merging` |
-| `StackLandsWhole` | Q-M2 (a) | Stop never leaves a plain stack half landed |
-| `NoLandAfterStop` | Q-M2 (b) | No PR lands after the Cook reads Stop |
+| `RFreezeNumbers` | `minestrone.md:268`, `sop/cook-closing.md:8`, `sop/head-chef.md:52` | `FMergeNamesHeads` of phase B, which named heads and did not close M-L8 |
+| `RWithdrawAfterMerging` | `sop/cook-run.md:85` | `FWithdrawAfterMerging`, and `RWithdrawOnFail`: the failed-merge path enters Fix after `🔀 Batch merging`, so the new sentence covers it |
+| `RStopVoidsAnnounced` | `sop/cook-run.md:104`, `minestrone.md:159` | `FDecided` with `QM1 = "b"` |
+| `RLandWholeStack` | `sop/cook-run.md:104` | `FDecided` with `QM2 = "a"` |
+| `RStopEndsLanding` | `sop/cook-run.md:104` | Nothing: M-L12 is new in phase C |
 
-Model-checked, with `FDecided`, a two-PR plain stack and Stop allowed:
+The safety rules, as invariants: `NoMergeUnderFullStop`, `NoMergeOpenHardStop`, `MergesWhatWasReviewed`, `DecisionCoversItsHeads`, `StopVoidsUnusedApproval`, `NoMergeDecisionAfterStop`, `DeploysOnce`, `OnlyPascalDrops`, `MergesOnCheckedTrunk`, `FixIsReported`, `CountedOnce`, `OutcomeTellsTruth`, `FullSendUnlessAsked` and `StackLandsWhole`. The liveness rules, as properties: `BatchEnds`, `ReadyGetsAnswer` and `FaultReachesPascal`. Phase B's `AnnouncedMergeRuns` and `NoLandAfterStop` asserted the options Pascal did not choose. They are gone; the mutations of `RStopVoidsAnnounced` and `RLandWholeStack` run those options.
 
-| Options | Scenario | `StopVoidsUnusedApproval` | `AnnouncedMergeRuns` | `StackLandsWhole` | `NoLandAfterStop` |
-|---|---|---|---|---|---|
-| Q-M1 (b), Q-M2 (a): defaults | `MergeDecision.stop.qmdefault` | holds | broken | holds | broken |
-| Q-M1 (a), Q-M2 (a) | `MergeDecision.stop.qm1a` | broken | holds | holds | broken |
-| Q-M1 (b), Q-M2 (b) | `MergeDecision.stop.qm2b` | holds | broken | broken | holds |
-
-Each option breaks the rule of the other option, as expected. The deciding difference is the first column. Q-M1 (a) breaks a rule the prose states today, so choosing it means rewording `authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:159`. Q-M2 (b) breaks only the rule of Q-M2 (a). The other 15 rules hold under every option.
-
-## The spec
-
-`MergeDecision.tla` models one Cook with nine phases: at the gate, served (🍽️), announced (🔀 sent, before the first merge command), landing, deploying, in Fix, fault (⏸️), closing (🧹) and done. The Head Chef reads Cook reports and decides `🔀 Merge`, `⏳ Rework`, `🍽️ Hold` or asks Pascal. Pascal answers, cuts or says Stop. Messages wait in two queues, one for each direction. A message can stay queued, be read late or arrive a second time (`Redeliver`). With `Reorder` TRUE, a receiver can read a newer message before an older one. A message counts only when its receiver reads it. The environment adds watch findings, merge failures, one Cook crash between deploy and record, and one trunk commit that touches the PR's files. Each stated rule is a constant `R<Name>`, 21 in all, TRUE in every scenario. Each fix that the prose lacks is a constant `F<Name>`, FALSE unless a run names it. Every action and guard cites its line in a comment.
-
-The model leaves out:
-
-- Deploy classes: one deploy, which succeeds
-- The release step and `Cards merged`
-- A required check that stays unconfirmed: only a review doubt goes to the Head Chef
-- The trunk check before each later PR of a plain stack
-- A watch finding while the stack lands (M-L6) and a `⏹️ Cut` (M-L9)
-- A Head Chef crash. It rebuilds `watch.toml` from its thread history (`authoring/andy/brigade-mode/playbooks/minestrone/sop/head-chef.md:46`), so a crash adds only a repeated decision, which `Redeliver` covers
-- A Cook replacement as a separate actor: the crash covers its retry risk
-- A second batch as a full Cook: it appears only as the trunk commit of `TrunkMoves`
-
-Bounds: at most 2 PRs, 3 versions of shipped behavior (`MaxSubj = 2`, 1 in the reach run), 1 watch finding, 2 reworks, 1 hold, 2 repeated deliveries, 2 merge failures, 1 crash and 1 trunk commit. A longer chain of Fix rounds, a third PR or a second Stop is not explored.
+Each `[[anchor]]` of `MergeDecision.mutations.toml` quotes the prose of a new rule. The check fails when an edit removes that text from its file. A model alone cannot see the prose, so the anchors are what makes `just check` refuse an edit that brings a defect back.
 
 ## TLC results
 
-TLC 2.19 (`tla2tools` 1.7.4) on Java Temurin 25, the pins of the statechart skill, one worker. Fairness: weak fairness on every Cook action, on every Head Chef action, and on the reading of each message. Pascal's answers have weak fairness only when `PascalHere` is TRUE. Findings, failures, crashes, Stop and trunk commits have no fairness: they may or may not happen. Each scenario run checks deadlock. Each rule was also checked alone, with deadlock checking off, to give its own verdict. A liveness rule here always ran with its fairness, so no rule is "not checked" for lack of it.
+TLC 2.19 (`tla2tools` 1.7.4) on Java Temurin 25, the pins of the statechart skill, one worker. Fairness: weak fairness on every Cook action, on every Head Chef action, and on the reading of each message. Pascal's answers have weak fairness only when `PascalHere` is TRUE. Findings, failures, crashes, Stop and trunk commits have no fairness. Each scenario checks deadlock, the 14 invariants and the 3 properties. `MergeDecision.tlc/summary.md` lists every run with its verdict and distinct states.
 
-`MergeDecision.tlc/summary.json` holds all 392 runs. Distinct states are TLC's count for the run that checks every rule. A broken scenario stops at its first error, so its count is partial. The `rule-*` run of a holding rule explores the whole graph: `MergeDecision.reorderask` has 2,860 states.
+| Scenario | Bounds beyond the base (2 PRs, plain stack, full-send, no hard stop) | Distinct states | Verdict |
+|---|---|---|---|
+| `send` | Loop 2 may end without APPROVE, 2 reworks, 1 hold, trunk moves while the Cook waits | 4,108 | Every rule holds |
+| `hardstop` | A hard stop that appears in the run, Pascal answers or cuts, 1 rework | 50 | Every rule holds |
+| `advance` | A hard stop known at Align, a rework can leave its scope | 157 | Every rule holds |
+| `away` | Hard stop known at Align, Pascal away | 38 | Every rule holds |
+| `fullstop` | Full-stop, merge-only hard stop, Pascal away, 1 rework | 36 | Every rule holds |
+| `faults` | No doubt, the merge command fails twice | 404 | Every rule holds |
+| `deploy` | 1 PR, the Cook crashes after its deploy | 25 | Every rule holds |
+| `dup` | Any message arrives up to twice | 924 | Every rule holds |
+| `stop` | Stop, 1 merge failure | 1,604 | Every rule holds |
+| `stopfast` | 1 PR, no doubt, Stop | 83 | Every rule holds |
+| `stale` | 1 PR, 1 watch finding while frozen | 412 | Every rule holds |
+| `reorder` | As `send` with 1 rework, 1 hold, and a receiver that reads any queued message first | 495 | Every rule holds |
+| `reorderask` | 1 PR, hard stop in the run, 1 finding, 1 repeated delivery, reordering | 27,103 | Every rule holds |
+| `reach` | Most of the environment at once: hard stop, Stop, cut, finding, rework, hold, failure, crash, trunk move | 880,094 | Every rule holds. About 6 minutes, so only the recording checks it |
+| `race` | 1 PR, a trunk commit can land between the trunk check and the merge command | 17 at the error | Open: `MergesOnCheckedTrunk` breaks (M-L4) |
 
-| Scenario | What it adds | Distinct states | Depth | Verdict |
-|---|---|---|---|---|
-| `send` | Full-send, 2 PRs, doubt, 2 reworks, 1 hold, trunk moves while the Cook waits | 3,293 | 32 | All 17 rules hold |
-| `hardstop` | A hard stop that appears in the run, Pascal answers or cuts | 50 | 14 | All hold |
-| `advance` | A hard stop known at Align, a rework can leave its scope | 157 | 19 | All hold |
-| `away` | Seed scenario: hard stop known at Align, Pascal away | 38 | 13 | All hold |
-| `fullstop` | Seed scenario: full-stop, merge-only hard stop, Pascal away | 36 | 11 | All hold |
-| `faults` | The merge command fails twice | 358 | 28 | All hold |
-| `deploy` | The Cook crashes after its deploy | 25 | 11 | All hold |
-| `dup` | Any message arrives up to twice | 924 | 17 | All hold |
-| `stop` | Stop, with `FDecided` at the defaults | 216 | 16 | All hold |
-| `stopfast` | Stop, one PR, no doubt, with `FDecided` | 83 | 13 | All hold |
-| `stop.qmdefault`, `stop.qm1a`, `stop.qm2b` | Decision runs, table above | 37, 72, 37 | 5, 7, 5 | See the decision table |
-| `stale` | Route as written: 1 watch finding while frozen | 12 | 3 | Broken: `DecisionCoversItsHeads`, `MergesWhatWasReviewed`, `FixIsReported` |
-| `stopwritten` | Route as written: Stop, Q-M1 and Q-M2 left to the Cook | 75 | 7 | Broken: `StopVoidsUnusedApproval`, `StackLandsWhole` |
-| `race` | Route as written: a trunk commit can land after the trunk check | 17 | 5 | Broken: `MergesOnCheckedTrunk` |
-| `reorder` | As `send` with `Reorder` | 126 | 10 | Broken: `BatchEnds` (deadlock) |
-| `reorderask` | Hard stop, 1 finding, `Reorder`, plus `FMergeNamesHeads` to keep M-L1 out | 342 | 9 | Broken: `BatchEnds` (deadlock) |
+Bounds shared by every scenario: at most 3 versions of shipped behavior (2 in `reach`), 1 crash and 1 trunk commit. A third PR, a native stack, a second Stop or a longer chain of Fix rounds is not explored.
 
-Each holding scenario checks the 14 safety rules of the table above (rules 1 to 7 and 13 to 16, with `StackLandsWhole` for the Q-M2 default) and the 3 liveness properties. In every holding scenario, each of them holds. In the finding scenarios, the rules not listed as broken hold.
+### Rule by rule, as written against fixed
 
-### Mutations
+Same spec, same bounds, with three widenings in phase C: `stop` gained 1 merge failure, `reorderask` gained 1 repeated delivery, and `reach` became a scenario with every rule. `reach` moves trunk only while the Cook waits, so M-L4 stays in `race` alone.
 
-Each mutation sets rules FALSE on a holding scenario and names what TLC must report. All 21 report what they name. A liveness mutation reports "Temporal properties were violated".
+| Rule | Route as written | Fixed route |
+|---|---|---|
+| `MergesWhatWasReviewed` | Broken in `stale` (M-L1) | Holds |
+| `DecisionCoversItsHeads` | Broken in `stale` (M-L1) | Holds |
+| `FixIsReported` | Broken in `stale` (M-L7) | Holds |
+| `StopVoidsUnusedApproval` | Broken in `stopwritten` (M-L2) | Holds |
+| `StackLandsWhole` | Broken in `stopwritten` (M-L3) | Holds |
+| `BatchEnds` | Broken in `reorder` and `reorderask` (M-L8), and after a failed merge past Stop (M-L12, found in phase C) | Holds |
+| `MergesOnCheckedTrunk` | Broken in `race` (M-L4) | Still broken in `race`: open |
+| The other 10 rules | Hold | Hold |
 
-| # | Scenario | Rule off | Breaks | Distinct states |
-|---|---|---|---|---|
-| 1 | `away` | `RAdvance` | `BatchEnds` (seed `5d1e7bcd`) | 6 |
-| 2 | `fullstop` | `RDefer` | `BatchEnds` (seed `6cb19af9`) | 6 |
-| 3 | `send` | `RDefaultSend` | `FullSendUnlessAsked` (seed `3a7084ff`) | 11 |
-| 4 | `hardstop` | `RHcWaitsPascal` | `NoMergeOpenHardStop` (synthetic safety seed) | 25 |
-| 5 | `fullstop` | `RFullStopNoMerge` | `NoMergeUnderFullStop` | 11 |
-| 6 | `advance` | `RAdvScope` | `NoMergeOpenHardStop` | 52 |
-| 7 | `hardstop` | `RHardStopGate` | `NoMergeOpenHardStop` | 10 |
-| 8 | `send` | `RDropNeedsPascal` | `OnlyPascalDrops` | 10 |
-| 9 | `hardstop` | `RWithdrawAsk` | nothing: no withdrawal reaches the Head Chef while its ask is open there, and a stale answer is the M-L1 path | 50 |
-| 10 | `send` | `RHeldAsks` | `ReadyGetsAnswer` | 1,749 |
-| 11 | `send` | `RReapprove` | `MergesWhatWasReviewed` | 84 |
-| 12 | `send` | `RRecheck` | `MergesWhatWasReviewed` | 95 |
-| 13 | `send` | `RTrunkCheck` | `MergesOnCheckedTrunk` | 23 |
-| 14 | `send` | `RWithdrawOnFix` | `FixIsReported` | 16 |
-| 15 | `faults` | `RWithdrawOnFail` | `FixIsReported` | 6 |
-| 16 | `faults` | `RFaultTwice` | `FaultReachesPascal` | 554 |
-| 17 | `deploy` | `RCheckBeforeRetry` | `DeploysOnce` | 12 |
-| 18 | `dup` | `RCountSlots` | `CountedOnce` | 733 |
-| 19 | `stop` | `RStopClears` | `NoMergeDecisionAfterStop` | 29 |
-| 20 | `stopfast` | `RStopCook` | `StopVoidsUnusedApproval` | 40 |
-| 21 | `stop` | `RFinishRunning` | `OutcomeTellsTruth` | 136 |
+No rule is broken by the fix.
+
+## Mutations
+
+Each mutation sets rules FALSE on a holding scenario and names what TLC must report. All 29 report what they name; one breaks nothing and says why. Each rule has a mutation.
+
+| Kind | Mutations |
+|---|---|
+| Seeds from git history | `away` without `RAdvance` breaks `BatchEnds` (`5d1e7bcd`). `fullstop` without `RDefer` breaks `BatchEnds` (`6cb19af9`). `send` without `RDefaultSend` breaks `FullSendUnlessAsked` (`3a7084ff`) |
+| Synthetic safety seed | `hardstop` without `RHcWaitsPascal` breaks `NoMergeOpenHardStop`. History holds no safety fix of this machine |
+| Counterexamples as written | 8, one per lead below |
+| Every other rule | 17, as phase B, with `RWithdrawOnFail` replaced by `faults` without `RWithdrawAfterMerging`. One of them breaks nothing, below |
+| Breaks nothing | `reorderask` without `RWithdrawAsk`: the ask left open names the withdrawn freeze, so Pascal's answer becomes a `🔀 Merge` the Cook ignores. The withdrawal notice spares Pascal an obsolete question, and no rule tracks his time |
 
 ## Seeded bugs
 
-A tool worker ran `git log -S` on 16 merge and approval strings (`Readiness withdrawn`, `withdraws a pending merge decision`, `Stop voids unused approval`, `Finish a merge or release already running`, `for frozen heads`, `🔀 Merge`, `Batch merging`, `Right before the merge command`, `merge fails twice`, `advance authorization` and 6 more) over `authoring/andy/brigade-mode` and `authoring/andy-devtools`, plus `git log --grep=merge`. Each commit it kept either adds a policy, copies a route, or fixes waiting. None describes a merge that should not have happened. The inventory's claim holds: history has no safety fix of this machine. Mutation 4 is the synthetic safety seed, labelled `seed = "synthetic"` in `MergeDecision.mutations.toml`.
+| Fix SHA | Parent SHA | What the parent text lacked | Rule switched off | Caught by TLC | Caught by the suite |
+|---|---|---|---|---|---|
+| `5d1e7bcdf7f6e21e81e5f3679f2c419980a8a2cc` | `51c7506f18b15d4d41e6cc8db15eccfa02bb57fc` | Align drafted no advance authorization for a gate exception the cards would hit | `RAdvance` in `away` | `BatchEnds` fails: the Head Chef asks an absent Pascal | `away-RAdvance-BatchEnds` |
+| `6cb19af909dda16cd20813bc6ca5dfac28a8c09b` | `89a5de124cd0d78e98494194296bfbce3c982485` | Full-stop counted a merge-only hard stop as open | `RDefer` in `fullstop` | `BatchEnds` fails | `fullstop-RDefer-BatchEnds` |
+| `3a7084ffdd4911216428678e424e0d16ae8fbb93` | `c5c52e0a412a8e708e95c9ba3cf73896e73cd658` | The default delivery mode was full-stop | `RDefaultSend` in `send` | `FullSendUnlessAsked` breaks | `send-RDefaultSend-FullSendUnlessAsked` |
+| none (synthetic) | none | The Head Chef sends `🔀 Merge` while a hard stop is open | `RHcWaitsPascal` in `hardstop` | `NoMergeOpenHardStop` breaks | `hardstop-RHcWaitsPascal-NoMergeOpenHardStop` |
 
-| Fix SHA | Parent SHA | What the parent text lacked | Rule switched off | What TLC reports |
-|---|---|---|---|---|
-| `5d1e7bcdf7f6e21e81e5f3679f2c419980a8a2cc` | `51c7506f18b15d4d41e6cc8db15eccfa02bb57fc` | In escargot, Align drafted no advance authorization for a gate exception the cards would hit. The fix body: "licence-touching merges waited about 3 h for Pascal while he was away" | `RAdvance` in `away` | The Cook sends `🍽️ Batch ready`, the Head Chef asks Pascal, Pascal never answers. The trace ends in stuttering at state 4: `BatchEnds` fails, which matches the 3 h wait |
-| `6cb19af909dda16cd20813bc6ca5dfac28a8c09b` | `89a5de124cd0d78e98494194296bfbce3c982485` | The parent has no full-stop mode. The defect lived between review rounds of PR #1207, whose sub-commit says "Sol's review found a full-stop batch blocked on open cards and merge-only hard stops". The fix added "counting none that Decisions defers under full-stop" to cook-closing step 2 | `RDefer` in `fullstop` | The full-stop Cook counts the merge-only hard stop as open, sends `🍽️ Batch ready`, the Head Chef asks Pascal, who is away. Stuttering at state 4: `BatchEnds` fails |
-| `3a7084ffdd4911216428678e424e0d16ae8fbb93` | `c5c52e0a412a8e708e95c9ba3cf73896e73cd658` | The parent's Align said "Set delivery mode from Pascal's words, else full-stop". The fix body: "the tasks that need merged code never started" | `RDefaultSend` in `send` | With no "full stop" from Pascal, the Cook ends ready and unmerged and reports `⛳ Batch delivered` at state 3: `FullSendUnlessAsked` breaks. A batch that waits on merged code is the wave cycle, so this seed is a configuration of the model, not a missing guard |
-| none (synthetic) | none | The Head Chef sends `🔀 Merge` while a hard stop is open | `RHcWaitsPascal` in `hardstop` | `🍽️ Batch ready`, `🔀 Merge`, `🔀 Batch merging`, trunk check, merge command at state 6: `NoMergeOpenHardStop` breaks |
+The suite is `check_models.py`, so "caught by TLC" and "caught by the suite" are the same run. `MergeDecision.tlc/` keeps the full trace of each seed.
+
+## Counterexamples, red and green
+
+For a model trace, the red test is the scenario with the rule of the fix switched off. It breaks the rule it names before and after the prose fix, because it replays the route as written. The prose fix is red-green in the anchor test: `test_the_prose_of_each_anchored_rule_is_still_there` failed before the fix and passes after it. `MergeDecision.tlc/<mutation>.out` holds each full trace.
+
+| Lead | Red test, route as written | Green test, fixed route |
+|---|---|---|
+| M-L1, a `🔀 Merge` for an older ready merges heads nobody decided | `stale-RFreezeNumbers-MergesWhatWasReviewed`, `stale-RFreezeNumbers-DecisionCoversItsHeads` | `stale` holds |
+| M-L7, Fix after `🔀 Batch merging` leaves the Head Chef on 🔀 | `stale-RWithdrawAfterMerging-FixIsReported`, `faults-RWithdrawAfterMerging-FixIsReported` | `stale` and `faults` hold |
+| M-L2, Stop after `🔀 Batch merging` still merges | `stop-RStopVoidsAnnounced-StopVoidsUnusedApproval` | `stop` holds |
+| M-L3, Stop leaves a plain stack half landed | `stop-RLandWholeStack-StackLandsWhole` | `stop` holds |
+| M-L8, a reordered withdrawal erases a newer ready | `reorder-RFreezeNumbers-BatchEnds`, `reorderask-RFreezeNumbers-BatchEnds` | `reorder` and `reorderask` hold |
+| M-L12, a merge that fails after Stop sends the Cook to a ready nobody answers | `stop-RStopEndsLanding-BatchEnds` | `stop` holds |
+| M-L4, a trunk commit between the trunk check and the merge command | `race-open-MergesOnCheckedTrunk` | None: open |
+
+M-L8 needed more than names. A first fix named the heads in each message and the Head Chef ignored a withdrawal for other heads. TLC broke `BatchEnds` on `reorderask` in 8 states: the Head Chef read the ready for the new heads, then the ready for the old heads, which replaced the Pascal ask, then the old withdrawal, which cleared it. Heads have no order. A freeze number has one, and the Head Chef that keeps the latest freeze ignores the older ready.
+
+M-L12 is new. TLC found it when `reach` first ran with every rule: after Stop, the second PR of a plain stack fails to merge, the Cook enters Fix, freezes new heads and sends `🍽️ Batch ready`, and the Head Chef, which clears merge items after Stop (`sop/head-chef.md:179`), never answers. `RStopEndsLanding` sends the Cook to Closing instead.
+
+M-L4 stays open, as the launch message allowed. It needs a commit from outside the run (`minestrone.md:238`) or a batch whose real diff left its Align file list. Only a repository setting closes it, such as a required up-to-date branch or a merge queue, and the run changes no repository setting. No sentence of the route closes the window between a fetch and a merge command. `[[open]]` keeps its trace and fails once something closes it.
+
+The red and green runs:
+
+- Red, at `9d65e8d9`, the commit before the prose fix: `just check --only brigade-minestrone-models` gave `2 failed, 65 passed, 1 skipped in 39.62s`. The failures were the anchor test, `playbooks/minestrone/minestrone.md no longer says what RFreezeNumbers models`, and the summary test, before the first recording
+- Green, at `e14fbe9d`, after the prose fix: the same command exits 0 in 25 to 27 seconds, every test passing
 
 ## Reachability
 
-Each non-initial state has an invariant that says it is never reached. TLC violated all 20, so each state is reachable. Seventeen ran on `MergeDecision.reach`, which turns on most of the environment at once. `ReachFault` and `ReachHcFault` ran on `MergeDecision.faults`, because a fault needs two failures. `ReachFullStopReady` ran on `MergeDecision.fullstop`.
+Each non-initial state has an invariant that says it is never reached, and TLC violates all 20. Seventeen run on `reach`, `ReachFault` and `ReachHcFault` on `faults`, and `ReachFullStopReady` on `fullstop`. The states: the Cook phases served, announced, landing, deploying, fix, fault and closing, done as delivered and done as stopped. The Head Chef phases served, merging, merged and final. An open ask, a hold, a fault with the Head Chef, Stop read by the Cook, a rebase after a trunk commit, a Cook crash and a ready full-stop batch.
 
-The states are the Cook phases served, announced, landing, deploying, fix, fault and closing, plus done as delivered and done as stopped. The Head Chef phases are served, merging, merged and final. The other checks cover an open ask to Pascal, a hold, a fault with the Head Chef, Stop read by the Cook, a rebase after a trunk commit, a Cook crash and a ready full-stop batch. No state was unreachable.
+## Check
 
-## Counterexamples of the route as written
+`just check --only brigade-minestrone-models` reproduces every scenario, mutation, reachable state, open counterexample and anchor. The row in `scripts/check.py` runs `check_models.py` with pytest and reads the statechart pins, as `rolling-wave-models` does. It took 27 to 40 seconds on a 20-thread machine. The recording took 4 minutes 42 seconds, most of it `reach`.
 
-Each trace is TLC's shortest, in domain words. I reread every cited line to find a sentence that forbids a step, and found none. The column `Line` cites the step that allows the move.
+`BRIGADE_MODELS_RECORD=1 just check --only brigade-minestrone-models` also rewrites `MergeDecision.tlc/`: `summary.md`, and the full TLC output of each counterexample and seed. It runs `reach` too.
 
-### M-L1: a stale `🔀 Merge` merges heads nobody decided
+The runner checks every `<Model>.<scenario>.cfg` and every `<Model>.mutations.toml` of the folder, so the wave-cycle models plug in with no change to it. It copies the TLC and Java code of `authoring/andy/rolling-wave-planning/scripts/tests/model/check_models.py` instead of importing it. Each skill compiles and installs alone, so a cross-skill import would tie `brigade-mode` to a file of `rolling-wave-planning`.
 
-Model-checked in `MergeDecision.stale`: `DecisionCoversItsHeads` breaks at state 7 and `MergesWhatWasReviewed` at state 9. No repeated or reordered message is needed, only one that arrives late.
-
-| # | Step | Line |
-|---|---|---|
-| 1 | Loop 2 ended without APPROVE. The Cook freezes and sends `🍽️ Batch ready` for heads H0 | `sop/cook-closing.md:8`, `minestrone.md:95` |
-| 2 | A watch finding arrives while frozen. The Cook enters Fix and sends `Readiness withdrawn` | `sop/cook-closing.md:27`, `sop/cook-run.md:85` |
-| 3 | The fix changes shipped behavior. New heads H1, checks rerun, loop 2 again ends without APPROVE | `sop/cook-run.md:86-87`, `minestrone.md:157` |
-| 4 | The Cook sends `🍽️ Batch ready` for H1 and waits on 🍽️ | `sop/cook-closing.md:8` |
-| 5 | The Head Chef reads its oldest report, the ready for H0, settles the doubt and sends `🔀 Merge`. It has not read the withdrawal yet | `sop/head-chef.md:53` |
-| 6 | The Cook reads `🔀 Merge`. The message names no heads, so the Cook records the decision against its frozen heads H1, shows 🔀 and sends `🔀 Batch merging` | `minestrone.md:96`, `sop/cook-closing.md:8` |
-| 7 | The trunk check passes and the Cook merges H1 | `sop/cook-closing.md:12-13` |
-
-Refutation tried: `minestrone.md:100` says a withdrawal "withdraws a pending merge decision", but the Cook cannot tell which ready a head-less `🔀 Merge` answers. `minestrone.md:157` says approval "covers each `🔀 Merge`" until behavior changes, but no line makes the Cook compare the decision's heads with its own. `minestrone.md:268` puts heads in `🍽️ Batch ready`, not in `🔀 Merge`.
-
-Observable: GitHub shows the PR `MERGED` at H1. The Cook's Detail records a merge decision against H1, while the Head Chef's Detail gives its reasons for H0. The Head Chef thread receives `🔀 Batch merging` before it has decided the ready for H1. Its later decision on that ready reaches a Cook that already merged. Pascal then gets the merge notice.
-
-### M-L7: Fix after `🔀 Batch merging` leaves the Head Chef on 🔀
-
-Model-checked in `MergeDecision.stale`: `FixIsReported` breaks at state 3.
-
-| # | Step | Line |
-|---|---|---|
-| 1 | Loop 2 approved, every gate passes. The Cook shows 🔀 and sends `🔀 Batch merging` | `sop/cook-closing.md:8` |
-| 2 | Before the merge command, still frozen, a watch finding arrives. The Cook enters Fix and shows 🍳. It sends nothing, because it never sent `🍽️ Batch ready` | `sop/cook-closing.md:27`, `sop/cook-run.md:85` |
-
-The failed-merge path does report withdrawn readiness (`sop/cook-closing.md:24`). The finding path and the rebase path of `sop/cook-closing.md:12` do not. Refutation tried: `sop/cook-closing.md:27` says Fix "withdraws readiness", but `sop/cook-run.md:85` sends the withdrawal only "If 🍽️ Batch ready was sent".
-
-Observable: the `watch.toml` slot keeps `lastReceivedPhase = "🔀"` (`sop/watchdog.md:43`) while the Cook title shows 🍳. The Watchdog reset `progressSince` at `🔀 Batch merging` (`sop/watchdog.md:25`) and counts long batches only for 🍳 or ⏸️ slots (`sop/watchdog.md:82`), so a long Fix sends no long-batch alert. The consequence is low: the Head Chef's status replies read T3 (`sop/head-chef.md:177`).
-
-### M-L2: Stop after `🔀 Batch merging` can still merge
-
-Model-checked in `MergeDecision.stopwritten`: `StopVoidsUnusedApproval` breaks at state 7. This is product decision Q-M1.
-
-| # | Step | Line |
-|---|---|---|
-| 1 | Every gate passes. The Cook shows 🔀 and sends `🔀 Batch merging` | `sop/cook-closing.md:8` |
-| 2 | Step 3 starts: the worktree check, then the trunk check passes | `sop/cook-closing.md:10-12` |
-| 3 | Pascal says Stop. The Head Chef relays `⏹️ Stop` | `sop/head-chef.md:179` |
-| 4 | The Cook reads Stop. 🔀 means "Cook merges its stack" and Stop step 1 finishes "a merge or release already running", so it may go on | `minestrone.md:57`, `minestrone.md:102`, `sop/cook-run.md:104` |
-| 5 | The first merge command runs after Stop, on an approval that Stop voided | `sop/cook-closing.md:13`, `minestrone.md:159` |
-
-Observable: GitHub shows a merge time later than the Head Chef's Stop relay. The Head Chef records `Batch merged`, and the final report lists the PR as merged.
-
-### M-L3: Stop in the middle of a plain stack can leave it half landed
-
-Model-checked in `MergeDecision.stopwritten`: `StackLandsWhole` breaks at state 7. This is product decision Q-M2.
-
-| # | Step | Line |
-|---|---|---|
-| 1 | Every gate passes, `🔀 Batch merging` sent, trunk check passes | `sop/cook-closing.md:8-12` |
-| 2 | The bottom PR of a two-PR plain stack lands | `sop/cook-closing.md:13` |
-| 3 | Pascal says Stop, the Head Chef relays it | `sop/head-chef.md:179` |
-| 4 | The Cook reads Stop between two merge commands. None runs at that moment, so it may go to Closing | `sop/cook-run.md:104` |
-
-Observable: GitHub shows the bottom PR `MERGED` and the top PR open. The Cook sends `⏹️ Batch stopped` with a partial range (`minestrone.md:287`). Loop 2 approved the whole stack as one subject (`sop/cook-run.md:36`), not the bottom half.
-
-### M-L4: a trunk commit between the trunk check and the merge command
-
-Model-checked in `MergeDecision.race`: `MergesOnCheckedTrunk` breaks at state 5. This is a question, not a finding. Step 3 needs a commit from outside the run (`minestrone.md:238`) or a parallel batch whose real diff left Align's file list. For a parallel batch that keeps to Align's list, `minestrone.md:132` forbids a common file, and the scenarios where trunk moves only while the Cook waits hold.
-
-| # | Step | Line |
-|---|---|---|
-| 1 | Every gate passes, `🔀 Batch merging` sent | `sop/cook-closing.md:8` |
-| 2 | The trunk check finds no trunk commit since the base that touches the PR's files | `sop/cook-closing.md:12`, `minestrone.md:148` |
-| 3 | A commit that touches those files lands on trunk | `minestrone.md:238` |
-| 4 | The merge command merges the frozen head on a trunk it did not check | `sop/cook-closing.md:13` |
-
-Observable: on GitHub, between the PR's base and its merge commit, trunk holds a commit that changes one of the PR's files, and the Cook's Detail records no rebase.
-
-### M-L8: a reordered withdrawal erases a newer ready
-
-Model-checked in `MergeDecision.reorder` and `MergeDecision.reorderask`: `BatchEnds` fails, TLC reports a deadlock. This is a question: it needs T3 to deliver the later of two queued Cook messages first. The route's own instruction to promote one queued run to steer allows that (`minestrone.md:91`). The `reorderask` trace uses only cited lines:
-
-| # | Step | Line |
-|---|---|---|
-| 1 | Loop 2 ended without APPROVE and a hard stop appeared in the run. The Cook sends `🍽️ Batch ready` for H0 | `sop/cook-closing.md:8` |
-| 2 | A watch finding: Fix, `Readiness withdrawn` | `sop/cook-closing.md:27`, `sop/cook-run.md:85` |
-| 3 | The Head Chef reads the ready for H0, sends Pascal a `🙋` line and waits | `sop/head-chef.md:53` |
-| 4 | The fix changes behavior. The Cook sends `🍽️ Batch ready` for H1 | `sop/cook-closing.md:8` |
-| 5 | The Head Chef reads the ready for H1 before the older withdrawal and replaces its ask | `minestrone.md:91`, `sop/head-chef.md:53` |
-| 6 | The Head Chef reads the withdrawal, withdraws the Pascal ask and records 🍳 | `sop/head-chef.md:56`, `minestrone.md:100` |
-| 7 | Nothing moves. A Cook on 🍽️ is live, never stalled, so no Watchdog wake comes | `sop/watchdog.md:51`, `sop/watchdog.md:53` |
-
-Observable: the Cook title shows 🍽️ for good. Its `watch.toml` slot shows 🍳 with no hold. The Head Chef title stays ⏳. Pascal saw a `🙋` line and then its withdrawal notice.
-
-## What phase C can run
-
-Nothing executes the minestrone protocol today. The merge itself runs the repository's procedure and `gh stack`, which are not route code (`authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:13`). `plan_graph.py --ready` of `rolling-wave-planning` answers plan readiness, not a merge decision, so it fits none of these.
-
-| Counterexample | Smallest surface the route itself could call | Otherwise |
-|---|---|---|
-| M-L1 | A pre-merge check that the Cook runs right before the merge command (`authoring/andy/brigade-mode/playbooks/minestrone/sop/cook-closing.md:12`): it reads the heads a `🔀 Merge` names and the frozen heads, and refuses a mismatch unless the base and top tree match (`authoring/andy/brigade-mode/playbooks/minestrone/minestrone.md:159`). A test feeds it a decision for H0 and frozen heads H1: red before, green after | The model mutation `FMergeNamesHeads` |
-| M-L7, M-L8 | A forbidden-combination checker that the Watchdog runs at each tick, added to the table at `authoring/andy/brigade-mode/playbooks/minestrone/sop/watchdog.md:100-108`. It compares each Cook title with its `watch.toml` slot: title 🍳 with slot 🔀 (M-L7), title 🍽️ with slot 🍳 and no ask (M-L8). `authoring/andy/brigade-mode/scripts/replay/t3.py:321-415` already parses `watch.toml` slots, and `authoring/andy/brigade-mode/scripts/replay/t3.py:63` parses titles. I did not check that parser against minestrone titles | Model-checked only |
-| M-L2, M-L3 | None. The fix is a sentence that picks Q-M1 and Q-M2 | Model-checked only, through `FDecided` |
-| M-L4 | None in the route. The fix is a repository setting, such as a required up-to-date branch or a merge queue | Model-checked only, through `FUpToDate` |
-
-Real artifacts for a later replay: a read-only search found 43 files under `/home/pascal`, 25 `watch.toml` and 18 `wake.toml`, skipping `.Trash-1000`, `node_modules` and `.git`. They sit under `/home/pascal/.cache/brigade-*`, `/home/pascal/.cache.old/brigade-*`, `/home/pascal/.local/state/brigade-*`, `/home/pascal/.local/state/handoffs/brigade-294e-*` and `/home/pascal/.local/share/brigade-efc1/`, for runs `5611`, `0541`, `3bfc`, `ce71`, `1fa7`, `7f7f`, `96c3`, `efc1` and `294e`. I did not open them, so which route wrote each one is unknown. Several sit in folders named `chef-*`, a role older than minestrone.
-
-## Reproduce
-
-From a checkout of the branch, run the scratch runner:
-
-```sh
-uv run /home/pascal/.t3/worktrees/projects/t3-565500d9-56c56bc364a683c0/wip/minestrone-sm/MergeDecision/run_models.py <checkout>/authoring/andy/brigade-mode/scripts/tests/model --jobs 10
-```
-
-It rewrites `MergeDecision.tlc/` and `summary.json`. The configs come from `gen_configs.py` in the same scratch folder.
-
-Without the runner, each run's exact config is in `MergeDecision.tlc/<run>.cfg`. From the model folder:
-
-```sh
-export MISE_CEILING_PATHS=$PWD
-JAVA=$(mise which java --tool java@temurin-25)
-JAR="$(mise where 'http:tla2tools[url=https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar,checksum=sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88]@1.7.4')/tla2tools.jar"
-D=$(mktemp -d)
-"$JAVA" -XX:+UseParallelGC -Djava.io.tmpdir="$D" -cp "$JAR" tlc2.TLC -workers 1 -deadlock -metadir "$D/states" -config MergeDecision.tlc/<run>.cfg MergeDecision.tla
-```
-
-Drop `-deadlock` for a run whose `deadlock_check` is `true` in `summary.json`. A `rule-*` run whose rule holds kept no files: the scenario run already shows it.
+Phase B committed 422 files, mostly raw TLC output. Phase C keeps `summary.md` and the traces of the 8 counterexample mutations, the 4 seeds and the open M-L4. The compile step copies the model folder into `skills/brigade-mode/`, as it does for `rolling-wave-planning`.
 
 ## Not modeled, not swept, not run
 
-- Not run: no minestrone run was driven, replayed or observed. Every counterexample is model-checked only
-- Not modeled: leads M-L5, M-L6, M-L9, M-L10, and the items under "The spec"
-- Not swept: history before `894016af` (#1055), as in phase A. `authoring/andy/brigade-mode/playbooks/minestrone/diagram.md` and `docs/` were not used as evidence
-- Not opened: the 43 `watch.toml` and `wake.toml` files
-- The Watchdog, the wave cycle and the QA item stay outside this machine. They appear only where the merge decision reads them
+- Not run: no minestrone run was driven, replayed or read. Every counterexample is model-checked only
+- Not modeled: leads M-L5, M-L6, M-L9 and M-L10. Deploy classes, the release, `Cards merged`, a required check that stays unconfirmed, the trunk check before each later PR of a plain stack, a watch finding while a stack lands, a Head Chef crash, a Cook replacement as its own actor, a second batch as a full Cook
+- Not swept: a native stack (`Native = TRUE`), a third PR, a second Stop, a longer Fix chain. History before `894016af` (#1055). `minestrone.md`'s `diagram.md` and `docs/` as evidence
+- Not checked by `just check`: `reach` with every rule, about 6 minutes. The recording checks it
+- The Watchdog, the wave cycle and the QA item stay outside this machine
