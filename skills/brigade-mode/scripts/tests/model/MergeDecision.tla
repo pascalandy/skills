@@ -2,7 +2,7 @@
 (***************************************************************************)
 (* The merge decision of one batch of the minestrone route of brigade-mode,*)
 (* from the merge gate (cook-closing step 1) to `Batch delivered` or       *)
-(* `Batch stopped`, as the prose says it at SHA 37fc2011.                  *)
+(* `Batch stopped`.                                                        *)
 (*                                                                         *)
 (* Actors: one Cook (it can crash once and restart), the Head Chef (HC),   *)
 (* Pascal, and the environment: watch findings, merge failures, a commit   *)
@@ -14,10 +14,9 @@
 (*                                                                         *)
 (* Each constant that starts with R is one rule that the prose states.     *)
 (* TRUE applies it. A mutation sets it FALSE, and an invariant or a        *)
-(* property must then break. Each constant that starts with F is a fix     *)
-(* that the prose does not state: FALSE in every scenario that models the  *)
-(* route as written. QM1 and QM2 are the product decisions open with       *)
-(* Pascal; the Cook follows them only when FDecided is TRUE.               *)
+(* property must then break. The mutations of RFreezeNumbers,              *)
+(* RWithdrawAfterMerging, RStopVoidsAnnounced and RLandWholeStack are the  *)
+(* route as it was written before they were added.                         *)
 (*                                                                         *)
 (* Paths: MN/ = authoring/andy/brigade-mode/playbooks/minestrone/          *)
 (*                                                                         *)
@@ -50,47 +49,46 @@ CONSTANTS
   CanCrash,           \* TRUE: the Cook can crash between its deploy and its record of it
   TrunkMoves,         \* "never", "beforeMerge" (a trunk commit touches the
                       \* PR's files while the Cook waits) or "anytime"
-  Reorder,            \* TRUE: a receiver can read a newer message before an older one
-  QM1,                \* Stop after `Batch merging`, before the first merge command:
-                      \* "a" the merge goes ahead, "b" no merge
-  QM2                 \* Stop in the middle of a plain stack: "a" land the rest,
-                      \* "b" stop after the current PR
+  Reorder             \* TRUE: a receiver can read a newer message before an older one
 
 CONSTANTS
-  RDefaultSend,      \* the default delivery mode is full-send (MN/minestrone.md:24)
-  RFullStopNoMerge,  \* under full-stop the batch ends ready, unmerged (MN/minestrone.md:126, MN/sop/cook-closing.md:8)
-  RDefer,            \* under full-stop a merge-only hard stop is deferred (MN/minestrone.md:126, MN/sop/head-chef.md:53)
-  RAdvance,          \* Align asks in advance for a hard stop the cards will hit (MN/minestrone.md:177, MN/sop/head-chef.md:10)
-  RAdvScope,         \* an advance authorization holds only while the diff stays in its scope (MN/minestrone.md:170)
-  RHardStopGate,     \* the Cook merges alone only when no hard stop is open (MN/sop/cook-closing.md:8)
-  RHcWaitsPascal,    \* the HC sends `Merge` only once Pascal or an advance authorization clears the hard stop (MN/sop/head-chef.md:53)
-  RDropNeedsPascal,  \* the HC relays `Drop` only after Pascal cuts (MN/minestrone.md:104, MN/sop/head-chef.md:53)
-  RWithdrawAsk,      \* on lost readiness the HC withdraws its Pascal ask (MN/sop/head-chef.md:56)
-  RHeldAsks,         \* a held batch becomes an ask for Pascal (MN/minestrone.md:80, MN/minestrone.md:180)
-  RReapprove,        \* Fix reruns the loops a behavior change needs (MN/sop/cook-run.md:87, MN/minestrone.md:157)
-  RRecheck,          \* new heads get their checks again (MN/sop/cook-run.md:86, MN/sop/cook-closing.md:11, MN/minestrone.md:159)
-  RTrunkCheck,       \* right before the merge command, fetch trunk and apply the trunk rule (MN/sop/cook-closing.md:12)
-  RWithdrawOnFix,    \* Fix sends `Readiness withdrawn` if `Batch ready` was sent (MN/sop/cook-run.md:85)
-  RWithdrawOnFail,   \* a failed merge reports withdrawn readiness (MN/sop/cook-closing.md:24)
-  RFaultTwice,       \* a merge that fails twice is a fault for Pascal (MN/sop/cook-closing.md:24, MN/minestrone.md:179)
-  RCheckBeforeRetry, \* before a retry, check whether the merge or deploy already ran (MN/minestrone.md:243)
-  RCountSlots,       \* the HC counts delivered batches, not messages (MN/minestrone.md:85, MN/sop/head-chef.md:54)
-  RStopClears,       \* on Stop the HC clears merge items and voids advance authorization (MN/sop/head-chef.md:179, MN/minestrone.md:170)
-  RStopCook,         \* on Stop the Cook closes its remaining work (MN/sop/cook-run.md:102-106, MN/minestrone.md:102)
-  RFinishRunning     \* on Stop the Cook finishes a release already running (MN/sop/cook-run.md:104)
-
-CONSTANTS
-  FMergeNamesHeads,      \* fix: `Merge` and `Rework` name the heads; the Cook acts only on its own
-  FWithdrawAfterMerging, \* fix: Fix after `Batch merging` also sends `Readiness withdrawn`
-  FDecided,              \* fix: the Cook follows QM1 and QM2 instead of either reading
-  FUpToDate              \* fix: the merge command refuses a head whose trunk moved since the check
+  RDefaultSend,          \* the default delivery mode is full-send (MN/minestrone.md:24)
+  RFullStopNoMerge,      \* under full-stop the batch ends ready, unmerged (MN/minestrone.md:126, MN/sop/cook-closing.md:8)
+  RDefer,                \* under full-stop a merge-only hard stop is deferred (MN/minestrone.md:126, MN/sop/head-chef.md:53)
+  RAdvance,              \* Align asks in advance for a hard stop the cards will hit (MN/minestrone.md:177, MN/sop/head-chef.md:10)
+  RAdvScope,             \* an advance authorization holds only while the diff stays in its scope (MN/minestrone.md:170)
+  RHardStopGate,         \* the Cook merges alone only when no hard stop is open (MN/sop/cook-closing.md:8)
+  RHcWaitsPascal,        \* the HC sends `Merge` only once Pascal or an advance authorization clears the hard stop (MN/sop/head-chef.md:53)
+  RDropNeedsPascal,      \* the HC relays `Drop` only after Pascal cuts (MN/minestrone.md:104, MN/sop/head-chef.md:53)
+  RWithdrawAsk,          \* on lost readiness the HC withdraws its Pascal ask (MN/sop/head-chef.md:56)
+  RHeldAsks,             \* a held batch becomes an ask for Pascal (MN/minestrone.md:80, MN/minestrone.md:180)
+  RReapprove,            \* Fix reruns the loops a behavior change needs (MN/sop/cook-run.md:87, MN/minestrone.md:157)
+  RRecheck,              \* new heads get their checks again (MN/sop/cook-run.md:86, MN/sop/cook-closing.md:11, MN/minestrone.md:159)
+  RTrunkCheck,           \* right before the merge command, fetch trunk and apply the trunk rule (MN/sop/cook-closing.md:12)
+  RWithdrawOnFix,        \* Fix sends `Readiness withdrawn` if `Batch ready` was sent (MN/sop/cook-run.md:85)
+  RWithdrawAfterMerging, \* ... and also if `Batch merging` was sent, a failed merge included (MN/sop/cook-run.md:85)
+  RFreezeNumbers,        \* readiness messages and decisions carry the freeze number; each side acts only on the latest freeze (MN/minestrone.md:268, MN/sop/cook-closing.md:8, MN/sop/head-chef.md:56)
+  RFaultTwice,           \* a merge that fails twice is a fault for Pascal (MN/sop/cook-closing.md:24, MN/minestrone.md:179)
+  RCheckBeforeRetry,     \* before a retry, check whether the merge or deploy already ran (MN/minestrone.md:243)
+  RCountSlots,           \* the HC counts delivered batches, not messages (MN/minestrone.md:85, MN/sop/head-chef.md:54)
+  RStopClears,           \* on Stop the HC clears merge items and voids advance authorization (MN/sop/head-chef.md:179, MN/minestrone.md:170)
+  RStopCook,             \* on Stop the Cook closes its remaining work (MN/sop/cook-run.md:102-106, MN/minestrone.md:102)
+  RFinishRunning,        \* on Stop the Cook finishes a release already running (MN/sop/cook-run.md:104)
+  RStopVoidsAnnounced,   \* Q-M1 (b): Stop before the first merge command means no merge (MN/sop/cook-run.md:104, MN/minestrone.md:159)
+  RLandWholeStack,       \* Q-M2 (a): Stop after the first PR landed lands the rest of the stack (MN/sop/cook-run.md:104, MN/minestrone.md:159)
+  RStopEndsLanding       \* after Stop, a failed merge ends the landing: Closing, not Fix (MN/sop/cook-run.md:104)
 
 None == -1
 Subj == 0..MaxSubj
+\* Each Fix or rebase gives new heads, which the Cook freezes under a new
+\* freeze number (MN/minestrone.md:268): ck.head is that number
+Freezes == 0..(MaxFinding + MaxRework + MaxFail + 1)
 CookKinds == {"ready", "withdrawn", "merging", "merged", "fault", "delivered", "stopped"}
 HcKinds == {"merge", "rework", "hold", "drop", "stop"}
-Msg(k, s) == [k |-> k, s |-> s]
-AllMsgs == {Msg(k, s) : k \in CookKinds \cup HcKinds, s \in Subj}
+\* A message: its kind, the freeze it speaks for and the shipped behavior
+\* on that freeze's heads
+Msg(k, h, s) == [k |-> k, h |-> h, s |-> s]
+AllMsgs == {Msg(k, h, s) : k \in CookKinds \cup HcKinds, h \in Freezes, s \in Subj}
 Range(q) == {q[i] : i \in DOMAIN q}
 Drop1(q, i) == [j \in 1..(Len(q) - 1) |-> IF j < i THEN q[j] ELSE q[j + 1]]
 \* FIFO reads the oldest message; Reorder reads any
@@ -139,9 +137,12 @@ Init ==
                fails |-> 0, findings |-> 0, reworks |-> 0, holds |-> 0, dups |-> 0,
                inScope |-> TRUE]     \* the diff stays within the advance authorization
   /\ hc = [phase |-> "cooking",      \* last Cook phase the HC read: cooking served merging merged final
+           gen |-> None,             \* latest freeze number read
+           gone |-> FALSE,           \* that freeze was withdrawn
            decided |-> TRUE,         \* the last `Batch ready` read has a decision
            ask |-> None,             \* subject of the open ask to Pascal
-           held |-> FALSE, heldSubj |-> None,
+           askH |-> None,            \* heads of the open ask to Pascal
+           held |-> FALSE, heldSubj |-> None, heldH |-> None,
            count |-> 0,              \* the HC's delivered count for this batch
            final |-> FALSE,          \* the HC recorded a final outcome
            stopSaid |-> FALSE, stopRelayed |-> FALSE,
@@ -188,31 +189,31 @@ GatePass == /\ ck.subj \in ck.ok
 \* MN/sop/cook-closing.md:7-8: freeze, check, apply the gates. Pass under
 \* full-send: show the merging status and send `Batch merging`; under
 \* full-stop: Closing. Otherwise: send `Batch ready` and wait
-\* (MN/minestrone.md:95)
+\* (MN/minestrone.md:95). Both name the frozen heads (MN/minestrone.md:268).
 CookGate ==
   /\ ck.ph = "gate"
   /\ IF GatePass
      THEN IF MergesNow
           THEN /\ ck' = [ck EXCEPT !.ph = "announced", !.merging = TRUE, !.trunkOk = FALSE]
-               /\ CkPost(toCk, <<Msg("merging", 0)>>)
+               /\ CkPost(toCk, <<Msg("merging", ck.head, ck.subj)>>)
           ELSE /\ ck' = [ck EXCEPT !.ph = "closing", !.readyFS = TRUE]
                /\ Quiet
      ELSE /\ ck' = [ck EXCEPT !.ph = "served", !.ready = TRUE]
-          /\ CkPost(toCk, <<Msg("ready", ck.subj)>>)
+          /\ CkPost(toCk, <<Msg("ready", ck.head, ck.subj)>>)
   /\ UNCHANGED <<w, hc, bad>>
 
-\* MN/sop/cook-run.md:85: "If Batch ready was sent, send Readiness withdrawn".
-\* MN/sop/cook-closing.md:24: a failed merge reports withdrawn readiness.
+\* MN/sop/cook-run.md:85: "If you sent Batch ready or Batch merging for the
+\* frozen heads, send Readiness withdrawn with those heads". A failed merge
+\* enters Fix after `Batch merging` (MN/sop/cook-closing.md:24).
 \* S9 breaks when the HC last heard a phase report and the Cook enters Fix
 \* without telling it.
-EnterFix(inq, cause) ==
+EnterFix(inq) ==
   LET tell == \/ RWithdrawOnFix /\ ck.ready
-              \/ FWithdrawAfterMerging /\ ck.merging
-              \/ RWithdrawOnFail /\ cause = "fail"
+              \/ RWithdrawAfterMerging /\ ck.merging
       owed == ck.ready \/ ck.merging
   IN /\ ck' = [ck EXCEPT !.ph = "fix", !.ready = FALSE,
                  !.merging = ck.merging /\ ~tell, !.dec = None, !.trunkOk = FALSE]
-     /\ CkPost(inq, IF tell THEN <<Msg("withdrawn", 0)>> ELSE <<>>)
+     /\ CkPost(inq, IF tell THEN <<Msg("withdrawn", ck.head, ck.subj)>> ELSE <<>>)
      /\ bad' = IF owed /\ ~tell THEN bad \cup {"S9"} ELSE bad
 
 \* MN/sop/cook-closing.md:27: "While frozen, a watch finding enters Fix"
@@ -221,7 +222,7 @@ Finding ==
   /\ ~ck.stop
   /\ w.findings < MaxFinding
   /\ w' = [w EXCEPT !.findings = @ + 1]
-  /\ EnterFix(toCk, "finding")
+  /\ EnterFix(toCk)
   /\ UNCHANGED hc
 
 \* New heads after Fix or a rebase. A behavior change needs the loops again
@@ -269,7 +270,6 @@ CookTrunkCheck ==
 CookStartLand ==
   /\ ck.ph = "announced"
   /\ RTrunkCheck => ck.trunkOk
-  /\ FUpToDate => w.trunk = "clean"
   /\ LET g2 == IF Native THEN NPR ELSE w.gh + 1
          errs == (IF HsOpenTruth THEN {"S2"} ELSE {})
                  \cup (IF ~(ck.head \in w.tested
@@ -277,7 +277,6 @@ CookStartLand ==
                        THEN {"S3"} ELSE {})
                  \cup (IF ck.stop /\ ck.stopAt \notin {"landing", "deploying"}
                        THEN {"S5"} ELSE {})
-                 \cup (IF ck.stop THEN {"D2"} ELSE {})
                  \cup (IF w.trunk = "touched" THEN {"S8"} ELSE {})
      IN /\ w' = [w EXCEPT !.gh = g2]
         /\ ck' = [ck EXCEPT !.ph = IF g2 = NPR THEN "deploying" ELSE "landing",
@@ -286,29 +285,24 @@ CookStartLand ==
   /\ UNCHANGED hc
   /\ Quiet
 
-\* FUpToDate: GitHub refuses the merge, and the Cook checks trunk again
-MergeRefused ==
-  /\ ck.ph = "announced"
-  /\ FUpToDate
-  /\ ck.trunkOk
-  /\ w.trunk = "touched"
-  /\ ck' = [ck EXCEPT !.trunkOk = FALSE]
-  /\ UNCHANGED <<w, hc, bad>>
-  /\ Quiet
-
 \* MN/sop/cook-closing.md:24: a failed merge goes to Fix with the landed PRs
-\* kept; the second failure is a fault for the HC and Pascal
+\* kept; the second failure is a fault for the HC and Pascal. After Stop, a
+\* failed merge ends the landing: Closing (MN/sop/cook-run.md:104)
 CookMergeFails ==
   /\ \/ ck.ph = "announced" /\ (RTrunkCheck => ck.trunkOk)
      \/ ck.ph = "landing"
   /\ w.fails < MaxFail
   /\ w' = [w EXCEPT !.fails = @ + 1]
-  /\ IF RFaultTwice /\ w.fails + 1 >= 2
+  /\ IF ck.stop /\ RStopEndsLanding
+     THEN /\ ck' = [ck EXCEPT !.ph = "closing", !.trunkOk = FALSE]
+          /\ Quiet
+          /\ UNCHANGED bad
+     ELSE IF RFaultTwice /\ w.fails + 1 >= 2
      THEN /\ ck' = [ck EXCEPT !.ph = "fault", !.ready = FALSE, !.merging = FALSE,
                       !.trunkOk = FALSE]
-          /\ CkPost(toCk, <<Msg("fault", 0)>>)
+          /\ CkPost(toCk, <<Msg("fault", ck.head, ck.subj)>>)
           /\ UNCHANGED bad
-     ELSE EnterFix(toCk, "fail")
+     ELSE EnterFix(toCk)
   /\ UNCHANGED hc
 
 \* MN/sop/cook-closing.md:13: "a plain stack bottom to top ... merging it at
@@ -317,8 +311,7 @@ CookLandNext ==
   /\ ck.ph = "landing"
   /\ w' = [w EXCEPT !.gh = @ + 1]
   /\ ck' = [ck EXCEPT !.ph = IF w.gh + 1 = NPR THEN "deploying" ELSE "landing"]
-  /\ bad' = IF ck.stop THEN bad \cup {"D2"} ELSE bad
-  /\ UNCHANGED hc
+  /\ UNCHANGED <<hc, bad>>
   /\ Quiet
 
 \* MN/sop/cook-closing.md:13: "run its required deploy once". After a crash,
@@ -349,7 +342,7 @@ CookRecord ==
   /\ ~ck.recorded
   /\ ~ck.crashed \/ RCheckBeforeRetry \/ w.deploys >= 2
   /\ ck' = [ck EXCEPT !.ph = "closing", !.recorded = TRUE]
-  /\ CkPost(toCk, <<Msg("merged", 0)>>)
+  /\ CkPost(toCk, <<Msg("merged", ck.head, ck.subj)>>)
   /\ UNCHANGED <<w, hc, bad>>
 
 \* MN/sop/cook-closing.md:36, MN/minestrone.md:67: delivered for a merged and
@@ -358,7 +351,7 @@ CookClose ==
   /\ ck.ph = "closing"
   /\ LET o == IF (w.gh = NPR /\ ck.recorded) \/ ck.readyFS THEN "delivered" ELSE "stopped"
      IN /\ ck' = [ck EXCEPT !.ph = "done", !.outcome = o]
-        /\ CkPost(toCk, <<Msg(o, 0)>>)
+        /\ CkPost(toCk, <<Msg(o, ck.head, ck.subj)>>)
   /\ UNCHANGED <<w, hc, bad>>
 
 \* MN/minestrone.md:179: Pascal repairs the fault, the Cook fixes the cause
@@ -372,34 +365,33 @@ FaultResolved ==
 
 \* MN/sop/cook-closing.md:8: "On Merge, record decision and frozen heads in
 \* Detail, then under full-send send Batch merging before step 3; under
-\* full-stop go to Closing". The `Merge` message names no heads
-\* (MN/minestrone.md:96); the Cook binds it to its own frozen heads.
+\* full-stop go to Closing". Without RFreezeNumbers the Cook binds a `Merge` to
+\* its own frozen heads, whatever ready it answered.
 OnMerge(m, inq) ==
   /\ IF MergesNow
      THEN /\ ck' = [ck EXCEPT !.ph = "announced", !.dec = m.s, !.merging = TRUE,
                       !.trunkOk = FALSE]
-          /\ CkPost(inq, <<Msg("merging", 0)>>)
+          /\ CkPost(inq, <<Msg("merging", ck.head, ck.subj)>>)
      ELSE /\ ck' = [ck EXCEPT !.ph = "closing", !.dec = m.s, !.readyFS = TRUE]
           /\ CkPost(inq, <<>>)
-  \* S4: a decision covers only the heads it saw (MN/minestrone.md:96)
+  \* S4: a decision covers only the heads it saw, or heads with the same
+  \* shipped behavior (MN/minestrone.md:157)
   /\ bad' = IF m.s # ck.subj THEN bad \cup {"S4"} ELSE bad
   /\ UNCHANGED <<w, hc>>
 
 \* MN/sop/cook-run.md:102-106 and MN/minestrone.md:102: on Stop, finish what
-\* runs, then Closing. Whether an announced merge (Q-M1) or a plain stack in
-\* the middle (Q-M2) "runs" is not written: the Cook may read it either way,
-\* unless FDecided.
+\* runs, then Closing. Without RStopVoidsAnnounced and RLandWholeStack, the
+\* Cook may read an announced merge (Q-M1) or a plain stack in the middle
+\* (Q-M2) either way.
 StopOptions ==
   CASE ck.ph \in {"gate", "served", "fix", "fault"} ->
          IF RStopCook THEN {"halt"} ELSE {"go"}
     [] ck.ph = "announced" ->
          IF ~RStopCook THEN {"go"}
-         ELSE IF FDecided THEN (IF QM1 = "a" THEN {"go"} ELSE {"halt"})
-         ELSE {"go", "halt"}
+         ELSE IF RStopVoidsAnnounced THEN {"halt"} ELSE {"go", "halt"}
     [] ck.ph = "landing" ->
          IF ~RStopCook THEN {"go"}
-         ELSE IF FDecided THEN (IF QM2 = "a" THEN {"go"} ELSE {"halt"})
-         ELSE {"go", "halt"}
+         ELSE IF RLandWholeStack THEN {"go"} ELSE {"go", "halt"}
     [] ck.ph = "deploying" -> IF RFinishRunning THEN {"go"} ELSE {"halt"}
     [] OTHER -> {"go"}
 
@@ -407,12 +399,12 @@ OnStop(inq) ==
   /\ \E o \in StopOptions :
        /\ ck' = [ck EXCEPT !.stop = TRUE, !.stopAt = ck.ph,
                    !.ph = IF o = "halt" THEN "closing" ELSE @]
-       /\ bad' = bad \cup (IF o = "halt" /\ ck.ph = "announced" THEN {"D4"} ELSE {})
-                     \cup (IF o = "halt" /\ ck.ph = "landing" THEN {"D3"} ELSE {})
+       /\ bad' = bad \cup (IF o = "halt" /\ ck.ph = "landing" THEN {"D3"} ELSE {})
   /\ CkPost(inq, <<>>)
   /\ UNCHANGED <<w, hc>>
 
-ForMe(m) == FMergeNamesHeads => m.s = ck.subj
+\* MN/sop/cook-closing.md:8: a decision for another freeze is stale
+ForMe(m) == RFreezeNumbers => m.h = ck.head
 
 CookRecv(i) ==
   /\ i \in Readable(toCk)
@@ -421,7 +413,7 @@ CookRecv(i) ==
      IN CASE m.k = "merge" /\ ck.ph = "served" /\ ForMe(m) -> OnMerge(m, inq)
           \* MN/sop/cook-closing.md:8: "Rework -> Fix"
           [] m.k = "rework" /\ ck.ph = "served" /\ ForMe(m) ->
-               EnterFix(inq, "rework") /\ UNCHANGED <<w, hc>>
+               EnterFix(inq) /\ UNCHANGED <<w, hc>>
           \* MN/sop/cook-closing.md:8: "Drop -> Closing"
           [] m.k = "drop" /\ ck.ph \in {"gate", "served", "fix", "fault", "announced"} ->
                /\ ck' = [ck EXCEPT !.ph = "closing"]
@@ -442,41 +434,53 @@ HcChoices ==
             \cup (IF ~RDropNeedsPascal THEN {"drop"} ELSE {})
 
 \* MN/sop/head-chef.md:53: on `Batch ready`, decide each doubted gate and send
-\* `Merge`, `Rework` or `Hold`; for an open hard stop, ask Pascal and wait.
-\* MN/sop/head-chef.md:179: after Stop, clear open merge items.
+\* `Merge`, `Rework` or `Hold` for its heads; for an open hard stop, ask
+\* Pascal and wait. MN/sop/head-chef.md:179: after Stop, clear open merge items.
 HcOnReady(m, inq) ==
   IF hc.stopRelayed /\ RStopClears
-  THEN /\ hc' = [hc EXCEPT !.phase = "served", !.decided = TRUE]
+  THEN /\ hc' = [hc EXCEPT !.phase = "served", !.gen = m.h, !.gone = FALSE, !.decided = TRUE]
        /\ HcPost(inq, <<>>)
        /\ UNCHANGED <<ck, w, bad>>
   ELSE IF RHcWaitsPascal /\ RouteHsOpen
-  THEN /\ hc' = [hc EXCEPT !.phase = "served", !.decided = FALSE, !.held = FALSE,
-                   !.ask = m.s]
+  THEN /\ hc' = [hc EXCEPT !.phase = "served", !.gen = m.h, !.gone = FALSE, !.decided = FALSE,
+                   !.held = FALSE, !.ask = m.s, !.askH = m.h]
        /\ HcPost(inq, <<>>)
        /\ UNCHANGED <<ck, w, bad>>
   ELSE \E d \in HcChoices :
        CASE d = "merge" ->
-              /\ hc' = [hc EXCEPT !.phase = "served", !.decided = TRUE, !.held = FALSE]
+              /\ hc' = [hc EXCEPT !.phase = "served", !.gen = m.h, !.gone = FALSE, !.decided = TRUE,
+                          !.held = FALSE]
               /\ w' = [w EXCEPT !.settled = @ \cup {m.s}]
-              /\ HcPost(inq, <<Msg("merge", m.s)>>)
+              /\ HcPost(inq, <<Msg("merge", m.h, m.s)>>)
               /\ bad' = IF hc.stopRelayed THEN bad \cup {"S5h"} ELSE bad
               /\ UNCHANGED ck
          [] d = "rework" ->
-              /\ hc' = [hc EXCEPT !.phase = "served", !.decided = TRUE, !.held = FALSE]
+              /\ hc' = [hc EXCEPT !.phase = "served", !.gen = m.h, !.gone = FALSE, !.decided = TRUE,
+                          !.held = FALSE]
               /\ w' = [w EXCEPT !.reworks = @ + 1]
-              /\ HcPost(inq, <<Msg("rework", m.s)>>)
+              /\ HcPost(inq, <<Msg("rework", m.h, m.s)>>)
               /\ UNCHANGED <<ck, bad>>
          [] d = "hold" ->
-              /\ hc' = [hc EXCEPT !.phase = "served", !.decided = FALSE, !.held = TRUE,
-                          !.heldSubj = m.s]
+              /\ hc' = [hc EXCEPT !.phase = "served", !.gen = m.h, !.gone = FALSE, !.decided = FALSE,
+                          !.held = TRUE, !.heldSubj = m.s, !.heldH = m.h]
               /\ w' = [w EXCEPT !.holds = @ + 1]
-              /\ HcPost(inq, <<Msg("hold", m.s)>>)
+              /\ HcPost(inq, <<Msg("hold", m.h, m.s)>>)
               /\ UNCHANGED <<ck, bad>>
          [] d = "drop" ->
-              /\ hc' = [hc EXCEPT !.phase = "served", !.decided = TRUE, !.held = FALSE]
-              /\ HcPost(inq, <<Msg("drop", 0)>>)
+              /\ hc' = [hc EXCEPT !.phase = "served", !.gen = m.h, !.gone = FALSE, !.decided = TRUE,
+                          !.held = FALSE]
+              /\ HcPost(inq, <<Msg("drop", m.h, m.s)>>)
               /\ bad' = IF hc.cut THEN bad ELSE bad \cup {"S7"}
               /\ UNCHANGED <<ck, w>>
+
+\* MN/sop/head-chef.md:56: the HC keeps the latest freeze number of the Cook
+\* and whether it was withdrawn. A report for an older freeze, or a ready or
+\* merging report for a withdrawn one, is stale.
+Stale(m) ==
+  /\ RFreezeNumbers
+  /\ m.k \in {"ready", "withdrawn", "merging"}
+  /\ \/ m.h < hc.gen
+     \/ m.h = hc.gen /\ hc.gone /\ m.k # "withdrawn"
 
 HcRecv(i) ==
   /\ i \in Readable(toHc)
@@ -484,18 +488,22 @@ HcRecv(i) ==
          inq == Drop1(toHc, i)
      IN IF hc.final /\ m.k \notin {"delivered", "stopped"}
         THEN HcPost(inq, <<>>) /\ UNCHANGED <<ck, w, hc, bad>>
+        ELSE IF Stale(m)
+        THEN HcPost(inq, <<>>) /\ UNCHANGED <<ck, w, hc, bad>>
         ELSE CASE m.k = "ready" -> HcOnReady(m, inq)
                \* MN/minestrone.md:100 and MN/sop/head-chef.md:56: record the
                \* return to Fix, withdraw a related Pascal ask
                [] m.k = "withdrawn" ->
-                    /\ hc' = [hc EXCEPT !.phase = "cooking", !.decided = TRUE, !.held = FALSE,
-                                !.ask = IF RWithdrawAsk THEN None ELSE @]
+                    /\ hc' = [hc EXCEPT !.phase = "cooking", !.gen = m.h, !.gone = TRUE,
+                                !.decided = TRUE, !.held = FALSE,
+                                !.ask = IF RWithdrawAsk THEN None ELSE @,
+                                !.askH = IF RWithdrawAsk THEN None ELSE @]
                     /\ HcPost(inq, <<>>)
                     /\ UNCHANGED <<ck, w, bad>>
                \* MN/sop/head-chef.md:54: notices; MN/sop/watchdog.md:43 records
                \* the emoji the report implies
                [] m.k = "merging" ->
-                    /\ hc' = [hc EXCEPT !.phase = "merging"]
+                    /\ hc' = [hc EXCEPT !.phase = "merging", !.gen = m.h, !.gone = FALSE]
                     /\ HcPost(inq, <<>>)
                     /\ UNCHANGED <<ck, w, bad>>
                [] m.k = "merged" ->
@@ -523,7 +531,7 @@ HcHeldAsks ==
   /\ RHeldAsks
   /\ hc.ask = None
   /\ ~hc.stopRelayed
-  /\ hc' = [hc EXCEPT !.held = FALSE, !.ask = hc.heldSubj]
+  /\ hc' = [hc EXCEPT !.held = FALSE, !.ask = hc.heldSubj, !.askH = hc.heldH]
   /\ UNCHANGED <<ck, w, bad>>
   /\ Quiet
 
@@ -535,12 +543,14 @@ PascalAnswer ==
   /\ ~hc.stopRelayed
   /\ \E a \in {"yes"} \cup (IF CanCut THEN {"cut"} ELSE {}) :
        IF a = "yes"
-       THEN /\ hc' = [hc EXCEPT !.answered = TRUE, !.ask = None, !.decided = TRUE]
+       THEN /\ hc' = [hc EXCEPT !.answered = TRUE, !.ask = None, !.askH = None,
+                        !.decided = TRUE]
             /\ w' = [w EXCEPT !.settled = @ \cup {hc.ask}]
-            /\ HcPost(toHc, <<Msg("merge", hc.ask)>>)
+            /\ HcPost(toHc, <<Msg("merge", hc.askH, hc.ask)>>)
             /\ UNCHANGED <<ck, bad>>
-       ELSE /\ hc' = [hc EXCEPT !.cut = TRUE, !.ask = None, !.decided = TRUE]
-            /\ HcPost(toHc, <<Msg("drop", 0)>>)
+       ELSE /\ hc' = [hc EXCEPT !.cut = TRUE, !.ask = None, !.askH = None,
+                        !.decided = TRUE]
+            /\ HcPost(toHc, <<Msg("drop", hc.askH, hc.ask)>>)
             /\ UNCHANGED <<ck, w, bad>>
 
 PascalStop ==
@@ -557,9 +567,10 @@ HcStop ==
   /\ ~hc.stopRelayed
   /\ hc' = [hc EXCEPT !.stopRelayed = TRUE,
               !.ask = IF RStopClears THEN None ELSE @,
+              !.askH = IF RStopClears THEN None ELSE @,
               !.held = IF RStopClears THEN FALSE ELSE @,
               !.adv = IF RStopClears THEN FALSE ELSE @]
-  /\ HcPost(toHc, <<Msg("stop", 0)>>)
+  /\ HcPost(toHc, <<Msg("stop", 0, 0)>>)
   /\ UNCHANGED <<ck, w, bad>>
 
 ----------------------------------------------------------------------------
@@ -596,7 +607,7 @@ Done ==
 
 Next ==
   \/ CookGate \/ Finding \/ CookFixDone \/ CookTrunkCheck \/ CookStartLand
-  \/ MergeRefused \/ CookMergeFails \/ CookLandNext \/ CookDeploy \/ CookCrash
+  \/ CookMergeFails \/ CookLandNext \/ CookDeploy \/ CookCrash
   \/ CookRecord \/ CookClose \/ FaultResolved
   \/ \E i \in DOMAIN toCk : CookRecv(i)
   \/ \E i \in DOMAIN toHc : HcRecv(i)
@@ -613,7 +624,7 @@ HcReads(m) == \E i \in DOMAIN toHc : toHc[i] = m /\ HcRecv(i)
 \* trunk moves may or may not happen.
 Fair ==
   /\ WF_vars(CookGate) /\ WF_vars(CookFixDone) /\ WF_vars(CookTrunkCheck)
-  /\ WF_vars(CookStartLand) /\ WF_vars(MergeRefused) /\ WF_vars(CookLandNext)
+  /\ WF_vars(CookStartLand) /\ WF_vars(CookLandNext)
   /\ WF_vars(CookDeploy) /\ WF_vars(CookRecord) /\ WF_vars(CookClose)
   /\ \A m \in AllMsgs : WF_vars(CookReads(m)) /\ WF_vars(HcReads(m))
   /\ WF_vars(HcHeldAsks) /\ WF_vars(HcStop)
@@ -657,13 +668,8 @@ OutcomeTellsTruth ==
 \* Seed 3a7084ff: without Pascal's "full stop", a delivered batch has merged
 FullSendUnlessAsked ==
   (ck.ph = "done" /\ ck.outcome = "delivered" /\ ~PascalSaidFullStop) => w.gh = NPR
-
-\* Product decisions. Q-M2 (a): Stop never leaves a plain stack half landed
+\* Q-M2 (a): Stop never leaves a plain stack half landed
 StackLandsWhole == "D3" \notin bad
-\* Q-M2 (b): no PR lands after the Cook read Stop
-NoLandAfterStop == "D2" \notin bad
-\* Q-M1 (a): an announced merge is never dropped because of Stop
-AnnouncedMergeRuns == "D4" \notin bad
 
 \* Liveness
 
