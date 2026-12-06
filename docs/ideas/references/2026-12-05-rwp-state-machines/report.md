@@ -31,7 +31,7 @@ A lead that no model has is never counted as verified: its outcome says "not in 
 | Lead | Outcome | Evidence | Change |
 |---|---|---|---|
 | L01 last wave | Verifier | `Lifecycle` without `RLastWave` breaks `NoLostTask` in 5 steps | Procedure B step 9, RWP_25, Wave table |
-| L02 status in two places | Source, not in a model | — | `--hitl` compares the wave table and the wave files |
+| L02 status in two places | Source, not in a model | — | `--hitl` compares the wave table and the wave files. It finds the status column by its content, so the table can be in the language of the PM |
 | L03 one `active`, one `planned` | Source, and real traces | 3 trunk commits with two `active` waves, 2 with two `planned` waves | `--hitl` fails on them |
 | L04 insert and drop | Verifier | `Lifecycle` without `RPromote` breaks `NextIsPlanned` | Wave table row W2 |
 | L05 `agent_ready` of a wave that is not active | Source | `plan_graph.py:655` at 4.1.0 | Only the `active` wave can be ready |
@@ -55,7 +55,7 @@ A lead that no model has is never counted as verified: its outcome says "not in 
 | L23 epic `needs-replan` has no exit | Verifier, and real traces | `Wave.tworejects` without `REpicExit` breaks `Ends`. 3 real epic labels were removed by hand | Finding rule 6, row E4 |
 | L24 carry of a task behind a QA task | Dismissed | SKILL.md:249: step 3 gives each task one state | None |
 | L25 two actors close an epic | Source, and real traces. Not in a model | 5 real epics opened again. 4 closed while 8 of their QA tasks had no verdict label | Rows E2 and E5. `minestrone` `sop/cook-closing.md:33` is unchanged |
-| L26 fix task opens again after its wave closed | Verifier for the reopening only. The model does not count waves | `Wave.findings` holds `Ends` with `RReopenFix` | Row T9 says which wave file gets the task, and a test holds it |
+| L26 fix task opens again after its wave closed | Verifier for the reopening only. The model does not count waves | `Wave.findings` holds `Ends` with `RReopenFix` | Row T9 applies in the `active` wave only. For a `done` wave, row F7 keeps the task closed and sends the finding to a triage, as pull request 1335 does |
 | L27 recheck after `accepted-with-findings` | Dismissed | `Wave.findings` holds `Ends`: the wave review labels the finding, then the QA agent closes it | None |
 | L28 a fix PR closes its finding | Verifier | Without `RFixKeeps`, `FindingClosesOnProof` breaks. No real finding of 38 was closed by a commit | None |
 | L29 finding that the PM will not fix | Question | No row gives it an end | — |
@@ -94,6 +94,7 @@ Leads from the reviews of the pull request, and from pull request 1335:
 | L52 two Product Owner sessions | Source, from pull request 1335. Not in a model | `Wave.tla` has one Product Owner | Procedure C, row Y4 |
 | L53 the lower login starts while a later login works | Source | The text of the tie-break was weaker than `Begin` of `Wave.tla`. A copy of the model with the text broke `OneExecutor` | Section Ready: start only as the only assignee |
 | L54 the re-QA task of a rejection | Source | "A later QA task" let a QA task that tests no fix task close the epic | Closure condition 3 and the QA task section define the re-QA task by its `verifies`. No file check: see below |
+| L57 the first hand-off | Source | `--hitl` refused a plan at the checkpoint of Procedure A, where each wave is `proposed` | The rule "one `active` wave" starts when a wave is `active` or `done` |
 | L55 a file check for a liveness rule | Source | A check "each `rejected` QA task has a re-QA task" refused three legal plans: the trim commit of a wave review, the wait for the PM after two rejections, and a waiver | Removed. RWP_17 holds the rule at the triage |
 | L56 `--ready` and a carried task | Source | A task that the wave review carried was `ready` in the old wave | `--ready` answers `blocked` with the receiving wave |
 
@@ -224,7 +225,7 @@ Limits of the replay: the edges come from the graph files of today, not of the d
 | Pass | 19 | — |
 | "has no brief" | 34 | `proposed` and `planned` waves, waves older than the graph block, and 4 files in a subfolder. The answer is the same as at 4.1.0 |
 
-`plan_graph.py --hitl` passes on the 5 waves folders. Each graph file gets the keys `status`, `tbd` and `issues`, so `--check` asks for a new write of each graph file one time.
+`plan_graph.py --hitl` passes on the 5 waves folders, and on a sixth plan that waits at the first checkpoint. Each graph file gets the keys `status`, `tbd` and `issues`, so `--check` asks for a new write of each graph file one time.
 
 The script reads the flat `waves/` folder that SKILL.md defines. One plan keeps 4 dropped waves in a subfolder: the script does not read them, as before.
 

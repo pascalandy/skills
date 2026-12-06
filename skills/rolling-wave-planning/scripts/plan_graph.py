@@ -419,6 +419,10 @@ FINISHED = {"done", "dropped"}
 PASSING = {"accepted", "accepted-with-findings"}
 VERDICTS = {*PASSING, "rejected"}
 WAVE_ID = re.compile(r"W\d+[A-Z]?")
+# The first cell of a row of the wave table: `W02`, or a link such as `[W02](waves/W02-x.md)`
+TABLE_ID = re.compile(r"\[?[`*]*(?P<id>W\d+[A-Z]?)[`*]*(?:\]\([^)]*\))?")
+# A cell of a markdown table ends at a pipe that no backslash escapes
+CELL = re.compile(r"(?<!\\)\|")
 STATUSES = {"proposed", "planned", "active", "done", "dropped"}
 # Labels of the issues, as references/github-sync.md and label-for-issues define
 STOP_LABELS = ("0-impediment", "needs-replan")
@@ -659,22 +663,44 @@ def table_errors(folder: Path, statuses: Mapping[str, str]) -> list[str]:
     if not project.is_file():
         return []
     errors: list[str] = []
-    rows: list[tuple[int, str, str]] = []
-    column: int | None = None
-    lines = project.read_text(encoding="utf-8").splitlines()
-    for number, line in enumerate(lines, start=1):
+    # The plan prose is in the language of the PM, so no header names the
+    # table or its column. The wave table is the first table whose rows start
+    # with a wave ID and that has a column where each row starts with a status
+    # word. The status column is the last such column
+    tables: list[list[tuple[int, str, list[str]]]] = [[]]
+    for number, line in enumerate(
+        project.read_text(encoding="utf-8").splitlines(), start=1
+    ):
         if not line.lstrip().startswith("|"):
-            column = None
+            tables.append([])
             continue
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        names = [cell.lower() for cell in cells]
-        if "id" in names and "status" in names:
-            column = names.index("status")
-        elif column is not None and WAVE_ID.fullmatch(cells[0].strip("`*")):
-            # `dropped (D004)` is the status `dropped`
-            words = cells[column].split() if column < len(cells) else []
-            status = words[0].strip("`*") if words else ""
-            rows.append((number, cells[0].strip("`*"), status))
+        cells = [cell.strip() for cell in CELL.split(line.strip().strip("|"))]
+        if wave := TABLE_ID.fullmatch(cells[0]):
+            tables[-1].append((number, wave["id"], cells))
+
+    def word(cells: Sequence[str], column: int) -> str:
+        # `dropped (D004)` is the status `dropped`
+        words = cells[column].split() if column < len(cells) else []
+        return words[0].strip("`*") if words else ""
+
+    rows: list[tuple[int, str, str]] = []
+    for table in tables:
+        width = max((len(cells) for _, _, cells in table), default=0)
+        columns = [
+            column
+            for column in range(1, width)
+            if all(word(cells, column) in STATUSES for _, _, cells in table)
+        ]
+        if table and columns:
+            rows = [(n, wave, word(cells, columns[-1])) for n, wave, cells in table]
+            break
+    if not rows:
+        missing = (
+            f"{project}: no table gives each wave one status; add the wave table, "
+            "with one row for each wave file and proposed, planned, active, done "
+            "or dropped in its status column"
+        )
+        return [missing]
     for number, wave, status in rows:
         actual = statuses.get(wave)
         if actual is None:
@@ -689,11 +715,10 @@ def table_errors(folder: Path, statuses: Mapping[str, str]) -> list[str]:
                 "in the two places"
             )
     listed = {wave for _, wave, _ in rows}
-    if rows:
-        errors += [
-            f"{project}: the wave table has no row for {wave}; add the row"
-            for wave in sorted(set(statuses) - listed)
-        ]
+    errors += [
+        f"{project}: the wave table has no row for {wave}; add the row"
+        for wave in sorted(set(statuses) - listed)
+    ]
     order = [statuses.get(wave, status) for _, wave, status in rows]
     if "active" in order:
         at = order.index("active")
@@ -799,7 +824,8 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
     waiting = sorted(
         wave["wave"] for wave in waves if wave["status"] in ("proposed", "planned")
     )
-    if waiting and not any(wave["status"] == "active" for wave in waves):
+    started = any(wave["status"] in ("active", "done") for wave in waves)
+    if waiting and started and not any(wave["status"] == "active" for wave in waves):
         errors.append(
             f"{folder}: no wave is `active`, and {waiting} are not closed; set "
             "the next wave of the wave table to `active`, or drop them"
@@ -1088,18 +1114,19 @@ def graph_errors(
                 f"{where} is `{brief['state']}`; the demo task is never carried: "
                 "remove each unfinished task from its `blocked_by` and wait for it"
             )
-        if not brief["wave"] or brief["state"] != "todo" or not active:
-            continue
-        # S09: the demo task waits for each task of the wave and for no QA task
-        waits = before.get(brief_id, set())
+        # S09: the demo task waits for no QA task
         gates = sorted(
             blocker for blocker in named(brief_id) if (found(blocker) or {}).get("qa")
         )
-        if gates:
+        if brief["wave"] and gates:
             errors.append(
                 f"{where} names the QA tasks {gates} in `blocked_by`; the demo "
                 "does not wait for QA verdicts: remove them"
             )
+        if not brief["wave"] or brief["state"] != "todo" or not active:
+            continue
+        # S09: the demo task waits for each task of the wave
+        waits = before.get(brief_id, set())
         missing = sorted(
             other_id
             for other_id, other in briefs.items()
@@ -1273,7 +1300,7 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
     numbers = {
         brief_id: found["issue"]
         for brief_id in dict.fromkeys([*briefs, *(edge["from"] for edge in edges)])
-        if (found := briefs.get(brief_id) or current_copy(elsewhere.get(brief_id, [])))
+        if (found := brief_of(brief_id, briefs, elsewhere) or briefs.get(brief_id))
         and found["issue"] is not None
     }
     tbd = [wave_id or wave_file.stem] if front.get("executor") == "tbd" else []
@@ -1319,7 +1346,7 @@ def names_of(values: object, key: str) -> list[str]:
     if not isinstance(values, list):
         return []
     return [
-        str(value.get(key, "")) if isinstance(value, dict) else str(value)
+        str(value.get(key) or "") if isinstance(value, dict) else str(value)
         for value in values
     ]
 
@@ -1347,6 +1374,8 @@ def issues_on(stream: TextIO) -> dict[int, dict[str, Any]]:
             str(issue.get("state", "")).upper() not in ("OPEN", "CLOSED")
             or not isinstance(issue.get("labels"), list)
             or not isinstance(issue.get("assignees"), list)
+            or not all(names_of(issue["labels"], "name"))
+            or not all(names_of(issue["assignees"], "login"))
         ):
             raise UsageError(
                 f"issue #{issue['number']} on stdin has no valid `state`, `labels` "
@@ -1434,7 +1463,7 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
         if issue is None:
             return "blocked", [missing(brief_id)]
         if issue["closed"]:
-            return "closed", ["not planned" if issue["dropped"] else "completed"]
+            return "closed", ["not completed" if issue["dropped"] else "completed"]
         # S08: the receiving wave has the brief of a carried task
         if receiving := carried(node):
             return "blocked", [f"carried to {receiving}: its brief is in that wave"]
@@ -1445,7 +1474,7 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
                 f"the issue has the label `{label}`" for label in stops
             ]
         # S01: one executor works on a task
-        holders = [f"assigned to {login}" for login in issue["assignees"] if login]
+        holders = [f"assigned to {login}" for login in issue["assignees"]]
         holders += [
             f"label `{label}`"
             for label in issue["labels"]

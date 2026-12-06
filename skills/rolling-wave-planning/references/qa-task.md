@@ -29,7 +29,8 @@ For any interruption after the GUI reservation and before the QA issue has its v
 11. For each open `qa-finding` issue whose fix task is closed, or that has the label `qa-recheck`, run its reproduction on the default branch and comment the evidence
     - Remove the label `qa-recheck`
     - If the reproduction passes, close the finding
-    - If the reproduction fails and the finding has a fix task, open the fix task again
+    - If the reproduction fails and the finding has a fix task in the active wave, open the fix task again
+    - If the reproduction fails and the wave of the fix task is `done`, leave the fix task closed and add the label `needs-replan` to the finding
 12. Do the cleanup steps of `plan/qa.md`. If cleanup cannot finish, apply the interruption rule above and stop here
 13. Update the report and run record with recheck and cleanup results. Deliver the final record and display copies to the brief's durable relay folder through its authorized transfer step, and confirm readback. Post the report's text and artifact references on the QA issue, then send the full report and inline pictures to the coordinator for PM relay as the end notice. Release the GUI reservation only now, after rechecks, cleanup and report publication
 14. Set the verdict label: `qa:accepted`, `qa:accepted-with-findings` or `qa:rejected`

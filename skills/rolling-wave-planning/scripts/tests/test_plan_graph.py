@@ -59,7 +59,9 @@ class PlanGraph(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.waves = Path(folder.name)
+        # `01-project.md` is beside the waves folder, so each test has its own
+        self.waves = Path(folder.name) / "waves"
+        self.waves.mkdir()
 
     def run_on(
         self, *briefs, name="W02-x.md", flags=(), head="# W02\n\n### E04: epic\n\n"
@@ -558,21 +560,6 @@ class PlanGraph(unittest.TestCase):
             head=wave(),
         )
 
-    def test_a_fix_task_that_opens_again_after_its_wave_closed_is_carried(self):
-        # Row T9, Neon N5: the closed wave marks the line, the active wave lists it
-        fix = task("E03-T02", touches=["b"], executor="agent").replace(
-            "\n\n```json", "\n- Fixes finding: #71\n\n```json"
-        )
-        (self.waves / "W01-y.md").write_text(
-            wave(status="done").replace("W02", "W01").replace("E04", "E03")
-            + task("E03-T01", state="done", executor="agent")
-            + fix.replace("State: todo", "State: carried→W02")
-        )
-        head = wave().replace(
-            "### E04: epic → #1\n- Executor: agent", "### E03 (continued from W01) → #1"
-        )
-        self.passes(fix, head=head)
-
     def test_the_demo_task_is_never_carried(self):
         # Neon N6
         errors = self.fails(
@@ -608,14 +595,71 @@ class PlanGraph(unittest.TestCase):
             "E04-QA1 has a verdict and tests E04-T02, which is `todo`", errors
         )
 
-    def table(self, *rows):
-        lines = ["| ID | Name | Goal | Status | File |", "|---|---|---|---|---|"]
+    def table(self, *rows, header="| ID | Name | Goal | Status | File |"):
+        lines = [header, "|---|---|---|---|---|"]
         lines += [
             f"| {w} | x | {goal} | {s} | [{w}](waves/{w}-x.md) |" for w, goal, s in rows
         ]
         project = self.waves.parent / "01-project.md"
         project.write_text("\n".join(lines) + "\n")
-        self.addCleanup(project.unlink)
+
+    def hitl_errors(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout)
+        return result.stderr
+
+    def test_the_wave_table_is_read_in_any_language_and_with_an_escaped_pipe(self):
+        # Astra A5 and A10: the plan prose is in the language of the PM
+        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
+        french = "| ID | Nom | But | Statut | Fichier |"
+        self.table(("W02", "planned exports", "active"), header=french)
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.table(("W02", "Read A \\| B", "active"))
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.table(("W02", "x", "done"), header=french)
+        self.assertIn("gives W02 the status `done`", self.hitl_errors())
+        # a second table with wave IDs and no status, and an ID that is a link
+        project = self.waves.parent / "01-project.md"
+        lines = [
+            "| Old | New |",
+            "|---|---|",
+            "| W01 | W02 |",
+            "",
+            "| ID | But | Statut |",
+            "|---|---|---|",
+            "| [W02](waves/W02-x.md) | x | active |",
+        ]
+        project.write_text("\n".join(lines) + "\n")
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+
+    def test_a_wave_table_without_a_status_for_each_wave_fails(self):
+        # Astra A5: a table that the script cannot read is an error
+        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
+        self.table(("W02", "x", "actif"))
+        self.assertIn("no table gives each wave one status", self.hitl_errors())
+        self.table()
+        self.assertIn("no table gives each wave one status", self.hitl_errors())
+
+    def test_a_finished_demo_names_no_qa_task(self):
+        # Astra A9
+        errors = self.fails(
+            task("E04-T01", state="done", executor="agent"),
+            qa("E04-QA1", ["E04-T01"], state="done", verdict="accepted"),
+            task(
+                "W02-DEMO",
+                blocked_by=["E04-T01", "E04-QA1"],
+                touches=["docs/demos/**"],
+                state="done",
+                executor="agent",
+            ),
+            head=wave(status="done"),
+        )
+        self.assertIn("W02-DEMO names the QA tasks ['E04-QA1']", errors)
 
     def test_the_wave_table_gives_its_status_in_the_status_column(self):
         # Astra A5: a goal that starts with a status word is not the status
@@ -638,6 +682,16 @@ class PlanGraph(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("no wave is `active`", result.stderr)
+        # Neon N15: before Procedure A makes W01 active, each wave is proposed
+        (self.waves / "W01-y.md").write_text(
+            wave(status="proposed").replace("W02", "W01").replace("E04", "E03")
+        )
+        (self.waves / "W02-x.md").write_text(wave(status="proposed"))
+        self.assertFalse(self.hitl()["W01"]["agent_ready"])
+        (self.waves / "W01-y.md").write_text(
+            wave(status="done").replace("W02", "W01").replace("E04", "E03")
+            + task("E03-T01", state="done", executor="agent")
+        )
         (self.waves / "W02-x.md").write_text(
             wave(status="dropped").replace("### E04: epic → #1\n- Executor: agent", "")
         )
@@ -917,11 +971,15 @@ class PlanGraph(unittest.TestCase):
         # Astra A8
         self.ready("start")
         graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
-        for text in (
-            '[{"number": 57}]',
-            '[{"number": 57, "state": "OPEN", "labels": [], "assignees": "sam"}]',
-            '[{"number": 57, "state": "MERGED", "labels": [], "assignees": []}]',
-        ):
+        good = {"number": 57, "state": "OPEN", "labels": [], "assignees": []}
+        wrong = (
+            {"number": 57},
+            {**good, "state": "MERGED"},
+            {**good, "assignees": "sam"},
+            {**good, "assignees": [{"name": "sam"}]},
+            {**good, "labels": [{"label": "0-impediment"}]},
+        )
+        for text in (json.dumps([issue]) for issue in wrong):
             result = subprocess.run(
                 [sys.executable, str(SCRIPT), "--ready", str(graph_file)],
                 input=text,
@@ -972,7 +1030,7 @@ class PlanGraph(unittest.TestCase):
     def test_ready_holds_a_task_whose_blocker_closed_as_not_planned(self):
         # Wave without RCompleted: StartsAfterBlockers
         ids = self.ready("blocker-not-planned")
-        self.assertEqual(ids["E04-T01"]["reason"], "not planned")
+        self.assertEqual(ids["E04-T01"]["reason"], "not completed")
         self.assertEqual(ids["E04-T02"]["status"], "blocked")
         self.assertIn(
             "E04-T01 (#57) is closed, but not as completed", ids["E04-T02"]["reason"]

@@ -130,7 +130,7 @@ States in the wave file: `todo`, `done`, `dropped`, `carried→WNN`. A human tas
 | T9 | `done` → `todo` | QA agent, then the PO writes the state | The reproduction of a finding fails after its fix task merged | The fix task issue opens again | actor | `RReopenFix` |
 
 - **T8:** the closed wave file keeps the line as `carried→WNN`. The wave file WNN lists the task under `### E03 (continued from W01)`
-- **T9:** when the wave of the fix task is `done`, the PO changes its line in that wave file to `carried→WNN`, and lists the task in the `active` wave under the continued epic
+- **T9** applies only while the wave of the fix task is `active`. When that wave is `done`, the fix task stays `done`: the QA agent adds `needs-replan` to the finding, and the PO adds a new fix task in a triage (F7)
 
 ## QA task
 
@@ -142,7 +142,7 @@ States as a task. A `done` QA task has one verdict: `accepted`, `accepted-with-f
 | Q2 | `todo` → in work | QA agent | The QA task is [ready](#ready). The session has no implementation context for the tasks that it tests | Assignee | `--ready` | `RQaBlocked` |
 | Q3 | in work → `done` with a verdict | QA agent | The report is on the issue. A `rejected` verdict has one finding or more | One verdict label. The issue closes, unless Q4 applies | graph | `RRejectedFinding` |
 | Q4 | `done` with `rejected` → its issue stays open | QA agent | A task names the QA task in `blocked_by` | The issue stays open, with `qa:rejected` | `--ready` | `RKeepOpen` |
-| Q5 | Q4 → issue closed | PO | A later QA task of the epic has a passing verdict, or the PM waived it | The issue closes | actor | `RPoCloses` |
+| Q5 | Q4 → issue closed | PO | The last QA task of its chain of re-QA tasks has a passing verdict, or the PM waived it | The issue closes | actor | `RPoCloses` |
 | Q6 | `todo` → `dropped` | PO | The PM waives the QA task, or its epic is dropped. The same commit removes it from each `blocked_by` | The issue closes as not planned | graph | `RDropCleans`, `RWaivedCounts` |
 | Q7 | `todo` → `carried→WNN` | PO, in a wave review | It has no verdict | The wave label changes | graph | `RCarry` |
 
@@ -152,7 +152,7 @@ States as a task. A `done` QA task has one verdict: `accepted`, `accepted-with-f
 
 ## Finding
 
-A finding is an issue. Its states are open, open with `qa-recheck`, and closed.
+A finding is an issue. Its states are open, open with `qa-recheck`, open with `needs-replan`, and closed.
 
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|
@@ -161,7 +161,8 @@ A finding is an issue. Its states are open, open with `qa-recheck`, and closed.
 | F3 | The fix task merges | Implementer | — | The finding stays open | actor | `RFixKeeps` |
 | F4 | open → `qa-recheck` | PO, at the sync of a wave review | The verdict of the finding is Fixed or Gone | Label `qa-recheck`, and a comment with the evidence | actor | `RRecheckLabel` |
 | F5 | open or `qa-recheck` → closed | QA agent only | The reproduction passes on the default branch | The issue closes. The label `qa-recheck` is removed | actor | |
-| F6 | `qa-recheck` → open | QA agent | The reproduction fails | The label is removed. The fix task opens again (T9) | actor | `RReopenFix` |
+| F6 | `qa-recheck` → open | QA agent | The reproduction fails, and the wave of the fix task is `active` | The label is removed. The fix task opens again (T9) | actor | `RReopenFix` |
+| F7 | open or `qa-recheck` → open with `needs-replan` | QA agent | The reproduction fails, and the wave of the fix task is `done` | Label `needs-replan` on the finding. The PO adds a new fix task in a triage, then removes the label | actor | `RReopenFix` |
 
 ## Epic
 
@@ -171,7 +172,7 @@ States of the epic issue: open, open with `needs-replan`, and closed.
 
 1. Each task is `done` or `dropped`
 2. Each QA task that is not `dropped` has a verdict
-3. The re-QA task of each `rejected` QA task has a passing verdict, or the PM waived it
+3. Each `rejected` QA task has a re-QA task. When that re-QA task is `rejected` too, it has its own re-QA task. The last QA task of that chain has a passing verdict, or the PM waived it
 4. Each `qa-finding` issue is closed
 
 Only the PM can waive QA. The PO logs each waiver as a decision, and a waiver stands for a passing verdict in conditions 2 and 3.
