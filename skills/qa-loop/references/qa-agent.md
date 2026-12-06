@@ -68,6 +68,8 @@ Write `qa.json` in the run folder:
 }
 ```
 
+Then write the gallery, `index.html` in the run folder, with the `scripts/gallery.py` of this skill: `uv run <skill folder>/scripts/gallery.py "$RUN"`. It checks that each evidence path in `qa.json` exists in the run folder. Fix each error it names, and run it again until it answers `{"ok":true,...}`.
+
 ## 6. Clean up
 
 Stop each process you started, by its PID, never by name. Close the driver sessions you opened. Remove the disposable data. Leave the run folder as it is.

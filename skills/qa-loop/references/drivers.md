@@ -33,7 +33,7 @@ To record one window only, replace `scale=1920:-2` with `crop=<width>:<height>:<
 
 ## `gui`: Cua
 
-Check Cua with `cua --version` and `cua do --no-record status`. The status names the target desktop: it must be the one under test. When the fleet skill is installed, its `references/CUA-MINI.md` gives the setup of the QA machine.
+Cua ships in the Cua Spaces app. Install it from the `cua-spaces-<version>-darwin-universal.dmg` of the newest `cua-spaces-v<version>` release of [trycua/cua](https://github.com/trycua/cua/releases), into `/Applications`. The app updates itself. Then put its command on the `PATH`: `ln -s "/Applications/Cua Spaces.app/Contents/MacOS/cua" ~/.local/bin/cua`. Check Cua with `cua --version` and `cua do --no-record status`. The status names the target desktop: it must be the one under test. When the fleet skill is installed, its `references/CUA-MINI.md` gives the setup of the QA machine.
 
 Cua records a trajectory of each `do` call unless it gets `--no-record`. Pass `--no-record` on every call, because the evidence of the run is the captures above.
 
