@@ -16,7 +16,7 @@ Three kinds of evidence stay separate. **src** means read from source. **mc** me
 
 ## What changed in the route
 
-Each change removes a state or a stored value where it could. The prose diff is 15 lines changed in 3 files.
+Each change removes a state or a stored value where it could. The prose diff on PR 1338's head is 19 lines changed in 4 files.
 
 | Counterexample | Route change | Rule constant |
 |---|---|---|
@@ -28,7 +28,7 @@ Each change removes a state or a stored value where it could. The prose diff is 
 | C7, Q-W2 (a) | No wave review under full-stop. The run closes after the first wave (`sop/head-chef.md:114`, `diagram.md:177`). The full-stop branch of the trimmed demo request goes, since it can no longer run (`sop/product-owner.md:12`) | `RFullStopNoReview` |
 | Q-W1 (b) | While a wave review is due, new work goes in its `Inputs` (`sop/head-chef.md:115`). The QA handoff and the wave feedback send their work under that row (`sop/head-chef.md:78`, `sop/head-chef.md:105`). The Product Owner runs Procedure C on it inside the wave review (`sop/product-owner.md:22`) | `RFindingJoinsReview` |
 
-`minestrone.md` is unchanged. `diagram.md:156` now shows the demo launch condition. No shared file of `brigade-mode` changed, so the older routes behave as before (src).
+`minestrone.md` changes two rows: `🧪 QA findings` and the `QA item` row of Decisions send QA findings and the re-QA task through the `triage` row (`minestrone.md:138`). `diagram.md:156` now shows the demo launch condition. No shared file of `brigade-mode` changed, so the older routes behave as before (src).
 
 ## Intended rules
 
@@ -51,6 +51,7 @@ Unchanged from phase B. Safety rules must never break, liveness rules must hold 
 15. B. Safety. No task gets a second Cook (`OneCookPerTask`)
 16. C. Safety. Nothing starts after Stop (`NothingStartsAfterStop`)
 17. D. Safety. Once a Product Owner task took the finding of a rejected verdict, the plan holds the re-QA task (`RejectionGetsReQa`). Checked in `gate` and `reqa`, the scenarios where QA can reject
+18. E. Safety. Under full-stop, the final report comes after the first wave was aligned, with no wave review and its QA item stopped (`FullStopClosesAfterWave1`). Checked in `fullstop` and `fullstopDemo`
 
 ## The spec
 
@@ -59,7 +60,8 @@ Unchanged from phase B. Safety rules must never break, liveness rules must hold 
 Model changes besides the rules (mc):
 
 - `QaRuns(w)` now reads the QA item that the plan holds in wave `w`, whatever slot runs it. Phase B read the slot registered in wave `w`. A carried QA task running from its wave-1 slot would otherwise not hold the wave-2 review. The as-written verdicts do not change: the red run breaks the same rules phase B reported
-- The re-QA task `r` (`rq`): after a rejection, the Product Owner task that takes the finding adds it, batch `b` waits on its passing verdict, and it passes once `c` merged. Its slot is not modeled. This ends the deadlock of phase B's `gate` scenario, so `gate` now checks liveness too. With no gate, a rejection can come once every batch is final, and then the wave review takes it as an input and adds the re-QA task (`sop/head-chef.md:115`, `minestrone.md:138`). Scenario `reqa` reaches that path: with the review's re-QA line replaced by `rq' = rq`, TLC breaks `RejectionGetsReQa` in `reqa`, 3,805 states, depth 18; with the triage's re-QA line replaced the same way, it breaks the rule in `gate`, 89 states (mc). Only the anchor on the re-QA sentence of `minestrone.md:138` keeps the prose
+- The re-QA task `r` (`rq`): after a rejection, the Product Owner task that takes the finding adds it, batch `b` waits on its passing verdict, and it passes once `c` merged. Its slot is not modeled. This ends the deadlock of phase B's `gate` scenario, so `gate` now checks liveness too. With no gate, a rejection can come once every batch is final, and then the wave review takes it as an input and adds the re-QA task (`sop/head-chef.md:115`, `minestrone.md:138`). Scenario `reqa` reaches that path: with the review's re-QA line replaced by `rq' = rq`, TLC breaks `RejectionGetsReQa` in `reqa`, 3,789 states, depth 18; with the triage's re-QA line replaced the same way, it breaks the rule in `gate`, 89 states (mc). Only the anchor on the re-QA sentence of `minestrone.md:138` keeps the prose. A Product Owner task adds `r` only when no finding waits at its end. A rejection that came while it ran waits for the next triage, which adds `r`, so `b` stays queued meanwhile. Review loop 3 found that a triage started by a Cook's report added `r` for a rejection it never received
+- `Close` also waits until a QA item whose card is delivered is registered, reported or stopped (`sop/head-chef.md:183`). Review loop 3 found that a full-stop run could close before its QA item was marked stopped, and that no check pinned the first wave: with `aligned >= 1` of `Close` weakened to `aligned >= 0`, TLC now breaks `FullStopClosesAfterWave1` in `fullstop` at depth 2 (mc)
 - The demo batch reads its blockers as `PlanBlockers(w)`, every task of its wave in the plan, finished when the issue closed as completed, which is what `--ready` reads. Without `RDemoFromPlan`, Align stores them as phase B modeled
 - The demo check and its launch are two steps, with the demo slot `checked` between them, and the Head Chef starts no Product Owner task in between. Without `RDemoNoPo`, a triage that runs during the check adds a blocker before the launch, and TLC breaks `DemoAfterWave` in `base`, 709 states, depth 14. Review round 1 found this race
 
@@ -77,10 +79,10 @@ TLC 1.7.4 and Java temurin-25 from the statechart pins through mise, `-workers 1
 | `crash` | One lost Head Chef write | 11,371 | 35 |
 | `timeout` | One QA attempt looks failed while it acts | 3,287 | 34 |
 | `stop` | Pascal can say Stop | 7,003 | 35 |
-| `gate` | QA can reject, re-QA task | 4,361 | 35 |
-| `reqa` | QA can reject, no gate, no deferral: a wave review can take the rejection | 11,869 | 37 |
-| `fullstop` | Full-stop | 124 | 15 |
-| `fullstopDemo` | Full-stop, no gate | 420 | 17 |
+| `gate` | QA can reject, re-QA task | 4,345 | 35 |
+| `reqa` | QA can reject, no gate, no deferral: a wave review can take the rejection | 11,993 | 37 |
+| `fullstop` | Full-stop | 122 | 15 |
+| `fullstopDemo` | Full-stop, no gate | 415 | 17 |
 | `faults` | Flaky link, lost write and false QA failure at once | 99,954 | 41 |
 
 Phase B's `fullstopB`, `qw1a`, `qw1c` and `qw1any` scenarios are gone. The options Pascal did not choose are mutations or were dropped (see the comparison). Phase B's `fixed` became `faults`.
