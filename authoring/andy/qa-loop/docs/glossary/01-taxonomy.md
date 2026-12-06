@@ -49,7 +49,7 @@
   - Values:
     - `pass`: the QA agent saw the expected result
     - `fail`: the QA agent saw another result
-    - `blocked`: the environment stopped the scenario, or a row it depends on failed
+    - `blocked`: the environment stopped the scenario, or a row it depends on did not pass
     - `not run`: any other case, including a line that its evidence does not show
   - Is not: the result a user can see, which is the expected part of a scenario
 - Severity
@@ -58,22 +58,22 @@
     - `blocker`: a user cannot reach the goal of a scenario
     - `should`: a real failure that a user will hit near a scenario
     - `nit`: the rest
-  - Is not: the `BLOCKED` verdict, which comes from the preflight or a `blocked` scenario, never from a finding
+  - Is not: the `BLOCKED` verdict, which never comes from a finding
 - Subject
   - Def: the running build at one commit that a round tests, started by the launch commands of the brief
   - Is not: the diff, which is the subject of a code review
 - Verdict
   - Def: the answer of a QA agent for one round, derived from the scenario results and the findings, never felt
   - Values:
-    - `ACCEPTED`: every scenario is `pass` and no `blocker` or `should` finding is open
-    - `BLOCKED`: the preflight failed or a scenario is `blocked`
-    - `REJECTED`: any other case
+    - `REJECTED`: a scenario is `fail`, or a finding is a `blocker` or a `should`
+    - `BLOCKED`: no rejection, and the preflight or the launch failed, or a scenario is `blocked` or `not run`
+    - `ACCEPTED`: any other case, so every scenario is `pass`
   - Is not: the outcome of the loop, accepted, stuck or blocked, that the author reports to the PM
 
 ### Scenarios
 
 - Current graph
-  - Def: the scenarios of the QA map that the change in progress adds or modifies; every round runs it
+  - Def: the scenarios of the QA map that the change in progress adds or modifies; a round tests it, unless it is a regression round
   - Note: the QA map titles it `Current`, and its scenario IDs start with `C-`
 - Driver
   - Def: the tool that acts on a surface for the QA agent; `references/drivers.md` names one per surface

@@ -21,7 +21,7 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 - Model: the `sol` alias at `medium`. Read `fleet/references/active-models.toml` and resolve the alias to its `id`. `medium` is this skill's own effort, an intended exception to the alias's default. Without the fleet skill, the newest Sol at `medium`. A model or effort the user names wins
 - Machine: the one the user names, else the QA map's environment, else the `qa` role of the fleet skill. With none of these, the current machine, and only for scenarios with no visible part
 - T3: find the QA machine with `t3_environment_links` and a project on it with `t3_project_list`. Call `orchestrator_capabilities` with that `environmentId` and `search` set to the model name. Start each round with `delegate_task` (`role: "test"`, `mode: "async"`, a new `clientRequestId`), passing `target.environmentId`, `target.projectId`, a `codex` provider, and the effort in `reasoningEffort`. Read the child thread and record the model it executed
-- Outside T3: a fresh Sol session started on the QA machine with the `headless` skill
+- Outside T3: a fresh Sol session started on the QA machine with the `headless` skill, with the model and `medium` passed explicitly, because that skill has its own default effort. A scenario with a visible part needs a session that can capture the screen, which a plain SSH session cannot
 - No route to the model or to the machine: report the obstacle. Do not substitute a model, and do not run the scenarios yourself
 
 ## Budget
@@ -29,7 +29,7 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 - 3 rounds. Round 1 runs every scenario. A later round runs each scenario that did not pass and those that the fix touches
 - One QA agent at a time on a QA machine, since it has one desktop. A QA agent starts no subagent
 - Keep a ledger: finding id, severity, scenario, your answer, evidence path
-- A timeout, an error, no reply, or the end of the budget is not acceptance
+- A timeout, an error, no reply, or the end of the budget is not acceptance. Before you replace a QA agent that failed, cancel it and confirm that it stopped
 
 ```
 QA loop:
@@ -46,9 +46,9 @@ State the goal and what is out of scope in 1-2 sentences. Then pin three things.
 
 **Commit.** Outside a plan, the head of the change, before the merge. In a wave plan or a brigade, the default branch after the merge. Run the project's checks on that commit first, and send only a build that passes them.
 
-**Launch.** The commands that build and start the app at that commit on the QA machine, from an empty state, with disposable data. When the project has a verification skill (`verify-<app>`), take them from that skill. Otherwise, take them from the project's `AGENTS.md`.
+**Launch.** The commands that get that commit on the QA machine, then build and start the app from an empty state, with disposable data. Push the commit first. The QA agent gets it in a checkout of its own, such as a detached worktree, and leaves the existing clones as they are. Take the build and start commands from the project's verification skill (`verify-<app>`), else from the `Setup` table of the QA map, else from the project's `AGENTS.md`.
 
-**Scenarios.** The current graph of the project's [QA map](references/qa-map.md). When the project has no QA map, write the scenarios that this goal needs. Each scenario is the exact steps a user does and a result the user can see, never "works correctly". When the goal includes an error or a refusal a user can hit, one scenario covers it.
+**Scenarios.** The current graph of the project's [QA map](references/qa-map.md). When the project has no QA map, write the scenarios that this goal needs. Each scenario is the exact steps a user does and a result the user can see, never "works correctly". When the goal includes an error or a refusal a user can hit, one scenario covers it. A scenario keeps its QA map ID, such as `C-export`, in the brief, in the evidence file names and in the report. Without a QA map, number the scenarios `S1`, `S2`.
 
 A round tests the current graph. A regression round follows the steps of this skill too, but tests the regression graph instead. The [QA map](references/qa-map.md#regression-at-the-end-of-a-wave) says when it runs.
 
@@ -63,13 +63,13 @@ QA only. Do not edit code, commit, push, or start subagents. Use disposable data
 Load the qa-loop skill. Follow references/qa-agent.md, with references/drivers.md for the commands.
 Goal: <goal> Out of scope: <scope>
 Commit: <sha> Repo: <path or URL> Launch: <commands, or the verification skill>
-Machine: <QA machine> Run folder: <absolute evidence root>/<run id>
+Machine: <QA machine hostname> Run folder: <absolute evidence root>/<run id>
 Scenarios:
 S1 [gui|terminal|web] <steps a user does> => <result the user sees>
 S2 ...
 ```
 
-The run id is `<date>-<short sha>-r<round>`. The evidence root comes from the QA map's environment, else `~/qa-runs/<project>` on the QA machine. When the QA machine does not have this skill, paste [qa-agent.md](references/qa-agent.md) and [drivers.md](references/drivers.md) into the brief.
+The run id is `<date>-<short sha>-r<round>`. The evidence root comes from the QA map's environment, else it is `qa-runs/<project>` in the home folder of the QA machine. Write it as an absolute path. When the QA machine does not have this skill, paste [qa-agent.md](references/qa-agent.md) and [drivers.md](references/drivers.md) into the brief.
 
 Keep the subject unchanged while the round runs. Wait for the QA agent's reply. Do not poll, and do not start a second QA agent.
 
@@ -82,7 +82,7 @@ The QA agent replies in the format that `qa-agent.md` gives: a verdict, one line
 1. Check the report against its evidence before you trust it. Fetch the files it names from the QA machine to a local folder outside the repository, and open them. A capture or a transcript that does not show what its line claims voids that line: the scenario becomes `not run`
 2. Check the verdict against the rule in [qa-agent.md](references/qa-agent.md#7-report). A verdict that breaks the rule is not acceptance
 3. Answer each finding:
-   - The evidence shows the failure: agree, and make the smallest fix on a new commit
+   - The evidence shows the failure: agree. Outside a plan, make the smallest fix on a new commit. In a wave plan or a brigade, the plan owns the fix: send the finding to its triage, and stop after this round
    - The evidence is ambiguous: reproduce the steps on the QA machine, or decline with that reason
    - The scenario is wrong, not the app: correct the scenario, and say why in the ledger
    - You disagree: say why, with evidence
@@ -93,7 +93,9 @@ Done when each finding is fixed, declined with a reason, or disputed with eviden
 
 ## 4. Next round
 
-Start another round only while budget remains, and only when a `blocker` or `should` finding is open or the commit changed. Use a fresh QA agent. Send the round 1 brief with the new commit, the ledger (`fixed:`, `disagree:` or `declined:`, with evidence) and the scenarios to rerun.
+Start another round while budget remains and a scenario has no `pass` on the current commit. That is the case after a fix, after a corrected scenario, after a voided line, and after a round with no valid reply. After a `BLOCKED` verdict, remove the obstacle first. When you cannot, stop as blocked.
+
+Use a fresh QA agent. Send the brief again with the current commit, only the scenarios to rerun, and the ledger (`fixed:`, `disagree:` or `declined:`, with evidence).
 
 Done when the new round has its reply, or no round is needed.
 
@@ -103,7 +105,7 @@ Done when the new round has its reply, or no round is needed.
 - **Stuck**: a finding stays disputed after two replies, or the budget ends. For a dispute, show both sides in 2-3 lines each. List each finding that is still open. The PM decides
 - **Blocked**: the QA machine, a driver or the launch failed. Say what is needed
 
-On acceptance, promote the accepted scenarios to the regression graph, as the [QA map](references/qa-map.md#promotion) says.
+When the accepted scenarios come from the current graph, promote them to the regression graph, as the [QA map](references/qa-map.md#promotion) says.
 
 Report to the PM, starting with exactly these lines:
 
@@ -112,15 +114,15 @@ Demo ready: <what a user can do now, in plain words>
 Outcome: <accepted | stuck | blocked> on <sha>, <n> rounds, QA agent <model> <effort if verified>
 Scenarios: <S1 pass, S2 pass, ...>
 Findings: <fixed and declined, each with its reason, or none>
-Evidence: <run folder on the QA machine>
+Evidence: <the run folder of each round, on the QA machine>
 Untested: <what no round covered, or nothing>
 ```
 
-Then show the demo in the conversation. Show 4 to 6 key captures inline and a `What each picture shows` table that describes each capture in words. When a scenario has a video, show the video. Use the local copies of step 3. The demo asks the PM for no answer and blocks nothing.
+Then show the demo in the conversation. Show up to 6 key captures inline and a `What each picture shows` table that describes each capture in words. When a scenario has a video, show the video. For a `terminal` scenario, quote the key lines of its transcript and name the file. Use the local copies of step 3. The demo asks the PM for no answer and blocks nothing.
 
-When the loop ends stuck or blocked, write `No demo: <reason>` in place of the `Demo ready:` line. Then show the evidence of the failure instead. In a wave plan, the wave's demo task owns the demo: write `Demo: see <the demo task>` in place of that line.
+When the loop ends stuck or blocked, write `No demo: <reason>` in place of the `Demo ready:` line. Then show the evidence of the failure instead. In a wave plan, the wave's demo task owns the demo: write `Demo: see <the demo task>` in place of that line, and show no demo.
 
-Done when the PM has the report and, on acceptance, the demo.
+Done when the PM has the report and, when this skill owns the demo, the demo.
 
 ## Contract with code review
 
