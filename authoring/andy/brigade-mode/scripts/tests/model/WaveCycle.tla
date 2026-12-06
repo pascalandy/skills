@@ -60,7 +60,7 @@ CONSTANTS
   RStopMarks,        \* HC/:179
   \* --- Rules phase C added (FALSE gives the route at 37fc2011) ---------
   RDemoFromPlan,       \* C1, HC/:8, HC/:15: the demo batch asks plan_graph.py --ready
-  RDemoNoPo,           \* C1, HC/:15: the demo check runs while no PO task runs, launch in the same turn
+  RDemoNoPo,           \* C1, HC/:15: the demo check runs while no PO task runs, launch before the next one
   ROneQaSlot,          \* C2, C3, HC/:65: one qa-<q> slot for each QA task, kept when carried
   RQaRetryCheck,       \* C4, HC/:72: before a QA retry, check for an earlier launch
   RQaConfirmStop,      \* C6, HC/:72: before a fresh QA agent, confirm the old one stopped
@@ -87,7 +87,7 @@ VARIABLES
   deferred,  \* cards a triage deferred, recorded by the Head Chef (HC/:119)
   cutPend,   \* cards whose `⏹️ Cut` is sent and not yet received
   bs,        \* batch slot state in watch.toml and Cook phase; "checked": the
-             \* demo check answered ready in this Head Chef turn (HC/:15)
+             \* demo check answered ready and the batch is not yet launched (HC/:15)
   deps,      \* dependencies stored in a batch slot at Align (only without RDemoFromPlan)
   qw,        \* the wave that holds the QA task q (SM/:147)
   verdict,   \* verdict of q: "none" or one of Verdicts (SM/:151, never changes)
@@ -143,7 +143,7 @@ DepsDone(k) == IF RDemoFromPlan /\ k[1] = "d"
 \* "launch no further batch or Product Owner task" after Stop (HC/:179)
 CanLaunch == ~closed /\ (RStopNoLaunch => ~stopped)
 \* "Run one Product Owner task at a time for each repository" (HC/:109).
-\* HC/:15 a checked demo batch launches in the same turn, before any PO task.
+\* HC/:15 a checked demo batch launches before the Head Chef starts a PO task.
 CanStartPo == CanLaunch /\ (ROnePo => PoRunning = 0)
               /\ \A k \in Keys : bs[k] # "checked"
 \* "Each batch of the active wave is final ... and no QA item of that wave runs" (HC/:114)
@@ -447,8 +447,8 @@ Launch(k) ==
                  poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, badReview>>
 
-\* HC/:15 "Run that check while no Product Owner task runs, and launch in the
-\* same turn". The check and the launch are two steps: without RDemoNoPo, a
+\* HC/:15 "Run that check while no Product Owner task runs, and launch the
+\* batch before you start one". The check and the launch are two steps: without RDemoNoPo, a
 \* triage that runs during the check can add a blocker before the launch.
 CheckDemo(k) ==
   /\ RDemoFromPlan /\ k[1] = "d" /\ bs[k] = "queued" /\ CanLaunch
