@@ -1,0 +1,425 @@
+# Each [[mutation]] removes rules from one scenario of WaveCycle.tla and
+# names what TLC must then report. check_models.py runs them.
+#
+#   scenario  the config file, without `.cfg`
+#   off       the rules to set FALSE
+#   breaks    the invariant or the property that must break, or "nothing"
+#   why       for "nothing" only: why no rule of the model breaks
+#   seed      the fix commit and its parent when the mutation puts back a
+#             defect from git history
+#   finding   the counterexample of the route at 37fc2011 that the mutation
+#             replays: the rule that phase C added, switched off
+#
+# Each [[reach]] names an invariant that TLC must violate in its scenario:
+# each says that one state of the machine is never reached. Each [[anchor]]
+# quotes the prose of a rule; `file` is relative to authoring/andy/brigade-mode/.
+
+# --- Launch of a wave -----------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RReadyWave"]
+breaks = "StartsInReadyWave"
+
+# --- One Product Owner task at a time -------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["ROnePo"]
+breaks = "OnePoAtATime"
+
+[[mutation]]
+scenario = "WaveCycle.crash"
+off = ["RRetryCheck"]
+breaks = "OnePoAtATime"
+
+# --- The demo batch -------------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RDemoFromPlan"]
+breaks = "DemoAfterWave"
+finding = "C1: the demo batch starts before a task that a triage added"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RDemoNoPo"]
+breaks = "DemoAfterWave"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RDemoStop"]
+breaks = "ReviewStarts"
+seed = "9a09581a39c112e2fd2fb1fb58f24b5d8251f30f, parent 319c726a35926e897220ad53268b5f6f01f57172"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RTrimRelaunch"]
+breaks = "Ends"
+
+# --- QA items -------------------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RQaOnMerge"]
+breaks = "QaStartsOnMerge"
+seed = "53a5feca9006a348de3bbf832472c04150a132e5, parent 862cb310281207e3240d4938e2be3e710b49c229"
+
+[[mutation]]
+scenario = "WaveCycle.gate"
+off = ["RQaPassGate"]
+breaks = "GateNeedsPass"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["ROneQaSlot"]
+breaks = "OneQaAgent"
+finding = "C2: two QA agents test one carried QA task"
+
+[[mutation]]
+scenario = "WaveCycle.carry"
+off = ["ROneQaSlot"]
+breaks = "OneQaAgent"
+finding = "C2: the same, with no deferral and no gate"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["ROneQaSlot"]
+breaks = "EpicClosesClean"
+finding = "C3: a second run of a carried QA task files a finding under a closed epic"
+
+[[mutation]]
+scenario = "WaveCycle.crash"
+off = ["RQaRetryCheck"]
+breaks = "OneQaAgent"
+finding = "C4: a lost QA taskId write leads to a second QA agent"
+
+[[mutation]]
+scenario = "WaveCycle.timeout"
+off = ["RQaConfirmStop"]
+breaks = "OneQaAgent"
+finding = "C6: a QA attempt that looks failed gets a fresh agent beside it"
+
+# --- Findings -------------------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.crash"
+off = ["RKeepFindings"]
+breaks = "NoFindingLost"
+finding = "C5: a registry rebuild loses a pending finding"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RFindingJoinsReview"]
+breaks = "nothing"
+why = "Q-W1 is a cost choice: with no order between a due triage and a due wave review, as written at 37fc2011, every rule still holds, as phase B found for each option"
+
+# --- The epic -------------------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.nodefer"
+off = ["RPoClosesEpic"]
+breaks = "EpicClosesClean"
+seed = "37fc20112c403833e4660ae35281d8e34367d684, parent e9a87b5b4fc5c5127ae2a0a28caa8ec9845d5d65"
+
+# --- Full-stop ------------------------------------------------------------
+
+# The parent of 6cb19af9 also stored the dependencies of a batch: with
+# RDemoFromPlan on, the demo batch waits for merged issues, which full-stop
+# never gives, so RFullStopLaunch alone no longer guards the demo batch.
+[[mutation]]
+scenario = "WaveCycle.fullstopDemo"
+off = ["RFullStopLaunch", "RDemoFromPlan"]
+breaks = "NeedsMergedCode"
+seed = "6cb19af909dda16cd20813bc6ca5dfac28a8c09b, parent 89a5de124cd0d78e98494194296bfbce3c982485"
+
+[[mutation]]
+scenario = "WaveCycle.fullstop"
+off = ["RFullStopQa"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "WaveCycle.fullstop"
+off = ["RFullStopQa", "RQaOnMerge"]
+breaks = "NeedsMergedCode"
+
+[[mutation]]
+scenario = "WaveCycle.fullstop"
+off = ["RFullStopNoReview"]
+breaks = "OneCookPerTask"
+finding = "C7: under full-stop, a wave review carries unmerged tasks to a second Cook"
+
+# --- Deferral by a triage -------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RDeferCut"]
+breaks = "DeferredStaysCut"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RDeferNoQa"]
+breaks = "DeferredStaysCut"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RDeferStopWaiters"]
+breaks = "ReviewStarts"
+
+# --- Wave review gate -----------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RReviewGate"]
+breaks = "ReviewSeesFinalWave"
+
+# --- Stop -----------------------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.stop"
+off = ["RStopNoLaunch"]
+breaks = "NothingStartsAfterStop"
+
+[[mutation]]
+scenario = "WaveCycle.stop"
+off = ["RStopMarks"]
+breaks = "Ends"
+
+# --- Reachability ---------------------------------------------------------
+
+[[reach]]
+rule = "NotBatchQueued"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotBatchRun"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotBatchMerged"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotBatchDelivered"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotBatchStopped"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotDemoRun"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotDemoStopped"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotDemoChecked"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotTrimAsked"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotTrimRun"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotTrimDone"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotQaQueued"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotQaRun"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotQaDone"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotQaStopped"
+scenario = "WaveCycle.fullstop"
+
+[[reach]]
+rule = "NotQa2Run"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotReQaPass"
+scenario = "WaveCycle.gate"
+
+[[reach]]
+rule = "NotHandoffRuns"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotTriageRuns"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotReviewRuns"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotPoPending"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotPoLost"
+scenario = "WaveCycle.crash"
+
+[[reach]]
+rule = "NotQaLost"
+scenario = "WaveCycle.crash"
+
+[[reach]]
+rule = "NotDeferred"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotCutPending"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotFindings"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotEpicClosed"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotWave2Active"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotWave2Aligned"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotProjectDone"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotStopped"
+scenario = "WaveCycle.stop"
+
+[[reach]]
+rule = "NotClosed"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotLinkDown"
+scenario = "WaveCycle.carry"
+
+[[reach]]
+rule = "NotOpenPr"
+scenario = "WaveCycle.fullstop"
+
+[[reach]]
+rule = "NotDeferredMerged"
+scenario = "WaveCycle.base"
+
+# --- Anchors: the prose of each rule that phase C added -------------------
+
+[[anchor]]
+rule = "RDemoFromPlan"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Put it in its own batch, with no stored dependencies: Launch reads them from the plan"
+
+[[anchor]]
+rule = "RDemoFromPlan"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Launch a `WNN-DEMO` batch only when `plan_graph.py --ready` answers `ready` for its task: fetch `origin`, extract `plan/` at `origin/HEAD` into your work folder with `git archive`, write the graph of the wave file there with `plan_graph.py <wave file>`, then pipe the issue list into `--ready`"
+
+[[anchor]]
+rule = "ROneQaSlot"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "unless the QA task has one: it keeps one slot for the run, also when a wave review carries it"
+
+[[anchor]]
+rule = "RQaRetryCheck"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Before a retry, check whether a launch already created the QA agent"
+
+[[anchor]]
+rule = "RQaConfirmStop"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "If the QA agent fails or stops without `🧪 QA done`, and no Stop came, confirm that it stopped acting on the environment, then start a fresh one once"
+
+[[anchor]]
+rule = "RKeepFindings"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "list under `[[forProductOwner]]` each finding, Cook report or answer of Pascal that waits for a Product Owner task, with its URL, until a launch message gives it as `Inputs`"
+
+[[anchor]]
+rule = "RFullStopNoReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Never under full-stop: the run closes after the first wave, as a wave review would give its unmerged tasks a second Cook"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "While a wave review is due, that work goes in its `Inputs` instead"
+
+[[anchor]]
+rule = "RDemoNoPo"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Run that check while no Product Owner task runs, and launch the batch before you start one"
+
+[[anchor]]
+rule = "RDemoFromPlan"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "If `--ready` names only blockers in another repository, launch once `gh issue view` shows each closed as completed"
+
+[[anchor]]
+rule = "RTrimRelaunch"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "A trimmed `WNN-DEMO` launches under [Product Owner](#product-owner) step 2 instead"
+
+[[anchor]]
+rule = "RKeepFindings"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "recorded Watchdog ids and `[[forProductOwner]]`"
+
+[[anchor]]
+rule = "RKeepFindings"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "For a triage, each entry of `[[forProductOwner]]`"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "the verdict and the report link of each QA item, and each entry of `[[forProductOwner]]`"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/product-owner.md"
+text = "run Procedure B up to its checkpoint, with Procedure C on each discovery or finding of your `Inputs`"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "In a wave plan, send each finding to a Product Owner instead, as the `triage` row of [Product Owner](#product-owner) says"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Send each answer to a Product Owner under the `triage` row of [Product Owner](#product-owner)"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/minestrone.md"
+text = "the findings go to a Product Owner, as the `triage` row of [Product Owner](sop/head-chef.md#product-owner) says"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/minestrone.md"
+text = "Each finding goes to a Product Owner task under the `triage` row of [Product Owner](sop/head-chef.md#product-owner)"
