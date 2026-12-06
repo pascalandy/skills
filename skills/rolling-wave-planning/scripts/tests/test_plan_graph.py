@@ -472,6 +472,20 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(
             answer["issues"], {"E04-T01": 57, "E04-T02": 58, "E03-T09": 41}
         )
+        # Neon N17: the issue of a blocker comes from the copy that is not carried
+        (self.waves / "W00-a.md").write_text(
+            wave(status="done").replace("W02", "W00").replace("E04", "E03")
+            + task("E03-T09", state="carried→W01", executor="agent").replace(
+                "#1", "#40"
+            )
+        )
+        self.run_on(
+            task("E04-T01", ["E03-T09"], executor="agent").replace("#1", "#57"),
+            human,
+            head=wave(executor="human", epic="human"),
+        )
+        graph = json.loads((self.waves / "W02-x.graph.json").read_text())
+        self.assertEqual(graph["issues"]["E03-T09"], 41)
         self.assertEqual(
             [node.get("executor") for node in answer["nodes"]], ["agent", "human"]
         )
@@ -642,6 +656,9 @@ class PlanGraph(unittest.TestCase):
         (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
         self.table(("W02", "x", "actif"))
         self.assertIn("no table gives each wave one status", self.hitl_errors())
+        # Astra A5: a goal that starts with a status word is not a status
+        self.table(("W02", "active users", "actif"))
+        self.assertIn("no table gives each wave one status", self.hitl_errors())
         self.table()
         self.assertIn("no table gives each wave one status", self.hitl_errors())
 
@@ -688,6 +705,9 @@ class PlanGraph(unittest.TestCase):
         )
         (self.waves / "W02-x.md").write_text(wave(status="proposed"))
         self.assertFalse(self.hitl()["W01"]["agent_ready"])
+        # Astra A12: a planned wave needs the active wave before it
+        (self.waves / "W02-x.md").write_text(wave(status="planned"))
+        self.assertIn("no wave is `active`", self.hitl_errors())
         (self.waves / "W01-y.md").write_text(
             wave(status="done").replace("W02", "W01").replace("E04", "E03")
             + task("E03-T01", state="done", executor="agent")
@@ -978,6 +998,9 @@ class PlanGraph(unittest.TestCase):
             {**good, "assignees": "sam"},
             {**good, "assignees": [{"name": "sam"}]},
             {**good, "labels": [{"label": "0-impediment"}]},
+            {**good, "labels": [None]},
+            {**good, "assignees": [None]},
+            {**good, "assignees": [{"login": "  "}]},
         )
         for text in (json.dumps([issue]) for issue in wrong):
             result = subprocess.run(

@@ -33,7 +33,7 @@ Read this file before you write the plan to GitHub or read issue states from Git
 | Each `blocked_by` and `verifies` of a graph block | Native `blocked by`. Remove a native `blocked by` that the graph block does not have |
 | `needs` check that failed | Label `0-impediment` and a comment from the executor |
 | Discovery in a wave | Label `discovery` |
-| Task or epic that waits for a change to the plan | Label `needs-replan`, until the Product Owner resolves it |
+| Task, epic or finding that waits for a change to the plan | Label `needs-replan`, until the Product Owner resolves it |
 | Finding that the wave review found Fixed or Gone | Label `qa-recheck` and an evidence comment |
 
 ## Rules

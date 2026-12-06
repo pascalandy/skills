@@ -90,7 +90,7 @@ It answers each ID with one `status` and its `reason`:
 | `blocked` | It waits: the `reason` names each blocker, each open human task, the missing issue, the wave that received a carried task, or the verdict that a QA task already has |
 | `impediment` | Its issue has a stop label. Only the actor that resolves the cause removes the label |
 | `taken` | Its issue has an assignee or a `1-wip-*` label |
-| `closed` | Its issue is closed, as completed or as not planned |
+| `closed` | Its issue is closed, as completed or not |
 
 - An executor that has the open PR of a blocker can put the blocked task on that PR, in one stack. The blocked task then merges after its blocker. No other executor starts it before the blocker is closed
 - **One executor for each task (S01):** one coordinator gives each task to one executor. Without a coordinator, each executor needs its own GitHub login. It assigns the issue to itself before the work, then reads the issue again. It starts only when it is the only assignee. If a login that comes before its own is also assigned, it leaves the task. If only later logins are assigned, it waits for them to leave. Agents that share one login cannot use the assignee as a claim: they need the coordinator
@@ -161,8 +161,8 @@ A finding is an issue. Its states are open, open with `qa-recheck`, open with `n
 | F3 | The fix task merges | Implementer | — | The finding stays open | actor | `RFixKeeps` |
 | F4 | open → `qa-recheck` | PO, at the sync of a wave review | The verdict of the finding is Fixed or Gone | Label `qa-recheck`, and a comment with the evidence | actor | `RRecheckLabel` |
 | F5 | open or `qa-recheck` → closed | QA agent only | The reproduction passes on the default branch | The issue closes. The label `qa-recheck` is removed | actor | |
-| F6 | `qa-recheck` → open | QA agent | The reproduction fails, and the wave of the fix task is `active` | The label is removed. The fix task opens again (T9) | actor | `RReopenFix` |
-| F7 | open or `qa-recheck` → open with `needs-replan` | QA agent | The reproduction fails, and the wave of the fix task is `done` | Label `needs-replan` on the finding. The PO adds a new fix task in a triage, then removes the label | actor | `RReopenFix` |
+| F6 | open or `qa-recheck` → open | QA agent | The reproduction fails, and the finding has no fix task or the wave of its fix task is `active` | The label is removed. The fix task opens again (T9). A finding with no fix task gets one (F2) | actor | `RReopenFix` |
+| F7 | open or `qa-recheck` → open with `needs-replan` | QA agent | The reproduction fails, and the wave of the fix task is `done` | Label `needs-replan` on the finding. The PO adds a new fix task in a triage, then removes the label | actor | |
 
 ## Epic
 
@@ -214,4 +214,4 @@ The models are in `scripts/tests/model/`, beside this skill. `Wave.tla` has two 
 - `mutations.toml` removes each rule of the tables, one at a time, and names the invariant that then breaks. A rule that no mutation detects alone has its reason there
 - Run them with `just check --only rolling-wave-models` in the repository of this skill
 - Each scenario checks the invariants and the properties that its config names
-- The models do not have: discoveries, more than one epic, more than one QA agent, two Product Owner sessions at the same time, the wave that receives a task that opens again, the independence of the QA session, the content of a brief, and the plan checks
+- The models do not have: discoveries, more than one epic, more than one QA agent, two Product Owner sessions at the same time, the wave of a fix task whose reproduction fails, the independence of the QA session, the content of a brief, and the plan checks

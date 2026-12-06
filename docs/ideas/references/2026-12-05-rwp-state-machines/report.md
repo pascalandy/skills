@@ -11,8 +11,8 @@ The report of the work that hardened `rolling-wave-planning` from 4.1.0 to 4.2.0
 | Rules | 43 rules of the prose are constants of the models |
 | Mutations | 55. 49 break the invariant or the property that they name. 6 break nothing, and each one gives its reason |
 | Real traces | 599 issue steps of 522 issues, and 252 plan steps of 75 trunk commits, in 5 repositories. 36 steps rejected, each one classified. One repository gives 59 % of the issues, so no rule comes from the traces: each rule change comes from a model or from the text |
-| `plan_graph.py` | 13 new checks on a wave file and 10 on the waves folder, `--ready`, 14 regression fixtures. On the 53 real wave files: 19 pass and 34 have no brief, as before |
-| Reviews | Sol 6.1 on the first version, then Astra 6.2 and Neon 4 on the pull request, each one next to pull request 1335, which a different agent wrote for the same goal |
+| `plan_graph.py` | 13 new checks on a wave file and 11 on the waves folder, `--ready`, 14 regression fixtures. On the 53 real wave files: 19 pass and 34 have no brief, as before |
+| Reviews | Sol 6.1 on the first version: approved in round 3. Then Astra 6.2 and Neon 4 on the pull request, three rounds each, next to pull request 1335, which a different agent wrote for the same goal. Neon approved in round 3. Astra ended with changes: its last five findings are corrected, and no reviewer read those corrections |
 | Repository check | `just check --only rolling-wave-models`, 19 s on this machine. It runs only when the package or the TLC pins change |
 
 Bounds of the models: at most 2 implementers, 1 QA agent, 4 tasks and the demo task, 3 QA tasks, 5 waves, 1 `needs-replan` stop, 2 `rejected` verdicts, 1 failed reproduction, 2 stops of a Product Owner session. The time between a read of GitHub and the action that follows is the step between `Pick` and `Begin`, and the step between a sync and its plan commit.

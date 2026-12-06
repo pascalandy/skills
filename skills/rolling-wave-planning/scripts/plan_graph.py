@@ -419,6 +419,7 @@ FINISHED = {"done", "dropped"}
 PASSING = {"accepted", "accepted-with-findings"}
 VERDICTS = {*PASSING, "rejected"}
 WAVE_ID = re.compile(r"W\d+[A-Z]?")
+STATUS_CELL = re.compile(r"[`*]*(?P<status>[a-z]+)[`*]*(?:\s*\(.*\))?")
 # The first cell of a row of the wave table: `W02`, or a link such as `[W02](waves/W02-x.md)`
 TABLE_ID = re.compile(r"\[?[`*]*(?P<id>W\d+[A-Z]?)[`*]*(?:\]\([^)]*\))?")
 # A cell of a markdown table ends at a pipe that no backslash escapes
@@ -679,9 +680,10 @@ def table_errors(folder: Path, statuses: Mapping[str, str]) -> list[str]:
             tables[-1].append((number, wave["id"], cells))
 
     def word(cells: Sequence[str], column: int) -> str:
-        # `dropped (D004)` is the status `dropped`
-        words = cells[column].split() if column < len(cells) else []
-        return words[0].strip("`*") if words else ""
+        """The status of a cell: one status word, then at most a note in
+        brackets, as in `dropped (D004)`. A goal such as `active users` has none."""
+        found = STATUS_CELL.fullmatch(cells[column]) if column < len(cells) else None
+        return found["status"] if found else ""
 
     rows: list[tuple[int, str, str]] = []
     for table in tables:
@@ -824,7 +826,7 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
     waiting = sorted(
         wave["wave"] for wave in waves if wave["status"] in ("proposed", "planned")
     )
-    started = any(wave["status"] in ("active", "done") for wave in waves)
+    started = any(wave["status"] in ("active", "done", "planned") for wave in waves)
     if waiting and started and not any(wave["status"] == "active" for wave in waves):
         errors.append(
             f"{folder}: no wave is `active`, and {waiting} are not closed; set "
@@ -1300,7 +1302,7 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
     numbers = {
         brief_id: found["issue"]
         for brief_id in dict.fromkeys([*briefs, *(edge["from"] for edge in edges)])
-        if (found := brief_of(brief_id, briefs, elsewhere) or briefs.get(brief_id))
+        if (found := brief_of(brief_id, briefs, elsewhere))
         and found["issue"] is not None
     }
     tbd = [wave_id or wave_file.stem] if front.get("executor") == "tbd" else []
@@ -1342,13 +1344,12 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
 
 
 def names_of(values: object, key: str) -> list[str]:
-    """The names in a `labels` or `assignees` list of `gh issue list --json`."""
+    """The names in a `labels` or `assignees` list of `gh issue list --json`.
+    An item without a name gives an empty text."""
     if not isinstance(values, list):
         return []
-    return [
-        str(value.get(key) or "") if isinstance(value, dict) else str(value)
-        for value in values
-    ]
+    names = [value.get(key) if isinstance(value, dict) else value for value in values]
+    return [name.strip() if isinstance(name, str) else "" for name in names]
 
 
 def issues_on(stream: TextIO) -> dict[int, dict[str, Any]]:
