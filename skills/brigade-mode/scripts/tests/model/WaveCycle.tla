@@ -304,7 +304,7 @@ PoTriageDone ==
   /\ \/ TriageAddsFix
      \/ \E x \in {"a", "b"} : TriageDefers(x)
      \/ (wv["c"] # 0 \/ active > 2) /\ UNCHANGED <<wv, bs, deps, epic, reopened, deferred, cutPend>>
-  \* MN/minestrone.md:138 "After `rejected`, the triage also adds the re-QA task"
+  \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task"
   /\ rq' = IF verdict = "fail" /\ rq = "none" THEN "todo" ELSE rq
   /\ UNCHANGED <<ready, active, aligned, rv, ts, qw, verdict, qs, qAgents, qPend,
                  qLost, findings, lost, poPend, poLost, trim, stopped, closed,
@@ -395,7 +395,9 @@ PoReviewDone ==
   /\ po' = [po EXCEPT !["review"] = @ - 1]
   /\ poIn' = 0
   /\ deferred' = {}
-  /\ UNCHANGED <<aligned, rv, ts, cutPend, bs, deps, verdict, rq, qs, qAgents, qPend,
+  \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task"
+  /\ rq' = IF verdict = "fail" /\ rq = "none" /\ poIn > 0 THEN "todo" ELSE rq
+  /\ UNCHANGED <<aligned, rv, ts, cutPend, bs, deps, verdict, qs, qAgents, qPend,
                  qLost, findings, lost, poPend, poLost, trim, stopped,
                  closed, crashes, fails, downs, linkUp, discovered, qaFound,
                  early, badCode, badReview, badStop>>

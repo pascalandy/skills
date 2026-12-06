@@ -413,3 +413,13 @@ text = "In a wave plan, send each finding to a Product Owner instead, as the `tr
 rule = "RFindingJoinsReview"
 file = "playbooks/minestrone/sop/head-chef.md"
 text = "Send each answer to a Product Owner under the `triage` row of [Product Owner](#product-owner)"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/minestrone.md"
+text = "the findings go to a Product Owner, as the `triage` row of [Product Owner](sop/head-chef.md#product-owner) says"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/minestrone.md"
+text = "Each finding goes to a Product Owner task under the `triage` row of [Product Owner](sop/head-chef.md#product-owner)"
