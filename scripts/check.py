@@ -232,6 +232,7 @@ POTETO_MODE = "authoring/poteto/poteto-mode/scripts"
 HEADLESS = "authoring/andy/headless/scripts"
 ANDY_MODE = "authoring/andy/andy-mode"
 BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
+BRIGADE_MODELS = "authoring/andy/brigade-mode/scripts/tests/model"
 COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
 RUST = "authoring/andy/rust/scripts"
@@ -412,6 +413,14 @@ CHECKS = [
         # TLC checks the TLA+ models of the skill, then each mutation of a rule.
         # pytest takes the file by its path, so the suite above does not collect it
         pytest(f"{ROLLING_WAVE}/tests/model/check_models.py"),
+        # The statechart skill owns the TLC and Java pins
+        reads=("authoring/poteto/statechart/scripts/run.ts",),
+    ),
+    Check(
+        "brigade-minestrone-models",
+        # TLC checks the TLA+ models of the minestrone route, each mutation of a
+        # rule and each reachable state; the anchors tie each new rule to its prose
+        pytest(f"{BRIGADE_MODELS}/check_models.py"),
         # The statechart skill owns the TLC and Java pins
         reads=("authoring/poteto/statechart/scripts/run.ts",),
     ),
