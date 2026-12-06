@@ -19,6 +19,7 @@ The Product Owner plans the later waves again at each wave review.
 | Product Owner | An agent session that runs this skill | Writes and revises the plan. Is the only actor that edits `plan/`, always in a `plan:` commit |
 | Implementer | An agent session that executes one task | Follows the task brief and the implementation instructions |
 | QA agent | An agent session on the QA machine | Tests the work of each epic and hands evidence to a separate record owner. The QA session makes no commit and no PR |
+| Coordinator | The session that starts the implementer and QA sessions. It is the PM when no agent has this role | Gives each task to one executor. Relays the notices of the QA agent and of the demo to the PM |
 
 - **Who loads this skill:** the Product Owner, and a reviewer of its plan changes. The implementer and the QA agent take their steps from the brief and from the implementation instructions
 - **QA machine:** the dedicated machine on which the QA agent tests. Use the machine the PM names, or the `qa` role in the fleet skill when installed. Record the choice in `01-project.md`
@@ -222,7 +223,7 @@ The dependency graph of a wave is in two places:
   | Key | Content |
   |---|---|
   | `status`, `tbd` | The status of the wave, and each wave or epic of it that has the executor `tbd` |
-  | `issues` | The issue number of each ID of the wave, and of each blocker in a different wave file |
+  | `issues`, `unread` | The issue number of each ID of the wave, and of each blocker in a different wave file. `unread` has each heading whose issue is not written as `→ #57` |
   | `nodes` | Each graph block, with its `kind` (`task` or `qa`), its `state` and, for a task, its `executor` |
   | `edges` | Each blocker as `{"from": "E03-T02", "to": "E04-T01", "why": "…"}`. The `why` of a `verifies` edge is `verifies` |
   | `batches` | The IDs that can run at the same time, in execution order |
@@ -431,7 +432,7 @@ These rules apply to each finding:
 
 1. A finding is an issue named `Finding (E04-QA1): <title>`. It has the labels `qa-finding` and the active wave, and is a sub-issue of the epic. It gives the steps to reproduce, the expected result and the actual result
 2. The Product Owner creates one fix task for each finding in Procedure C. The fix task has `Fixes finding: #71`, and its acceptance items include the reproduction
-3. Only the QA agent closes a finding, after the reproduction passes on the default branch (row F5 of [State machines](references/state-machines.md#finding))
+3. Only the QA agent closes a finding, after the reproduction passes on the default branch (row F5 of [State machines](references/state-machines.md#finding)). The one exception is a waiver of the PM (row F8)
 4. After `accepted-with-findings`, the reproduction check of rule 3 is sufficient
 5. After `rejected`, the Product Owner also adds one re-QA task for the rejected QA task. A re-QA task is a QA task with the next free QA ID
    - The `verifies` of the re-QA task lists the fix tasks. Its `QA scenarios` include the failed scenarios

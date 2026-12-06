@@ -22,6 +22,7 @@ export const step = (action: string, from: any, to: any) => {
   if (action === "Waive") return "the PM waives a QA task";
   if (action === "TriageSync" || action === "ReviewSync") return "the PO adds the fix task and the re-QA task";
   if (action === "RecheckPass") return "the QA agent closes the finding";
+  if (action === "WaiveFinding") return "the PM waives the finding";
   return null;
 };
 export const group = (v: any) => (v.epic === "closed" ? "end" : "open");

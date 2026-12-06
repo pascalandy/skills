@@ -95,6 +95,7 @@ VARIABLES
   handoff,   \* the PO reported `agent_ready: true` for the active wave
   answered,  \* the PM answered the `needs-replan` of the epic
   stops, fails, refuses,
+  waivedF,   \* the findings that the PM waived
   unfixed,   \* the findings whose reproduction failed since the last fix merge
   reviewed,  \* one wave review is complete
   trimmed,   \* a wave review trimmed the demo task
@@ -102,7 +103,7 @@ VARIABLES
 
 vars == <<issue, stop, who, qa, verdict, finding, epic, blk, known, merged, late, gone,
           gate, needy, pc,
-          job, qaPc, po, tri, handoff, answered, stops, fails, refuses, unfixed,
+          job, qaPc, po, tri, handoff, answered, stops, fails, refuses, waivedF, unfixed,
           reviewed, trimmed, bad>>
 
 Rounds == 1..(MaxRejects + 1)
@@ -139,6 +140,7 @@ Init ==
   /\ stops = 0
   /\ fails = 0
   /\ refuses = 0
+  /\ waivedF = {}
   /\ unfixed = {}
   /\ reviewed = FALSE
   /\ trimmed = FALSE
@@ -155,6 +157,13 @@ Settled(r) == QaPass(r) \/ (RWaivedCounts /\ qa[r] = "dropped")
 LastQa == CHOOSE r \in Rounds :
   qa[r] # "none" /\ \A s \in Rounds : qa[s] # "none" => s <= r
 Blocking(r) == Gated # {} /\ gate = r
+\* A rejection is answered when a later QA task of its chain is settled, or
+\* when the PM waived its finding before a re-QA task existed
+Answered(r) ==
+  \/ \E s \in Rounds : s > r /\ Settled(s)
+  \/ /\ RWaivedCounts
+     /\ r \in waivedF
+     /\ (r + 1) \in Rounds => qa[r + 1] = "none"
 Finished(b) ==
   IF RCompleted THEN issue[b] = "closed" ELSE issue[b] \in {"closed", "dropped"}
 GateOpen(t) ==
@@ -190,7 +199,7 @@ Pick(i, t) ==
   /\ job' = [job EXCEPT ![i] = t]
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, blk, known, merged, late, gone, gate,
                  needy, qaPc, po, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 Claim(i) ==
   /\ pc[i] = "picked"
@@ -199,7 +208,7 @@ Claim(i) ==
   /\ pc' = [pc EXCEPT ![i] = "claimed"]
   /\ UNCHANGED <<issue, stop, qa, verdict, finding, epic, blk, known, merged, late, gone, gate, needy,
                  job, qaPc, po, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 Leave(i) ==
   /\ who' = [who EXCEPT ![job[i]] = @ \ {Me(i)}]
@@ -232,7 +241,7 @@ Begin(i) ==
           THEN Leave(i) /\ UNCHANGED <<stop, bad>>
           ELSE Start(i)
   /\ UNCHANGED <<issue, qa, verdict, finding, epic, blk, known, merged, late, gone, gate, needy, qaPc,
-                 po, tri, handoff, answered, stops, fails, reviewed, trimmed, unfixed, refuses>>
+                 po, tri, handoff, answered, stops, fails, reviewed, trimmed, unfixed, refuses, waivedF>>
 
 Replan(i) ==
   /\ pc[i] = "working"
@@ -241,7 +250,7 @@ Replan(i) ==
   /\ stop' = [stop EXCEPT ![job[i]] = "replan"]
   /\ Leave(i)
   /\ UNCHANGED <<issue, qa, verdict, finding, epic, blk, known, merged, late, gone, gate, needy, qaPc,
-                 po, tri, handoff, answered, fails, reviewed, trimmed, bad, unfixed, refuses>>
+                 po, tri, handoff, answered, fails, reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 Merge(i) ==
   LET t == job[i]
@@ -260,7 +269,7 @@ Merge(i) ==
              THEN {"S02"} ELSE {})
   /\ unfixed' = {r \in unfixed : t # Fix(r)}
   /\ merged' = merged \cup {t}
-  /\ UNCHANGED <<refuses, stop, qa, verdict, epic, blk, known, late, gone, gate, needy, qaPc, po, tri,
+  /\ UNCHANGED <<refuses, waivedF, stop, qa, verdict, epic, blk, known, late, gone, gate, needy, qaPc, po, tri,
                  handoff, answered, stops, fails, reviewed, trimmed>>
 
 ----------------------------------------------------------------------------
@@ -275,7 +284,7 @@ PmHuman(h) ==
   /\ merged' = merged \cup {h}
   /\ UNCHANGED <<stop, who, qa, verdict, finding, epic, blk, known, late, gone, gate, needy, pc,
                  job, qaPc, po, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 \* The PM or the PO resolves the cause of a stop label, then removes it
 ClearStop(t) ==
@@ -285,14 +294,14 @@ ClearStop(t) ==
   /\ needy' = needy \ {t}
   /\ UNCHANGED <<issue, who, qa, verdict, finding, epic, blk, known, merged, late, gone, gate, pc, job,
                  qaPc, po, tri, handoff, answered, stops, fails, reviewed,
-                 trimmed, bad, unfixed, refuses>>
+                 trimmed, bad, unfixed, refuses, waivedF>>
 
 PmApprove ==
   /\ po = "checkpoint"
   /\ po' = "approved"
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, blk, known, merged, late, gone, gate,
                  needy, pc, job, qaPc, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 \* The PM refuses the checkpoint: the PO revises the plan and shows it again
 PmRefuse ==
@@ -300,7 +309,7 @@ PmRefuse ==
   /\ refuses < MaxRefuse
   /\ refuses' = refuses + 1
   /\ po' = "refused"
-  /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, blk, known,
+  /\ UNCHANGED <<waivedF, issue, stop, who, qa, verdict, finding, epic, blk, known,
                  merged, late, gone, gate, needy, pc, job, qaPc, tri, handoff,
                  answered, stops, fails, unfixed, reviewed, trimmed, bad>>
 
@@ -310,7 +319,7 @@ Resubmit ==
   /\ po' = "checkpoint"
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, blk, known,
                  merged, late, gone, gate, needy, pc, job, qaPc, tri, handoff,
-                 answered, stops, fails, refuses, unfixed, reviewed, trimmed, bad>>
+                 answered, stops, fails, refuses, waivedF, unfixed, reviewed, trimmed, bad>>
 
 PmEpicAnswer ==
   /\ REpicExit
@@ -319,7 +328,7 @@ PmEpicAnswer ==
   /\ answered' = TRUE
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, blk, known, merged, late, gone, gate, needy,
                  pc, job, qaPc, po, tri, handoff, stops, fails, reviewed,
-                 trimmed, bad, unfixed, refuses>>
+                 trimmed, bad, unfixed, refuses, waivedF>>
 
 ----------------------------------------------------------------------------
 \* The QA agent
@@ -337,7 +346,7 @@ QaTake(r) ==
        \cup (IF ~handoff \/ HumanOpen THEN {"S03"} ELSE {})
   /\ UNCHANGED <<issue, stop, who, verdict, finding, epic, blk, known, merged, late, gone, gate, needy,
                  pc, job, po, tri, handoff, answered, stops, fails, reviewed,
-                 trimmed, unfixed, refuses>>
+                 trimmed, unfixed, refuses, waivedF>>
 
 QaVerdict(r, v) ==
   /\ qaPc = r
@@ -351,7 +360,7 @@ QaVerdict(r, v) ==
        THEN "open" ELSE "none"]
   /\ qa' = [qa EXCEPT ![r] = "labelled"]
   /\ UNCHANGED <<issue, stop, who, epic, blk, known, merged, late, gone, gate, needy, pc, job, qaPc, po,
-                 tri, handoff, answered, stops, fails, reviewed, trimmed, bad, unfixed, refuses>>
+                 tri, handoff, answered, stops, fails, reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 QaClose(r) ==
   /\ qaPc = r
@@ -361,7 +370,7 @@ QaClose(r) ==
            THEN qa ELSE [qa EXCEPT ![r] = "closed"]
   /\ UNCHANGED <<issue, stop, who, verdict, finding, epic, blk, known, merged, late, gone, gate, needy,
                  pc, job, po, tri, handoff, answered, stops, fails, reviewed,
-                 trimmed, bad, unfixed, refuses>>
+                 trimmed, bad, unfixed, refuses, waivedF>>
 
 \* The QA agent runs the reproduction in a QA session, or after `qa-recheck`
 CanRecheck(r) ==
@@ -375,7 +384,7 @@ RecheckPass(r) ==
   /\ finding' = [finding EXCEPT ![r] = "closed"]
   /\ UNCHANGED <<issue, stop, who, qa, verdict, epic, blk, known, merged, late, gone, gate, needy, pc,
                  job, qaPc, po, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 RecheckFail(r) ==
   /\ CanRecheck(r)
@@ -384,7 +393,7 @@ RecheckFail(r) ==
   /\ unfixed' = unfixed \cup {r}
   /\ finding' = [finding EXCEPT ![r] = "open"]
   /\ issue' = IF RReopenFix THEN [issue EXCEPT ![Fix(r)] = "open"] ELSE issue
-  /\ UNCHANGED <<refuses, stop, who, qa, verdict, epic, blk, known, merged, late, gone, gate, needy, pc, job,
+  /\ UNCHANGED <<refuses, waivedF, stop, who, qa, verdict, epic, blk, known, merged, late, gone, gate, needy, pc, job,
                  qaPc, po, tri, handoff, answered, stops, reviewed, trimmed,
                  bad>>
 
@@ -404,7 +413,7 @@ Handoff ==
   /\ handoff' = TRUE
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, blk, known, merged, late, gone, gate,
                  needy, pc, job, qaPc, po, tri, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 TwoRejects(r) == r > 1 /\ verdict[r] = "rejected" /\ verdict[r - 1] = "rejected"
 NoTask(r) == finding[r] = "open" /\ issue[Fix(r)] = "none"
@@ -419,7 +428,7 @@ EpicReplan(r) ==
   /\ epic' = "replan"
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, blk, known, merged, late, gone, gate, needy,
                  pc, job, qaPc, po, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 \* Procedure C, the sync: the fix task and the re-QA task are on GitHub
 TriageSync(r) ==
@@ -435,7 +444,7 @@ TriageSync(r) ==
   /\ tri' = r
   /\ UNCHANGED <<stop, who, verdict, finding, epic, blk, known, merged, late, gone, gate, needy, pc,
                  job, qaPc, handoff, answered, stops, fails, reviewed,
-                 trimmed, bad, unfixed, refuses>>
+                 trimmed, bad, unfixed, refuses, waivedF>>
 
 \* Procedure C, the commit: the graph file has the new blockers
 TriageCommit ==
@@ -455,7 +464,7 @@ TriageCommit ==
   /\ tri' = 0
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, merged, gone, needy, pc,
                  job, qaPc, handoff, answered, stops, fails, reviewed,
-                 trimmed, bad, unfixed, refuses>>
+                 trimmed, bad, unfixed, refuses, waivedF>>
 
 \* The PO drops a task: the sync, then the commit
 DropSync(t) ==
@@ -468,7 +477,7 @@ DropSync(t) ==
   /\ po' = "drop"
   /\ UNCHANGED <<who, qa, verdict, finding, epic, blk, known, merged, late, gone, gate, needy, pc, job,
                  qaPc, tri, handoff, answered, stops, fails, reviewed,
-                 trimmed, bad, unfixed, refuses>>
+                 trimmed, bad, unfixed, refuses, waivedF>>
 
 DropCommit ==
   /\ po = "drop"
@@ -481,7 +490,7 @@ DropCommit ==
   /\ po' = "idle"
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, known, merged, late, gate, needy,
                  pc, job, qaPc, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 \* The PM waives a QA task: the PO drops it and removes it from `blocked_by`
 Waive(r) ==
@@ -492,18 +501,33 @@ Waive(r) ==
   /\ gate' = IF RDropCleans /\ gate = r THEN 0 ELSE gate
   /\ UNCHANGED <<issue, stop, who, verdict, finding, epic, blk, known, merged, late, gone, needy,
                  pc, job, qaPc, po, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
+
+\* The PM waives a finding: the PO closes its issue as not planned. With no
+\* re-QA task yet, the waiver also answers the rejection, and the gate opens
+WaiveFinding(r) ==
+  /\ Waivable
+  /\ po = "idle"
+  /\ finding[r] \in {"open", "recheck"}
+  /\ finding' = [finding EXCEPT ![r] = "closed"]
+  /\ waivedF' = waivedF \cup {r}
+  /\ gate' = IF RDropCleans /\ gate = r /\ verdict[r] = "rejected"
+                  /\ ((r + 1) \in Rounds => qa[r + 1] = "none")
+             THEN 0 ELSE gate
+  /\ UNCHANGED <<issue, stop, who, qa, verdict, epic, blk, known, merged,
+                 late, gone, needy, pc, job, qaPc, po, tri, handoff, answered,
+                 stops, fails, refuses, unfixed, reviewed, trimmed, bad>>
 
 PoCloseRejected(r) ==
   /\ RPoCloses
   /\ qa[r] = "labelled"
   /\ qaPc # r
   /\ verdict[r] = "rejected"
-  /\ \E s \in Rounds : s > r /\ Settled(s)
+  /\ Answered(r)
   /\ qa' = [qa EXCEPT ![r] = "closed"]
   /\ UNCHANGED <<issue, stop, who, verdict, finding, epic, blk, known, merged, late, gone, gate, needy,
                  pc, job, qaPc, po, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 \* The open tasks that cannot continue: stopped by a label, blocked by a QA
 \* task, or blocked by such a task
@@ -523,7 +547,7 @@ ReviewStart ==
   /\ po' = "review"
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, blk, known, merged, late, gone, gate,
                  needy, pc, job, qaPc, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 \* Procedure B step 3: the demo task is never carried
 ReviewTrim ==
@@ -535,7 +559,7 @@ ReviewTrim ==
      ELSE UNCHANGED <<blk, trimmed>>
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, known, merged, late, gone, gate, needy,
                  pc, job, qaPc, tri, handoff, answered, stops, fails,
-                 reviewed, bad, unfixed, refuses>>
+                 reviewed, bad, unfixed, refuses, waivedF>>
 
 ReviewAsk ==
   /\ po = "demowait"
@@ -543,15 +567,14 @@ ReviewAsk ==
   /\ po' = "checkpoint"
   /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, blk, known, merged, late, gone, gate,
                  needy, pc, job, qaPc, tri, handoff, answered, stops, fails,
-                 reviewed, trimmed, bad, unfixed, refuses>>
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 Closure ==
   /\ RClosureTasks => \A t \in Task : issue[t] # "open"
   /\ RClosureVerdict => \A r \in Rounds :
        qa[r] \notin (IF RWaivedCounts THEN {"none", "dropped"} ELSE {"none"})
          => verdict[r] # "none"
-  /\ RClosureRejected => \A r \in Rounds :
-       verdict[r] = "rejected" => \E s \in Rounds : s > r /\ Settled(s)
+  /\ RClosureRejected => \A r \in Rounds : verdict[r] = "rejected" => Answered(r)
   /\ RClosureFindings => \A r \in Rounds : finding[r] \in {"none", "closed"}
 
 \* Procedure B steps 7 to 20: the wave review gives each open finding its
@@ -581,7 +604,7 @@ ReviewSync ==
   /\ reviewed' = TRUE
   /\ po' = "idle"
   /\ UNCHANGED <<stop, who, verdict, blk, merged, late, gone, needy, pc, job, qaPc, tri,
-                 answered, stops, fails, trimmed, unfixed, refuses>>
+                 answered, stops, fails, trimmed, unfixed, refuses, waivedF>>
 
 ----------------------------------------------------------------------------
 
@@ -602,7 +625,7 @@ Po ==
   \/ Handoff \/ TriageCommit \/ DropCommit
   \/ ReviewStart \/ ReviewTrim \/ ReviewAsk \/ ReviewSync \/ Resubmit
   \/ \E r \in Rounds : EpicReplan(r) \/ TriageSync(r) \/ PoCloseRejected(r)
-                        \/ Waive(r)
+                        \/ Waive(r) \/ WaiveFinding(r)
   \/ \E t \in Task : DropSync(t)
 
 Next == (\E i \in Impl : Implementer(i)) \/ QaAgent \/ Pm \/ Po \/ Finish
@@ -651,7 +674,8 @@ EpicClosesClean ==
     /\ \A t \in Task : issue[t] # "open"
     /\ \A r \in Rounds : qa[r] \notin {"none", "dropped"} => verdict[r] # "none"
     /\ \A r \in Rounds : verdict[r] = "rejected" =>
-         \E s \in Rounds : s > r /\ (QaPass(s) \/ qa[s] = "dropped")
+         \/ \E s \in Rounds : s > r /\ (QaPass(s) \/ qa[s] = "dropped")
+         \/ r \in waivedF
     /\ \A r \in Rounds : finding[r] \in {"none", "closed"}
 \* S09: the demo task never starts before each task of the committed plan is
 \* merged. A task that a triage adds after the demo started is not in it

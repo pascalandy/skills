@@ -16,13 +16,11 @@ stateDiagram-v2
   s5: Open: a finding is open
   [*] --> s0
   s0 --> s1: a task merges
-  s0 --> s2: a task merges
-  s1 --> s2: the PM waives a QA task or the QA agent gives the verdict accepted
+  s1 --> s2: the QA agent gives the verdict accepted
   s1 --> s3: the QA agent gives the verdict rejected
   s3 --> s0: the PO adds the fix task and the re-QA task
   s2 --> s4: the PO closes it at the sync of a wave review
-  s0 --> s5: a task merges
-  s1 --> s5: the PM waives a QA task or the QA agent gives the verdict accepted
+  s1 --> s5: the QA agent gives the verdict accepted
   s5 --> s2: the QA agent closes the finding
   class s0 blue
   class s1 blue

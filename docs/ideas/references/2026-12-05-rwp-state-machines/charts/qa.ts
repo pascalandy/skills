@@ -17,7 +17,9 @@ const one = (v: any, r: number) => {
       return "Dropped: waived by the PM";
   }
 };
-export const state = (v: any) => ({ "QA task": one(v, 1), "Re-QA task": one(v, 2) });
+// A scenario with no rejection has one QA task, so its chart is flat
+export const state = (v: any) =>
+  v.qa[2] === undefined ? one(v, 1) : { "QA task": one(v, 1), "Re-QA task": one(v, 2) };
 export const step = (action: string, from: any, to: any) => {
   if (action === "QaTake") return "the QA agent takes it [the tasks that it tests are merged]";
   if (action === "QaVerdict") {

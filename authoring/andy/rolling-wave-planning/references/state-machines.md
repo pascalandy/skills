@@ -42,7 +42,7 @@ A plan that breaks one of these rules is wrong, whatever the step that produced 
 | S02 | A task never starts while one of its blockers is open, and never merges before each blocker merged one time. A fix task that opens again (T9) does not stop the work that followed it |
 | S03 | An agent never starts a task of a wave that is not `active`, that has an open human task, or that has a `tbd` executor |
 | S04 | A task that waits for a QA task never starts before a QA task of that gate has a passing verdict, or the PM waives it |
-| S05 | A finding closes only after its reproduction passes on the default branch. A fix PR never closes it |
+| S05 | A finding closes only after its reproduction passes on the default branch, or when the PM waives it. A fix PR never closes it |
 | S06 | An epic never closes against the [epic closure rule](#epic) |
 | S07 | Two waves are never `active`, and two waves are never `planned`. A `done` or `dropped` wave never changes status |
 | S08 | A `done` wave never has a `todo` task. A carried task always has one copy, in its receiving wave |
@@ -154,6 +154,8 @@ States as a task. A `done` QA task has one verdict: `accepted`, `accepted-with-f
 
 A finding is an issue. Its states are open, open with `qa-recheck`, open with `needs-replan`, and closed.
 
+When the PM waives the finding of a `rejected` QA task that has no re-QA task, the waiver also stands for that re-QA task: no fix task remains to test.
+
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|
 | F1 | none → open | QA agent | A QA scenario, an acceptance item or a traced criterion fails, or a defect is cosmetic | Issue `Finding (E04-QA1): <title>`, label `qa-finding`, sub-issue of the epic | actor | `RRejectedFinding` |
@@ -163,6 +165,7 @@ A finding is an issue. Its states are open, open with `qa-recheck`, open with `n
 | F5 | open or `qa-recheck` → closed | QA agent only | The reproduction passes on the default branch | The issue closes. The label `qa-recheck` is removed | actor | |
 | F6 | open or `qa-recheck` → open | QA agent | The reproduction fails, and the finding has no fix task or the wave of its fix task is `active` | The label is removed. The fix task opens again (T9). A finding with no fix task gets one (F2) | actor | `RReopenFix` |
 | F7 | open or `qa-recheck` → open with `needs-replan` | QA agent | The reproduction fails, and the wave of the fix task is `done` | Label `needs-replan` on the finding. The PO adds a new fix task in a triage, then removes the label | actor | |
+| F8 | open, `qa-recheck` or `needs-replan` → closed | PO | The PM waives the finding. The PO logs the waiver as a decision | The issue closes as not planned, with the decision ID in a comment | actor | `RWaivedCounts` |
 
 ## Epic
 
@@ -175,7 +178,7 @@ States of the epic issue: open, open with `needs-replan`, and closed.
 3. Each `rejected` QA task has a re-QA task. When that re-QA task is `rejected` too, it has its own re-QA task. The last QA task of that chain has a passing verdict, or the PM waived it
 4. Each `qa-finding` issue is closed
 
-Only the PM can waive QA. The PO logs each waiver as a decision, and a waiver stands for a passing verdict in conditions 2 and 3.
+Only the PM can waive a QA task or a finding. The PO logs each waiver as a decision. A waiver stands for a passing verdict in conditions 2 and 3, and a waived finding is closed.
 
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|

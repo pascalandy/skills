@@ -18,6 +18,7 @@ export const step = (action: string, from: any, to: any) => {
   }
   if (action === "Merge") return from.issue.f1 !== to.issue.f1 ? "the fix PR merges" : null;
   if (action === "RecheckPass") return "the reproduction passes: the QA agent closes it";
+  if (action === "WaiveFinding") return "the PM waives it: the PO closes it as not planned";
   if (action === "RecheckFail") return "the reproduction fails: the fix task opens again";
   return null;
 };

@@ -1079,6 +1079,20 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(ids["E04-T01"]["status"], "blocked")
         self.assertIn("stdin has no issue #41 for E03-T09", ids["E04-T01"]["reason"])
 
+    def test_ready_says_when_a_heading_names_an_issue_of_another_repository(self):
+        # A plan uses the issues of its own repository
+        plan = self.waves / "plan"
+        shutil.copytree(FIXTURES / "ready" / "plan", plan)
+        wave_file = plan / "waves" / "W02-x.md"
+        wave_file.write_text(
+            wave_file.read_text().replace("A task → #57", "A task → #24 (owner/repo)")
+        )
+        ids = self.ready("start")
+        self.assertEqual(ids["E04-T01"]["status"], "blocked")
+        self.assertNotIn("issue", ids["E04-T01"])
+        self.assertIn("gives its issue as `#24 (owner/repo)`", ids["E04-T01"]["reason"])
+        self.assertIn("the heading of E04-T01", ids["E04-T02"]["reason"])
+
     def test_ready_needs_a_current_graph_file_and_a_json_list(self):
         self.ready("start")
         graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"

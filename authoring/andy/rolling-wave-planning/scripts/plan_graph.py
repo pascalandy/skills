@@ -22,7 +22,7 @@ task, the QA tasks that a task waits for, and the blockers of the demo task.
 
 It writes the graph beside the wave file, as `<wave file name>.graph.json`:
 `status` and `tbd` (what stops the hand-off), `issues` (the issue number of
-each ID), `nodes` (each block with its kind, state and executor), `edges`
+each ID), `unread` (each heading whose issue is not `→ #57`), `nodes` (each block with its kind, state and executor), `edges`
 (blocker, blocked and why), `batches` (the IDs that can run at the same time,
 in execution order) and `gates` (for each blocking QA task, the tasks that it
 blocks).
@@ -405,6 +405,8 @@ log = logging.getLogger("plan_graph")
 HEADING = re.compile(r"^#{1,6} ")
 BRIEF = re.compile(r"^#### (?P<id>E\d+-(?P<kind>T|QA)\d+|(?P<wave>W\d+[A-Z]?)-DEMO): ")
 ISSUE = re.compile(r"→ #(?P<number>\d+)\s*$")
+# What a heading gives after its arrow when it is not `→ #57`
+UNREAD = re.compile(r"→\s*(?P<reference>\S.*?)\s*$")
 STATE = re.compile(r"^- Kind:.*\bState: (?P<state>\S+)")
 VERDICT = re.compile(r"\bVerdict: `?(?P<verdict>[A-Za-z-]+|—)")
 TASK_KEYS = {"id", "blocked_by", "needs", "touches"}
@@ -467,12 +469,14 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
                 malformed.append(number)
             if found:
                 issue = ISSUE.search(line)
+                unread = None if issue else UNREAD.search(line)
                 current = {
                     "line": number,
                     "qa": found["kind"] == "QA",
                     "wave": found["wave"],
                     "state": "todo",
                     "issue": int(issue["number"]) if issue else None,
+                    "unread": unread["reference"] if unread else None,
                     "blocks": [],
                     "duplicate": found["id"] in briefs,
                 }
@@ -1305,6 +1309,12 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
         if (found := brief_of(brief_id, briefs, elsewhere))
         and found["issue"] is not None
     }
+    # A plan uses the issues of its own repository, written `→ #57`
+    unread = {
+        brief_id: found["unread"]
+        for brief_id in dict.fromkeys([*briefs, *(edge["from"] for edge in edges)])
+        if (found := brief_of(brief_id, briefs, elsewhere)) and found.get("unread")
+    }
     tbd = [wave_id or wave_file.stem] if front.get("executor") == "tbd" else []
     tbd += [
         epic_id
@@ -1318,6 +1328,7 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
                 "status": front.get("status", "unknown"),
                 "tbd": tbd,
                 "issues": numbers,
+                "unread": unread,
                 "nodes": nodes,
                 "edges": edges,
                 "batches": batches,
@@ -1411,6 +1422,7 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
         graph = json.loads(graph_file.read_text(encoding="utf-8"))
         nodes = {node["id"]: node for node in graph["nodes"]}
         numbers: dict[str, int] = graph["issues"]
+        unread: dict[str, str] = graph["unread"]
         status: str = graph["status"]
         tbd: list[str] = graph["tbd"]
         edges: list[dict[str, str]] = graph["edges"]
@@ -1430,6 +1442,11 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
         return f"{brief_id} (#{number})", issues.get(number)
 
     def missing(brief_id: str) -> str:
+        if brief_id in unread:
+            return (
+                f"the heading of {brief_id} gives its issue as `{unread[brief_id]}`: "
+                "the script reads only `→ #57`, an issue of the repository of the plan"
+            )
         if brief_id not in numbers:
             return (
                 f"the graph file has no issue number for {brief_id}: sync the "

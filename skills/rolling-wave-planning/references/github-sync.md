@@ -40,7 +40,7 @@ Read this file before you write the plan to GitHub or read issue states from Git
 
 1. Each epic, task, QA, demo, finding and discovery issue has one `wave:` label
 2. The body of an epic issue is the epic entry, word for word, without its briefs. For a continued epic, use the entry in the wave file where the epic started. The body of a task issue, QA issue or demo issue is the brief. Each body ends with a link to the wave file
-3. Write the issue number into the wave file: `#### E03-T02: <title> → #57`
+3. Write the issue number into the wave file: `#### E03-T02: <title> → #57`. The issue is in the repository that has the plan
 4. A heading that has `→ #NN` names the issue to update. With no number, find the exact title prefix before you create an issue. Search all the issues, because a list call reads only the most recent ones. If the issue exists, update it:
    `gh issue list --state all --search '"[E03-T02]" in:title' --json number,title --jq '.[] | select(.title | startswith("[E03-T02] "))'`
 5. Create the issues in the order of the `batches` of [the graph file](../SKILL.md#dependency-graph), so that each blocker exists before the issues that depend on it
