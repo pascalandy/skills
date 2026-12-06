@@ -59,13 +59,13 @@ CONSTANTS
   RStopNoLaunch,     \* HC/:179
   RStopMarks,        \* HC/:179
   \* --- Rules phase C added (FALSE gives the route at 37fc2011) ---------
-  RDemoFromPlan,       \* C1: the demo batch reads its blockers from the committed plan
-  ROneQaSlot,          \* C2, C3: one qa-<q> slot for each QA task, kept when it is carried
-  RQaRetryCheck,       \* C4: before a QA retry, check whether a launch already created it
-  RQaConfirmStop,      \* C6: before a fresh QA agent, confirm the old one stopped acting
-  RKeepFindings,       \* C5: pending findings live in watch.toml and survive a rebuild
-  RFindingJoinsReview, \* Q-W1 (b): a finding while a wave review is due joins its inputs
-  RFullStopNoReview    \* Q-W2 (a): under full-stop the run reports after wave 1, no review
+  RDemoFromPlan,       \* C1, HC/:8, HC/:15: the demo batch asks plan_graph.py --ready
+  ROneQaSlot,          \* C2, C3, HC/:65: one qa-<q> slot for each QA task, kept when carried
+  RQaRetryCheck,       \* C4, HC/:72: before a QA retry, check for an earlier launch
+  RQaConfirmStop,      \* C6, HC/:72: before a fresh QA agent, confirm the old one stopped
+  RKeepFindings,       \* C5, HC/:3, HC/:46: [[forProductOwner]] survives a rebuild
+  RFindingJoinsReview, \* Q-W1 (b), HC/:115, HC/:155, PO/:22: the work joins the review inputs
+  RFullStopNoReview    \* Q-W2 (a), HC/:114: under full-stop no wave review, Close after wave 1
 
 Tasks == {"a", "b", "c", "d", "e"}
 Impl  == {"a", "b", "c", "e"}          \* implementation tasks, not the demo
@@ -325,8 +325,8 @@ StartReview ==
                  reopened, trim, stopped, closed, crashes, fails, downs, linkUp,
                  discovered, qaFound, early, badCode>>
 
-\* PO/:12 under full-send the PO asks Head Chef for the trimmed WNN-DEMO run;
-\* under full-stop it stops the demo request.
+\* PO/:12 the PO asks Head Chef for the trimmed WNN-DEMO run. Under full-stop
+\* no wave review runs (HC/:114), so the request never comes.
 PoAskTrim ==
   /\ po["review"] > 0 /\ active = 1 /\ trim = "none" /\ Mode = "send"
   /\ bs[<<"d", 1>>] = "stopped" /\ ~stopped
@@ -402,7 +402,7 @@ PoReviewDone ==
 
 \* HC/:145 "After a hand-off or a wave review, do Align steps 2 to 5 on the
 \* ready wave". HC/:8: the tasks of the wave are the cards; WNN-DEMO goes in
-\* its own batch "which waits on every task of the wave". MN/minestrone.md:130
+\* its own batch "with no stored dependencies". MN/minestrone.md:130
 \* "Head Chef maps and launches only a wave that a Product Owner reported ready".
 Align(w) ==
   /\ aligned = w - 1 /\ CanLaunch
@@ -423,7 +423,8 @@ Align(w) ==
 \* wait on a QA item, wait until the QA item row of Decisions releases the
 \* batch." HC/:77 "In a wave plan, they launch only on a passing verdict".
 \* HC/:15 "A full-stop batch delivers without merging: do not launch a batch
-\* that needs its merged code". HC/:20 launch with t3_thread_launch.
+\* that needs its merged code". HC/:15 "Launch a `WNN-DEMO` batch only when
+\* `plan_graph.py --ready` answers `ready` for its task". HC/:20 launch.
 Launch(k) ==
   LET t == k[1] IN
   /\ bs[k] = "queued" /\ CanLaunch
@@ -672,7 +673,8 @@ QaFalseFail(s) ==
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
-\* The re-QA task r verifies the fix task c (SM/:149). Its slot follows the
+\* MN/minestrone.md:138: the re-QA task r verifies the fix task c (SM/:149),
+\* and batch b waits on it. Its slot follows the
 \* same steps as q's and is not modeled again: it passes once c merged.
 ReQaDone ==
   /\ rq = "todo" /\ ts["c"] = "merged" /\ CanLaunch

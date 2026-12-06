@@ -153,7 +153,7 @@ sequenceDiagram
         K-->>H: Agent: 🧪 QA fixed, merged record PR <-
     end
     H->>H: Keep Cook and QA worktrees until QA reported,<br>evidence secured and record PR merged
-    opt Wave plan, every task of the wave delivered
+    opt Wave plan, plan_graph.py --ready answers ready for WNN-DEMO
         H->>K: Agent: Launch the WNN-DEMO batch with its Demo steps ->
         K->>K: Guided videos and screenshots in the demo folder<br>Record and index line in one PR, merged
         K-->>H: Agent: ⛳ Batch delivered with its Demo line <-
@@ -174,6 +174,6 @@ sequenceDiagram
 
 The Head Chef's decision or Pascal's answer may produce `⏳ Rework` or `🍽️ Hold`; only Pascal can `⏹️ Drop`. Rework returns the Cook to 🍳. Hold keeps it 🍽️; `❓ held batch <b>` appears once nothing else can progress. Drop closes it at ⏹️ and removes the cut batch from the count.
 
-The sequence shows full-send. Under full-stop, which Pascal asks for by name, a batch whose gates pass, or whose doubt the Head Chef settles with `🔀 Merge`, skips the merge and release and goes to Closing with its PRs open; the Cook closes at ⛳ and nobody asks Pascal to merge.
+The sequence shows full-send. Under full-stop, which Pascal asks for by name, a batch whose gates pass, or whose doubt the Head Chef settles with `🔀 Merge`, skips the merge and release and goes to Closing with its PRs open; the Cook closes at ⛳ and nobody asks Pascal to merge. A wave plan then stops after its first wave, with no wave review.
 
 Fast track implements required release content, skips docs and both loops, then goes to Proof and the same merge gate. A batch without PRs runs in its Cook alone and goes to Closing. On `⏹️ Stop`, the Head Chef tells each Cook; a merge or release already running finishes, then each Cook follows Closing and closes at ⛳ for a merged and released batch, otherwise ⏹️.
