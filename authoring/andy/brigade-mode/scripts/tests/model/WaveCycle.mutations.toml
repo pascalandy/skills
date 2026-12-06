@@ -337,7 +337,7 @@ text = "Put it in its own batch, with no stored dependencies: Launch reads them 
 [[anchor]]
 rule = "RDemoFromPlan"
 file = "playbooks/minestrone/sop/head-chef.md"
-text = "Launch a `WNN-DEMO` batch only when `plan_graph.py --ready` answers `ready` for its task"
+text = "Launch a `WNN-DEMO` batch only when `plan_graph.py --ready` answers `ready` for its task: fetch `origin`, extract `plan/` at `origin/HEAD` into your work folder with `git archive`, write the graph of the wave file there with `plan_graph.py <wave file>`, then pipe the issue list into `--ready`"
 
 [[anchor]]
 rule = "ROneQaSlot"
