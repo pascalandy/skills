@@ -58,7 +58,7 @@ Unchanged from phase B. Safety rules must never break, liveness rules must hold 
 Model changes besides the rules (mc):
 
 - `QaRuns(w)` now reads the QA item that the plan holds in wave `w`, whatever slot runs it. Phase B read the slot registered in wave `w`. A carried QA task running from its wave-1 slot would otherwise not hold the wave-2 review. The as-written verdicts do not change: the red run breaks the same rules phase B reported
-- The re-QA task `r` (`rq`): after a rejection, the triage adds it, batch `b` waits on its passing verdict, and it passes once `c` merged. Its slot is not modeled. This ends the deadlock of phase B's `gate` scenario, so `gate` now checks liveness too
+- The re-QA task `r` (`rq`): after a rejection, the Product Owner task that takes the finding adds it, batch `b` waits on its passing verdict, and it passes once `c` merged. Its slot is not modeled. This ends the deadlock of phase B's `gate` scenario, so `gate` now checks liveness too
 - The demo batch reads its blockers as `PlanBlockers(w)`, every task of its wave in the plan, finished when the issue closed as completed, which is what `--ready` reads. Without `RDemoFromPlan`, Align stores them as phase B modeled
 - The demo check and its launch are two steps, with the demo slot `checked` between them, and the Head Chef starts no Product Owner task in between. Without `RDemoNoPo`, a triage that runs during the check adds a blocker before the launch, and TLC breaks `DemoAfterWave` in `base`, 709 states, depth 14. Review round 1 found this race
 
@@ -110,7 +110,7 @@ Same spec, same bounds, phase C rules FALSE (red, `c1f3fb41`) against TRUE (gree
 
 No rule is broken by the fix. One rule became redundant in the model: with `RDemoFromPlan`, the demo batch waits for closed issues, which full-stop never gives, so `RFullStopLaunch` alone no longer guards it. In the route, the full-stop launch rule still guards every other batch that needs merged code, which the model does not represent. The seed of `6cb19af9` therefore switches off both rules.
 
-Q-W1: the mutation that removes `RFindingJoinsReview` breaks no rule, 9,651 distinct states (mc). That matches phase B: the options differ in cost, not in safety. Options (a) and (c) are not in the spec any more.
+Q-W1: the mutation that removes `RFindingJoinsReview` breaks no rule, 9,651 distinct states (mc). That matches phase B: the options differ in cost, not in safety. TLC proves nothing about this rule: only its anchors keep its sentences in the route. Options (a) and (c) are not in the spec any more.
 
 ## Counterexamples: red before, green after
 
@@ -146,7 +146,7 @@ Each seed puts back the defect that a past fix removed. TLC catches each one at 
 | `53a5feca9006a348de3bbf832472c04150a132e5` | `862cb310281207e3240d4938e2be3e710b49c229` | `RQaOnMerge` | `base` | `QaStartsOnMerge` violated, 10 states |
 | `6cb19af909dda16cd20813bc6ca5dfac28a8c09b` | `89a5de124cd0d78e98494194296bfbce3c982485` | `RFullStopLaunch`, `RDemoFromPlan` | `fullstopDemo` | `NeedsMergedCode` violated, 57 states |
 
-Every rule constant has a mutation: 27 mutations in all, and each gives what it names. 35 reachability checks, one per non-initial state, each reached (mc). 17 anchors quote the route sentences the rules model.
+Every rule constant has a mutation: 27 mutations in all, and each gives what it names. 35 reachability checks, one per non-initial state, each reached (mc). 19 anchors quote the route sentences the rules model.
 
 ## Executable surface
 
