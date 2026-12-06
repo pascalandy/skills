@@ -93,7 +93,7 @@ Done when each finding is fixed, declined with a reason, or disputed with eviden
 
 ## 4. Next round
 
-Start another round while budget remains and one of these is true:
+Unless step 3 stopped the loop, start another round while budget remains and one of these is true:
 
 - A `blocker` or `should` finding is open
 - The commit changed since the last round
@@ -128,7 +128,7 @@ Untested: <what no round covered, or nothing>
 
 Then show the demo in the conversation. Show up to 6 key captures inline and a `What each picture shows` table that describes each capture in words. When a scenario has a video, show the video. For a `terminal` scenario, quote the key lines of its transcript and name the file. Use the local copies of step 3. The demo asks the PM for no answer and blocks nothing.
 
-When the loop ends rejected, stuck or blocked, write `No demo: <reason>` in place of the `Demo ready:` line. Then show the evidence of the failure instead. In a wave plan, the wave's demo task owns the demo: write `Demo: see <the demo task>` in place of that line, and show no demo.
+When the loop ends rejected, stuck or blocked, write `No demo: <reason>` in place of the `Demo ready:` line. Then show the evidence of the failure instead. When the loop ends accepted in a wave plan, the wave's demo task owns the demo: write `Demo: see <the demo task>` in place of that line, and show no demo.
 
 Done when the PM has the report and, when this skill owns the demo, the demo.
 
