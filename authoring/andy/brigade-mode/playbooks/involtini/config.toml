@@ -24,7 +24,7 @@ max-wakes = 2 # Watchdog: counted wakes before alert
 progress-hours = 8 # Watchdog: long-batch alert interval
 
 [qa]
-selection = "cook" # Head Chef: a QA agent uses the selection of the Cook of the first batch it tests
+agent = { instance = "codex", model = "sol", reasoning-level = "medium" } # Head Chef: QA agent selection, as qa-loop sets it
 
 [loop-1] # Cook: reviewer of loop 1, on each PR; review-loop owns the round budget
 cook-on-claude = { instance = "codex", model = "sol" }

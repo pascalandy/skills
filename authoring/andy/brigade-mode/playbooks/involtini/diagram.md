@@ -110,7 +110,7 @@ sequenceDiagram
     H->>H: Count only delivered batches<br>Next batches, retros
     H->>H: Read GitHub items waiting on Pascal<br>No Stop: apply decisions, Coordinate added work<br>Stop: report follow-up URLs, add no batch
     opt QA item whose cards are merged
-        H->>H: Delegate QA agent, Cook's model,<br>no implementation context
+        H->>H: Delegate QA agent, model of [qa],<br>no implementation context
         H->>H: 🧪 QA done: launch batches that wait on it
         H->>K: Agent: 🧪 QA findings, issue URLs ->
         K->>K: 🍳 Fix layers in kept worktree<br>Steps 1 to 6, QA not rerun
