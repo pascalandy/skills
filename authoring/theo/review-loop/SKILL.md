@@ -55,6 +55,11 @@ The change is base to working tree in those paths, with untracked files.
 Use one diff command all rounds. Run covering checks. Do not send code this
 change breaks. Note missing or pre-failing checks in the brief.
 
+A code review reads the diff and never uses the app as its evidence. Whether
+a user can do the task is functional QA, which the `qa-loop` skill owns. Its
+"Contract with code review" section says what each review covers, and when a
+merge needs both verdicts on the same commit.
+
 **Anything else.** The subject is the files the user names. When it lives
 only in the conversation or online, write it to one file in your scratch
 directory; the reviewer reads that file, since it gets no history.
@@ -95,7 +100,7 @@ Code subject block:
 Repo: <abs path> Base: <sha> Checks: <results>
 See: git diff <base> [-- <paths>]; git status --short (read untracked).
 Read surrounding code. Find bugs, broken callers, mismatch with the goal.
-Skip style unless it hides a bug.
+Skip style unless it hides a bug. Do not run the app as evidence.
 blocker = intended case wrong. should = real bug callers will hit, in goal. nit = rest.
 ```
 
