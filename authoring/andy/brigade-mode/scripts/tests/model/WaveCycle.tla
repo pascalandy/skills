@@ -305,8 +305,9 @@ PoTriageDone ==
   /\ \/ TriageAddsFix
      \/ \E x \in {"a", "b"} : TriageDefers(x)
      \/ (wv["c"] # 0 \/ active > 2) /\ UNCHANGED <<wv, bs, deps, epic, reopened, deferred, cutPend>>
-  \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task"
-  /\ rq' = IF verdict = "fail" /\ rq = "none" THEN "todo" ELSE rq
+  \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task".
+  \* A rejection that came while this task ran still waits in findings
+  /\ rq' = IF verdict = "fail" /\ rq = "none" /\ findings = 0 THEN "todo" ELSE rq
   /\ UNCHANGED <<ready, active, aligned, rv, ts, qw, verdict, qs, qAgents, qPend,
                  qLost, findings, lost, poPend, poLost, trim, stopped, closed,
                  crashes, fails, downs, linkUp, discovered, qaFound, early,
@@ -398,7 +399,8 @@ PoReviewDone ==
   /\ deferred' = {}
   \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task":
   \* a rejection that came while the review was due is in its Inputs (HC/:115)
-  /\ rq' = IF verdict = "fail" /\ rq = "none" /\ poIn > 0 THEN "todo" ELSE rq
+  /\ rq' = IF verdict = "fail" /\ rq = "none" /\ poIn > 0 /\ findings = 0
+           THEN "todo" ELSE rq
   /\ UNCHANGED <<aligned, rv, ts, cutPend, bs, deps, verdict, qs, qAgents, qPend,
                  qLost, findings, lost, poPend, poLost, trim, stopped,
                  closed, crashes, fails, downs, linkUp, discovered, qaFound,
@@ -772,6 +774,10 @@ Quiet ==
   /\ PoRunning = 0 /\ ~poLost /\ poPend = "none"
   /\ \A k \in Keys : bs[k] \in FinalB
   /\ \A s \in W : qAgents[s] = 0 /\ ~qPend[s] /\ qs[s] \in {"none", "done", "stopped"}
+  \* Without Stop, a QA item whose card is delivered is registered, so it
+  \* reported or stopped. After Stop, an unregistered QA item never starts
+  /\ (~stopped /\ (\E s \in W : qw = s /\ aligned >= s) /\ Delivered("a"))
+       => \E s \in W : qs[s] # "none"
   /\ trim \notin {"asked", "run"} /\ cutPend = {}
 
 Close ==
@@ -874,6 +880,12 @@ NothingStartsAfterStop == ~badStop
 RejectionGetsReQa ==
   (verdict = "fail" /\ qaFound /\ findings = 0 /\ PoRunning = 0 /\ ~stopped)
     => rq # "none"
+\* Added rule E: under full-stop, the final report comes after the first wave
+\* was aligned, with no wave review and its QA item stopped (HC/:114, HC/:183)
+FullStopClosesAfterWave1 ==
+  (closed /\ Mode = "stop" /\ ~stopped)
+    => /\ aligned >= 1 /\ rv = 0
+       /\ Delivered("a") => \E s \in W : qs[s] = "stopped"
 
 \* Rule 9: each wave review starts once every batch of the wave is final,
 \* whatever happened to the demo (full-send)

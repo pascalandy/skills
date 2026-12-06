@@ -1,16 +1,16 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 98 and seed 4709438114954775313 with 1 worker on 20 cores with 3641MB heap and 64MB offheap memory [pid: 3027983] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp9d5y458z/WaveCycle.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp9d5y458z/tmp/Naturals.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp9d5y458z/tmp/FiniteSets.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp9d5y458z/tmp/Sequences.tla
+Running breadth-first search Model-Checking with fp 124 and seed 4422078738575669016 with 1 worker on 20 cores with 3641MB heap and 64MB offheap memory [pid: 3817583] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmppa3ga65y/WaveCycle.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmppa3ga65y/tmp/Naturals.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmppa3ga65y/tmp/FiniteSets.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmppa3ga65y/tmp/Sequences.tla
 Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module WaveCycle
-Starting... (2026-12-06 14:47:49)
+Starting... (2026-12-06 15:15:55)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-06 14:47:49.
+Finished computing initial states: 1 distinct state generated at 2026-12-06 15:15:55.
 Error: Invariant EpicClosesClean is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -187,7 +187,7 @@ State 3: <PoHandoffDone line 237, col 3 to line 244, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 4: <Align line 416, col 3 to line 428, col 82 of module WaveCycle>
+State 4: <Align line 418, col 3 to line 430, col 82 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -245,7 +245,7 @@ State 4: <Align line 416, col 3 to line 428, col 82 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 5: <Launch line 439, col 3 to line 452, col 71 of module WaveCycle>
+State 5: <Launch line 441, col 3 to line 454, col 71 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -303,7 +303,7 @@ State 5: <Launch line 439, col 3 to line 452, col 71 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 6: <Discover line 571, col 3 to line 576, col 77 of module WaveCycle>
+State 6: <Discover line 573, col 3 to line 578, col 77 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -419,7 +419,7 @@ State 7: <StartTriage line 263, col 3 to line 269, col 65 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 8: <PoTriageDone line 302, col 3 to line 313, col 46 of module WaveCycle>
+State 8: <PoTriageDone line 302, col 3 to line 314, col 46 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -477,7 +477,7 @@ State 8: <PoTriageDone line 302, col 3 to line 313, col 46 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 9: <CookMerge line 500, col 3 to line 508, col 37 of module WaveCycle>
+State 9: <CookMerge line 502, col 3 to line 510, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -535,7 +535,7 @@ State 9: <CookMerge line 500, col 3 to line 508, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 10: <CookDeliver line 513, col 3 to line 523, col 26 of module WaveCycle>
+State 10: <CookDeliver line 515, col 3 to line 525, col 26 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -593,7 +593,7 @@ State 10: <CookDeliver line 513, col 3 to line 523, col 26 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 11: <DemoStop line 481, col 3 to line 488, col 37 of module WaveCycle>
+State 11: <DemoStop line 483, col 3 to line 490, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -651,7 +651,7 @@ State 11: <DemoStop line 481, col 3 to line 488, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 12: <StartReview line 320, col 3 to line 331, col 54 of module WaveCycle>
+State 12: <StartReview line 321, col 3 to line 332, col 54 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -709,7 +709,7 @@ State 12: <StartReview line 320, col 3 to line 331, col 54 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 13: <PoAskTrim line 336, col 3 to line 343, col 37 of module WaveCycle>
+State 13: <PoAskTrim line 337, col 3 to line 344, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -767,7 +767,7 @@ State 13: <PoAskTrim line 336, col 3 to line 343, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 14: <LaunchTrim line 347, col 3 to line 354, col 28 of module WaveCycle>
+State 14: <LaunchTrim line 348, col 3 to line 355, col 28 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -825,7 +825,7 @@ State 14: <LaunchTrim line 347, col 3 to line 354, col 28 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 15: <TrimEnds line 358, col 3 to line 364, col 37 of module WaveCycle>
+State 15: <TrimEnds line 359, col 3 to line 365, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -883,7 +883,7 @@ State 15: <TrimEnds line 358, col 3 to line 364, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 16: <PoReviewDone line 375, col 3 to line 405, col 53 of module WaveCycle>
+State 16: <PoReviewDone line 376, col 3 to line 407, col 53 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -941,7 +941,7 @@ State 16: <PoReviewDone line 375, col 3 to line 405, col 53 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 17: <Align line 416, col 3 to line 428, col 82 of module WaveCycle>
+State 17: <Align line 418, col 3 to line 430, col 82 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -999,7 +999,7 @@ State 17: <Align line 416, col 3 to line 428, col 82 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 18: <Launch line 439, col 3 to line 452, col 71 of module WaveCycle>
+State 18: <Launch line 441, col 3 to line 454, col 71 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1057,7 +1057,7 @@ State 18: <Launch line 439, col 3 to line 452, col 71 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 19: <CookMerge line 500, col 3 to line 508, col 37 of module WaveCycle>
+State 19: <CookMerge line 502, col 3 to line 510, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1115,7 +1115,7 @@ State 19: <CookMerge line 500, col 3 to line 508, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 20: <CookDeliver line 513, col 3 to line 523, col 26 of module WaveCycle>
+State 20: <CookDeliver line 515, col 3 to line 525, col 26 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1173,7 +1173,7 @@ State 20: <CookDeliver line 513, col 3 to line 523, col 26 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 21: <LaunchQa line 617, col 3 to line 629, col 56 of module WaveCycle>
+State 21: <LaunchQa line 619, col 3 to line 631, col 56 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1231,7 +1231,7 @@ State 21: <LaunchQa line 617, col 3 to line 629, col 56 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 22: <QaDone line 658, col 3 to line 670, col 57 of module WaveCycle>
+State 22: <QaDone line 660, col 3 to line 672, col 57 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1289,7 +1289,7 @@ State 22: <QaDone line 658, col 3 to line 670, col 57 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 23: <Launch line 439, col 3 to line 452, col 71 of module WaveCycle>
+State 23: <Launch line 441, col 3 to line 454, col 71 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1347,7 +1347,7 @@ State 23: <Launch line 439, col 3 to line 452, col 71 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 24: <CookMerge line 500, col 3 to line 508, col 37 of module WaveCycle>
+State 24: <CookMerge line 502, col 3 to line 510, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1405,7 +1405,7 @@ State 24: <CookMerge line 500, col 3 to line 508, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 25: <CookDeliver line 513, col 3 to line 523, col 26 of module WaveCycle>
+State 25: <CookDeliver line 515, col 3 to line 525, col 26 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1463,7 +1463,7 @@ State 25: <CookDeliver line 513, col 3 to line 523, col 26 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 26: <StartReview line 320, col 3 to line 331, col 54 of module WaveCycle>
+State 26: <StartReview line 321, col 3 to line 332, col 54 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1521,7 +1521,7 @@ State 26: <StartReview line 320, col 3 to line 331, col 54 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 27: <PoReviewDone line 375, col 3 to line 405, col 53 of module WaveCycle>
+State 27: <PoReviewDone line 376, col 3 to line 407, col 53 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1579,7 +1579,7 @@ State 27: <PoReviewDone line 375, col 3 to line 405, col 53 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 28: <Register line 587, col 3 to line 593, col 37 of module WaveCycle>
+State 28: <Register line 589, col 3 to line 595, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1637,7 +1637,7 @@ State 28: <Register line 587, col 3 to line 593, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 29: <LaunchQa line 617, col 3 to line 629, col 56 of module WaveCycle>
+State 29: <LaunchQa line 619, col 3 to line 631, col 56 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -1695,7 +1695,7 @@ State 29: <LaunchQa line 617, col 3 to line 629, col 56 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 30: <QaDone line 658, col 3 to line 670, col 57 of module WaveCycle>
+State 30: <QaDone line 660, col 3 to line 672, col 57 of module WaveCycle>
 /\ qaFound = TRUE
 /\ cutPend = {}
 /\ ready = 2
@@ -1756,4 +1756,4 @@ State 30: <QaDone line 658, col 3 to line 670, col 57 of module WaveCycle>
 39551 states generated, 12126 distinct states found, 896 states left on queue.
 The depth of the complete state graph search is 30.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 5 and the 95th percentile is 3).
-Finished in 02s at (2026-12-06 14:47:51)
+Finished in 01s at (2026-12-06 15:15:56)

@@ -8,11 +8,11 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `WaveCycle.carry` | holds | nothing | nothing | 20061 | 38 |
 | `WaveCycle.crash` | holds | nothing | nothing | 11371 | 35 |
 | `WaveCycle.faults` | holds | nothing | nothing | 99954 | 41 |
-| `WaveCycle.fullstop` | holds | nothing | nothing | 124 | 15 |
-| `WaveCycle.fullstopDemo` | holds | nothing | nothing | 420 | 17 |
-| `WaveCycle.gate` | holds | nothing | nothing | 4361 | 35 |
+| `WaveCycle.fullstop` | holds | nothing | nothing | 122 | 15 |
+| `WaveCycle.fullstopDemo` | holds | nothing | nothing | 415 | 17 |
+| `WaveCycle.gate` | holds | nothing | nothing | 4345 | 35 |
 | `WaveCycle.nodefer` | holds | nothing | nothing | 3287 | 34 |
-| `WaveCycle.reqa` | holds | nothing | nothing | 11869 | 37 |
+| `WaveCycle.reqa` | holds | nothing | nothing | 11993 | 37 |
 | `WaveCycle.stop` | holds | nothing | nothing | 7003 | 35 |
 | `WaveCycle.timeout` | holds | nothing | nothing | 3287 | 34 |
 | `base-RReadyWave-StartsInReadyWave` | mutation | StartsInReadyWave | StartsInReadyWave | 8 | 3 |
@@ -33,7 +33,7 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `base-RFindingJoinsReview-nothing` | mutation | nothing | nothing | 9651 | 38 |
 | `nodefer-RPoClosesEpic-EpicClosesClean` | mutation | EpicClosesClean | EpicClosesClean | 138 | 11 |
 | `fullstopDemo-RFullStopLaunch+RDemoFromPlan-NeedsMergedCode` | mutation | NeedsMergedCode | NeedsMergedCode | 57 | 9 |
-| `fullstop-RFullStopQa-Ends` | mutation | a property | a property | 84 | partial |
+| `fullstop-RFullStopQa-Ends` | mutation | a property | a property | 82 | partial |
 | `fullstop-RFullStopQa+RQaOnMerge-NeedsMergedCode` | mutation | NeedsMergedCode | NeedsMergedCode | 28 | 8 |
 | `fullstop-RFullStopNoReview-OneCookPerTask` | mutation | OneCookPerTask | OneCookPerTask | 111 | 12 |
 | `base-RDeferCut-DeferredStaysCut` | mutation | DeferredStaysCut | DeferredStaysCut | 28 | 8 |
@@ -41,7 +41,7 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `base-RDeferStopWaiters-ReviewStarts` | mutation | a property | a property | 7045 | partial |
 | `base-RReviewGate-ReviewSeesFinalWave` | mutation | ReviewSeesFinalWave | ReviewSeesFinalWave | 8 | 5 |
 | `stop-RStopNoLaunch-NothingStartsAfterStop` | mutation | NothingStartsAfterStop | NothingStartsAfterStop | 7 | 3 |
-| `stop-RStopMarks-Ends` | mutation | a property | a property | 7158 | partial |
+| `stop-RStopMarks-Ends` | mutation | a property | a property | 7752 | partial |
 | `NotBatchQueued` | reach | NotBatchQueued | NotBatchQueued | 6 | 4 |
 | `NotBatchRun` | reach | NotBatchRun | NotBatchRun | 8 | 5 |
 | `NotBatchMerged` | reach | NotBatchMerged | NotBatchMerged | 10 | 6 |
@@ -58,7 +58,7 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `NotQaDone` | reach | NotQaDone | NotQaDone | 23 | 8 |
 | `NotQaStopped` | reach | NotQaStopped | NotQaStopped | 19 | 7 |
 | `NotQa2Run` | reach | NotQa2Run | NotQa2Run | 3065 | 19 |
-| `NotReQaPass` | reach | NotReQaPass | NotReQaPass | 436 | 13 |
+| `NotReQaPass` | reach | NotReQaPass | NotReQaPass | 432 | 13 |
 | `NotHandoffRuns` | reach | NotHandoffRuns | NotHandoffRuns | 2 | 2 |
 | `NotTriageRuns` | reach | NotTriageRuns | NotTriageRuns | 16 | 7 |
 | `NotReviewRuns` | reach | NotReviewRuns | NotReviewRuns | 188 | 11 |
