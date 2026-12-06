@@ -1,0 +1,71 @@
+-- deadlock checking: off
+-- config:
+\* Q-W1 = (c): the wave review runs first, then a triage.
+SPECIFICATION Spec
+CONSTANTS
+  Mode = "send"
+  QW1 = "c"
+  QW2 = "a"
+  Gate = TRUE
+  Findings = TRUE
+  Defer = TRUE
+  Verdicts = {"pass"}
+  WithE = TRUE
+  Flaky = FALSE
+  Crash = FALSE
+  FalseFail = FALSE
+  StopEv = FALSE
+  RReadyWave = TRUE
+  ROnePo = TRUE
+  RRetryCheck = TRUE
+  RDemoDeps = TRUE
+  RDemoStop = TRUE
+  RTrimRelaunch = TRUE
+  RQaOnMerge = TRUE
+  RQaPassGate = TRUE
+  RPoClosesEpic = TRUE
+  RFullStopLaunch = TRUE
+  RFullStopQa = TRUE
+  RDeferCut = TRUE
+  RDeferNoQa = TRUE
+  RDeferStopWaiters = TRUE
+  RReviewGate = TRUE
+  RStopNoLaunch = TRUE
+  RStopMarks = TRUE
+  FixDemoDeps = FALSE
+  FixStopQueuedQa = FALSE
+  FixQaRetryCheck = FALSE
+  FixQaConfirmStop = FALSE
+  FixKeepFindings = FALSE
+PROPERTIES
+  FindingsReachPo
+
+-- TLC:
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 0 and seed -2593929069160398862 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 3548434] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /tmp/tmpc9921w_3/WaveCycle.tla
+Parsing file /tmp/tmpc9921w_3/tmp/Naturals.tla
+Parsing file /tmp/tmpc9921w_3/tmp/FiniteSets.tla
+Parsing file /tmp/tmpc9921w_3/tmp/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WaveCycle
+Starting... (2026-12-05 23:46:23)
+Implied-temporal checking--satisfiability problem has 1 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-05 23:46:23.
+Checking temporal properties for the current state space with 7428 total distinct states at (2026-12-05 23:46:26)
+Finished checking temporal properties in 00s at 2026-12-05 23:46:26
+Progress(27) at 2026-12-05 23:46:26: 20,865 states generated (20,865 s/min), 7,429 distinct states found (7,429 ds/min), 1,121 states left on queue.
+Progress(39) at 2026-12-05 23:46:28: 41,179 states generated, 12,505 distinct states found, 0 states left on queue.
+Checking temporal properties for the complete state space with 12505 total distinct states at (2026-12-05 23:46:28)
+Finished checking temporal properties in 00s at 2026-12-05 23:46:28
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 1.9E-11
+41179 states generated, 12505 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 39.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 5 and the 95th percentile is 3).
+Finished in 06s at (2026-12-05 23:46:28)

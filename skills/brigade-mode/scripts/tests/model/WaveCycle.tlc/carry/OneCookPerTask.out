@@ -1,0 +1,67 @@
+-- deadlock checking: off
+-- config:
+\* The agent link of the QA machine goes down once, so a registered QA
+\* item can stay queued while the wave review runs (lead W-L2). No batch
+\* waits on the QA item, so the wave review does not wait for its verdict.
+SPECIFICATION Spec
+CONSTANTS
+  Mode = "send"
+  QW1 = "b"
+  QW2 = "a"
+  Gate = FALSE
+  Findings = TRUE
+  Defer = FALSE
+  Verdicts = {"pass"}
+  WithE = TRUE
+  Flaky = TRUE
+  Crash = FALSE
+  FalseFail = FALSE
+  StopEv = FALSE
+  RReadyWave = TRUE
+  ROnePo = TRUE
+  RRetryCheck = TRUE
+  RDemoDeps = TRUE
+  RDemoStop = TRUE
+  RTrimRelaunch = TRUE
+  RQaOnMerge = TRUE
+  RQaPassGate = TRUE
+  RPoClosesEpic = TRUE
+  RFullStopLaunch = TRUE
+  RFullStopQa = TRUE
+  RDeferCut = TRUE
+  RDeferNoQa = TRUE
+  RDeferStopWaiters = TRUE
+  RReviewGate = TRUE
+  RStopNoLaunch = TRUE
+  RStopMarks = TRUE
+  FixDemoDeps = FALSE
+  FixStopQueuedQa = FALSE
+  FixQaRetryCheck = FALSE
+  FixQaConfirmStop = FALSE
+  FixKeepFindings = FALSE
+INVARIANTS
+  OneCookPerTask
+
+-- TLC:
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 38 and seed -8968178677139126160 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 3499483] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /tmp/tmp1qt818x8/WaveCycle.tla
+Parsing file /tmp/tmp1qt818x8/tmp/Naturals.tla
+Parsing file /tmp/tmp1qt818x8/tmp/FiniteSets.tla
+Parsing file /tmp/tmp1qt818x8/tmp/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WaveCycle
+Starting... (2026-12-05 23:44:46)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-05 23:44:46.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 2.9E-10
+  based on the actual fingerprints:  val = 2.6E-11
+175202 states generated, 39117 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 40.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 6 and the 95th percentile is 3).
+Finished in 03s at (2026-12-05 23:44:49)
