@@ -24,7 +24,6 @@ A mode's routes run through that mode's SKILL.md.
   - `illustration`: Design and generate a 16:9 hand-drawn illustration that turns one key idea of a text into a scene.
   - `meta-skill-creator`: Create or refactor a skill that routes one entry point to several internal branches.
   - `ontology`: Generate a fixed five-file ontology of concepts, systems, questions, and connections from a folder of text.
-  - `qa`: Validate a finished change against its accepted behavior, or turn a reported problem into durable QA findings.
   - `qmd`: Search, retrieve from, or maintain collections in QMD, a local search engine for Markdown files.
   - `retro-global`: Review a coding session for changes to the agent's environment, such as checks, steering files, or tools, that would help the next run.
   - `retro-skill-usage`: Find where a skill loaded in a session was wrong or confusing enough to cost a detour, and propose one-line fixes.

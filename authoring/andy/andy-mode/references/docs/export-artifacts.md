@@ -101,7 +101,6 @@ For every exporting skill:
 | `figure-it-out` in planning-only mode | Optional | `impl-plan` | Use this local profile when a durable slice plan is requested; execution trails remain governed by pstack |
 | Separate `poteto-mode` delivery session | No by default | n/a | Implements and verifies through the matching playbook; recommends documentation or postmortem capture when needed |
 | `interrogate` | Rare / optional | `code-quality-audit` | Export only when the user asks for a reusable deep code-quality audit artifact |
-| `qa` route | No by default | n/a | Validates user-facing behavior and files durable issues; loops back to scope or TDD when follow-up work is found |
 | `docs` route | No new lifecycle artifact by default | n/a | Updates the correct existing documentation target |
 | `docs-cleaner` route | No new lifecycle artifact by default | n/a | Repairs existing documentation structure |
 | `glossary` route | No lifecycle artifact by default | n/a | Creates or updates canonical project vocabulary at the user-requested path or the project's canonical glossary location |

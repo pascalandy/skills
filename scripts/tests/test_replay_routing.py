@@ -490,7 +490,7 @@ def test_a_row_expecting_skill_md_is_a_usage_error(repo: Path) -> None:
     assert "row 1 expects SKILL.md; list only files SKILL.md links to" in result.stderr
 
 
-@pytest.mark.parametrize(("skill", "rows"), [("corey-mode", 13), ("andy-mode", 25)])
+@pytest.mark.parametrize(("skill", "rows"), [("corey-mode", 13), ("andy-mode", 24)])
 def test_the_routing_tables_in_this_repository_parse(skill: str, rows: int) -> None:
     result = subprocess.run(
         [sys.executable, str(SCRIPTS / "replay_routing.py"), skill, "--dry-run"],
