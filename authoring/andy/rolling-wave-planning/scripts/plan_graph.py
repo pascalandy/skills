@@ -1649,15 +1649,21 @@ def drift_of(
     waves: Sequence[Mapping[str, Any]], issues: Mapping[int, dict[str, Any]]
 ) -> tuple[list[dict[str, Any]], set[int], set[int]]:
     """Each open issue whose brief has a final state in the plan. Then the
-    issues that the wave files record, as `recorded_issues` gives them."""
+    issues that a `Fixes finding` line names, and the issues that
+    `## Discoveries` names, in each wave file: the plan has them. Last, the
+    issues that `## Discoveries` of the active wave file names: a triage of
+    this wave deferred them, or gave them a task."""
     drift: list[dict[str, Any]] = []
     fixed: set[int] = set()
     listed: set[int] = set()
+    deferred: set[int] = set()
     for wave in waves:
         text = Path(wave["file"]).read_text(encoding="utf-8")
         found = recorded_issues(text)
         fixed |= found[0]
         listed |= found[1]
+        if wave["status"] == "active":
+            deferred |= found[1]
         for brief_id, brief in briefs_in(text)[0].items():
             issue = issues.get(brief["issue"])
             if issue is None or issue["closed"] or is_carried(brief):
@@ -1669,7 +1675,9 @@ def drift_of(
                 brief["qa"] and "qa:rejected" in issue["labels"]
             ):
                 # Only the active wave has open tasks. A blocking QA issue
-                # stays open after `rejected` until its chain passes (Q4, Q5)
+                # stays open after `rejected` until its chain passes (Q4, Q5).
+                # Its re-QA task replaces it in each `blocked_by`, so no file
+                # says which rejected QA issue was blocking: none is listed
                 why = (
                     f"the issue is open, and {wave['wave']} is `{wave['status']}`: "
                     "close it again, and give new work a task in a triage"
@@ -1677,7 +1685,7 @@ def drift_of(
             else:
                 continue
             drift.append({"id": brief_id, "issue": brief["issue"], "why": why})
-    return drift, fixed, listed
+    return drift, fixed | listed, deferred
 
 
 def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
@@ -1689,7 +1697,7 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
     waves = plan["waves"]
     due: list[dict[str, Any]] = []
     waits: list[dict[str, Any]] = []
-    drift, fixed, listed = drift_of(waves, issues)
+    drift, recorded, deferred = drift_of(waves, issues)
 
     active = next((wave for wave in waves if wave["status"] == "active"), None)
     nodes: dict[str, dict[str, Any]] = {}
@@ -1737,11 +1745,12 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
             why = "the epic has `needs-replan`: the PM answers (finding rule 6)"
             waits.append({"issue": number, "why": why})
         elif "needs-replan" in labels:
-            triage += [number] * (number not in listed)
-        elif "qa-recheck" not in labels and number not in fixed | listed:
+            # A record of an earlier wave does not answer this request (F7)
+            triage += [number] * (number not in deferred)
+        elif "qa-recheck" not in labels and number not in recorded:
             triage.append(number)
     if triage:
-        why = "these open issues have no task, and no line in `## Discoveries`"
+        why = "the plan does not have these open issues: triage each one"
         due.append({"procedure": "C", "why": why, "issues": triage})
 
     # Procedure B is due when each task is finished, stopped, or blocked,

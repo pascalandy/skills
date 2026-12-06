@@ -41,7 +41,7 @@ The Product Owner plans the later waves again at each wave review.
 - The plan says what to build and how the QA agent tests it. The plan does not say how to implement a task: see [Actors](#actors)
 - Do not write the word "milestone" in the plan. Do not use GitHub Milestones or GitHub Projects
 - Write each epic entry and each brief in English with the `asd-ste100` skill, because GitHub issues get this text. Write the other plan prose in the PM's language
-- Keep IDs, file names, labels and commands in English
+- Keep IDs, file names, labels, commands and the section headings of a wave file in English
 
 ## Levels
 
@@ -371,13 +371,13 @@ When a task shows something that the plan did not include, one of these cases ap
 
 Before the Product Owner changes the wave file in this procedure, the Product Owner gets the issue states of the wave from GitHub, as step 1 of Procedure B says, and writes the state of each task in the wave file, including a task that is open again. Thus the graph script does not compare a new task with finished work.
 
-For each `needs-replan` issue, the Product Owner amends the wave file, logs a decision and removes the label, or defers the issue to the wave review. To defer an issue, comment `Deferred to the wave review` on it, and add its line to `## Discoveries` of the active wave file. That line tells a later session that the plan has the issue.
+For each `needs-replan` issue, the Product Owner amends the wave file, logs a decision and removes the label, or defers the issue to the wave review. To defer an issue, comment `Deferred to the wave review` on it, and add a line that names the issue to `## Discoveries` of the active wave file. That line tells a later session that the plan has the issue.
 
 For each open `discovery` or `qa-finding` issue that has no task, the Product Owner does these steps:
 
 1. If the wave would exceed 40 tasks, or if the new task is a human task and agents started the wave, defer the issue to the wave review and stop
 2. Add a task to the active wave file, with the next free task ID of its epic
-   - For a `discovery` issue, the epic is the epic of the task that reported the issue. Add the line of the issue to `## Discoveries`, with the ID of the new task
+   - For a `discovery` issue, the epic is the epic of the task that reported the issue. Add a line that names the issue to `## Discoveries`, with the ID of the new task
    - For a `qa-finding` issue, the epic is the parent of the issue
 3. Give the task its QA:
    - For a `discovery` issue, add the task to the `verifies` of a QA task of that epic that is `todo` and that no QA agent has. If that epic has no such QA task, create the next QA task

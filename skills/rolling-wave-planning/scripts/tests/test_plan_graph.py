@@ -1291,6 +1291,14 @@ class PlanGraph(unittest.TestCase):
             *briefs, {**OPEN, "number": 71, "labels": ["qa-finding", "needs-replan"]}
         )
         self.assertEqual(due["C"]["issues"], [71])
+        # Sol S1: a record of an earlier wave does not answer a new request
+        first = self.waves / "W01-y.md"
+        first.write_text(first.read_text() + "\n## Discoveries\n- #90: a gap → Fixed\n")
+        replan = {**OPEN, "number": 90, "labels": ["qa-finding", "needs-replan"]}
+        _, due = self.next(
+            *briefs, replan, {**OPEN, "number": 81, "labels": ["discovery"]}
+        )
+        self.assertEqual(due["C"]["issues"], [90])
 
     def test_next_shows_an_open_issue_whose_brief_has_a_final_state(self):
         self.plan(

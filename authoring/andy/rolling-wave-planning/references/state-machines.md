@@ -111,12 +111,12 @@ gh issue list --state all --limit 1000 --json number,state,stateReason,labels,as
 
 | `procedure` | Due when | With |
 |---|---|---|
-| `sync` | An open issue has a brief that is `dropped`, or a brief in a `done` or `dropped` wave (Y5). Or a brief of the `active` wave has no issue | `items`: each ID with its `why` |
+| `sync` | An open issue has a brief that is `dropped`, or a brief in a `done` or `dropped` wave (Y5). Or a `todo` brief of the `active` wave has no issue | `items`: each ID with its `why` |
 | `C` | An open issue has the label `discovery`, `qa-finding` or `needs-replan`, and the plan does not have it | `issues` |
 | `B` | Each task of the `active` wave is finished, stopped, or blocked, directly or through other tasks, by a stopped task or by a QA task | |
 | `hand-off` | The wave file has an open human task, and each human task of the wave is closed on GitHub | |
 
-- The plan has an issue when a line of `## Discoveries` in a wave file names it, or when a `Fixes finding` line names it. An issue that has `needs-replan` is due until `## Discoveries` has it or the label is removed: a `Fixes finding` line does not hold a finding that row F7 sent to a triage
+- The plan has an issue when a line of `## Discoveries` in a wave file names its number, or when a `Fixes finding` line names it. An issue that has `needs-replan` is due until `## Discoveries` of the `active` wave file names it or the label is removed: a record of an earlier wave, or a `Fixes finding` line, does not hold a finding that row F7 sent to a triage
 - A finding that has `qa-recheck` waits for the QA agent, and is not due
 - A task that is `todo` in the wave file and closed on GitHub is not a `sync` item: GitHub owns that state, and each procedure starts with a read of it
 - `waits` gives what holds the plan and that no procedure resolves: an open human task, a `tbd` item, an epic that has `needs-replan`, and a heading that names an issue of a different repository. When no procedure is due and no executor can work, it gives each open ID with its reason
@@ -235,7 +235,7 @@ The wave file owns the definition, and GitHub owns the execution state, as `gith
 | Y2 | Write the issue number in the heading, then commit after the sync | `RWriteNumber`, `RCommitAfter` |
 | Y3 | Only the PO writes the body of an issue of the plan. An executor reports its progress in its PR or in a comment, and does not edit the body | `RBodyIsBrief` |
 | Y4 | One Product Owner session changes `plan/` at a time. A triage ends before a wave review starts | Not in a model |
-| Y5 | An open issue never has a brief that is `dropped`, or a brief in a `done` or `dropped` wave. The one exception is a blocking QA issue that stays open after `rejected` (Q4). `--next` lists each breach | Not in a model |
+| Y5 | An open issue never has a brief that is `dropped`, or a brief in a `done` or `dropped` wave. The one exception is a blocking QA issue that stays open after `rejected` (Q4). `--next` lists each breach, but no QA issue that has `qa:rejected`: after the re-QA task replaces it, no file says that it was blocking | Not in a model |
 
 ## Models
 
