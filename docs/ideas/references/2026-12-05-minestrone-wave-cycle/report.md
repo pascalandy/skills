@@ -8,25 +8,25 @@ The machine is the Head Chef's enforcement of a rolling-wave plan in the `minest
 
 - Route as written: `37fc20112c403833e4660ae35281d8e34367d684`, `origin/main` when phase B started
 - Phase B model: `7d3a7346afcbbda3fc42dda29aad2adb0fef80b8`
-- Red run: `c1f3fb41` before the stack, `3e0497a3` after it, the spec with every phase C rule FALSE
-- Route fix: `eda6623e`, `6f4183e3` and `7adf5c06`, which were `6427a581` and `8cbf58f7` before the rebase. Citations of the route below are `path:line` at `7adf5c06`, under `authoring/andy/brigade-mode/playbooks/minestrone/`
-- Branch `brigade-minestrone-wave-cycle`, rebased on `04b601212a102eb63faf67f710850eafaa69b71c`, the head of `brigade-minestrone-merge-decision` (PR 1338). No route line that this report or the spec cites moved, and none of them is a line PR 1338 rewrote
+- Red run: `c1f3fb41` before the stack, `5f483ab1` after it, the spec with every phase C rule FALSE
+- Route fix: `da09e071`, `dd752827` and `e91d4dcd`, which were `6427a581` and `8cbf58f7` before the first rebase, then the fixes of review round 1. Citations of the route below are `path:line` at the head of the branch, under `authoring/andy/brigade-mode/playbooks/minestrone/`
+- Branch `brigade-minestrone-wave-cycle`, rebased on `22def7d7e89827d3fe65baa12de24bb6691f029a`, the final head of `brigade-minestrone-merge-decision` (PR 1338). No route line that this report or the spec cites moved, and none of them is a line PR 1338 rewrote
 
 Three kinds of evidence stay separate. **src** means read from source. **mc** means model-checked by TLC. **run** means run against the real thing: a real plan, real issues or a real registry.
 
 ## What changed in the route
 
-Each change removes a state or a stored value where it could. The prose diff is 13 lines changed in 3 files.
+Each change removes a state or a stored value where it could. The prose diff is 15 lines changed in 3 files.
 
 | Counterexample | Route change | Rule constant |
 |---|---|---|
-| C1 demo before a triage task | The `WNN-DEMO` batch stores no dependencies (`sop/head-chef.md:8`). Launch runs `plan_graph.py --ready` on a graph written from `plan/` at `origin/HEAD`, and, once `--ready` names only blockers in another repository, checks each with `gh issue view` (`sop/head-chef.md:15`). The Head Chef runs this one script of rolling-wave-planning and does not load the skill (`sop/head-chef.md:8`) | `RDemoFromPlan` |
+| C1 demo before a triage task | The `WNN-DEMO` batch stores no dependencies (`sop/head-chef.md:8`). Launch runs `plan_graph.py --ready` on a graph written from `plan/` at `origin/HEAD`, and, once `--ready` names only blockers in another repository, checks each with `gh issue view` (`sop/head-chef.md:15`). It runs the check while no Product Owner task runs and launches in the same turn. A trimmed demo keeps its own launch (`sop/head-chef.md:15`). The Head Chef runs this one script of rolling-wave-planning and does not load the skill (`sop/head-chef.md:8`) | `RDemoFromPlan`, `RDemoNoPo` |
 | C2, C3 carried QA task run twice | A QA task keeps one slot `qa-<q>` for the run, also when a wave review carries it (`sop/head-chef.md:65`) | `ROneQaSlot` |
 | C4 lost QA taskId write | "Before a retry, check whether a launch already created the QA agent", as for a Cook and a Product Owner (`sop/head-chef.md:72`) | `RQaRetryCheck` |
 | C5 lost pending finding | `[[forProductOwner]]` in `watch.toml` holds each finding, Cook report or answer that waits for a Product Owner task (`sop/head-chef.md:3`). The rebuild restores it (`sop/head-chef.md:46`). Launch messages give it as `Inputs` (`sop/head-chef.md:155`) | `RKeepFindings` |
 | C6 false QA failure | The first failure also asks the Head Chef to confirm the agent stopped acting, one clause in a sentence C4 already changed (`sop/head-chef.md:72`) | `RQaConfirmStop` |
 | C7, Q-W2 (a) | No wave review under full-stop. The run closes after the first wave (`sop/head-chef.md:114`, `diagram.md:177`). The full-stop branch of the trimmed demo request goes, since it can no longer run (`sop/product-owner.md:12`) | `RFullStopNoReview` |
-| Q-W1 (b) | While a wave review is due, new work goes in its `Inputs` (`sop/head-chef.md:115`). The Product Owner runs Procedure C on it inside the wave review (`sop/product-owner.md:22`) | `RFindingJoinsReview` |
+| Q-W1 (b) | While a wave review is due, new work goes in its `Inputs` (`sop/head-chef.md:115`). The QA handoff and the wave feedback send their work under that row (`sop/head-chef.md:78`, `sop/head-chef.md:105`). The Product Owner runs Procedure C on it inside the wave review (`sop/product-owner.md:22`) | `RFindingJoinsReview` |
 
 `minestrone.md` is unchanged. `diagram.md:156` now shows the demo launch condition. No shared file of `brigade-mode` changed, so the older routes behave as before (src).
 
@@ -53,13 +53,14 @@ Unchanged from phase B. Safety rules must never break, liveness rules must hold 
 
 ## The spec
 
-`authoring/andy/brigade-mode/scripts/tests/model/WaveCycle.tla`. The universe is phase B's: wave 1 with tasks `a`, `b` and demo `d`, fix task `c`, wave 2 with task `e`, QA task `q` that verifies `a` and gates `b`. Each rule of the route is a constant `R<Name>`, TRUE in every scenario. Phase C added seven rule constants (table above) and removed the five `Fix` constants and the `QW1` and `QW2` options. Each action cites its line of the fixed route.
+`authoring/andy/brigade-mode/scripts/tests/model/WaveCycle.tla`. The universe is phase B's: wave 1 with tasks `a`, `b` and demo `d`, fix task `c`, wave 2 with task `e`, QA task `q` that verifies `a` and gates `b`. Each rule of the route is a constant `R<Name>`, TRUE in every scenario. Phase C added seven rule constants (table above) and removed the five `Fix` constants and the `QW1` and `QW2` options. Review round 1 added `RDemoNoPo`. Each action cites its line of the fixed route.
 
 Model changes besides the rules (mc):
 
 - `QaRuns(w)` now reads the QA item that the plan holds in wave `w`, whatever slot runs it. Phase B read the slot registered in wave `w`. A carried QA task running from its wave-1 slot would otherwise not hold the wave-2 review. The as-written verdicts do not change: the red run breaks the same rules phase B reported
 - The re-QA task `r` (`rq`): after a rejection, the triage adds it, batch `b` waits on its passing verdict, and it passes once `c` merged. Its slot is not modeled. This ends the deadlock of phase B's `gate` scenario, so `gate` now checks liveness too
 - The demo batch reads its blockers as `PlanBlockers(w)`, every task of its wave in the plan, finished when the issue closed as completed, which is what `--ready` reads. Without `RDemoFromPlan`, Align stores them as phase B modeled
+- The demo check and its launch are two steps, with the demo slot `checked` between them, and the Head Chef starts no Product Owner task in between. Without `RDemoNoPo`, a triage that runs during the check adds a blocker before the launch, and TLC breaks `DemoAfterWave` in `base`, 709 states, depth 14. Review round 1 found this race
 
 Not modeled: phase B's list (batches of several cards, more than two waves, Product Owner failure, replacement and split, series batches and `max-parallel`, PM items, the Watchdog, the feedback round, the GUI reservation, the evidence handshake, the record Cook, the merge decision, a late `Cards merged`, W-L11). Also not modeled: a blocker in another repository, a graph file the Product Owner has not yet written, and the re-QA task's own slot.
 
@@ -69,16 +70,16 @@ TLC 1.7.4 and Java temurin-25 from the statechart pins through mise, `-workers 1
 
 | Scenario | What it adds to `base` | Distinct states | Depth |
 |---|---|---|---|
-| `base` | Full-send, gate on `b`, findings, deferral | 9,245 | 38 |
-| `nodefer` | No deferral | 3,095 | 33 |
-| `carry` | QA link can go down, no gate, no deferral | 18,909 | 37 |
-| `crash` | One lost Head Chef write | 10,699 | 34 |
-| `timeout` | One QA attempt looks failed while it acts | 3,095 | 33 |
-| `stop` | Pascal can say Stop | 6,811 | 34 |
-| `gate` | QA can reject, re-QA task | 4,073 | 34 |
+| `base` | Full-send, gate on `b`, findings, deferral | 9,629 | 38 |
+| `nodefer` | No deferral | 3,287 | 34 |
+| `carry` | QA link can go down, no gate, no deferral | 20,061 | 38 |
+| `crash` | One lost Head Chef write | 11,371 | 35 |
+| `timeout` | One QA attempt looks failed while it acts | 3,287 | 34 |
+| `stop` | Pascal can say Stop | 7,003 | 35 |
+| `gate` | QA can reject, re-QA task | 4,361 | 35 |
 | `fullstop` | Full-stop | 124 | 15 |
 | `fullstopDemo` | Full-stop, no gate | 420 | 17 |
-| `faults` | Flaky link, lost write and false QA failure at once | 95,922 | 41 |
+| `faults` | Flaky link, lost write and false QA failure at once | 99,954 | 41 |
 
 Phase B's `fullstopB`, `qw1a`, `qw1c` and `qw1any` scenarios are gone. The options Pascal did not choose are mutations or were dropped (see the comparison). Phase B's `fixed` became `faults`.
 
@@ -109,7 +110,7 @@ Same spec, same bounds, phase C rules FALSE (red, `c1f3fb41`) against TRUE (gree
 
 No rule is broken by the fix. One rule became redundant in the model: with `RDemoFromPlan`, the demo batch waits for closed issues, which full-stop never gives, so `RFullStopLaunch` alone no longer guards it. In the route, the full-stop launch rule still guards every other batch that needs merged code, which the model does not represent. The seed of `6cb19af9` therefore switches off both rules.
 
-Q-W1: the mutation that removes `RFindingJoinsReview` breaks no rule, 9,267 distinct states (mc). That matches phase B: the options differ in cost, not in safety. Options (a) and (c) are not in the spec any more.
+Q-W1: the mutation that removes `RFindingJoinsReview` breaks no rule, 9,651 distinct states (mc). That matches phase B: the options differ in cost, not in safety. Options (a) and (c) are not in the spec any more.
 
 ## Counterexamples: red before, green after
 
@@ -145,7 +146,7 @@ Each seed puts back the defect that a past fix removed. TLC catches each one at 
 | `53a5feca9006a348de3bbf832472c04150a132e5` | `862cb310281207e3240d4938e2be3e710b49c229` | `RQaOnMerge` | `base` | `QaStartsOnMerge` violated, 10 states |
 | `6cb19af909dda16cd20813bc6ca5dfac28a8c09b` | `89a5de124cd0d78e98494194296bfbce3c982485` | `RFullStopLaunch`, `RDemoFromPlan` | `fullstopDemo` | `NeedsMergedCode` violated, 57 states |
 
-Every rule constant has a mutation: 26 mutations in all, and each gives what it names. 34 reachability checks, one per non-initial state, each reached (mc).
+Every rule constant has a mutation: 27 mutations in all, and each gives what it names. 35 reachability checks, one per non-initial state, each reached (mc).
 
 ## Executable surface
 
@@ -173,7 +174,7 @@ The spec, its configs and its mutations live in `authoring/andy/brigade-mode/scr
 just check --only brigade-minestrone-models
 ```
 
-Measured once each on 2026-12-06, on a 20-core machine, with `time` (run). The row's own pytest command, `-n auto`, took 25.8 s of wall clock at `04b60121` with `MergeDecision` alone, 67 tests. With the wave-cycle files and `test_demo_ready.py` it took 63.1 s, 144 tests, and CPU time went from 3 min 10 s to 9 min 57 s. `just check --only brigade-minestrone-models` took 73.2 s, with uv setup included. The row runs only when a change touches `brigade-mode`, `plan_graph.py`, the statechart pins or `scripts/check.py`, so other changes do not pay for it. The heavy `MergeDecision.reach` scenario stays outside the row.
+Measured once each on 2026-12-06, on a 20-core machine, with `time` (run). The row's own pytest command, `-n auto`, took 25.8 s of wall clock at `04b60121` with `MergeDecision` alone, 67 tests. With the wave-cycle files and `test_demo_ready.py` it took 63.1 s, 144 tests, and CPU time went from 3 min 10 s to 9 min 57 s. `just check --only brigade-minestrone-models` took 73.2 s, with uv setup included. On the head rebased on PR 1338's final head, it took 60.1 s before the fixes of review round 1 and 65.6 s after them, measured once each. The row runs only when a change touches `brigade-mode`, `plan_graph.py`, the statechart pins or `scripts/check.py`, so other changes do not pay for it. The heavy `MergeDecision.reach` scenario stays outside the row.
 
 `BRIGADE_MODELS_RECORD=1` rewrites `WaveCycle.tlc/` beside the spec: `summary.md` and the full output of each counterexample and each seed, 13 files. The compile step copies the model folder into `skills/brigade-mode/`, as it does for `MergeDecision.tlc/`. Phase B committed 618 raw outputs and phase C's scratch runner wrote a 495-line matrix with 170 per-rule runs into this folder. Both are gone, since the runner regenerates what it checks.
 
