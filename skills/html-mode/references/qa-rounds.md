@@ -1,4 +1,6 @@
-# QA loop
+# QA rounds
+
+These rounds review a standalone page by axis. To test an application the way its end user uses it, use the `qa-loop` skill instead.
 
 For QA rounds, use the count set by the level in `SKILL.md`.
 

@@ -32,10 +32,10 @@ A client's five-stage onboarding PDF became one standalone page for that client'
 | --- | --- |
 | Ask first about device, browser, window, and motion setting | `playbooks/interactive-page.md`, intake; `references/pitfalls.md`, the reviewer |
 | Start with a quality bar | `references/quality-bar.md` |
-| Run machine checks before a QA round | `scripts/check_page.py`; `references/qa-loop.md`, A's round |
+| Run machine checks before a QA round | `scripts/check_page.py`; `references/qa-rounds.md`, A's round |
 | Model one reading position and one active jump | `references/pitfalls.md`, scroll-synced indicator; `playbooks/interactive-page.md`, build order |
-| Test Safari | `check_page.py --browser webkit`; `references/qa-loop.md`, axes |
+| Test Safari | `check_page.py --browser webkit`; `references/qa-rounds.md`, axes |
 | Take the brand from the source | `references/design.md`, pages for readers |
-| Split QA by axis into threads on one pushed commit | `references/qa-loop.md` |
-| Commit each change | `references/qa-loop.md`, A's round |
+| Split QA by axis into threads on one pushed commit | `references/qa-rounds.md` |
+| Commit each change | `references/qa-rounds.md`, A's round |
 | Scale QA to the level, and never name the client | `SKILL.md` |
