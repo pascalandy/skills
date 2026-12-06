@@ -92,7 +92,9 @@ Full confidence means all of these are true on the latest commit:
 - Review bots have finished, and each finding is fixed or dismissed with a
   written reason.
 - No human review still requests changes.
-- When step 4 applies, `qa-loop` accepted this commit.
+- When step 4 applies, `qa-loop` accepted this commit. A later commit that
+  only promotes the accepted scenarios keeps that acceptance, as the "Contract
+  with code review" section of `qa-loop` says.
 - The branch is up to date with the default branch, and GitHub reports it as
   mergeable.
 
