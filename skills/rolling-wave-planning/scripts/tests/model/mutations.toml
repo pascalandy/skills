@@ -1,0 +1,314 @@
+# Each [[mutation]] removes rules from one scenario and names what TLC must
+# then report. `check_models.py` runs each one.
+#
+#   scenario  the config file, without `.cfg`
+#   off       the rules to set FALSE
+#   on        the `--ready` guards to set TRUE
+#   breaks    the invariant or the property that must break, or "nothing"
+#   why       for "nothing" only: why no rule of the model breaks
+
+# --- Wave.tla: the start of a task ---------------------------------------
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RBlockedBy"]
+breaks = "StartsAfterBlockers"
+
+[[mutation]]
+scenario = "Wave.drop"
+off = ["RCompleted"]
+breaks = "StartsAfterBlockers"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RAgentReady"]
+breaks = "StartsInReadyWave"
+
+[[mutation]]
+scenario = "Wave.needs"
+off = ["RNeeds"]
+breaks = "WorkHasItsNeeds"
+
+[[mutation]]
+scenario = "Wave.parallel"
+off = ["RClaim"]
+breaks = "OneExecutor"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RRecheck"]
+breaks = "StartsInReadyWave"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RQaBlocked"]
+breaks = "StartsAfterBlockers"
+
+# --- Wave.tla: one executor for each task ---------------------------------
+
+[[mutation]]
+scenario = "Wave.parallel"
+off = []
+on = ["OneAccount"]
+breaks = "OneExecutor"
+
+[[mutation]]
+scenario = "Wave.parallel"
+off = ["RClaim"]
+on = ["OneAccount", "Coordinator"]
+breaks = "nothing"
+why = "a coordinator gives each task to one executor, so the executors need no claim on GitHub"
+
+# --- Wave.tla: the stop labels -------------------------------------------
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RClearStop"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.needs"
+off = ["RClearStop"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.drop"
+off = ["RDropCleans"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.waive"
+off = ["RDropCleans"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.drop"
+off = ["RDropFree"]
+breaks = "NoWorkOnDroppedTask"
+
+[[mutation]]
+scenario = "Wave.waive"
+off = ["RWaivedCounts"]
+breaks = "Ends"
+
+# --- Wave.tla: QA, verdicts and findings ---------------------------------
+
+[[mutation]]
+scenario = "Wave.findings"
+off = ["RFixKeeps"]
+breaks = "FindingClosesOnProof"
+
+[[mutation]]
+scenario = "Wave.findings"
+off = ["RRecheckLabel"]
+breaks = "FindingClosesOnProof"
+
+[[mutation]]
+scenario = "Wave.findings"
+off = ["RReopenFix"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RFixTask"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RReQa"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RKeepOpen"]
+breaks = "StartsAfterVerdict"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RPoCloses"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RRejectedFinding"]
+breaks = "RejectedHasFinding"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RRejectedFinding"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.tworejects"
+off = ["REpicExit"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.humanfix"
+off = ["RNoHumanTriage"]
+breaks = "StartsInReadyWave"
+
+# --- Wave.tla: the demo task and the wave review -------------------------
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RDemoAll"]
+breaks = "DemoShowsMergedWork"
+
+[[mutation]]
+scenario = "Wave.findings"
+off = ["RDemoTriage"]
+breaks = "DemoShowsMergedWork"
+
+[[mutation]]
+scenario = "Wave.noqa"
+off = ["RTrim"]
+breaks = "ReviewNeedsNoQa"
+
+[[mutation]]
+scenario = "Wave.noqa"
+off = ["RTransitive"]
+breaks = "ReviewNeedsNoQa"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RCheckpoint"]
+breaks = "PmApprovesTheReview"
+
+[[mutation]]
+scenario = "Wave.humanfix"
+off = ["RResubmit"]
+breaks = "Ends"
+
+# --- Wave.tla: the epic closure rule -------------------------------------
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RClosureTasks"]
+breaks = "EpicClosesClean"
+
+[[mutation]]
+scenario = "Wave.parallel"
+off = ["RClosureVerdict"]
+breaks = "EpicClosesClean"
+
+[[mutation]]
+scenario = "Wave.findings"
+off = ["RClosureFindings"]
+breaks = "EpicClosesClean"
+
+# --- Wave.tla: rules that no single mutation detects ---------------------
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RReplace"]
+breaks = "nothing"
+why = "RPoCloses closes the rejected QA issue after the re-QA task passes, so the old blocker opens the gate at the correct time"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RReplace", "RPoCloses"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RReplace"]
+on = ["TVerdict"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.tworejects"
+off = ["RClosureRejected"]
+breaks = "nothing"
+why = "closure rules 2 and 4 imply rule 3 when each `rejected` verdict has a finding and a re-QA task"
+
+[[mutation]]
+scenario = "Wave.tworejects"
+off = ["RClosureRejected", "RReQa"]
+breaks = "EpicClosesClean"
+
+# --- Wave.tla: what `plan_graph.py --ready` holds without the prose rule --
+
+[[mutation]]
+scenario = "Wave.gate"
+off = ["RKeepOpen"]
+on = ["TVerdict"]
+breaks = "nothing"
+why = "--ready reads the verdict label of a QA blocker, so a closed `rejected` QA issue does not open the gate"
+
+[[mutation]]
+scenario = "Wave.humanfix"
+off = ["RNoHumanTriage"]
+on = ["TLiveHuman"]
+breaks = "nothing"
+why = "--ready blocks each agent task while a human task of the wave is open"
+
+# --- Lifecycle.tla --------------------------------------------------------
+
+[[mutation]]
+scenario = "Lifecycle"
+off = ["ROrder"]
+breaks = "TableOrder"
+
+[[mutation]]
+scenario = "Lifecycle"
+off = ["RPromote"]
+breaks = "NextIsPlanned"
+
+[[mutation]]
+scenario = "Lifecycle"
+off = ["RCarry"]
+breaks = "NoTodoInClosedWave"
+
+[[mutation]]
+scenario = "Lifecycle"
+off = ["RCarryCopy"]
+breaks = "NoLostTask"
+
+[[mutation]]
+scenario = "Lifecycle"
+off = ["RLastWave"]
+breaks = "NoLostTask"
+
+# --- Sync.tla -------------------------------------------------------------
+
+[[mutation]]
+scenario = "Sync"
+off = ["RLookup", "RNumberFirst"]
+breaks = "OneIssue"
+
+[[mutation]]
+scenario = "Sync"
+off = ["RLookup"]
+breaks = "OneIssue"
+
+[[mutation]]
+scenario = "Sync"
+off = ["RSearchAll"]
+breaks = "OneIssue"
+
+[[mutation]]
+scenario = "Sync"
+off = ["RNumberFirst"]
+breaks = "nothing"
+why = "RLookup with RSearchAll always finds the issue by its title prefix"
+
+[[mutation]]
+scenario = "Sync"
+off = ["RNumberFirst", "RSearchAll"]
+breaks = "OneIssue"
+
+[[mutation]]
+scenario = "Sync"
+off = ["RWriteNumber"]
+breaks = "NumberIsCommitted"
+
+[[mutation]]
+scenario = "Sync"
+off = ["RCommitAfter"]
+breaks = "NumberIsCommitted"
+
+[[mutation]]
+scenario = "Sync"
+off = ["RBodyIsBrief"]
+breaks = "SyncKeepsExecutionState"

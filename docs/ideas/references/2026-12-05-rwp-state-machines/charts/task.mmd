@@ -1,0 +1,33 @@
+---
+title: "Task"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: open
+    lg1: stopped
+    lg2: end
+  }
+  class lg0 blue
+  class lg1 orange
+  class lg2 tan
+  s0: Todo
+  s1: Todo, an executor has it
+  s2: Stopped: 0-impediment
+  s3: In work
+  s4: Done
+  s5: Stopped: needs-replan
+  [*] --> s0
+  s0 --> s1: an executor takes the task [it is ready]
+  s1 --> s2: a needs check fails
+  s2 --> s0: who resolves the cause removes the label
+  s1 --> s3: the executor starts the work [still ready, needs pass]
+  s3 --> s4: the PR merges
+  s3 --> s5: the work needs a change to the plan
+  s5 --> s0: who resolves the cause removes the label
+  s1 --> s0: the executor leaves the task [not ready any more]
+  class s0 blue
+  class s1 blue
+  class s2 orange
+  class s3 blue
+  class s4 tan
+  class s5 orange

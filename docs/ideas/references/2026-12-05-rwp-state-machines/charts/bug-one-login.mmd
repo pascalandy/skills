@@ -1,0 +1,27 @@
+---
+title: "Two implementers and two tasks"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks OneExecutor
+    lg1: Path to the OneExecutor bug
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  s0: Task a: open. Task b: open
+  s1: Task a: open, wanted by 1 implementer. Task b: open
+  s2: Task a: implementer 1 works on it. Task b: open
+  s3: Task a: implementers 1 and 2 work on it. Task b: open
+  [*] --> s0
+  s0 --> s0: the PO hands off the wave
+  s0 --> s1: an implementer reads that a task is ready
+  s1 --> s1: an implementer assigns the issue to the shared login
+  s1 --> s2: an implementer reads the issue again and starts
+  s2 --> s2: an implementer reads that a task is ready or an implementer assigns the issue to the shared login
+  s2 --> s3: an implementer reads the issue again and starts
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s1 bugPath
+  class s2 bugPath
+  class s3 breaks
+  class s3 bugPath

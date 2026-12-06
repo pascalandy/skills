@@ -1,0 +1,25 @@
+---
+title: "Sync of one task"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: ok
+  }
+  class lg0 blue
+  s0: No issue
+  s1: Issue on GitHub, number not in the wave file
+  s2: Number in the wave file, not committed
+  s3: Synced
+  s4: The brief changed
+  [*] --> s0
+  s0 --> s1: the PO creates the issue [the lookup found none]
+  s1 --> s2: the PO writes the number in the heading
+  s2 --> s1: the PO session stops, and a new checkout has no number
+  s2 --> s3: the PO commits the plan
+  s3 --> s4: the brief changes
+  s4 --> s3: the PO writes the issue body again
+  class s0 blue
+  class s1 blue
+  class s2 blue
+  class s3 blue
+  class s4 blue

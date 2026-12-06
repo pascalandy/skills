@@ -1,0 +1,49 @@
+---
+title: "The last wave review"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Breaks NoLostTask
+    lg1: Path to the NoLostTask or ProjectEnds bug
+    lg2: Repeats forever, so ProjectEnds breaks
+  }
+  class lg0 breaks
+  class lg1 bugPath
+  class lg2 repeats
+  s0: More than one wave is open: the active wave has the task
+  s1: More than one wave is open: the task is finished
+  s2: More than one wave is open: the active wave has the task, in review
+  s3: More than one wave is open: the task is finished, in review
+  s4: The last wave is open: the active wave has the task, in review
+  s5: The last wave is open: the active wave has the task
+  s6: The last wave is open: the task is finished
+  s7: No open wave: no wave file has the task
+  s8: The last wave is open: the task is finished, in review
+  s9: No open wave: the task is finished
+  [*] --> s0
+  s0 --> s1: the task is finished
+  s0 --> s2: the wave review starts
+  s1 --> s3: the wave review starts
+  s2 --> s3: the task is finished
+  s2 --> s2: the wave review drops a later wave or the wave review inserts a wave
+  s2 --> s0: the wave review closes the wave
+  s3 --> s1: the wave review closes the wave
+  s2 --> s4: the wave review drops a later wave
+  s2 --> s5: the wave review closes the wave
+  s3 --> s6: the wave review closes the wave
+  s3 --> s8: the wave review drops a later wave
+  s4 --> s7: the wave review closes the wave
+  s4 --> s8: the task is finished
+  s4 --> s2: the wave review adds a wave at the end or the wave review inserts a wave
+  s5 --> s6: the task is finished
+  s5 --> s4: the wave review starts
+  s6 --> s8: the wave review starts
+  s8 --> s9: the wave review closes the wave
+  s8 --> s3: the wave review adds a wave at the end or the wave review inserts a wave
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 bugPath
+  class s2 bugPath
+  class s4 bugPath
+  class s7 breaks
+  class s7 bugPath
+  class s7 repeats

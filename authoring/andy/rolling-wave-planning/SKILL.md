@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use as the Product Owner of a rolling-wave plan: breaking a plan into waves, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead."
 kind: "dev"
-version: "4.1.0"
+version: "4.2.0"
 ---
 
 # Rolling Wave Planning
@@ -19,18 +19,21 @@ The Product Owner plans the later waves again at each wave review.
 | Product Owner | An agent session that runs this skill | Writes and revises the plan. Is the only actor that edits `plan/`, always in a `plan:` commit |
 | Implementer | An agent session that executes one task | Follows the task brief and the implementation instructions |
 | QA agent | An agent session on the QA machine | Tests the work of each epic and hands evidence to a separate record owner. The QA session makes no commit and no PR |
+| Coordinator | The session that starts the implementer and QA sessions. It is the PM when no agent has this role | Gives each task to one executor. Relays the notices of the QA agent and of the demo to the PM |
 
 - **Who loads this skill:** the Product Owner, and a reviewer of its plan changes. The implementer and the QA agent take their steps from the brief and from the implementation instructions
 - **QA machine:** the dedicated machine on which the QA agent tests. Use the machine the PM names, or the `qa` role in the fleet skill when installed. Record the choice in `01-project.md`
 - **UAT (user acceptance test):** the PM does every UAT. The PM reads the QA reports, then decides which tests to do and how detailed they are. The plan defines no UAT scenario, no UAT task and no UAT status
 - **Implementation instructions:** the PM gives them when implementation starts. Do not write a branch rule, a PR rule or an implementer procedure in `plan/`, in a brief or in the agent file
-- **Signals:** the procedures read these six signals. The implementation instructions of the PM must produce them:
+- **Signals:** the procedures read these eight signals. The implementation instructions of the PM must produce them:
   - A finished task closes its issue. A task is finished when its PR is merged or, for a task without a PR, when its result is on its issue
   - A PR and its branch refer to the task by its ID (ID rule 4)
   - A fix PR does not close its finding
   - The implementer reports work that the plan did not include, as [Procedure C](#procedure-c-triage-during-a-wave) says
   - Before the work starts, the executor of a task or QA task runs each `check` of the `needs` in its brief. If a `check` fails, the executor stops, comments the command and its output on the issue, and adds the label `0-impediment`
   - Agents start a wave only after the Product Owner reports `agent_ready: true` for it ([Hand off a wave](#hand-off-a-wave))
+  - An executor starts a task only when the task is [ready](references/state-machines.md#ready), and one executor works on a task at a time. `plan_graph.py --ready` answers which tasks are ready
+  - An executor does not edit the body of an issue of the plan. It reports its progress in its PR or in a comment
 
 ## Rules
 
@@ -77,20 +80,10 @@ The status of a wave sets its detail level:
 | `done` | Closed at the wave review, with Learnings |
 | `dropped` | Kept, with a reason in one line and a decision ID |
 
-- One wave is `active`. At most one wave is `planned`
+- One wave is `active`, until the project is complete. At most one wave is `planned`
 - Waves execute in the row order of the wave table in `01-project.md`. An ID is a name, not a position
-- A task has one state: `todo`, `done`, `dropped` or `carried→WNN`
-- A QA task has the same states. A `done` QA task also has one verdict: `accepted`, `accepted-with-findings` or `rejected`. The first two verdicts are passing verdicts
-- An epic has one state: `open` or `closed`
 
-**Epic closure rule:** an epic closes when all these conditions are true:
-
-1. Each task is `done` or `dropped`
-2. Each QA task has a verdict
-3. A later QA task with a passing verdict follows each `rejected` QA task
-4. Each `qa-finding` issue is closed
-
-Only the PM can waive QA. The Product Owner logs each waiver as a decision.
+[State machines](references/state-machines.md) gives the states of a task, a QA task, a finding and an epic. For each permitted change of a state, it gives the actor, the guard and the GitHub signal. It also gives the invariants of a plan, the conditions that make a task ready, and the **epic closure rule**. Read it before you change a state, or close or open an issue of the plan.
 
 ## IDs
 
@@ -143,7 +136,7 @@ plan/
 ## Pick the procedure
 
 - To make the first plan from a business case, follow **Procedure A**
-- When each task of the active wave is finished, dropped, stopped by a `needs-replan` or `0-impediment` label, or blocked by a stopped task or by a QA task, follow **Procedure B**. Do not wait for the QA tasks
+- When each task of the active wave is finished, dropped, stopped by a `needs-replan` or `0-impediment` label, or blocked, directly or through other tasks, by a stopped task or by a QA task, follow **Procedure B**. Do not wait for the QA tasks
 - When a `discovery`, `qa-finding` or `needs-replan` issue is open, follow **Procedure C**
 - To do a QA task, or to check again a finding that has the label `qa-recheck`, follow [QA task](references/qa-task.md)
 - To do a demo task, follow [Demo task](references/demo-task.md)
@@ -194,7 +187,6 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_03 Brief rules** (§Rules): Each brief obeys the brief rules in [Wave file](references/wave-file.md)
 - [ ] **RWP_04 Epic outcome** (§Levels): For each epic of the active wave, if each task of the epic that is not `dropped`, in all waves, is done, the `Outcome (FMO)` of the epic is true. Each epic of the active wave has `Traces`
 - [ ] **RWP_05 Executor** (§Levels): No brief has `tbd`. A wave file with `skill_version` 3.0.0 or later gives the `Executor` of the wave, of each epic entry and of each brief
-- [ ] **RWP_06 Detail by status** (§Statuses): Each wave has the detail of its status. Only the active wave has tasks. One wave is `active`, and at most one wave is `planned`
 - [ ] **RWP_07 IDs** (§IDs): No ID is renumbered or used again. `Next IDs` is current. Each carried task obeys ID rule 5
 - [ ] **RWP_08 Files** (§Files, §Pick the procedure): No wave file is deleted, no graph file is edited by hand, and the business case is unchanged. Each plan file follows its template
 - [ ] **RWP_09 Success criteria** (§Procedure A): The exit criteria of at least one wave cover each success criterion
@@ -212,8 +204,14 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_21 Traps** (§Traps): Each `Traps` line has the form `Want: … Not: …` and names an effort sink inside the deliverable
 - [ ] **RWP_22 Version** (§Version): Each new wave file records the current skill version in `skill_version`
 - [ ] **RWP_23 Demo** (§Demo): The active wave has one demo task `WNN-DEMO` with `Executor: agent`. Its `blocked_by` names each task of the wave and no QA task. Its `After` lists each change that a user can see, or says why the wave changed nothing that a user can see. `qa.md` has a `## Demo` section
+- [ ] **RWP_24 States** (§Statuses): Each state that the change wrote is a permitted change of [State machines](references/state-machines.md). `plan_graph.py --hitl plan/waves` answers `{"ok":true,…}`
+- [ ] **RWP_25 Detail by status** (§Statuses): Each wave has the detail of its status. Only the active wave has open tasks. One wave is `active`, or the project is complete. At most one wave is `planned`
 
 IDs never change and are never used again. To change the meaning of an item, move its line under `#### Voided` with `void <date>, replaced by RWP_NN`. Give the new item the next free ID.
+
+#### Voided
+
+- **RWP_06 Detail by status** (§Statuses): Each wave has the detail of its status. Only the active wave has tasks. One wave is `active`, and at most one wave is `planned`. Void 2026-12-05, replaced by RWP_25
 
 ### Dependency graph
 
@@ -224,7 +222,9 @@ The dependency graph of a wave is in two places:
 
   | Key | Content |
   |---|---|
-  | `nodes` | Each graph block, with its `kind` (`task` or `qa`) and its `state` |
+  | `status`, `tbd` | The status of the wave, and each wave or epic of it that has the executor `tbd` |
+  | `issues`, `unread` | The issue number of each ID of the wave, and of each blocker in a different wave file. `unread` has each heading whose issue is not written as `→ #57` |
+  | `nodes` | Each graph block, with its `kind` (`task` or `qa`), its `state` and, for a task, its `executor` |
   | `edges` | Each blocker as `{"from": "E03-T02", "to": "E04-T01", "why": "…"}`. The `why` of a `verifies` edge is `verifies` |
   | `batches` | The IDs that can run at the same time, in execution order |
   | `gates` | For each blocking QA task, the tasks that it blocks |
@@ -236,19 +236,20 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 ```
 
 - It answers `{"ok":true,"file":"…"}`, with `changes` when it wrote the graph file
-- It fails and writes nothing when a brief has no valid graph block, an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, or an `Executor` breaks a rule of [Levels](#levels). The last line of stderr lists each error with its correction. Correct the wave file and run it again
+- It fails and writes nothing when a brief has no valid graph block, an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, an `Executor` breaks a rule of [Levels](#levels), or the states of the wave file break an invariant of [State machines](references/state-machines.md). The last line of stderr lists each error with its correction. Correct the wave file and run it again
 - With `--check`, it writes nothing and fails when the graph file does not match the briefs
 - Prefer short, independent chains to long serial chains across epics. Report the longest chain, the number of `batches`, in the hand-off
-- With `--hitl plan/waves`, it writes nothing and answers each wave with its `executor`, its `unresolved` items and `agent_ready`. It fails on an `Executor` that the graph check rejects. An unresolved item is a human task that is not `done` or `dropped`, or a `tbd` item. It ignores a `carried→WNN` task, because the receiving wave has its copy
+- With `--hitl plan/waves`, it writes nothing and answers each wave with its `executor`, its `unresolved` items and `agent_ready`. It fails on an `Executor` that the graph check rejects, on two `active` or two `planned` waves, on no `active` wave while a wave is open, and on a wave table of `01-project.md` that disagrees with the wave files. An unresolved item is a human task that is not `done` or `dropped`, or a `tbd` item. Only the `active` wave can have `agent_ready: true`. It ignores a `carried→WNN` task, because the receiving wave has its copy
+- With `--ready`, it reads a graph file and the issue states on stdin, and answers which IDs are [ready](references/state-machines.md#ready)
 - A wave file with `skill_version` 3.0.0 or later must give each `Executor`. In an older wave file, the script reports a missing wave or epic `Executor` as `unknown`
 
 ## Procedure B: review a wave
 
-1. Get the issue states from GitHub: `gh issue list --label wave:W01 --state all --limit 500 --json number,title,state,stateReason,labels`
+1. Get the issue states from GitHub: `gh issue list --label wave:W01 --state all --limit 500 --json number,title,state,stateReason,labels,assignees`
 2. Write the task states and the QA verdicts in the wave file
 3. Give each task one state: `done`, `dropped` with a reason, or `carried→WNN`
    - Carry each QA task that has no verdict, together with its epic (ID rule 5)
-   - Never carry the demo task. If it is not done, remove each unfinished task from its `blocked_by` and its `After` (write "No demo" when no visible change remains), sync its issue, then wait until it is done. The demo shows the work that merged
+   - Never carry the demo task. If it is not done, remove each unfinished task from its `blocked_by` and its `After` (write "No demo" when no visible change remains). Run the graph script, commit the two files, such as `plan: trim W01-DEMO`, and sync its issue. Then wait until it is done. The demo shows the work that merged
 4. Ask the PM to start a QA agent session on the QA machine, with the path of the wave file
    - The QA agent has no implementation context from this wave
    - The QA agent checks each exit criterion and reports it as met or not met, with evidence
@@ -281,6 +282,8 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
    | (d) | The discovery makes a later wave invalid | Drop that wave, or merge it into a different wave |
 
 9. Set the next wave in table order to `active`, and the wave after it to `planned`
+   - If no wave follows, and a task is carried or a discovery has the verdict Holds or Stale, add a wave at the end first
+   - If no wave follows and no work remains, the project is complete: no wave is `active`. Do steps 14 to 20, then stop
 10. Do the [maturity checkpoints](#maturity-checkpoints)
 11. Write the new active wave in full: briefs with their graph blocks, QA tasks, the demo task and carried tasks
 12. Do the [plan checks](#plan-checks)
@@ -290,8 +293,8 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 15. Log one decision for each change to the plan structure
 16. Set the task limits and the QA limits again from the PR sizes and the rejection rate of the closed wave
 17. Update the wave table and `Next IDs` in `01-project.md`
-18. **Checkpoint:** show the PM the demo record of the closed wave first. Then show the QA verdicts, the open findings, the criteria that are not met, the verdicts of step 7 and the changes to the plan structure. Continue only when the PM approves
-19. Sync the plan to GitHub. Close each epic issue that meets the epic closure rule, and do the actions of step 7
+18. **Checkpoint:** show the PM the demo record of the closed wave first. Then show the QA verdicts, the open findings, the criteria that are not met, the verdicts of step 7 and the changes to the plan structure. Continue only when the PM approves. If the PM refuses, revise the plan and show the checkpoint again
+19. Sync the plan to GitHub. Close each epic issue that meets the [epic closure rule](references/state-machines.md#epic), and do the actions of step 7
 20. Commit, for example `plan: review W01, insert W01B, amend W02`
 21. [Hand off](#hand-off-a-wave) the new active wave
 
@@ -354,7 +357,7 @@ W05 admin-console (proposed, `tbd`) · 🙋 item 2
 
 ## Procedure C: triage during a wave
 
-An implementer never adds scope without a report and never edits `plan/`.
+An implementer never adds scope without a report and never edits `plan/`. One Product Owner session changes `plan/` at a time: end a triage before a wave review starts.
 When a task shows something that the plan did not include, one of these cases applies:
 
 | Case | Result |
@@ -365,16 +368,16 @@ When a task shows something that the plan did not include, one of these cases ap
 
 Before the Product Owner changes the wave file in this procedure, the Product Owner gets the issue states of the wave from GitHub, as step 1 of Procedure B says, and writes the state of each task in the wave file, including a task that is open again. Thus the graph script does not compare a new task with finished work.
 
-For each `needs-replan` issue, the Product Owner amends the wave file and logs a decision, or defers the issue to the wave review.
+For each `needs-replan` issue, the Product Owner amends the wave file, logs a decision and removes the label, or defers the issue to the wave review. To defer an issue, comment `Deferred to the wave review` on it.
 
 For each open `discovery` or `qa-finding` issue that has no task, the Product Owner does these steps:
 
-1. If the wave would exceed 40 tasks, defer the issue to the wave review and stop
+1. If the wave would exceed 40 tasks, or if the new task is a human task and agents started the wave, defer the issue to the wave review and stop
 2. Add a task to the active wave file, with the next free task ID of its epic
    - For a `discovery` issue, the epic is the epic of the task that reported the issue
    - For a `qa-finding` issue, the epic is the parent of the issue
 3. Give the task its QA:
-   - For a `discovery` issue, add the task to the `verifies` of an open QA task of that epic. If that epic has no open QA task, create the next QA task
+   - For a `discovery` issue, add the task to the `verifies` of a QA task of that epic that is `todo` and that no QA agent has. If that epic has no such QA task, create the next QA task
    - For a `qa-finding` issue, obey rules 4 and 5 of [Findings and verdicts](#findings-and-verdicts)
    - If the demo task is `todo`, add the new task to its `blocked_by`, and to its `After` when a user can see the change, in place of a "No demo" line
 4. Do the [plan checks](#plan-checks) on the new task and on each QA brief that changed
@@ -414,14 +417,14 @@ QA is not UAT: see [Actors](#actors).
   - A later task uses a contract or schema that the QA task tests
   - The work includes security, possible data loss, money or a migration that cannot be reversed
   - A release or a deployment follows
-- A blocking QA issue closes only on a passing verdict. On `rejected`, it stays open with the label `qa:rejected`. The Product Owner closes it when a later QA task has a passing verdict
+- A blocking QA issue closes only on a passing verdict, as rows Q4 and Q5 of [State machines](references/state-machines.md#qa-task) say
 - A QA task never gates the wave review
 
 ### Findings and verdicts
 
 The verdict of a QA task is:
 
-- `rejected` if a QA scenario fails, if an acceptance item or the `Verify` command of a tested task fails on the default branch, or if a traced success criterion is not met
+- `rejected` if a QA scenario fails, if an acceptance item or the `Verify` command of a tested task fails on the default branch, or if a traced success criterion is not met. A `rejected` verdict has one finding or more
 - `accepted-with-findings` if each scenario passes and each finding is cosmetic or an edge case
 - `accepted` in all other cases
 
@@ -429,12 +432,12 @@ These rules apply to each finding:
 
 1. A finding is an issue named `Finding (E04-QA1): <title>`. It has the labels `qa-finding` and the active wave, and is a sub-issue of the epic. It gives the steps to reproduce, the expected result and the actual result
 2. The Product Owner creates one fix task for each finding in Procedure C. The fix task has `Fixes finding: #71`, and its acceptance items include the reproduction
-3. Only the QA agent closes a finding, after the reproduction passes on the default branch
+3. Only the QA agent closes a finding, after the reproduction passes on the default branch (row F5 of [State machines](references/state-machines.md#finding)). The one exception is a waiver of the PM (row F8)
 4. After `accepted-with-findings`, the reproduction check of rule 3 is sufficient
 5. After `rejected`, the Product Owner also adds one re-QA task for the rejected QA task. A re-QA task is a QA task with the next free QA ID
    - The `verifies` of the re-QA task lists the fix tasks. Its `QA scenarios` include the failed scenarios
    - If the rejected QA task was blocking, the re-QA task replaces it in each `blocked_by` that names it
-6. After two `rejected` verdicts in sequence on one epic, the Product Owner stops, adds the label `needs-replan` to the epic and asks the PM
+6. After two `rejected` verdicts in sequence on one epic, the Product Owner stops, adds the label `needs-replan` to the epic and asks the PM. When the PM answers, the Product Owner logs the answer as a decision, removes the label, and continues with rules 2 and 5 or drops the work
 7. If a finding changes the scope or a contract, it is a `needs-replan` case of Procedure C
 
 ## Demo
@@ -453,7 +456,7 @@ QA proves the work to the agents. The demo task tells the PM what to watch: what
 
 Do these checkpoints in Procedure A and at each wave review. A mandatory checkpoint whose trigger is true adds its task, unless the PM waives it. An optional checkpoint adds its task only when the PM chooses it. Log each waiver as a decision.
 
-- **CI baseline** (always, the first task of W01): a chore task writes the agent file, a `justfile` and a lefthook pre-commit configuration. Examples: the `justfile` of pascalandy/skills and of pascalandy/mixtape
+- **CI baseline** (always, the first task of W01): a chore task writes the agent file, a `justfile` and a lefthook pre-commit configuration.
   - `just check` is the one CI command. `just signoff` refuses a dirty tree, runs `just check` on the pushed HEAD, and posts a green status with `gh signoff`
   - Each pre-commit hook calls a `just` recipe. Each recipe is one line. The logic is in scripts
   - Each agent task after the CI baseline is `blocked_by` it. Its `Verify` is `just check`, with task-specific proof when necessary. The CI baseline task and the human tasks use task-specific proof

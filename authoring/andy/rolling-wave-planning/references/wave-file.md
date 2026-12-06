@@ -10,7 +10,7 @@ id: W02
 project: ACME
 status: active   # proposed | planned | active | done | dropped
 label: wave:W02
-skill_version: "4.1.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.2.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -121,7 +121,7 @@ One sentence.
 
 Each brief ends with one fenced `json` block. The blocks of a wave file are its dependency graph, and [the graph script](../SKILL.md#dependency-graph) checks them and writes them as one graph file. A task block and a demo block have exactly the keys `id`, `blocked_by`, `needs` and `touches`. A QA block has exactly the keys `id`, `verifies` and `needs`. An empty list is `[]`.
 
-- **`blocked_by`:** the tasks and QA tasks that must be closed before this task starts. A task is ready when each of them is closed. An ID of an earlier wave file is permitted
+- **`blocked_by`:** the tasks and QA tasks that must be closed before this task starts. The `Ready` section of `state-machines.md` gives the conditions that make a task ready. An ID of an earlier wave file is permitted
 - **`why`:** the reason for the blocker. The permitted reasons are: an acceptance item or the current code needs the other task first, the other task defines a contract that this task uses, both tasks have a common path in `touches`, the demo task shows the work of the wave, or the task must wait for a passing verdict of a QA task ([Blocking](../SKILL.md#blocking)). Possible later work is not a reason
 - A task that uses a contract is `blocked_by` the task that defines the contract
 - **`verifies`:** the tasks that a QA task tests. The QA task is blocked by each of them

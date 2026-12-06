@@ -408,6 +408,14 @@ CHECKS = [
         pytest(f"{ROLLING_WAVE}/tests"),
     ),
     Check(
+        "rolling-wave-models",
+        # TLC checks the TLA+ models of the skill, then each mutation of a rule.
+        # pytest takes the file by its path, so the suite above does not collect it
+        pytest(f"{ROLLING_WAVE}/tests/model/check_models.py"),
+        # The statechart skill owns the TLC and Java pins
+        reads=("authoring/poteto/statechart/scripts/run.ts",),
+    ),
+    Check(
         "brigade-replay",
         *ruff(BRIGADE_REPLAY),
         pyright(BRIGADE_REPLAY, PLAYWRIGHT),

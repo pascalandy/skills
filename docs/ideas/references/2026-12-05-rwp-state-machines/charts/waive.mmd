@@ -1,0 +1,18 @@
+---
+title: "QA task and re-QA task"
+---
+stateDiagram-v2
+  s0: Todo
+  s1: Dropped: waived by the PM
+  s2: In work
+  s3: Verdict accepted, issue open
+  s4: Verdict findings, issue open
+  s5: Done: accepted
+  s6: Done: findings
+  [*] --> s0
+  s0 --> s1: the PM waives it
+  s0 --> s2: the QA agent takes it [the tasks that it tests are merged]
+  s2 --> s3: the QA agent sets the label of the verdict accepted
+  s2 --> s4: the QA agent sets the label of the verdict findings
+  s3 --> s5: the QA agent closes the issue
+  s4 --> s6: the QA agent closes the issue

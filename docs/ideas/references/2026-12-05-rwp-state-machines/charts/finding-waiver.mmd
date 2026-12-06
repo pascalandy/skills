@@ -1,0 +1,31 @@
+---
+title: "Finding"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: open
+    lg1: end
+  }
+  class lg0 blue
+  class lg1 tan
+  s0: No finding
+  s1: Open, no fix task
+  s2: Closed
+  s3: Open, fix task todo
+  s4: Open, fix task merged
+  s5: Open, label qa-recheck
+  [*] --> s0
+  s0 --> s1: the QA agent files it
+  s1 --> s2: the PM waives it: the PO closes it as not planned
+  s1 --> s3: the PO adds the fix task
+  s3 --> s2: the PM waives it: the PO closes it as not planned
+  s3 --> s4: the fix PR merges
+  s4 --> s2: the reproduction passes: the QA agent closes it or the PM waives it: the PO closes it as not planned
+  s4 --> s5: the wave review finds it Fixed
+  s5 --> s2: the PM waives it: the PO closes it as not planned or the reproduction passes: the QA agent closes it
+  class s0 blue
+  class s1 blue
+  class s2 tan
+  class s3 blue
+  class s4 blue
+  class s5 blue

@@ -1,0 +1,27 @@
+---
+title: "Wave"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: open
+    lg1: end
+  }
+  class lg0 blue
+  class lg1 tan
+  s0: Proposed
+  s1: Dropped
+  s2: Planned
+  s3: Active
+  s4: Done
+  [*] --> s0
+  s0 --> s1: the wave review drops it
+  s0 --> s2: the wave review plans it [it is next after the active wave]
+  s0 --> s3: the wave review starts it [no planned wave is before it]
+  s2 --> s1: the wave review drops it
+  s2 --> s3: the wave review starts it [the wave before it is done]
+  s3 --> s4: the wave review closes it [the PM approved]
+  class s0 blue
+  class s1 tan
+  class s2 blue
+  class s3 blue
+  class s4 tan
