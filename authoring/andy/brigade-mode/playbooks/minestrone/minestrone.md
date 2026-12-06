@@ -65,7 +65,7 @@ Cook, in priority order:
 
 1. ⏸️ while waiting on Head Chef for an answer other than a decision on `🍽️ Batch ready`
 2. Once batch stops, its stack merged and its release is done, or it is a ready full-stop batch: 🧹 until retros and cleanup are done; then ⛳ for a merged and released batch or a ready full-stop batch, else ⏹️
-3. 🔀 under full-send, after the merge rule in Decisions authorizes frozen heads or Head Chef sends `🔀 Merge`, through release
+3. 🔀 under full-send, after the merge rule in Decisions authorizes frozen heads or Head Chef sends `🔀 Merge` for their freeze, through release; a Stop read before the first merge command ends it with no merge
 4. 🍽️ after `🍽️ Batch ready`, while waiting for Head Chef's decision
 5. 🍳 otherwise
 
@@ -93,13 +93,13 @@ Send an answer or relay with `t3_thread_send` `mode: "auto"` and a `clientReques
 | Message | From → to | Effect |
 |---|---|---|
 | 🍽️ Batch ready | Cook → Head Chef | A real doubt or hard stop remains; Cook freezes its stack, waits for a decision |
-| 🔀 Merge | Head Chef → Cook | Settles the doubted gate for frozen heads under Decisions; under full-send, authorizes their merge |
+| 🔀 Merge | Head Chef → Cook | Settles the doubted gate for the heads of its freeze under Decisions; under full-send, authorizes their merge |
 | 🔀 Batch merging | Cook → Head Chef | Under full-send, notifies a merge the merge rule allows |
 | Cards merged | Cook → Head Chef | Names the PRs that landed, before the deploy, so Head Chef can start their QA items; counts nothing |
 | Batch merged, with deploy results | Cook → Head Chef | Records merge progress, without counting delivery |
-| Readiness withdrawn | Cook → Head Chef | Records a return to Fix, withdraws a pending merge decision |
+| Readiness withdrawn | Cook → Head Chef | Records a return to Fix, withdraws its freeze and any merge decision for it |
 | ⛳ Batch delivered or ⏹️ Batch stopped | Cook → Head Chef | Counts final batch outcome |
-| ⏹️ Stop | Pascal → Head Chef → Cook | Closes remaining work after an active merge finishes |
+| ⏹️ Stop | Pascal → Head Chef → Cook | Closes remaining work once a stack whose first PR landed has landed |
 | ⛳ or ⏹️ `<done>/<batches>` lots livrés | Head Chef → Pascal | Reports final run outcome |
 | ⏳ Rework, 🍽️ Hold, ⏹️ Drop | Head Chef → Cook | Records Head Chef's decision or relays Pascal's answer; only Pascal can Drop |
 | QA start | QA agent → Head Chef → Pascal | Announces the reserved GUI session under [QA items](sop/head-chef.md#qa-items) |
@@ -156,7 +156,7 @@ Each gate passes when its purpose holds on frozen heads; its mechanics show how.
 
 An approval holds until shipped behavior changes. A behavior change goes back through both loops, in parallel: loop 1 on each changed high PR, loop 2 on what will merge together. Rate a changed PR's tier again at its new head; a PR that became high gets loop 1. A fix for a loop 2 finding needs only the next round of loop 2, unless it made a low PR high. This covers each loop's APPROVE and each `🔀 Merge`. [Loops](sop/cook-run.md#loops) gives each reviewer an immutable base SHA and head SHA.
 
-A restack or a change moved between layers keeps approval when top tree is unchanged on the same base. Compare `git rev-parse <approved-top>^{tree} <new-top>^{tree}` and both base SHAs. Record matching base and tree IDs in Detail; approval then covers the new frozen heads. Each new head still needs its required checks. Otherwise compare shipped behavior under the rule above before another merge decision. Stop voids unused approval.
+A restack or a change moved between layers keeps approval when top tree is unchanged on the same base. Compare `git rev-parse <approved-top>^{tree} <new-top>^{tree}` and both base SHAs. Record matching base and tree IDs in Detail; approval then covers the new frozen heads. Each new head still needs its required checks. Otherwise compare shipped behavior under the rule above before another merge decision. Stop voids unused approval: approval that no merge command used yet.
 
 ### Hard stops
 
@@ -261,11 +261,11 @@ Head Chef selects `[cook]`, `[product-owner].agent`, `[qa].agent` and `[watchdog
 
 ## Report
 
-Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its ledger of fixed, declined and disputed findings with reasons, each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
+Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the freeze number and frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its ledger of fixed, declined and disputed findings with reasons, each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
 
 A Report message uses only its field set below. Max 8 lines and 1200 characters, plus its `🙋` lines. A QA report uses [QA report and handoff](sop/qa.md#report-and-handoff) instead. So does a wave-feedback report, when the repository defines that round. These reports include their pictures inline.
 
-A Cook lists its PRs and heads in `🍽️ Batch ready` or `🔀 Batch merging`, and again after a restack. Later messages give the range only if needed to identify a partial outcome.
+Each freeze of new heads takes the next freeze number, from 1. A Cook gives the freeze number in `🍽️ Batch ready`, `🔀 Batch merging` and `Readiness withdrawn`, and lists the freeze's PRs and heads in the first two. Head Chef's `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat the freeze number of the ready they answer. Later messages give the range only if needed to identify a partial outcome.
 
 Head Chef's Close removes the disposable cache folders. A message to Pascal can cite PR, issue and artifact URLs, durable QA-disk paths, durable display copies and demo folder paths. It never cites a worktree or cache path as evidence. A follow-up can name a folder kept after a failed cleanup. Translate the explanatory text into the language of Pascal. Keep the summary fields, the factual results and the artifact references as they are.
 
@@ -274,7 +274,7 @@ For clock times in messages and Details, follow [Report times](../../SKILL.md#re
 `🍽️ Batch ready` or `🔀 Batch merging`, Cook → Head Chef:
 
 ```text
-🍽️ Batch ready · Cook <b>.1 <id4>
+🍽️ Batch ready · freeze <n> · Cook <b>.1 <id4>
 PR: #<n> <sha> · #<n> <sha>, checks <state>
 Gates: <the doubted gate or open hard stop and your recommendation, or all pass>
 Loops: loop 1 APPROVE on <n>/<high PRs> high PRs, <low PRs> low, loop 2 <end> at <each seat's score>; <fixed> fixed, <declined> declined
