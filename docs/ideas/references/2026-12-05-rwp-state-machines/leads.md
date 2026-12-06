@@ -1,6 +1,6 @@
 # Rolling-wave-planning: state machines and leads
 
-The register of every implicit state machine in `rolling-wave-planning` 4.1.0, and of every lead that the reading produced. It was written before any model. [report.md](report.md) gives the outcome of each lead, and the leads L45 to L49 that the models and the real traces added.
+The register of every implicit state machine in `rolling-wave-planning` 4.1.0, and of every lead that the reading produced. It was written before any model. [report.md](report.md) gives the outcome of each lead, and the leads L45 to L56 that the models, the real traces and the reviews added.
 
 Line numbers cite the package at commit `8209f0ed`, before this work changed it:
 

@@ -7,11 +7,12 @@ The report of the work that hardened `rolling-wave-planning` from 4.1.0 to 4.2.0
 | What | Result |
 |---|---|
 | Models | 3 TLA+ modules in `authoring/andy/rolling-wave-planning/scripts/tests/model/`: `Wave.tla`, `Lifecycle.tla`, `Sync.tla` |
-| Scenarios | 11 configs. TLC holds each invariant, each liveness property with fairness, and finds no deadlock. The largest has 62,737 states |
-| Rules | 42 rules of the prose are constants of the models |
-| Mutations | 54. 48 break the invariant or the property that they name. 6 break nothing, and each one gives its reason |
-| Real traces | 599 issue steps of 522 issues, and 252 plan steps of 75 trunk commits, in 5 repositories. 36 steps rejected, each one classified |
-| `plan_graph.py` | 12 new checks on a wave file and 6 on the waves folder, `--ready`, 15 regression fixtures. On the 53 real wave files: 18 pass, 34 have no brief as before, 1 fails on a true defect |
+| Scenarios | 11 configs. In each one, TLC holds the invariants and the liveness properties that the config names, with fairness, and finds no deadlock. The largest has 62,659 states |
+| Rules | 43 rules of the prose are constants of the models |
+| Mutations | 55. 49 break the invariant or the property that they name. 6 break nothing, and each one gives its reason |
+| Real traces | 599 issue steps of 522 issues, and 252 plan steps of 75 trunk commits, in 5 repositories. 36 steps rejected, each one classified. One repository gives 59 % of the issues, so no rule comes from the traces: each rule change comes from a model or from the text |
+| `plan_graph.py` | 13 new checks on a wave file and 10 on the waves folder, `--ready`, 14 regression fixtures. On the 53 real wave files: 19 pass and 34 have no brief, as before |
+| Reviews | Sol 6.1 on the first version, then Astra 6.2 and Neon 4 on the pull request, each one next to pull request 1335, which a different agent wrote for the same goal |
 | Repository check | `just check --only rolling-wave-models`, 19 s on this machine. It runs only when the package or the TLC pins change |
 
 Bounds of the models: at most 2 implementers, 1 QA agent, 4 tasks and the demo task, 3 QA tasks, 5 waves, 1 `needs-replan` stop, 2 `rejected` verdicts, 1 failed reproduction, 2 stops of a Product Owner session. The time between a read of GitHub and the action that follows is the step between `Pick` and `Begin`, and the step between a sync and its plan commit.
@@ -29,7 +30,7 @@ A lead that no model has is never counted as verified: its outcome says "not in 
 
 | Lead | Outcome | Evidence | Change |
 |---|---|---|---|
-| L01 last wave | Verifier | `Lifecycle` without `RLastWave` breaks `NoLostTask` in 5 steps | Procedure B step 9, RWP_06, Wave table |
+| L01 last wave | Verifier | `Lifecycle` without `RLastWave` breaks `NoLostTask` in 5 steps | Procedure B step 9, RWP_25, Wave table |
 | L02 status in two places | Source, not in a model | — | `--hitl` compares the wave table and the wave files |
 | L03 one `active`, one `planned` | Source, and real traces | 3 trunk commits with two `active` waves, 2 with two `planned` waves | `--hitl` fails on them |
 | L04 insert and drop | Verifier | `Lifecycle` without `RPromote` breaks `NextIsPlanned` | Wave table row W2 |
@@ -42,19 +43,19 @@ A lead that no model has is never counted as verified: its outcome says "not in 
 | L11 stop labels have no exit | Verifier, and real traces | Without `RClearStop`, `Ends` breaks. 14 real stop labels were all removed by hand | Row T5, Procedure C |
 | L12 "blocked by a stopped task" | Verifier | `Wave.noqa` without `RTransitive` breaks `ReviewNeedsNoQa` | Wording of the Procedure B trigger |
 | L13 demo task stopped while the review waits | Verifier | `Wave.needs` without `RClearStop`: nothing more happens after 10 steps | Row T5 |
-| L14 `done` before its blocker | Source, and real traces | 66 real starts before the blocker closed are stacks that merged in order. 1 task merged 30 minutes before its blocker | Graph check, stack rule in Ready |
+| L14 `done` before its blocker | Source, and real traces | 66 real starts before the blocker closed, in 4 repositories, are stacks that merged in order. 1 task merged 30 minutes before its blocker | Graph check, stack rule in Ready |
 | L15 two rules for a rejected blocking QA task | Verifier | Without `RReplace`, nothing breaks while `RPoCloses` holds. With `--ready` (`TVerdict`), `Ends` breaks | Both rules stay. The graph check refuses a task that waits for a `rejected` QA task |
 | L16 task names a `rejected` QA task | Source | — | Graph check |
-| L17 sync before the plan commit | Verifier | `Wave.drop` without `RCompleted` breaks `StartsAfterBlockers` in 5 steps | Ready condition 2, `stateReason` in `--ready` |
+| L17 sync before the plan commit | Verifier | `Wave.drop` without `RCompleted` breaks `StartsAfterBlockers` in 6 steps | Ready condition 2, `stateReason` in `--ready` |
 | L18 `rejected` with no finding | Verifier | Without `RRejectedFinding`, `RejectedHasFinding` and `Ends` break | Verdict definition, QA task step 9 |
 | L19 state of a rejected blocking QA task | Source | — | Rows Q3 and Q4 |
 | L20 verdict format | Source | 7 real spellings of a verdict | The script reads the first word of the verdict |
-| L21 two QA agents | Not in a model: 1 QA agent | The finding of L09 applies to an assignee of one shared login | Section Ready |
+| L21 two QA agents | Not in a model: 1 QA agent | The finding of L09 applies to an assignee of one shared login | Section Ready, QA task step 3 |
 | L22 stop between the verdict label and the close | Source, and real traces | 15 real QA issues closed with no verdict label, 2 labelled after the close | QA task: interruption rule, read-back in step 15 |
 | L23 epic `needs-replan` has no exit | Verifier, and real traces | `Wave.tworejects` without `REpicExit` breaks `Ends`. 3 real epic labels were removed by hand | Finding rule 6, row E4 |
 | L24 carry of a task behind a QA task | Dismissed | SKILL.md:249: step 3 gives each task one state | None |
 | L25 two actors close an epic | Source, and real traces. Not in a model | 5 real epics opened again. 4 closed while 8 of their QA tasks had no verdict label | Rows E2 and E5. `minestrone` `sop/cook-closing.md:33` is unchanged |
-| L26 fix task opens again after its wave closed | Verifier for the behavior | `Wave.findings` holds `Ends` with `RReopenFix` | Row T9 says where the task goes |
+| L26 fix task opens again after its wave closed | Verifier for the reopening only. The model does not count waves | `Wave.findings` holds `Ends` with `RReopenFix` | Row T9 says which wave file gets the task, and a test holds it |
 | L27 recheck after `accepted-with-findings` | Dismissed | `Wave.findings` holds `Ends`: the wave review labels the finding, then the QA agent closes it | None |
 | L28 a fix PR closes its finding | Verifier | Without `RFixKeeps`, `FindingClosesOnProof` breaks. No real finding of 38 was closed by a commit | None |
 | L29 finding that the PM will not fix | Question | No row gives it an end | — |
@@ -63,14 +64,14 @@ A lead that no model has is never counted as verified: its outcome says "not in 
 | L32 carried task without copy | Verifier | `Lifecycle` without `RCarryCopy` breaks `NoLostTask` | Graph check |
 | L33 `todo` in a `done` wave | Verifier | `Lifecycle` without `RCarry` breaks `NoTodoInClosedWave` | Graph check |
 | L34 state of a blocker from its carried line | Source | `plan_graph.py:739` at 4.1.0 | The script takes the copy that is not carried |
-| L35 wave files in a subfolder | Source | One real plan has 4 | The script reads subfolders |
+| L35 wave files in a subfolder | Dismissed | SKILL.md §Files defines one flat `waves/` folder | None: the script reads that folder |
 | L36 one ID in two wave files | Source, and real traces | One plan PR gave the IDs of 2 dropped waves to other waves | Graph check |
 | L37 lookup reads 500 issues | Verifier | `Sync` without `RSearchAll` breaks `OneIssue` in 7 steps. One real repository has 562 issues. No real ID has two issues | Sync rule 4 |
 | L38 lost update of an issue body | Verifier | `Sync` without `RBodyIsBrief` breaks `SyncKeepsExecutionState` in 13 steps. 3 of 234 real task issues have a checked box | Signal 8, sync ownership |
 | L39 mapping row joins two labels | Source | github-sync.md:34 at 4.1.0 | Two rows |
 | L40 `1-ready-for-agent` is not "ready" | Dismissed | github-sync.md:27 says that an open blocker does not prevent the label | `--ready` gives the answer |
 | L41 deferred issue has no mark | Source | — | Procedure C: a comment marks the deferral |
-| L42 the checkpoint waits for the PM | Dismissed | The liveness properties assume that the PM answers | None |
+| L42 the checkpoint waits for the PM | Verifier, from pull request 1335 | `Wave.humanfix` without `RResubmit` breaks `Ends`: a refused checkpoint had no next step | Procedure B step 18, Wave section |
 | L43 task that no QA task tests | Question. Not in a model | — | — |
 | L44 who edits `plan/` | Not in a model | All agents use one GitHub login, so the traces cannot tell | — |
 
@@ -84,6 +85,18 @@ Leads that the models and the traces added:
 | L48 one GitHub login for all agents | Verifier | `Wave.parallel` with `OneAccount` breaks `OneExecutor` in 8 steps, with the claim | Section Ready: a coordinator, or one login for each executor |
 | L49 a second run on a rejected QA issue | Question | 5 real QA issues changed verdict in place. One has a decision | The QA task section says that a verdict never changes |
 
+Leads from the reviews of the pull request, and from pull request 1335:
+
+| Lead | Outcome | Evidence | Change |
+|---|---|---|---|
+| L50 a QA task starts before the hand-off | Verifier | The first `QaTake` had no wave guard: TLC started a QA task with `handoff` false. The guard needs strong fairness for the QA start | `QaTake` has the wave guard, Ready condition 4 names the QA task |
+| L51 a triage adds a task to a QA task in work | Source, from pull request 1335. Not in a model | The `verifies` of a QA task is a constant of `Wave.tla` | Procedure C step 3, QA task section, graph check |
+| L52 two Product Owner sessions | Source, from pull request 1335. Not in a model | `Wave.tla` has one Product Owner | Procedure C, row Y4 |
+| L53 the lower login starts while a later login works | Source | The text of the tie-break was weaker than `Begin` of `Wave.tla`. A copy of the model with the text broke `OneExecutor` | Section Ready: start only as the only assignee |
+| L54 the re-QA task of a rejection | Source | "A later QA task" let a QA task that tests no fix task close the epic | Closure condition 3 and the QA task section define the re-QA task by its `verifies`. No file check: see below |
+| L55 a file check for a liveness rule | Source | A check "each `rejected` QA task has a re-QA task" refused three legal plans: the trim commit of a wave review, the wait for the PM after two rejections, and a waiver | Removed. RWP_17 holds the rule at the triage |
+| L56 `--ready` and a carried task | Source | A task that the wave review carried was `ready` in the old wave | `--ready` answers `blocked` with the receiving wave |
+
 ## Mutations
 
 Each row removes the rules of column 2 from one scenario. `Initial` is the start state. A trace that ends with ↺ repeats for ever, and one that ends with ∎ stops with work left: the two break a liveness property.
@@ -91,42 +104,43 @@ Each row removes the rules of column 2 from one scenario. `Initial` is the start
 | Scenario | Rules removed | Guards added | Breaks | Steps | Trace, or the reason when nothing breaks |
 |---|---|---|---|---|---|
 | `Wave.gate` | RBlockedBy | — | StartsAfterBlockers | 6 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin |
-| `Wave.drop` | RCompleted | — | StartsAfterBlockers | 5 | 1. Initial → 2. DropSync → 3. DropCommit → 4. DropSync → 5. QaTake |
+| `Wave.drop` | RCompleted | — | StartsAfterBlockers | 6 | 1. Initial → 2. Handoff → 3. DropSync → 4. DropCommit → 5. DropSync → 6. QaTake |
 | `Wave.gate` | RAgentReady | — | StartsInReadyWave | 4 | 1. Initial → 2. Pick → 3. Claim → 4. Begin |
 | `Wave.needs` | RNeeds | — | WorkHasItsNeeds | 5 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin |
 | `Wave.parallel` | RClaim | — | OneExecutor | 6 | 1. Initial → 2. Handoff → 3. Pick → 4. Begin → 5. Pick → 6. Begin |
 | `Wave.gate` | RRecheck | — | StartsInReadyWave | 19 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ReviewStart → 9. ReviewTrim → 10. Pick → 11. Pick → 12. Claim → 13. Begin → 14. Merge → 15. Claim → 16. ReviewAsk → 17. PmApprove → 18. ReviewSync → 19. Begin |
-| `Wave.gate` | RQaBlocked | — | StartsAfterBlockers | 2 | 1. Initial → 2. QaTake |
+| `Wave.gate` | RQaBlocked | — | StartsAfterBlockers | 4 | 1. Initial → 2. PmHuman → 3. Handoff → 4. QaTake |
 | `Wave.parallel` | — | OneAccount | OneExecutor | 8 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Pick → 7. Claim → 8. Begin |
 | `Wave.parallel` | RClaim | OneAccount + Coordinator | nothing | 0 | a coordinator gives each task to one executor, so the executors need no claim on GitHub |
-| `Wave.gate` | RClearStop | — | Ends | 29 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. ReviewStart → 10. QaVerdict → 11. ReviewTrim → 12. QaClose → 13. Pick → 14. Claim → 15. Begin → 16. Merge → 17. ReviewAsk → 18. PmApprove → 19. ReviewSync → 20. Handoff → 21. Pick → 22. Claim → 23. Begin → 24. Replan → 25. ReviewStart → 26. ReviewTrim → 27. ReviewAsk → 28. PmApprove → 29. ReviewSync ↺ back to step 23 |
+| `Wave.gate` | RClearStop | — | Ends | 21 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ReviewStart → 9. ReviewTrim → 10. Pick → 11. Claim → 12. Begin → 13. Merge → 14. ReviewAsk → 15. PmApprove → 16. ReviewSync → 17. Handoff → 18. ReviewStart → 19. ReviewTrim → 20. ReviewAsk → 21. PmApprove ↺ back to step 15 |
 | `Wave.needs` | RClearStop | — | Ends | 10 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. ReviewStart → 7. ReviewTrim → 8. Pick → 9. Claim → 10. Begin ∎ nothing more happens |
-| `Wave.drop` | RDropCleans | — | Ends | 6 | 1. Initial → 2. Handoff → 3. DropSync → 4. DropCommit → 5. DropSync → 6. DropCommit ∎ nothing more happens |
+| `Wave.drop` | RDropCleans | — | Ends | 6 | 1. Initial → 2. DropSync → 3. DropCommit → 4. Handoff → 5. DropSync → 6. DropCommit ∎ nothing more happens |
 | `Wave.waive` | RDropCleans | — | Ends | 22 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Waive → 5. Pick → 6. Claim → 7. Begin → 8. Merge → 9. ReviewStart → 10. ReviewTrim → 11. Pick → 12. Claim → 13. Begin → 14. Merge → 15. ReviewAsk → 16. PmApprove → 17. ReviewSync → 18. Handoff → 19. ReviewStart → 20. ReviewTrim → 21. ReviewAsk → 22. PmApprove ↺ back to step 16 |
 | `Wave.drop` | RDropFree | — | NoWorkOnDroppedTask | 6 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. DropSync |
-| `Wave.waive` | RWaivedCounts | — | Ends | 26 | 1. Initial → 2. Waive → 3. PmHuman → 4. Handoff → 5. Pick → 6. Claim → 7. Begin → 8. Merge → 9. Pick → 10. Claim → 11. Begin → 12. Merge → 13. Pick → 14. Claim → 15. Begin → 16. Merge → 17. ReviewStart → 18. ReviewTrim → 19. ReviewAsk → 20. PmApprove → 21. ReviewSync → 22. Handoff → 23. ReviewStart → 24. ReviewTrim → 25. ReviewAsk → 26. PmApprove ↺ back to step 20 |
+| `Wave.waive` | RWaivedCounts | — | Ends | 26 | 1. Initial → 2. PmHuman → 3. Waive → 4. Handoff → 5. Pick → 6. Claim → 7. Begin → 8. Merge → 9. Pick → 10. Claim → 11. Begin → 12. Merge → 13. Pick → 14. Claim → 15. Begin → 16. Merge → 17. ReviewStart → 18. ReviewTrim → 19. ReviewAsk → 20. PmApprove → 21. ReviewSync → 22. Handoff → 23. ReviewStart → 24. ReviewTrim → 25. ReviewAsk → 26. PmApprove ↺ back to step 20 |
 | `Wave.findings` | RFixKeeps | — | FindingClosesOnProof | 13 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. QaTake → 8. QaVerdict → 9. TriageSync → 10. Pick → 11. Claim → 12. Begin → 13. Merge |
 | `Wave.findings` | RRecheckLabel | — | FindingClosesOnProof | 23 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. Pick → 8. Claim → 9. Begin → 10. Merge → 11. QaTake → 12. QaVerdict → 13. TriageSync → 14. Pick → 15. Claim → 16. Begin → 17. Merge → 18. TriageCommit → 19. ReviewStart → 20. ReviewTrim → 21. ReviewAsk → 22. PmApprove → 23. ReviewSync |
-| `Wave.findings` | RReopenFix | — | Ends | 30 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. QaTake → 8. QaVerdict → 9. Pick → 10. TriageSync → 11. TriageCommit → 12. Claim → 13. Pick → 14. Claim → 15. Begin → 16. Merge → 17. RecheckFail → 18. QaClose → 19. Begin → 20. Merge → 21. ReviewStart → 22. ReviewTrim → 23. ReviewAsk → 24. PmApprove → 25. ReviewSync → 26. Handoff → 27. ReviewStart → 28. ReviewTrim → 29. ReviewAsk → 30. PmApprove ↺ back to step 24 |
-| `Wave.gate` | RFixTask | — | Ends | 30 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ReviewStart → 9. ReviewTrim → 10. Pick → 11. ClearStop → 12. Pick → 13. Claim → 14. Begin → 15. Claim → 16. Begin → 17. Merge → 18. QaTake → 19. QaVerdict → 20. QaClose → 21. Merge → 22. ReviewAsk → 23. PmApprove → 24. ReviewSync → 25. Handoff → 26. ReviewStart → 27. ReviewTrim → 28. ReviewAsk → 29. PmApprove → 30. ReviewSync ↺ back to step 24 |
-| `Wave.gate` | RReQa | — | Ends | 35 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. ReviewStart → 9. QaTake → 10. QaVerdict → 11. ReviewTrim → 12. Pick → 13. Claim → 14. QaClose → 15. Begin → 16. Merge → 17. ReviewAsk → 18. PmApprove → 19. ReviewSync → 20. Handoff → 21. Pick → 22. Claim → 23. Begin → 24. Merge → 25. ReviewStart → 26. ReviewTrim → 27. ReviewAsk → 28. PmApprove → 29. ReviewSync → 30. RecheckPass → 31. Handoff → 32. ReviewStart → 33. ReviewTrim → 34. ReviewAsk → 35. PmApprove ↺ back to step 29 |
+| `Wave.findings` | RReopenFix | — | Ends | 30 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. QaTake → 8. Pick → 9. QaVerdict → 10. Claim → 11. TriageSync → 12. TriageCommit → 13. Pick → 14. Claim → 15. Begin → 16. Merge → 17. RecheckFail → 18. Begin → 19. Merge → 20. ReviewStart → 21. QaClose → 22. ReviewTrim → 23. ReviewAsk → 24. PmApprove → 25. ReviewSync → 26. Handoff → 27. ReviewStart → 28. ReviewTrim → 29. ReviewAsk → 30. PmApprove ↺ back to step 24 |
+| `Wave.gate` | RFixTask | — | Ends | 29 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Pick → 6. Claim → 7. Begin → 8. Replan → 9. ClearStop → 10. Claim → 11. Begin → 12. Merge → 13. QaTake → 14. ReviewStart → 15. ReviewTrim → 16. Pick → 17. QaVerdict → 18. QaClose → 19. Claim → 20. Begin → 21. Merge → 22. ReviewAsk → 23. PmApprove → 24. ReviewSync → 25. Handoff → 26. ReviewStart → 27. ReviewTrim → 28. ReviewAsk → 29. PmApprove ↺ back to step 23 |
+| `Wave.gate` | RReQa | — | Ends | 36 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Pick → 6. Claim → 7. Begin → 8. Claim → 9. Replan → 10. ReviewStart → 11. ClearStop → 12. Begin → 13. ReviewTrim → 14. Pick → 15. Merge → 16. QaTake → 17. Claim → 18. QaVerdict → 19. Begin → 20. Merge → 21. ReviewAsk → 22. PmApprove → 23. ReviewSync → 24. Handoff → 25. Pick → 26. Claim → 27. Begin → 28. Merge → 29. RecheckPass → 30. QaClose → 31. ReviewStart → 32. ReviewTrim → 33. ReviewAsk → 34. PmApprove → 35. ReviewSync → 36. Handoff ↺ back to step 30 |
 | `Wave.gate` | RKeepOpen | — | StartsAfterVerdict | 13 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. QaVerdict → 10. QaClose → 11. Pick → 12. Claim → 13. Begin |
-| `Wave.gate` | RPoCloses | — | Ends | 47 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ReviewStart → 9. ClearStop → 10. ReviewTrim → 11. Pick → 12. Claim → 13. Begin → 14. Merge → 15. QaTake → 16. Pick → 17. Claim → 18. QaVerdict → 19. Begin → 20. Merge → 21. QaClose → 22. ReviewAsk → 23. PmApprove → 24. ReviewSync → 25. Handoff → 26. Pick → 27. Claim → 28. Begin → 29. Merge → 30. QaTake → 31. QaVerdict → 32. RecheckPass → 33. QaClose → 34. Pick → 35. Claim → 36. Begin → 37. Merge → 38. ReviewStart → 39. ReviewTrim → 40. ReviewAsk → 41. PmApprove → 42. ReviewSync → 43. Handoff → 44. ReviewStart → 45. ReviewTrim → 46. ReviewAsk → 47. PmApprove ↺ back to step 41 |
+| `Wave.gate` | RPoCloses | — | Ends | 43 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. QaVerdict → 10. TriageSync → 11. Pick → 12. QaClose → 13. Claim → 14. Begin → 15. Replan → 16. TriageCommit → 17. ReviewStart → 18. ClearStop → 19. Pick → 20. Claim → 21. Begin → 22. ReviewTrim → 23. Merge → 24. QaTake → 25. Pick → 26. Claim → 27. Begin → 28. Merge → 29. QaVerdict → 30. RecheckPass → 31. QaClose → 32. Pick → 33. ReviewAsk → 34. PmApprove → 35. Claim → 36. Begin → 37. Merge → 38. ReviewSync → 39. Handoff → 40. ReviewStart → 41. ReviewTrim → 42. ReviewAsk → 43. PmApprove ↺ back to step 37 |
 | `Wave.gate` | RRejectedFinding | — | RejectedHasFinding | 9 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. QaVerdict |
-| `Wave.gate` | RRejectedFinding | — | Ends | 24 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. ReviewStart → 10. QaVerdict → 11. QaClose → 12. ReviewTrim → 13. Pick → 14. Claim → 15. Begin → 16. Merge → 17. ReviewAsk → 18. PmApprove → 19. ReviewSync → 20. Handoff → 21. ReviewStart → 22. ReviewTrim → 23. ReviewAsk → 24. PmApprove ↺ back to step 18 |
-| `Wave.tworejects` | REpicExit | — | Ends | 33 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. QaTake → 8. QaVerdict → 9. TriageSync → 10. Pick → 11. TriageCommit → 12. QaClose → 13. Claim → 14. Begin → 15. Merge → 16. Pick → 17. QaTake → 18. Claim → 19. Begin → 20. Merge → 21. QaVerdict → 22. ReviewStart → 23. ReviewTrim → 24. QaClose → 25. ReviewAsk → 26. PmApprove → 27. ReviewSync → 28. RecheckPass → 29. Handoff → 30. ReviewStart → 31. ReviewTrim → 32. ReviewAsk → 33. PmApprove ↺ back to step 27 |
+| `Wave.gate` | RRejectedFinding | — | Ends | 24 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. ReviewStart → 10. ReviewTrim → 11. Pick → 12. Claim → 13. QaVerdict → 14. Begin → 15. QaClose → 16. Merge → 17. ReviewAsk → 18. PmApprove → 19. ReviewSync → 20. Handoff → 21. ReviewStart → 22. ReviewTrim → 23. ReviewAsk → 24. PmApprove ↺ back to step 18 |
+| `Wave.tworejects` | REpicExit | — | Ends | 33 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. QaTake → 8. Pick → 9. QaVerdict → 10. QaClose → 11. Claim → 12. Begin → 13. TriageSync → 14. TriageCommit → 15. Merge → 16. Pick → 17. Claim → 18. Begin → 19. Merge → 20. QaTake → 21. ReviewStart → 22. ReviewTrim → 23. RecheckPass → 24. QaVerdict → 25. QaClose → 26. ReviewAsk → 27. PmApprove → 28. ReviewSync → 29. Handoff → 30. ReviewStart → 31. ReviewTrim → 32. ReviewAsk → 33. PmApprove ↺ back to step 27 |
 | `Wave.humanfix` | RNoHumanTriage | — | StartsInReadyWave | 12 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. Pick → 8. Claim → 9. QaTake → 10. QaVerdict → 11. TriageSync → 12. Begin |
 | `Wave.gate` | RDemoAll | — | DemoShowsMergedWork | 6 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin |
 | `Wave.findings` | RDemoTriage | — | DemoShowsMergedWork | 13 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. Pick → 8. Claim → 9. QaTake → 10. QaVerdict → 11. TriageSync → 12. TriageCommit → 13. Begin |
-| `Wave.noqa` | RTrim | — | ReviewNeedsNoQa | 17 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ClearStop → 9. Pick → 10. Claim → 11. Begin → 12. Merge → 13. ReviewStart → 14. ReviewTrim → 15. QaTake → 16. QaVerdict → 17. QaClose ∎ nothing more happens |
-| `Wave.noqa` | RTransitive | — | ReviewNeedsNoQa | 24 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ClearStop → 9. Pick → 10. Claim → 11. Begin → 12. Merge → 13. QaTake → 14. QaVerdict → 15. TriageSync → 16. Pick → 17. Claim → 18. TriageCommit → 19. QaClose → 20. Begin → 21. Merge → 22. QaTake → 23. RecheckPass → 24. QaVerdict ∎ nothing more happens |
+| `Wave.noqa` | RTrim | — | ReviewNeedsNoQa | 15 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ClearStop → 9. Pick → 10. Claim → 11. Begin → 12. Merge → 13. ReviewStart → 14. QaTake → 15. ReviewTrim ∎ nothing more happens |
+| `Wave.noqa` | RTransitive | — | ReviewNeedsNoQa | 9 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. QaVerdict ∎ nothing more happens |
 | `Wave.gate` | RCheckpoint | — | PmApprovesTheReview | 15 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ReviewStart → 9. ReviewTrim → 10. Pick → 11. Claim → 12. Begin → 13. Merge → 14. ReviewAsk → 15. ReviewSync |
+| `Wave.humanfix` | RResubmit | — | Ends | 17 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. Pick → 8. Claim → 9. QaTake → 10. Begin → 11. Merge → 12. ReviewStart → 13. ReviewTrim → 14. QaVerdict → 15. ReviewAsk → 16. QaClose → 17. PmRefuse ∎ nothing more happens |
 | `Wave.gate` | RClosureTasks | — | EpicClosesClean | 18 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. QaVerdict → 10. ReviewStart → 11. ReviewTrim → 12. Pick → 13. Claim → 14. Begin → 15. Merge → 16. ReviewAsk → 17. PmApprove → 18. ReviewSync |
 | `Wave.parallel` | RClosureVerdict | — | EpicClosesClean | 19 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. Pick → 8. Claim → 9. Begin → 10. Merge → 11. Pick → 12. Claim → 13. Begin → 14. Merge → 15. ReviewStart → 16. ReviewTrim → 17. ReviewAsk → 18. PmApprove → 19. ReviewSync |
 | `Wave.findings` | RClosureFindings | — | EpicClosesClean | 17 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. Pick → 8. Claim → 9. Begin → 10. Merge → 11. QaTake → 12. QaVerdict → 13. ReviewStart → 14. ReviewTrim → 15. ReviewAsk → 16. PmApprove → 17. ReviewSync |
 | `Wave.gate` | RReplace | — | nothing | 0 | RPoCloses closes the rejected QA issue after the re-QA task passes, so the old blocker opens the gate at the correct time |
-| `Wave.gate` | RReplace + RPoCloses | — | Ends | 33 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. ReviewStart → 9. QaTake → 10. ReviewTrim → 11. Pick → 12. QaVerdict → 13. QaClose → 14. Claim → 15. Begin → 16. Merge → 17. ReviewAsk → 18. PmApprove → 19. ReviewSync → 20. Handoff → 21. Pick → 22. Claim → 23. Begin → 24. Merge → 25. QaTake → 26. QaVerdict → 27. RecheckPass → 28. QaClose → 29. ReviewStart → 30. ReviewTrim → 31. ReviewAsk → 32. PmApprove → 33. ReviewSync ↺ back to step 27 |
-| `Wave.gate` | RReplace | TVerdict | Ends | 39 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ClearStop → 9. Pick → 10. Claim → 11. Begin → 12. Merge → 13. ReviewStart → 14. QaTake → 15. ReviewTrim → 16. Pick → 17. QaVerdict → 18. Claim → 19. QaClose → 20. Begin → 21. Merge → 22. ReviewAsk → 23. PmApprove → 24. ReviewSync → 25. Handoff → 26. Pick → 27. Claim → 28. Begin → 29. Merge → 30. QaTake → 31. RecheckPass → 32. QaVerdict → 33. QaClose → 34. PoCloseRejected → 35. ReviewStart → 36. ReviewTrim → 37. ReviewAsk → 38. PmApprove → 39. ReviewSync ↺ back to step 33 |
+| `Wave.gate` | RReplace + RPoCloses | — | Ends | 39 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Merge → 8. QaTake → 9. QaVerdict → 10. TriageSync → 11. TriageCommit → 12. Pick → 13. Claim → 14. Begin → 15. Replan → 16. ReviewStart → 17. QaClose → 18. ClearStop → 19. ReviewTrim → 20. Pick → 21. Claim → 22. Begin → 23. Pick → 24. Merge → 25. Claim → 26. Begin → 27. QaTake → 28. QaVerdict → 29. Merge → 30. RecheckPass → 31. QaClose → 32. ReviewAsk → 33. PmApprove → 34. ReviewSync → 35. Handoff → 36. ReviewStart → 37. ReviewTrim → 38. ReviewAsk → 39. PmApprove ↺ back to step 33 |
+| `Wave.gate` | RReplace | TVerdict | Ends | 39 | 1. Initial → 2. PmHuman → 3. Handoff → 4. Pick → 5. Claim → 6. Begin → 7. Replan → 8. ReviewStart → 9. ReviewTrim → 10. ClearStop → 11. Pick → 12. Pick → 13. Claim → 14. Begin → 15. Merge → 16. ReviewAsk → 17. PmApprove → 18. Claim → 19. Begin → 20. Merge → 21. QaTake → 22. QaVerdict → 23. QaClose → 24. ReviewSync → 25. Handoff → 26. Pick → 27. Claim → 28. Begin → 29. Merge → 30. QaTake → 31. QaVerdict → 32. PoCloseRejected → 33. RecheckPass → 34. QaClose → 35. ReviewStart → 36. ReviewTrim → 37. ReviewAsk → 38. PmApprove → 39. ReviewSync ↺ back to step 33 |
 | `Wave.tworejects` | RClosureRejected | — | nothing | 0 | closure rules 2 and 4 imply rule 3 when each `rejected` verdict has a finding and a re-QA task |
 | `Wave.tworejects` | RClosureRejected + RReQa | — | EpicClosesClean | 24 | 1. Initial → 2. Handoff → 3. Pick → 4. Claim → 5. Begin → 6. Merge → 7. Pick → 8. Claim → 9. Begin → 10. Merge → 11. QaTake → 12. QaVerdict → 13. TriageSync → 14. Pick → 15. Claim → 16. Begin → 17. Merge → 18. RecheckPass → 19. TriageCommit → 20. ReviewStart → 21. ReviewTrim → 22. ReviewAsk → 23. PmApprove → 24. ReviewSync |
 | `Wave.gate` | RKeepOpen | TVerdict | nothing | 0 | --ready reads the verdict label of a QA blocker, so a closed `rejected` QA issue does not open the gate |
@@ -145,7 +159,7 @@ Each row removes the rules of column 2 from one scenario. `Initial` is the start
 | `Sync` | RCommitAfter | — | NumberIsCommitted | 7 | 1. Initial → 2. Lookup → 3. Create → 4. WriteNumber → 5. ReadBody → 6. WriteBody → 7. Commit |
 | `Sync` | RBodyIsBrief | — | SyncKeepsExecutionState | 13 | 1. Initial → 2. Lookup → 3. Create → 4. WriteNumber → 5. ReadBody → 6. WriteBody → 7. Commit → 8. EditBrief → 9. Lookup → 10. WriteNumber → 11. ReadBody → 12. Tick → 13. WriteBody |
 
-Six mutations break nothing:
+Six mutations break nothing. The length of a liveness trace depends on the search order of TLC, so a second run can give a different length:
 
 - `RReplace` and `RClosureRejected` are redundant while a second rule holds, and the double mutation below each one breaks a property. Both rules stay: the first keeps the graph file true, and the second catches a missing re-QA task
 - `RNumberFirst` is redundant with a lookup that reads all the issues. It stays, because it needs no search
@@ -189,7 +203,7 @@ Rules that need two issues, on the 282 edges of the real graph files:
 
 | Rule | Result |
 |---|---|
-| S02, start | 66 tasks started before their blocker closed, and merged after it: one Cook builds one stack. The 4.1.0 text did not permit it: skill bug |
+| S02, start | 66 tasks in 4 repositories started before their blocker closed, and merged after it: one executor builds one stack. The 4.1.0 text did not permit it: skill bug |
 | S02, merge | 1 task closed 30 minutes before its blocker: agent deviation. 3 edges of one trimmed demo task: L47 |
 | S04 | 1 task started 23 minutes before its QA task passed: agent deviation |
 | S05 | No finding of 38 was closed by a commit |
@@ -207,11 +221,12 @@ Limits of the replay: the edges come from the graph files of today, not of the d
 
 | Result | Files | Why |
 |---|---|---|
-| Pass | 18 | — |
-| "has no brief" | 34 | `proposed` and `planned` waves, and waves older than the graph block. The answer is the same as at 4.1.0 |
-| Fail | 1 | The `active` wave of one plan has a `rejected` QA task with no re-QA task (finding rule 5). True defect |
+| Pass | 19 | — |
+| "has no brief" | 34 | `proposed` and `planned` waves, waves older than the graph block, and 4 files in a subfolder. The answer is the same as at 4.1.0 |
 
 `plan_graph.py --hitl` passes on the 5 waves folders. Each graph file gets the keys `status`, `tbd` and `issues`, so `--check` asks for a new write of each graph file one time.
+
+The script reads the flat `waves/` folder that SKILL.md defines. One plan keeps 4 dropped waves in a subfolder: the script does not read them, as before.
 
 ## Charts
 
@@ -638,7 +653,10 @@ stateDiagram-v2
 1. **L29:** a finding that the PM does not want to fix has no end. A PM waiver that closes the finding as not planned is the smallest answer
 2. **L43:** a task that no QA task tests can be in a closed epic. A graph check for it gives false errors on fix tasks, human tasks and the demo task
 3. **L49:** agents run a rejected QA task a second time on the same issue. The skill asks for a re-QA task with a new ID. Permit the second run, or keep the rule
-4. **L25:** the Cook of `minestrone` closes an epic when each child issue is closed. The Product Owner closes it by the epic closure rule. One actor must own the close
+4. **L25:** a different route closes an epic when each child issue is closed. The Product Owner closes it by the epic closure rule. One actor must own the close
+5. **L54:** pull request 1335 adds a line `Re-QA of: <ID>` to the QA brief, which names the rejected QA task. That changes the format of a brief. This work defines the re-QA task by its `verifies`, with no new line
+6. **L21:** pull request 1335 gives executors on one shared login a claim comment with a session ID. This work asks for a coordinator. The comment needs no coordinator and one more rule
+7. A heading can name an issue of a different repository, as `→ #24 (owner/repo)`. The skill defines only `→ #57`. `--ready` then answers that the graph file has no issue number
 
 ## Run it again
 
