@@ -43,7 +43,7 @@ Each scenario leaves at least this evidence in the run folder:
 | Surface | Evidence |
 |---|---|
 | `gui` | `shots/S<n>-<step>.png` before and after each change of screen, and `flows/S<n>.mp4` of the whole scenario. When the change in progress touches the appearance, take a dark and a light capture |
-| `terminal` | `terminal/S<n>.txt` and `terminal/S<n>.ansi`: the command, its output and its exit code. For the demo, also `flows/S<n>.mp4` of a visible terminal window |
+| `terminal` | `terminal/S<n>.txt` and `terminal/S<n>.ansi`: the command, its output and its exit code. When you can, add `flows/S<n>.mp4` of a visible terminal window for the demo |
 | `web` | `shots/S<n>-<step>.png` and `flows/S<n>.webm` or `.mp4` |
 
 Give each scenario one result: `pass` when you saw the expected result, `fail` when you saw another one, `blocked` when the environment or a scenario it depends on stopped you, `not run` otherwise.
