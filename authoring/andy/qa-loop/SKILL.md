@@ -48,7 +48,7 @@ State the goal and what is out of scope in 1-2 sentences. Then pin three things.
 
 **Launch.** The commands that get that commit on the QA machine, then build and start the app from an empty state, with disposable data. Push the commit first. The QA agent gets it in a checkout of its own, such as a detached worktree, and leaves the existing clones as they are. Take the build and start commands from the project's verification skill (`verify-<app>`), else from the `Setup` table of the QA map, else from the project's `AGENTS.md`.
 
-**Scenarios.** The current graph of the project's [QA map](references/qa-map.md). When the project has no QA map, write the scenarios that this goal needs. Each scenario is the exact steps a user does and a result the user can see, never "works correctly". When the goal includes an error or a refusal a user can hit, one scenario covers it. A scenario keeps its QA map ID, such as `C-export`, in the brief, in the evidence file names and in the report. Without a QA map, number the scenarios `S1`, `S2`.
+**Scenarios.** The current graph of the project's [QA map](references/qa-map.md). When the project has no QA map, write the scenarios that this goal needs. Each scenario is the exact steps a user does and a result the user can see, never "works correctly". When the goal includes an error or a refusal a user can hit, one scenario covers it. A scenario keeps its QA map ID, such as `export`, in the brief, in the evidence file names and in the report. Without a QA map, number the scenarios `S1`, `S2`.
 
 A round tests the current graph. A regression round follows the steps of this skill too, but tests the regression graph instead. The [QA map](references/qa-map.md#regression-at-the-end-of-a-wave) says when it runs.
 
@@ -69,7 +69,7 @@ S1 [gui|terminal|web] <steps a user does> => <result the user sees>
 S2 ...
 ```
 
-The run id is `<date>-<short sha>-r<round>`. The evidence root comes from the QA map's environment, else it is `qa-runs/<project>` in the home folder of the QA machine. Write it as an absolute path. When the QA machine does not have this skill, paste [qa-agent.md](references/qa-agent.md) and [drivers.md](references/drivers.md) into the brief.
+The run id is `<date>-<short sha>-r<round>`, with a suffix such as `-2` when that folder exists already. The evidence root comes from the QA map's environment, else it is `qa-runs/<project>` in the home folder of the QA machine. Write it as an absolute path. When the QA machine does not have this skill, paste [qa-agent.md](references/qa-agent.md) and [drivers.md](references/drivers.md) into the brief.
 
 Keep the subject unchanged while the round runs. Wait for the QA agent's reply. Do not poll, and do not start a second QA agent.
 
@@ -144,4 +144,4 @@ Done when the PM has the report and, when this skill owns the demo, the demo.
 
 The author's own proof, from checks and a real run, comes before both and replaces neither.
 
-Outside a plan, a change is ready to merge when both reviews approve the same commit. A fix after either review restarts both on the new commit. A commit that changes only the QA map restarts neither.
+Outside a plan, a change is ready to merge when both reviews approve the same commit. A fix after either review restarts both on the new commit. A commit that changes only the QA map restarts neither, because it cannot change what the app does. Prove it with `git diff --name-only <accepted commit> HEAD`, which must name the QA map alone.

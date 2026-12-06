@@ -31,7 +31,7 @@ What already works. It runs at the end of a wave, or on request.
 
 | Scenario | After | Surface | User does | User sees | Accepted at |
 |---|---|---|---|---|---|
-| R-signup | start | web | Opens the sign-up page, enters an email and a password, submits | The dashboard, with the email in the header | `<sha>` |
+| signup | start | web | Opens the sign-up page, enters an email and a password, submits | The dashboard, with the email in the header | `<sha>` |
 
 ## Current
 
@@ -39,21 +39,21 @@ What the change in progress adds or modifies. `qa-loop` tests it.
 
 | Scenario | After | Surface | User does | User sees |
 |---|---|---|---|---|
-| C-export | R-signup | gui | Opens a note, chooses File > Export as PDF, saves | A PDF with the note's title on the desktop |
+| export | signup | gui | Opens a note, chooses File > Export as PDF, saves | A PDF with the note's title on the desktop |
 ````
 
 ## Rules
 
 - The `After` column makes the rows a dependency graph. A row runs after each row it names. When a row fails, the scenarios that depend on it are `blocked`, not `fail`
 - A row of either graph is one scenario: what a user does, and a result the user can see. `Surface` is `gui`, `terminal` or `web`. A row of `Setup` is a step, not a scenario
-- Scenario IDs are stable. The ID of a regression scenario starts with `R-`, and the ID of a current scenario starts with `C-`
-- When the `After` of a current scenario names a regression scenario, the brief lists that regression scenario first
+- A scenario ID is a short stable name. It stays the same when the scenario moves from one graph to the other
+- When the `After` of a current scenario names a regression scenario, that scenario is a prerequisite. The brief puts its actions at the start of the current scenario's steps, and it gets no result of its own. When the prerequisite fails, the current scenario is `blocked`
 - Keep one regression scenario per user goal, not one per screen. When a feature is removed, remove its scenario
 - When the project has a verification skill, `User does` cites its feature file instead of repeating the recipe
 
 ## Promotion
 
-When QA accepts a change, move its rows from `Current` to `Regression`. Rename each `C-` ID to `R-`, and fill `Accepted at` with the accepted commit. A row that replaces an older regression scenario takes its place.
+When QA accepts a change, move its rows from `Current` to `Regression`. Fill `Accepted at` with the accepted commit. A row that replaces an older regression scenario takes its place.
 
 - Outside a plan, the author does the promotion in the same pull request
 - In a wave plan, the Product Owner does the promotion at the wave review
