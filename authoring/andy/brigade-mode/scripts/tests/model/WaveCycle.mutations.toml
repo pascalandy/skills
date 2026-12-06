@@ -43,6 +43,11 @@ finding = "C1: the demo batch starts before a task that a triage added"
 
 [[mutation]]
 scenario = "WaveCycle.base"
+off = ["RDemoNoPo"]
+breaks = "DemoAfterWave"
+
+[[mutation]]
+scenario = "WaveCycle.base"
 off = ["RDemoStop"]
 breaks = "ReviewStarts"
 seed = "9a09581a39c112e2fd2fb1fb58f24b5d8251f30f, parent 319c726a35926e897220ad53268b5f6f01f57172"
@@ -211,6 +216,10 @@ rule = "NotDemoStopped"
 scenario = "WaveCycle.base"
 
 [[reach]]
+rule = "NotDemoChecked"
+scenario = "WaveCycle.base"
+
+[[reach]]
 rule = "NotTrimAsked"
 scenario = "WaveCycle.base"
 
@@ -359,3 +368,38 @@ text = "Never under full-stop: the run closes after the first wave, as a wave re
 rule = "RFindingJoinsReview"
 file = "playbooks/minestrone/sop/head-chef.md"
 text = "While a wave review is due, that work goes in its `Inputs` instead"
+
+[[anchor]]
+rule = "RDemoNoPo"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "Run that check while no Product Owner task runs, and launch in the same turn"
+
+[[anchor]]
+rule = "RDemoFromPlan"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "If `--ready` names only blockers in another repository, launch once `gh issue view` shows each closed as completed"
+
+[[anchor]]
+rule = "RTrimRelaunch"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "A trimmed `WNN-DEMO` launches under [Product Owner](#product-owner) step 2 instead"
+
+[[anchor]]
+rule = "RKeepFindings"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "recorded Watchdog ids and `[[forProductOwner]]`"
+
+[[anchor]]
+rule = "RKeepFindings"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "For a triage, each entry of `[[forProductOwner]]`"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "the verdict and the report link of each QA item, and each entry of `[[forProductOwner]]`"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/minestrone/sop/product-owner.md"
+text = "run Procedure B up to its checkpoint, with Procedure C on each discovery or finding of your `Inputs`"

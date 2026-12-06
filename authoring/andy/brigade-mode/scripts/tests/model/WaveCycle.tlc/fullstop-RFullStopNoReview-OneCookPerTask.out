@@ -1,16 +1,16 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 130 and seed -8306186390628465954 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 773961] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpxy57ttga/WaveCycle.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpxy57ttga/tmp/Naturals.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpxy57ttga/tmp/FiniteSets.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpxy57ttga/tmp/Sequences.tla
+Running breadth-first search Model-Checking with fp 104 and seed 8281481477748779622 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 1302813] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp9fijyh7i/WaveCycle.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp9fijyh7i/tmp/Naturals.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp9fijyh7i/tmp/FiniteSets.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp9fijyh7i/tmp/Sequences.tla
 Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module WaveCycle
-Starting... (2026-12-06 01:24:58)
+Starting... (2026-12-06 03:12:11)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-06 01:24:59.
+Finished computing initial states: 1 distinct state generated at 2026-12-06 03:12:12.
 Error: Invariant OneCookPerTask is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -71,7 +71,7 @@ State 1: <Initial predicate>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 2: <StartHandoff line 191, col 3 to line 196, col 80 of module WaveCycle>
+State 2: <StartHandoff line 195, col 3 to line 200, col 80 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 0
@@ -129,7 +129,7 @@ State 2: <StartHandoff line 191, col 3 to line 196, col 80 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 3: <PoHandoffDone line 232, col 3 to line 239, col 37 of module WaveCycle>
+State 3: <PoHandoffDone line 236, col 3 to line 243, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -187,7 +187,7 @@ State 3: <PoHandoffDone line 232, col 3 to line 239, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 4: <Align line 408, col 3 to line 420, col 82 of module WaveCycle>
+State 4: <Align line 412, col 3 to line 424, col 82 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -245,7 +245,7 @@ State 4: <Align line 408, col 3 to line 420, col 82 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 5: <Launch line 430, col 3 to line 442, col 71 of module WaveCycle>
+State 5: <Launch line 435, col 3 to line 448, col 71 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -303,7 +303,7 @@ State 5: <Launch line 430, col 3 to line 442, col 71 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 6: <CookReady line 503, col 3 to line 510, col 37 of module WaveCycle>
+State 6: <CookReady line 523, col 3 to line 530, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -361,7 +361,7 @@ State 6: <CookReady line 503, col 3 to line 510, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 7: <FullStopMark line 446, col 3 to line 452, col 37 of module WaveCycle>
+State 7: <FullStopMark line 466, col 3 to line 472, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -419,7 +419,7 @@ State 7: <FullStopMark line 446, col 3 to line 452, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 8: <FullStopQa line 575, col 3 to line 586, col 37 of module WaveCycle>
+State 8: <FullStopQa line 595, col 3 to line 606, col 37 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -477,7 +477,7 @@ State 8: <FullStopQa line 575, col 3 to line 586, col 37 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 9: <StartReview line 315, col 3 to line 326, col 54 of module WaveCycle>
+State 9: <StartReview line 319, col 3 to line 330, col 54 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 1
@@ -535,7 +535,7 @@ State 9: <StartReview line 315, col 3 to line 326, col 54 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 1, b |-> 1, e |-> 2, c |-> 0, d |-> 1]
 
-State 10: <PoReviewDone line 370, col 3 to line 397, col 53 of module WaveCycle>
+State 10: <PoReviewDone line 374, col 3 to line 401, col 53 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -593,7 +593,7 @@ State 10: <PoReviewDone line 370, col 3 to line 397, col 53 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 2, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 11: <Align line 408, col 3 to line 420, col 82 of module WaveCycle>
+State 11: <Align line 412, col 3 to line 424, col 82 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -651,7 +651,7 @@ State 11: <Align line 408, col 3 to line 420, col 82 of module WaveCycle>
 /\ downs = 0
 /\ wv = [a |-> 2, b |-> 2, e |-> 2, c |-> 0, d |-> 1]
 
-State 12: <Launch line 430, col 3 to line 442, col 71 of module WaveCycle>
+State 12: <Launch line 435, col 3 to line 448, col 71 of module WaveCycle>
 /\ qaFound = FALSE
 /\ cutPend = {}
 /\ ready = 2
@@ -712,4 +712,4 @@ State 12: <Launch line 430, col 3 to line 442, col 71 of module WaveCycle>
 236 states generated, 111 distinct states found, 27 states left on queue.
 The depth of the complete state graph search is 12.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 5 and the 95th percentile is 3).
-Finished in 03s at (2026-12-06 01:24:59)
+Finished in 03s at (2026-12-06 03:12:12)
