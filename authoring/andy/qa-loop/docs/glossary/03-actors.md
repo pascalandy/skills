@@ -1,0 +1,28 @@
+# Actors
+
+## QA (qa:)
+
+- PM
+  - Role: the user, who watches the demo and does the UAT
+  - Responsibilities:
+    - decides a finding that stays disputed after two replies
+  - Limit: no step of a round waits for the PM, and the demo asks the PM for no verdict
+- Author
+  - Role: the agent that runs `qa-loop`; it pins the subject, starts each QA agent, fixes the findings and reports to the PM
+  - Responsibilities:
+    - runs the project's checks on the commit before each round, and keeps its own proof
+    - checks each report of a QA agent against its evidence before trusting it
+    - promotes the accepted scenarios, outside a plan
+  - Limit: never gives the verdict on its own work, and never runs the scenarios in place of a QA agent
+- QA agent
+  - Role: a fresh agent session on the QA machine, with no implementation context, that drives the app, captures the evidence and gives the verdict
+  - Responsibilities:
+    - runs every scenario before it reads any diff
+    - opens each file it cites before it reports
+  - Limit: changes no code, makes no commit, starts no subagent and answers no login or permission prompt
+- Code reviewer
+  - Role: reads the diff from a base commit, in `review-loop`, and cites `file:line`
+  - Limit: never uses the app as its evidence
+- Product Owner
+  - Role: in a wave plan, the agent session that owns the plan; it promotes the accepted scenarios at the wave review
+  - Note: the `rolling-wave-planning` skill defines this actor; this entry gives only its part in QA
