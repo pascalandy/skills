@@ -60,6 +60,7 @@ CONSTANTS
   RStopMarks,        \* HC/:179
   \* --- Rules phase C added (FALSE gives the route at 37fc2011) ---------
   RDemoFromPlan,       \* C1, HC/:8, HC/:15: the demo batch asks plan_graph.py --ready
+  RDemoNoPo,           \* C1, HC/:15: the demo check runs while no PO task runs, launch in the same turn
   ROneQaSlot,          \* C2, C3, HC/:65: one qa-<q> slot for each QA task, kept when carried
   RQaRetryCheck,       \* C4, HC/:72: before a QA retry, check for an earlier launch
   RQaConfirmStop,      \* C6, HC/:72: before a fresh QA agent, confirm the old one stopped
@@ -85,7 +86,8 @@ VARIABLES
   ts,        \* GitHub state of each card: "todo", "merged", "open" (ready PR, full-stop)
   deferred,  \* cards a triage deferred, recorded by the Head Chef (HC/:119)
   cutPend,   \* cards whose `⏹️ Cut` is sent and not yet received
-  bs,        \* batch slot state in watch.toml and Cook phase
+  bs,        \* batch slot state in watch.toml and Cook phase; "checked": the
+             \* demo check answered ready in this Head Chef turn (HC/:15)
   deps,      \* dependencies stored in a batch slot at Align (only without RDemoFromPlan)
   qw,        \* the wave that holds the QA task q (SM/:147)
   verdict,   \* verdict of q: "none" or one of Verdicts (SM/:151, never changes)
@@ -140,8 +142,10 @@ DepsDone(k) == IF RDemoFromPlan /\ k[1] = "d"
                ELSE \A x \in deps[k] : Delivered(x)
 \* "launch no further batch or Product Owner task" after Stop (HC/:179)
 CanLaunch == ~closed /\ (RStopNoLaunch => ~stopped)
-\* "Run one Product Owner task at a time for each repository" (HC/:109)
+\* "Run one Product Owner task at a time for each repository" (HC/:109).
+\* HC/:15 a checked demo batch launches in the same turn, before any PO task.
 CanStartPo == CanLaunch /\ (ROnePo => PoRunning = 0)
+              /\ \A k \in Keys : bs[k] # "checked"
 \* "Each batch of the active wave is final ... and no QA item of that wave runs" (HC/:114)
 ReviewDue == active <= 2 /\ aligned = active /\ rv < active
              /\ AllFinal(active) /\ ~QaRuns(active)
@@ -424,11 +428,13 @@ Align(w) ==
 \* batch." HC/:77 "In a wave plan, they launch only on a passing verdict".
 \* HC/:15 "A full-stop batch delivers without merging: do not launch a batch
 \* that needs its merged code". HC/:15 "Launch a `WNN-DEMO` batch only when
-\* `plan_graph.py --ready` answers `ready` for its task". HC/:20 launch.
+\* `plan_graph.py --ready` answers `ready` for its task": with RDemoFromPlan,
+\* the demo batch launches from CheckDemo below. HC/:20 launch.
 Launch(k) ==
   LET t == k[1] IN
-  /\ bs[k] = "queued" /\ CanLaunch
-  /\ DepsDone(k)
+  /\ bs[k] = IF RDemoFromPlan /\ t = "d" THEN "checked" ELSE "queued"
+  /\ CanLaunch
+  /\ (RDemoFromPlan /\ t = "d") \/ DepsDone(k)
   /\ (Mode = "stop" /\ RFullStopLaunch) => Blockers(k) = {}
   /\ (t = "b" /\ Gate) => (IF RQaPassGate THEN GatePass ELSE verdict # "none")
   /\ bs' = [bs EXCEPT ![k] = "run"]
@@ -440,6 +446,20 @@ Launch(k) ==
                  verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
                  poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, badReview>>
+
+\* HC/:15 "Run that check while no Product Owner task runs, and launch in the
+\* same turn". The check and the launch are two steps: without RDemoNoPo, a
+\* triage that runs during the check can add a blocker before the launch.
+CheckDemo(k) ==
+  /\ RDemoFromPlan /\ k[1] = "d" /\ bs[k] = "queued" /\ CanLaunch
+  /\ DepsDone(k)
+  /\ RDemoNoPo => PoRunning = 0
+  /\ bs' = [bs EXCEPT ![k] = "checked"]
+  /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
+                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
+                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 fails, downs, linkUp, discovered, qaFound, early, badCode,
+                 badReview, badStop>>
 
 \* HC/:15 "mark it stopped in the registry and name it ... in the final report"
 FullStopMark(k) ==
@@ -728,7 +748,7 @@ Rebuild ==
 Stop ==
   /\ StopEv /\ ~stopped /\ ~closed
   /\ stopped' = TRUE
-  /\ bs' = IF RStopMarks THEN [k \in Keys |-> IF bs[k] = "queued" THEN "stopped" ELSE bs[k]]
+  /\ bs' = IF RStopMarks THEN [k \in Keys |-> IF bs[k] \in {"queued", "checked"} THEN "stopped" ELSE bs[k]]
            ELSE bs
   /\ qs' = [s \in W |-> IF qs[s] = "run" \/ (RStopMarks /\ qs[s] = "queued")
                         THEN "stopped" ELSE qs[s]]
@@ -770,7 +790,7 @@ Next ==
   \/ StartTriage \/ PoTriageDone \/ StartReview \/ PoAskTrim \/ LaunchTrim
   \/ TrimEnds \/ PoReviewDone
   \/ \E w \in W : Align(w) \/ DemoStop(w)
-  \/ \E k \in Keys : Launch(k) \/ FullStopMark(k) \/ CookMerge(k) \/ CookDeliver(k)
+  \/ \E k \in Keys : CheckDemo(k) \/ Launch(k) \/ FullStopMark(k) \/ CookMerge(k) \/ CookDeliver(k)
                       \/ CookReady(k) \/ CookCut(k) \/ CookStop(k)
   \/ \E x \in Tasks : CutLate(x)
   \/ Discover
@@ -788,7 +808,7 @@ Fairness ==
   /\ WF_vars(PoAskTrim) /\ WF_vars(LaunchTrim) /\ WF_vars(TrimEnds)
   /\ WF_vars(PoReviewDone)
   /\ \A w \in W : WF_vars(Align(w)) /\ WF_vars(DemoStop(w))
-  /\ \A k \in Keys : /\ WF_vars(Launch(k)) /\ WF_vars(FullStopMark(k))
+  /\ \A k \in Keys : /\ WF_vars(CheckDemo(k)) /\ WF_vars(Launch(k)) /\ WF_vars(FullStopMark(k))
                      /\ WF_vars(CookMerge(k)) /\ WF_vars(CookDeliver(k))
                      /\ WF_vars(CookReady(k)) /\ WF_vars(CookCut(k))
                      /\ WF_vars(CookStop(k))
@@ -865,6 +885,7 @@ NotBatchDelivered == ~(\E k \in Keys : bs[k] = "delivered")
 NotBatchStopped   == ~(\E k \in Keys \ {<<"d", 1>>} : bs[k] = "stopped")
 NotDemoRun        == ~(bs[<<"d", 1>>] = "run")
 NotDemoStopped    == ~(bs[<<"d", 1>>] = "stopped")
+NotDemoChecked    == ~(bs[<<"d", 1>>] = "checked")
 NotTrimAsked      == ~(trim = "asked")
 NotTrimRun        == ~(trim = "run")
 NotTrimDone       == ~(trim = "done")
