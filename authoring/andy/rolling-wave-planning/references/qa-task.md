@@ -8,7 +8,7 @@ For any interruption after the GUI reservation and before the QA issue has its v
 1. Confirm that this session runs on the QA machine that `01-project.md` names. If it does not, stop and tell the PM. For any visible behavior, confirm the GUI agent link is reachable before launch, with `t3_environment_links` in T3; SSH access is insufficient. Use the GUI agent session and serialize GUI QA on that machine. If unreachable, keep a draft and tell the coordinator to continue independent work while access is restored
 2. Take a ready issue with the label `qa`: each of its blockers is closed as completed, and it has no assignee and no stop label
    - If this session wrote or reviewed code for a task that the issue tests, stop and tell the Product Owner
-3. Assign the issue to yourself
+3. Assign the issue to yourself. When the agents share one GitHub login, an assignee is not a claim: take only the QA task that the coordinator gave you
 4. Read the QA brief, the briefs of the tasks that it tests, the linked sections of the business case, the agent file and `plan/qa.md`
    - Run each `check` of the `needs` in the QA brief. If one fails, stop, comment the command and its output on the issue, and add the label `0-impediment`
 5. Reserve the GUI session and send the coordinator `QA <run> starting now: please don't use <QA machine>` for immediate relay to the PM. Wholly nonvisual QA sends `QA <run> starting: <scope>` and needs no GUI reservation. Do the setup steps of `plan/qa.md` that apply, in the order of their `After` column. If `plan/qa.md` does not exist, start the system as the agent file says

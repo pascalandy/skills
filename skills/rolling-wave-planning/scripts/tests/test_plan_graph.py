@@ -326,6 +326,9 @@ class PlanGraph(unittest.TestCase):
             )
             + task("E04-T01", state="done", executor="agent")
         )
+        (self.waves / "W02-x.md").write_text(
+            wave().replace("E04", "E05") + task("E05-T01", executor="agent")
+        )
         report = self.hitl()
         self.assertFalse(report["W04"]["agent_ready"])
         self.assertEqual(
@@ -477,9 +480,7 @@ class PlanGraph(unittest.TestCase):
             wave(status="done").replace("W02", "W01")
             + task("E03-T02", ["E03-T01"], state="carried→W03", executor="agent")
         )
-        sub = self.waves / "later"
-        sub.mkdir()
-        (sub / "W03-z.md").write_text(
+        (self.waves / "W03-z.md").write_text(
             wave(status="done").replace("W02", "W03")
             + task("E03-T02", state="dropped", executor="agent")
         )
@@ -515,6 +516,161 @@ class PlanGraph(unittest.TestCase):
             task("E04-T03", ["E04-T02"], touches=["c"], state="done", executor="agent"),
             head=wave(),
         )
+
+    def test_a_blocker_that_is_carried_here_takes_its_state_from_its_copy(self):
+        # Astra A6: the carried line of this file is history, W03 has the state
+        (self.waves / "W03-y.md").write_text(
+            wave(status="active").replace("W02", "W03")
+            + task("E04-T01", executor="agent")
+        )
+        errors = self.fails(
+            task("E04-T01", state="carried→W03", executor="agent"),
+            task("E04-T02", ["E04-T01"], touches=["b"], state="done", executor="agent"),
+            head=wave(status="done"),
+        )
+        self.assertIn("E04-T02 is `done` and its blocker E04-T01 is `todo`", errors)
+
+    def test_the_demo_names_no_qa_task_of_another_wave_file(self):
+        # Astra A9
+        (self.waves / "W01-y.md").write_text(
+            wave(status="done").replace("W02", "W01").replace("E04", "E03")
+            + task("E03-T01", state="done", executor="agent")
+            + qa("E03-QA1", ["E03-T01"], state="done", verdict="accepted")
+        )
+        errors = self.fails(
+            task("E04-T01", executor="agent"),
+            task(
+                "W02-DEMO",
+                blocked_by=["E04-T01", "E03-QA1"],
+                touches=["docs/demos/**"],
+                executor="agent",
+            ),
+            head=wave(),
+        )
+        self.assertIn("W02-DEMO names the QA tasks ['E03-QA1']", errors)
+
+    def test_a_rejected_qa_task_can_wait_for_its_re_qa_task(self):
+        # Neon N1: the wave review writes the verdict, then trims the demo and
+        # runs the script, before a triage or the next wave adds the re-QA task
+        self.passes(
+            task("E04-T01", state="done", executor="agent"),
+            qa("E04-QA1", ["E04-T01"], state="done", verdict="rejected"),
+            head=wave(),
+        )
+
+    def test_a_fix_task_that_opens_again_after_its_wave_closed_is_carried(self):
+        # Row T9, Neon N5: the closed wave marks the line, the active wave lists it
+        fix = task("E03-T02", touches=["b"], executor="agent").replace(
+            "\n\n```json", "\n- Fixes finding: #71\n\n```json"
+        )
+        (self.waves / "W01-y.md").write_text(
+            wave(status="done").replace("W02", "W01").replace("E04", "E03")
+            + task("E03-T01", state="done", executor="agent")
+            + fix.replace("State: todo", "State: carried→W02")
+        )
+        head = wave().replace(
+            "### E04: epic → #1\n- Executor: agent", "### E03 (continued from W01) → #1"
+        )
+        self.passes(fix, head=head)
+
+    def test_the_demo_task_is_never_carried(self):
+        # Neon N6
+        errors = self.fails(
+            task("E04-T01", executor="agent"),
+            task(
+                "W02-DEMO",
+                blocked_by=["E04-T01"],
+                touches=["docs/demos/**"],
+                state="carried→W03",
+                executor="agent",
+            ),
+            head=wave(),
+        )
+        self.assertIn("the demo task is never carried", errors)
+
+    def test_a_wave_keeps_its_human_executor_when_its_human_task_is_carried(self):
+        # Neon N8: the trim commit of a wave review
+        self.passes(
+            task("E04-T01", state="done", executor="agent"),
+            task("E04-T02", touches=["b"], state="carried→W03", executor="human"),
+            head=wave(executor="human", epic="human"),
+        )
+
+    def test_a_verdict_covers_only_the_tasks_that_were_finished(self):
+        # Astra A4: a triage must not add a task to a QA task that has a verdict
+        errors = self.fails(
+            task("E04-T01", state="done", executor="agent"),
+            task("E04-T02", touches=["b"], executor="agent"),
+            qa("E04-QA1", ["E04-T01", "E04-T02"], state="done", verdict="accepted"),
+            head=wave(),
+        )
+        self.assertIn(
+            "E04-QA1 has a verdict and tests E04-T02, which is `todo`", errors
+        )
+
+    def table(self, *rows):
+        lines = ["| ID | Name | Goal | Status | File |", "|---|---|---|---|---|"]
+        lines += [
+            f"| {w} | x | {goal} | {s} | [{w}](waves/{w}-x.md) |" for w, goal, s in rows
+        ]
+        project = self.waves.parent / "01-project.md"
+        project.write_text("\n".join(lines) + "\n")
+        self.addCleanup(project.unlink)
+
+    def test_the_wave_table_gives_its_status_in_the_status_column(self):
+        # Astra A5: a goal that starts with a status word is not the status
+        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
+        self.table(("W02", "planned exports for the user", "active"))
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+
+    def test_a_plan_with_open_waves_has_one_active_wave(self):
+        # Astra A5: Lifecycle holds one `active` wave until the project ends
+        (self.waves / "W01-y.md").write_text(
+            wave(status="done").replace("W02", "W01").replace("E04", "E03")
+            + task("E03-T01", state="done", executor="agent")
+        )
+        (self.waves / "W02-x.md").write_text(wave(status="planned"))
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no wave is `active`", result.stderr)
+        (self.waves / "W02-x.md").write_text(
+            wave(status="dropped").replace("### E04: epic → #1\n- Executor: agent", "")
+        )
+        self.hitl()
+
+    def test_the_waves_folder_refuses_a_wrong_status_a_second_id_and_a_late_plan(self):
+        # Neon N4
+        def run():
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1, result.stdout)
+            return result.stderr
+
+        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
+        (self.waves / "W03-y.md").write_text(
+            wave(status="banana").replace("E04", "E05")
+        )
+        errors = run()
+        self.assertIn("`status` is 'banana'", errors)
+        self.assertIn("`id: W02` is also the ID of another wave file", errors)
+        proposed = wave(status="proposed").replace("W02", "W03").replace("E04", "E05")
+        (self.waves / "W03-y.md").write_text(proposed)
+        (self.waves / "W04-z.md").write_text(
+            wave(status="planned").replace("W02", "W04").replace("E04", "E06")
+        )
+        self.table(
+            ("`W02`", "x", "active"), ("W03", "x", "proposed"), ("W04", "x", "planned")
+        )
+        self.assertIn("W04 is `planned`, and W03 comes first", run())
 
     def counterexample(self, case, target, *flags):
         """Run the script on a fixture that holds the end state of one
@@ -560,12 +716,6 @@ class PlanGraph(unittest.TestCase):
                 "W01-x.md",
                 "Wave without RKeepOpen: StartsAfterVerdict",
                 "E02-T01 waits for E01-QA1, which is `rejected`",
-            ),
-            (
-                "rejected-qa-without-re-qa",
-                "W01-x.md",
-                "Wave without RReQa: Ends",
-                "E01-QA1 is `rejected` and E01 has no later QA task",
             ),
             (
                 "demo-misses-a-task",
@@ -635,7 +785,7 @@ class PlanGraph(unittest.TestCase):
             with self.subTest(case=case, rule=rule):
                 self.assertIn(error, self.counterexample(case, "waves", "--hitl"))
         fixtures = {path.name for path in (FIXTURES / "counterexamples").iterdir()}
-        self.assertEqual(len(fixtures), 15)
+        self.assertEqual(len(fixtures), 14)
 
     def ready(self, issues, status="active"):
         """The answer of --ready for the wave of fixtures/ready and one issue
@@ -737,9 +887,77 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(rejected["E05-T01"]["status"], "blocked")
         self.assertEqual(
             rejected["E05-T01"]["reason"],
-            "E04-QA1 (#60) is closed with no passing verdict label",
+            "E04-QA1 (#60) is closed without one passing verdict label",
         )
         self.assertEqual(self.ready("qa-accepted")["E05-T01"]["status"], "ready")
+
+    def test_ready_never_offers_a_task_that_the_wave_review_carried(self):
+        # Astra A2: the trim commit of Procedure B has a carried line in the
+        # active wave, and the demo task no longer waits for that task
+        plan = self.waves / "plan"
+        shutil.copytree(FIXTURES / "ready" / "plan", plan)
+        wave_file = plan / "waves" / "W02-x.md"
+        head, _, rest = wave_file.read_text().partition("#### E04-T02:")
+        rest = rest.replace("State: todo", "State: carried→W03", 1)
+        text = f"{head}#### E04-T02:{rest}"
+        trimmed = text.replace(
+            '{"id": "E04-T01", "why": "contract"}, {"id": "E04-T02", "why": "contract"}',
+            '{"id": "E04-T01", "why": "contract"}',
+        )
+        self.assertNotEqual(trimmed, text)
+        wave_file.write_text(trimmed)
+        ids = self.ready("start")
+        self.assertEqual(ids["E04-T01"]["status"], "ready")
+        self.assertEqual(ids["E04-T02"]["status"], "blocked")
+        self.assertEqual(
+            ids["E04-T02"]["reason"], "carried to W03: its brief is in that wave"
+        )
+
+    def test_ready_refuses_an_issue_without_its_state_labels_and_assignees(self):
+        # Astra A8
+        self.ready("start")
+        graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
+        for text in (
+            '[{"number": 57}]',
+            '[{"number": 57, "state": "OPEN", "labels": [], "assignees": "sam"}]',
+            '[{"number": 57, "state": "MERGED", "labels": [], "assignees": []}]',
+        ):
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--ready", str(graph_file)],
+                input=text,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 2, text)
+            self.assertIn("issue #57", result.stderr)
+
+    def test_ready_reads_each_close_reason_each_verdict_label_and_each_wip_label(self):
+        # Neon N3 and N10
+        self.ready("start")
+        graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
+
+        def answer(**changes):
+            issues = json.loads((FIXTURES / "ready" / "qa-accepted.json").read_text())
+            for issue in issues:
+                issue.update(changes.get(f"n{issue['number']}", {}))
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--ready", str(graph_file)],
+                input=json.dumps(issues),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return {each["id"]: each for each in json.loads(result.stdout)["ids"]}
+
+        self.assertEqual(answer()["E05-T01"]["status"], "ready")
+        both = [{"name": "qa:accepted"}, {"name": "qa:rejected"}]
+        self.assertEqual(answer(n60={"labels": both})["E05-T01"]["status"], "blocked")
+        duplicate = answer(n60={"stateReason": "DUPLICATE"})
+        self.assertIn("closed, but not as completed", duplicate["E05-T01"]["reason"])
+        wip = answer(n61={"labels": [{"name": "1-wip-by-cook"}]})
+        self.assertEqual(wip["E05-T01"]["reason"], "label `1-wip-by-cook`")
 
     def test_ready_never_offers_a_qa_task_that_has_its_verdict(self):
         # Row Q4: the issue of a rejected blocking QA task stays open
@@ -757,7 +975,7 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(ids["E04-T01"]["reason"], "not planned")
         self.assertEqual(ids["E04-T02"]["status"], "blocked")
         self.assertIn(
-            "E04-T01 (#57) is closed as not planned", ids["E04-T02"]["reason"]
+            "E04-T01 (#57) is closed, but not as completed", ids["E04-T02"]["reason"]
         )
 
     def test_ready_holds_each_agent_task_of_a_wave_that_is_not_active(self):

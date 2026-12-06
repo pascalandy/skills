@@ -175,6 +175,11 @@ scenario = "Wave.gate"
 off = ["RCheckpoint"]
 breaks = "PmApprovesTheReview"
 
+[[mutation]]
+scenario = "Wave.humanfix"
+off = ["RResubmit"]
+breaks = "Ends"
+
 # --- Wave.tla: the epic closure rule -------------------------------------
 
 [[mutation]]
