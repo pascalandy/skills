@@ -1,0 +1,27 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 81 and seed 4617584824261888443 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 3280050] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /tmp/tmpj0v6mear/MergeDecision.tla
+Parsing file /tmp/tmpj0v6mear/tmp/Integers.tla
+Parsing file /tmp/tmpj0v6mear/tmp/Sequences.tla
+Parsing file /tmp/tmpj0v6mear/tmp/FiniteSets.tla
+Parsing file /tmp/tmpj0v6mear/tmp/Naturals.tla
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module MergeDecision
+Starting... (2026-12-05 23:37:20)
+Implied-temporal checking--satisfiability problem has 3 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-05 23:37:21.
+Progress(11) at 2026-12-05 23:37:22: 39 states generated, 25 distinct states found, 0 states left on queue.
+Checking 3 branches of temporal properties for the complete state space with 75 total distinct states at (2026-12-05 23:37:22)
+Finished checking temporal properties in 00s at 2026-12-05 23:37:22
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 1.9E-17
+39 states generated, 25 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 11.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 3 and the 95th percentile is 2).
+Finished in 03s at (2026-12-05 23:37:22)
