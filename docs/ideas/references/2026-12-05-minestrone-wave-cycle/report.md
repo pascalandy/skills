@@ -10,7 +10,7 @@ The machine is the Head Chef's enforcement of a rolling-wave plan in the `minest
 - Phase B model: `7d3a7346afcbbda3fc42dda29aad2adb0fef80b8`
 - Red run: `c1f3fb41` before the stack, `5f483ab1` after it, the spec with every phase C rule FALSE
 - Route fix: `da09e071`, `dd752827` and `e91d4dcd`, which were `6427a581` and `8cbf58f7` before the first rebase, then the fixes of review round 1. Citations of the route below are `path:line` at the head of the branch, under `authoring/andy/brigade-mode/playbooks/minestrone/`
-- Branch `brigade-minestrone-wave-cycle`, rebased on `22def7d7e89827d3fe65baa12de24bb6691f029a`, the final head of `brigade-minestrone-merge-decision` (PR 1338). No route line that this report or the spec cites moved, and none of them is a line PR 1338 rewrote
+- Branch `brigade-minestrone-wave-cycle`, rebased on `f4c7b5036f08c1c6e4ad9575b94d7392253ba149`, the head of `brigade-minestrone-merge-decision` (PR 1338) on `origin/main` `e1227a1accc58398c307997261096871aa1b691a`. Of the files under `brigade-mode` and `rolling-wave-planning`, main changed only `sop/qa.md`, which no citation or anchor names by line. No route line that this report or the spec cites moved, and none of them is a line PR 1338 rewrote
 
 Three kinds of evidence stay separate. **src** means read from source. **mc** means model-checked by TLC. **run** means run against the real thing: a real plan, real issues or a real registry.
 
@@ -50,6 +50,7 @@ Unchanged from phase B. Safety rules must never break, liveness rules must hold 
 14. A. Safety. A wave review starts only when its wave is final and no QA agent of it acts (`ReviewSeesFinalWave`)
 15. B. Safety. No task gets a second Cook (`OneCookPerTask`)
 16. C. Safety. Nothing starts after Stop (`NothingStartsAfterStop`)
+17. D. Safety. Once a Product Owner task took the finding of a rejected verdict, the plan holds the re-QA task (`RejectionGetsReQa`). Checked in `gate` and `reqa`, the scenarios where QA can reject
 
 ## The spec
 
@@ -58,7 +59,7 @@ Unchanged from phase B. Safety rules must never break, liveness rules must hold 
 Model changes besides the rules (mc):
 
 - `QaRuns(w)` now reads the QA item that the plan holds in wave `w`, whatever slot runs it. Phase B read the slot registered in wave `w`. A carried QA task running from its wave-1 slot would otherwise not hold the wave-2 review. The as-written verdicts do not change: the red run breaks the same rules phase B reported
-- The re-QA task `r` (`rq`): after a rejection, the Product Owner task that takes the finding adds it, batch `b` waits on its passing verdict, and it passes once `c` merged. Its slot is not modeled. This ends the deadlock of phase B's `gate` scenario, so `gate` now checks liveness too
+- The re-QA task `r` (`rq`): after a rejection, the Product Owner task that takes the finding adds it, batch `b` waits on its passing verdict, and it passes once `c` merged. Its slot is not modeled. This ends the deadlock of phase B's `gate` scenario, so `gate` now checks liveness too. With no gate, a rejection can come once every batch is final, and then the wave review takes it as an input and adds the re-QA task (`sop/head-chef.md:115`, `minestrone.md:138`). Scenario `reqa` reaches that path: with the review's re-QA line replaced by `rq' = rq`, TLC breaks `RejectionGetsReQa` in `reqa`, 3,805 states, depth 18; with the triage's re-QA line replaced the same way, it breaks the rule in `gate`, 89 states (mc). Only the anchor on the re-QA sentence of `minestrone.md:138` keeps the prose
 - The demo batch reads its blockers as `PlanBlockers(w)`, every task of its wave in the plan, finished when the issue closed as completed, which is what `--ready` reads. Without `RDemoFromPlan`, Align stores them as phase B modeled
 - The demo check and its launch are two steps, with the demo slot `checked` between them, and the Head Chef starts no Product Owner task in between. Without `RDemoNoPo`, a triage that runs during the check adds a blocker before the launch, and TLC breaks `DemoAfterWave` in `base`, 709 states, depth 14. Review round 1 found this race
 
@@ -77,6 +78,7 @@ TLC 1.7.4 and Java temurin-25 from the statechart pins through mise, `-workers 1
 | `timeout` | One QA attempt looks failed while it acts | 3,287 | 34 |
 | `stop` | Pascal can say Stop | 7,003 | 35 |
 | `gate` | QA can reject, re-QA task | 4,361 | 35 |
+| `reqa` | QA can reject, no gate, no deferral: a wave review can take the rejection | 11,869 | 37 |
 | `fullstop` | Full-stop | 124 | 15 |
 | `fullstopDemo` | Full-stop, no gate | 420 | 17 |
 | `faults` | Flaky link, lost write and false QA failure at once | 99,954 | 41 |
@@ -146,7 +148,7 @@ Each seed puts back the defect that a past fix removed. TLC catches each one at 
 | `53a5feca9006a348de3bbf832472c04150a132e5` | `862cb310281207e3240d4938e2be3e710b49c229` | `RQaOnMerge` | `base` | `QaStartsOnMerge` violated, 10 states |
 | `6cb19af909dda16cd20813bc6ca5dfac28a8c09b` | `89a5de124cd0d78e98494194296bfbce3c982485` | `RFullStopLaunch`, `RDemoFromPlan` | `fullstopDemo` | `NeedsMergedCode` violated, 57 states |
 
-Every rule constant has a mutation: 27 mutations in all, and each gives what it names. 35 reachability checks, one per non-initial state, each reached (mc). 19 anchors quote the route sentences the rules model.
+Every rule constant has a mutation: 27 mutations in all, and each gives what it names. 35 reachability checks, one per non-initial state, each reached (mc). 20 anchors quote the route sentences the rules model.
 
 ## Executable surface
 
