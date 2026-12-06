@@ -1,21 +1,21 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 99 and seed -4551577130860594941 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 596934] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp0uqu0pvn/MergeDecision.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp0uqu0pvn/tmp/Integers.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp0uqu0pvn/tmp/Sequences.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp0uqu0pvn/tmp/FiniteSets.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmp0uqu0pvn/tmp/Naturals.tla
+Running breadth-first search Model-Checking with fp 46 and seed -4484996752224665752 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 920888] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpckif4mm_/MergeDecision.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpckif4mm_/tmp/Integers.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpckif4mm_/tmp/Sequences.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpckif4mm_/tmp/FiniteSets.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpckif4mm_/tmp/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module Integers
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module MergeDecision
-Starting... (2026-12-06 00:41:46)
+Starting... (2026-12-06 01:55:15)
 Implied-temporal checking--satisfiability problem has 1 branches.
 Computing initial states...
-Finished computing initial states: 2 distinct states generated at 2026-12-06 00:41:47.
-Progress(21) at 2026-12-06 00:41:49: 1,452 states generated, 672 distinct states found, 0 states left on queue.
-Checking temporal properties for the complete state space with 672 total distinct states at (2026-12-06 00:41:49)
+Finished computing initial states: 2 distinct states generated at 2026-12-06 01:55:16.
+Progress(21) at 2026-12-06 01:55:18: 1,452 states generated, 672 distinct states found, 0 states left on queue.
+Checking temporal properties for the complete state space with 672 total distinct states at (2026-12-06 01:55:18)
 Error: Temporal properties were violated.
 
 Error: The following behavior constitutes a counter-example:
@@ -34,6 +34,7 @@ State 1: <Initial predicate>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -71,7 +72,7 @@ State 1: <Initial predicate>
   fault |-> FALSE ]
 /\ sent = {}
 
-State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
+State 2: <CookGate line 195, col 3 to line 204, col 29 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {},
@@ -85,6 +86,7 @@ State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -122,7 +124,7 @@ State 2: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   fault |-> FALSE ]
 /\ sent = {[k |-> "ready", h |-> 0, s |-> 0]}
 
-State 3: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
+State 3: <Next line 619, col 6 to line 619, col 37 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<[k |-> "rework", h |-> 0, s |-> 0]>>
 /\ ck = [ ok |-> {},
@@ -136,6 +138,7 @@ State 3: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -173,7 +176,7 @@ State 3: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
   fault |-> FALSE ]
 /\ sent = {[k |-> "ready", h |-> 0, s |-> 0], [k |-> "rework", h |-> 0, s |-> 0]}
 
-State 4: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
+State 4: <Next line 618, col 6 to line 618, col 39 of module MergeDecision>
 /\ bad = {}
 /\ toCk = << >>
 /\ ck = [ ok |-> {},
@@ -187,6 +190,7 @@ State 4: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -226,7 +230,7 @@ State 4: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
   [k |-> "withdrawn", h |-> 0, s |-> 0],
   [k |-> "rework", h |-> 0, s |-> 0] }
 
-State 5: <CookFixDone line 244, col 3 to line 250, col 10 of module MergeDecision>
+State 5: <CookFixDone line 245, col 3 to line 251, col 10 of module MergeDecision>
 /\ bad = {}
 /\ toCk = << >>
 /\ ck = [ ok |-> {},
@@ -240,6 +244,7 @@ State 5: <CookFixDone line 244, col 3 to line 250, col 10 of module MergeDecisio
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -279,7 +284,7 @@ State 5: <CookFixDone line 244, col 3 to line 250, col 10 of module MergeDecisio
   [k |-> "withdrawn", h |-> 0, s |-> 0],
   [k |-> "rework", h |-> 0, s |-> 0] }
 
-State 6: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
+State 6: <CookGate line 195, col 3 to line 204, col 29 of module MergeDecision>
 /\ bad = {}
 /\ toCk = << >>
 /\ ck = [ ok |-> {},
@@ -293,6 +298,7 @@ State 6: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -333,7 +339,7 @@ State 6: <CookGate line 194, col 3 to line 203, col 29 of module MergeDecision>
   [k |-> "withdrawn", h |-> 0, s |-> 0],
   [k |-> "rework", h |-> 0, s |-> 0] }
 
-State 7: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
+State 7: <Next line 619, col 6 to line 619, col 37 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<[k |-> "hold", h |-> 1, s |-> 1]>>
 /\ ck = [ ok |-> {},
@@ -347,6 +353,7 @@ State 7: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -388,9 +395,9 @@ State 7: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
   [k |-> "rework", h |-> 0, s |-> 0],
   [k |-> "hold", h |-> 1, s |-> 1] }
 
-State 8: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
+State 8: <Next line 619, col 6 to line 619, col 37 of module MergeDecision>
 /\ bad = {}
-/\ toCk = << >>
+/\ toCk = <<[k |-> "hold", h |-> 1, s |-> 1]>>
 /\ ck = [ ok |-> {},
   ph |-> "served",
   head |-> 1,
@@ -402,61 +409,7 @@ State 8: <Next line 614, col 6 to line 614, col 39 of module MergeDecision>
   trunkOk |-> FALSE,
   stop |-> FALSE,
   stopAt |-> "none",
-  readyFS |-> FALSE,
-  recorded |-> FALSE,
-  crashed |-> FALSE,
-  outcome |-> "none" ]
-/\ w = [ gh |-> 0,
-  deploys |-> 0,
-  reviewed |-> {},
-  tested |-> {0, 1},
-  settled |-> {},
-  trunk |-> "clean",
-  otherDone |-> FALSE,
-  fails |-> 0,
-  findings |-> 0,
-  reworks |-> 1,
-  holds |-> 1,
-  dups |-> 0,
-  inScope |-> TRUE ]
-/\ toHc = <<[k |-> "withdrawn", h |-> 0, s |-> 0]>>
-/\ hc = [ phase |-> "served",
-  gen |-> 1,
-  gone |-> FALSE,
-  decided |-> FALSE,
-  ask |-> -1,
-  askH |-> -1,
-  held |-> TRUE,
-  heldSubj |-> 1,
-  heldH |-> 1,
-  count |-> 0,
-  final |-> FALSE,
-  stopSaid |-> FALSE,
-  stopRelayed |-> FALSE,
-  answered |-> FALSE,
-  adv |-> FALSE,
-  cut |-> FALSE,
-  fault |-> FALSE ]
-/\ sent = { [k |-> "ready", h |-> 0, s |-> 0],
-  [k |-> "ready", h |-> 1, s |-> 1],
-  [k |-> "withdrawn", h |-> 0, s |-> 0],
-  [k |-> "rework", h |-> 0, s |-> 0],
-  [k |-> "hold", h |-> 1, s |-> 1] }
-
-State 9: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
-/\ bad = {}
-/\ toCk = <<>>
-/\ ck = [ ok |-> {},
-  ph |-> "served",
-  head |-> 1,
-  subj |-> 1,
-  tst |-> {0, 1},
-  ready |-> TRUE,
-  merging |-> FALSE,
-  dec |-> -1,
-  trunkOk |-> FALSE,
-  stop |-> FALSE,
-  stopAt |-> "none",
+  stopFails |-> 0,
   readyFS |-> FALSE,
   recorded |-> FALSE,
   crashed |-> FALSE,
@@ -498,7 +451,63 @@ State 9: <Next line 615, col 6 to line 615, col 37 of module MergeDecision>
   [k |-> "rework", h |-> 0, s |-> 0],
   [k |-> "hold", h |-> 1, s |-> 1] }
 
+State 9: <Next line 618, col 6 to line 618, col 39 of module MergeDecision>
+/\ bad = {}
+/\ toCk = << >>
+/\ ck = [ ok |-> {},
+  ph |-> "served",
+  head |-> 1,
+  subj |-> 1,
+  tst |-> {0, 1},
+  ready |-> TRUE,
+  merging |-> FALSE,
+  dec |-> -1,
+  trunkOk |-> FALSE,
+  stop |-> FALSE,
+  stopAt |-> "none",
+  stopFails |-> 0,
+  readyFS |-> FALSE,
+  recorded |-> FALSE,
+  crashed |-> FALSE,
+  outcome |-> "none" ]
+/\ w = [ gh |-> 0,
+  deploys |-> 0,
+  reviewed |-> {},
+  tested |-> {0, 1},
+  settled |-> {},
+  trunk |-> "clean",
+  otherDone |-> FALSE,
+  fails |-> 0,
+  findings |-> 0,
+  reworks |-> 1,
+  holds |-> 1,
+  dups |-> 0,
+  inScope |-> TRUE ]
+/\ toHc = <<>>
+/\ hc = [ phase |-> "cooking",
+  gen |-> 0,
+  gone |-> TRUE,
+  decided |-> TRUE,
+  ask |-> -1,
+  askH |-> -1,
+  held |-> FALSE,
+  heldSubj |-> 1,
+  heldH |-> 1,
+  count |-> 0,
+  final |-> FALSE,
+  stopSaid |-> FALSE,
+  stopRelayed |-> FALSE,
+  answered |-> FALSE,
+  adv |-> FALSE,
+  cut |-> FALSE,
+  fault |-> FALSE ]
+/\ sent = { [k |-> "ready", h |-> 0, s |-> 0],
+  [k |-> "ready", h |-> 1, s |-> 1],
+  [k |-> "withdrawn", h |-> 0, s |-> 0],
+  [k |-> "rework", h |-> 0, s |-> 0],
+  [k |-> "hold", h |-> 1, s |-> 1] }
+
 State 10: Stuttering
-Finished checking temporal properties in 00s at 2026-12-06 00:41:49
+Finished checking temporal properties in 00s at 2026-12-06 01:55:18
 1452 states generated, 672 distinct states found, 0 states left on queue.
-Finished in 05s at (2026-12-06 00:41:49)
+Finished in 04s at (2026-12-06 01:55:18)

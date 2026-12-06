@@ -80,8 +80,8 @@ CONSTANTS
 
 None == -1
 Subj == 0..MaxSubj
-\* Each Fix or rebase gives new heads, which the Cook freezes under a new
-\* freeze number (MN/minestrone.md:268): ck.head is that number
+\* Each Fix or rebase freezes the stack again under the next freeze number,
+\* even on unchanged heads (MN/minestrone.md:268): ck.head is that number
 Freezes == 0..(MaxFinding + MaxRework + MaxFail + 1)
 CookKinds == {"ready", "withdrawn", "merging", "merged", "fault", "delivered", "stopped"}
 HcKinds == {"merge", "rework", "hold", "drop", "stop"}
@@ -123,6 +123,7 @@ Init ==
                 trunkOk |-> FALSE,   \* the trunk check ran since the last step
                 stop |-> FALSE,      \* the Cook read Stop
                 stopAt |-> "none",   \* the Cook's phase when it read Stop
+                stopFails |-> 0,     \* failed merge commands when the Cook read Stop
                 readyFS |-> FALSE,   \* a ready full-stop batch
                 recorded |-> FALSE,  \* the Cook recorded the deploy result
                 crashed |-> FALSE,
@@ -250,19 +251,24 @@ CookFixDone ==
   /\ Quiet
 
 \* MN/sop/cook-closing.md:12: "Right before the merge command ... fetch trunk
-\* and apply the trunk rule. After a rebase, return to step 2 with the new heads"
+\* and apply the trunk rule. After a rebase, send Readiness withdrawn for the
+\* announced freeze and return to step 2 with the new heads"
 CookTrunkCheck ==
   /\ ck.ph = "announced"
   /\ RTrunkCheck
   /\ ~ck.trunkOk
   /\ IF w.trunk = "touched"
      THEN \E change \in Changes, approve \in BOOLEAN :
-            /\ ck' = CkNew(change, approve)
+            /\ ck' = [CkNew(change, approve) EXCEPT !.ready = FALSE,
+                        !.merging = ~RWithdrawAfterMerging]
             /\ w' = [WNew(change, approve) EXCEPT !.trunk = "clean"]
+            /\ CkPost(toCk, IF RWithdrawAfterMerging
+                            THEN <<Msg("withdrawn", ck.head, ck.subj)>> ELSE <<>>)
+            /\ bad' = IF RWithdrawAfterMerging THEN bad ELSE bad \cup {"S9"}
      ELSE /\ ck' = [ck EXCEPT !.trunkOk = TRUE]
-          /\ UNCHANGED w
-  /\ UNCHANGED <<hc, bad>>
-  /\ Quiet
+          /\ UNCHANGED <<w, bad>>
+          /\ Quiet
+  /\ UNCHANGED hc
 
 \* MN/sop/cook-closing.md:13: the merge command. A native stack lands at once;
 \* a plain stack lands bottom to top, one command for each PR. Each step that
@@ -374,9 +380,8 @@ OnMerge(m, inq) ==
           /\ CkPost(inq, <<Msg("merging", ck.head, ck.subj)>>)
      ELSE /\ ck' = [ck EXCEPT !.ph = "closing", !.dec = m.s, !.readyFS = TRUE]
           /\ CkPost(inq, <<>>)
-  \* S4: a decision covers only the heads it saw, or heads with the same
-  \* shipped behavior (MN/minestrone.md:157)
-  /\ bad' = IF m.s # ck.subj THEN bad \cup {"S4"} ELSE bad
+  \* S4: a decision covers only the freeze it answers (MN/sop/cook-closing.md:8)
+  /\ bad' = IF m.h # ck.head THEN bad \cup {"S4"} ELSE bad
   /\ UNCHANGED <<w, hc>>
 
 \* MN/sop/cook-run.md:102-106 and MN/minestrone.md:102: on Stop, finish a
@@ -399,11 +404,10 @@ StopOptions ==
 
 OnStop(inq) ==
   /\ \E o \in StopOptions :
-       /\ ck' = [ck EXCEPT !.stop = TRUE, !.stopAt = ck.ph,
+       /\ ck' = [ck EXCEPT !.stop = TRUE, !.stopAt = ck.ph, !.stopFails = w.fails,
                    !.ph = IF o = "halt" THEN "closing" ELSE @]
-       /\ bad' = bad \cup (IF o = "halt" /\ ck.ph = "landing" THEN {"D3"} ELSE {})
   /\ CkPost(inq, <<>>)
-  /\ UNCHANGED <<w, hc>>
+  /\ UNCHANGED <<w, hc, bad>>
 
 \* MN/sop/cook-closing.md:8: "A decision for another freeze is stale"
 ForMe(m) == RFreezeNumbers => m.h = ck.head
@@ -659,7 +663,7 @@ OnlyPascalDrops == "S7" \notin bad
 \* the PR's files (MN/minestrone.md:148)
 MergesOnCheckedTrunk == "S8" \notin bad
 \* S9 (added): the HC's record of the Cook's phase never stays on a phase
-\* report while the Cook returned to Fix without telling it
+\* report while the Cook returned to Fix or rebased without telling it
 FixIsReported == "S9" \notin bad
 \* L12, its safety half: the HC counts a batch once
 CountedOnce == hc.count <= 1
@@ -670,8 +674,10 @@ OutcomeTellsTruth ==
 \* Seed 3a7084ff: without Pascal's "full stop", a delivered batch has merged
 FullSendUnlessAsked ==
   (ck.ph = "done" /\ ck.outcome = "delivered" /\ ~PascalSaidFullStop) => w.gh = NPR
-\* Q-M2 (a): Stop never leaves a plain stack half landed
-StackLandsWhole == "D3" \notin bad
+\* Q-M2 (a): a Stop read while a plain stack lands lets the whole stack land,
+\* unless a merge fails after that Stop (MN/sop/cook-run.md:104)
+StackLandsWhole ==
+  (ck.ph = "done" /\ ck.stopAt = "landing" /\ w.gh < NPR) => w.fails > ck.stopFails
 
 \* Liveness
 
@@ -681,8 +687,9 @@ BatchEnds == <>(ck.ph = "done" /\ hc.final)
 ReadyOpen == hc.phase = "served" /\ ~hc.decided /\ hc.ask = None
                /\ ~hc.stopRelayed /\ ~hc.final
 ReadyGetsAnswer == [](ReadyOpen => <>~ReadyOpen)
-\* L11: a merge that failed twice reaches Pascal as a fault
-FaultReachesPascal == [](w.fails >= 2 => <>hc.fault)
+\* L11: a merge that failed twice before Stop reaches Pascal as a fault; after
+\* Stop, a failed merge ends the landing (MN/sop/cook-run.md:104)
+FaultReachesPascal == []((w.fails >= 2 /\ ~ck.stop) => <>hc.fault)
 
 \* Reachability: TLC must violate each of these in its scenario
 ReachServed == ck.ph # "served"

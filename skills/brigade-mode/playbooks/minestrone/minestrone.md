@@ -265,7 +265,7 @@ Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, e
 
 A Report message uses only its field set below. Max 8 lines and 1200 characters, plus its `🙋` lines. A QA report uses [QA report and handoff](sop/qa.md#report-and-handoff) instead. So does a wave-feedback report, when the repository defines that round. These reports include their pictures inline.
 
-Each freeze of new heads takes the next freeze number, from 1. A Cook gives the freeze number in `🍽️ Batch ready`, `🔀 Batch merging` and `Readiness withdrawn`, and lists the freeze's PRs and heads in the first two. Head Chef's `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat the freeze number of the ready they answer. Later messages give the range only if needed to identify a partial outcome.
+Each freeze takes the next freeze number, from 1, even when its heads did not change. A Cook gives the freeze number in `🍽️ Batch ready`, `🔀 Batch merging` and `Readiness withdrawn`, and lists the freeze's PRs and heads in the first two. Head Chef's `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat the freeze number of the ready they answer. Later messages give the range only if needed to identify a partial outcome.
 
 Head Chef's Close removes the disposable cache folders. A message to Pascal can cite PR, issue and artifact URLs, durable QA-disk paths, durable display copies and demo folder paths. It never cites a worktree or cache path as evidence. A follow-up can name a folder kept after a failed cleanup. Translate the explanatory text into the language of Pascal. Keep the summary fields, the factual results and the artifact references as they are.
 

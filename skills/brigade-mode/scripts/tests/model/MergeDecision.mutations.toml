@@ -77,6 +77,12 @@ breaks = "FixIsReported"
 finding = "M-L7: Fix after `Batch merging` leaves the HC on the merging status"
 
 [[mutation]]
+scenario = "MergeDecision.send"
+off = ["RWithdrawAfterMerging"]
+breaks = "FixIsReported"
+finding = "M-L7: a rebase after `Batch merging` leaves the HC on the merging status"
+
+[[mutation]]
 scenario = "MergeDecision.stop"
 off = ["RStopVoidsAnnounced"]
 breaks = "StopVoidsUnusedApproval"
@@ -282,7 +288,7 @@ scenario = "MergeDecision.fullstop"
 [[anchor]]
 rule = "RFreezeNumbers"
 file = "playbooks/minestrone/minestrone.md"
-text = "Each freeze of new heads takes the next freeze number, from 1"
+text = "Each freeze takes the next freeze number, from 1, even when its heads did not change"
 
 [[anchor]]
 rule = "RFreezeNumbers"
@@ -318,3 +324,13 @@ text = "land the rest of a stack whose first PR landed"
 rule = "RStopEndsLanding"
 file = "playbooks/minestrone/sop/cook-run.md"
 text = "unless a merge fails"
+
+[[anchor]]
+rule = "RFreezeNumbers"
+file = "playbooks/minestrone/minestrone.md"
+text = "Head Chef's `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat the freeze number of the ready they answer"
+
+[[anchor]]
+rule = "RWithdrawAfterMerging"
+file = "playbooks/minestrone/sop/cook-closing.md"
+text = "After a rebase, send `Readiness withdrawn` for the announced freeze"
