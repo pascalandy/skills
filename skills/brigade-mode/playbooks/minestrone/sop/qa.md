@@ -14,14 +14,14 @@ Copy and check off this workflow:
 ## Test
 
 1. Read the QA item, the repository and its docs, without implementation context. If you wrote or reviewed the tested changes, tell Head Chef and stop. Confirm that each assigned detached worktree is at its named merged trunk SHA. For visible behavior, confirm that you are in the GUI agent session of the QA machine, with the reachable link and the serialized slot that Head Chef reserved. SSH access is not sufficient. If the session is not available, keep a draft and tell Head Chef to continue independent work while access is restored. Done when the assigned heads and the session match the brief
-2. For GUI work, send Head Chef `QA <run> starting now: please don't use <QA machine>`. For other work, send `QA <run> starting: <nonvisual scope>`. Run the applicable setup of the repository, then each scenario once. Run them as steps 2 to 4 of `qa-agent.md` say. Run each scenario with a visible part from the GUI session, never through SSH. Done when every scenario has a result or an explicit blocker
-3. Put the run folder under the durable QA disk root of your brief, outside worktrees and caches. Read back the evidence and write `qa.json` and the gallery `index.html`, as step 5 of `qa-agent.md` says. Cite those durable artifacts, never a `target/` or cache path. For QA that is wholly nonvisual, keep the run record and write `no visual evidence: <reason>` instead of pictures and videos. A visible part requires the GUI pass. Done when each result has readable durable evidence or its nonvisual reason
+2. For GUI work, send Head Chef `QA <run> starting now: please don't use <QA machine>`. For other work, send `QA <run> starting: <nonvisual scope>`. Put the run folder under the durable QA disk root of your brief, outside worktrees and caches. Run the applicable setup of the repository, then each scenario once, as steps 1 to 4 of `qa-agent.md` say. Run each scenario with a visible part from the GUI session, never through SSH. Done when every scenario has a result or an explicit blocker
+3. Read back the evidence and write `qa.json` and the gallery `index.html`, as step 5 of `qa-agent.md` says. Cite those durable artifacts, never a `target/` or cache path. For QA that is wholly nonvisual, keep the run record and write `no visual evidence: <reason>` instead of pictures and videos. A visible part requires the GUI pass. Done when each result has readable durable evidence or its nonvisual reason
 4. Check for duplicates. Then file each finding as one issue with 🧰 label-for-issues, with its reproduction, its expected result and its actual result. Done when each finding has an issue URL or a recorded duplicate
-5. Finish the applicable rechecks and the cleanup of the repository while you keep the GUI reservation. Put their results in the report. Done when you have stopped acting on the test environment, or a blocker is reported for a confirmed shutdown
+5. Finish the applicable rechecks, the cleanup of step 6 of `qa-agent.md` and the cleanup of the repository while you keep the GUI reservation. Put their results in the report. Done when you have stopped acting on the test environment, or a blocker is reported for a confirmed shutdown
 
 ## Report and handoff
 
-Post the report in your own thread. Then send it to Head Chef as `🧪 QA done · QA <q> <id4>`. Derive the verdict with the rule of step 7 of `qa-agent.md`. `ACCEPTED` with open `nit` findings is accepted with findings. `BLOCKED` ends the run with `🧪 QA end`, as below. Start with exactly these three PM summary lines, filled with observed facts:
+Post the report in your own thread. Then send it to Head Chef as `🧪 QA done · QA <q> <id4>`. Derive the verdict with the rule of step 7 of `qa-agent.md`. It replaces the verdict definition of the QA card, which keeps only its label and issue state. `ACCEPTED` with open `nit` findings is accepted with findings. `BLOCKED` ends the run with `🧪 QA end`, as below. Start with exactly these three PM summary lines, filled with observed facts:
 
 ```text
 Scope: <outcome, journeys and tested SHA>
@@ -29,7 +29,7 @@ Verdict: <accepted, accepted with findings or rejected; failed steps>
 Next: <findings and next action, or none>
 ```
 
-Then give one line per scenario, the commands and their output, and the finding URLs. For visual QA, show the demo as step 5 of `qa-loop` says, with the link to the gallery.
+Then give one line per scenario, the commands and their output, and the finding URLs. For visual QA, include up to 6 key captures inline, a `What each picture shows` table and each video, as the demo paragraph of step 5 of `qa-loop` describes them, in a wave plan too, with the link to the gallery.
 
 Before `🧪 QA done`, deliver the final `qa.json` and the display copies to the durable relay folder of your brief, on the machine of Head Chef. The originals stay on the QA disk. Use the authorized transfer recipe yourself and verify the readback on the receiver side. Or send Head Chef `🧪 QA evidence ready` with the source paths, so that it starts the named transfer actor. When another actor transfers them, wait for `🧪 QA evidence received`, which confirms the readback on the receiver side.
 
