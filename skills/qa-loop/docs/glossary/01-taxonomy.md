@@ -74,7 +74,7 @@
 
 - Current graph
   - Def: the scenarios of the QA map that the change in progress adds or modifies; a round tests it, unless it is a regression round
-  - Note: the QA map titles it `Current`, and its scenario IDs start with `C-`
+  - Note: the QA map titles it `Current`
 - Driver
   - Def: the tool that acts on a surface for the QA agent; `references/drivers.md` names one per surface
   - Is not: a capture tool, which records the screen whatever the surface
@@ -85,7 +85,7 @@
   - Is not: the project's verification skill (`verify-<app>`), which the QA map cites
 - Regression graph
   - Def: the scenarios of the QA map that QA already accepted, one per user goal; it runs at the end of a wave or when the user asks
-  - Note: the QA map titles it `Regression`, and its scenario IDs start with `R-`
+  - Note: the QA map titles it `Regression`
 - Scenario
   - Def: the exact steps a user does on one surface, and a result the user can see
   - Is not: an edge case, which the QA agent tries on its own near the scenarios

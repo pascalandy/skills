@@ -18,7 +18,7 @@ QA round:
 Run this preflight before any scenario. At the first failure, reply `VERDICT: BLOCKED` with the command and its output, and stop.
 
 - The machine is the one the brief names: `hostname`
-- Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder
+- Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder. When it exists already, stop: a round never writes into the folder of another round
 - Each surface in the brief has its driver, and a scenario with a video has `ffmpeg`. `drivers.md`, the file beside this one, gives the command that shows each one is available
 - A scenario with a visible part needs a screen you can capture: take one capture in the run folder, read back its size, then delete it
 
@@ -54,7 +54,7 @@ Try what a user near these scenarios would hit: an empty input, a very long one,
 
 ## 5. Read back the evidence
 
-Open each file you will cite and print its facts: the pixel size of an image, the duration and codec of a video, the byte size of a transcript. A file that does not open is not evidence: capture it again or remove the line that cites it.
+Open each file you will cite and print its facts: the pixel size of an image, the duration and codec of a video, the byte size of a transcript. A file that does not open is not evidence: capture it again. When you cannot, and the table of step 3 requires that file, the scenario is `not run`.
 
 Write `qa.json` in the run folder:
 

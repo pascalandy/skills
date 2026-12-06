@@ -57,7 +57,7 @@ nohup herdr --session "<run id>" server </dev/null >/dev/null 2>&1 &            
 herdr session list --json                                          # repeat until the session shows "running":true
 herdr --session "<run id>" workspace create --no-focus --label qa --cwd "<dir>"            # the pane id is .result.root_pane.pane_id
 herdr --session "<run id>" pane read "<pane>" --source visible --lines 30                  # the screen now
-herdr --session "<run id>" pane run "<pane>" "<command>"
+herdr --session "<run id>" pane run "<pane>" '<command>; echo "S1-a exit=$?"'             # single quotes: the pane expands $?
 herdr --session "<run id>" pane send-text "<pane>" "<text>"                                # types the text, without Enter
 herdr --session "<run id>" pane send-keys "<pane>" enter                                   # also: ctrl+d, q
 herdr --session "<run id>" pane wait-output "<pane>" --regex "<pattern>" --source recent-unwrapped --timeout 10000
@@ -70,7 +70,7 @@ herdr session stop "<run id>" --json; herdr session delete "<run id>" --json
 - Start the server from a shell that stays open for the whole run. A background job can end with the command that started it, and `workspace create` then answers `server_not_running`
 - Read the pane before the first command. A shell can open on a question of its own, such as an update prompt, that takes the first key you send. Answer the question, then send the first command
 - `pane run` returns when the server accepts the command, not when the command ends. Wait for its output
-- `wait-output` matches one line at a time. It also sees the command you typed and the output of earlier commands. End each command with a marker of its own, such as `<command>; echo "S1-a exit=$?"`, and wait for `--regex "^S1-a exit=[0-9]+$"`. The marker also records the exit code. `wait-output` exits 1 on a timeout, and without `--timeout` it waits forever
+- `wait-output` matches one line at a time. It also sees the command you typed and the output of earlier commands. End each command with a marker of its own, as the `pane run` line above does, and wait for `--regex "^S1-a exit=[0-9]+$"`. The marker also records the exit code. Put the command in single quotes, or your own shell replaces `$?` before the pane sees it. `wait-output` exits 1 on a timeout, and without `--timeout` it waits forever
 - A shell alias can clear the screen and lose the earlier output. Call the real program, such as `/bin/ls`
 - Save each scenario's transcript twice, as text in `$RUN/terminal/S1.txt` and with `--format ansi` in `$RUN/terminal/S1.ansi`
 - `herdr pane help` gives the syntax of the installed version
@@ -81,12 +81,12 @@ Load the `agent-browser` skill, which owns the installation and the session rule
 
 ```bash
 agent-browser --session "<run id>" open "<url>"
+agent-browser --session "<run id>" record start "$RUN/flows/S1.webm"   # before the first action of the scenario
 agent-browser --session "<run id>" snapshot                          # the page as a user reads it
 agent-browser --session "<run id>" click "<ref>"
 agent-browser --session "<run id>" fill "<ref>" "<text>"
 agent-browser --session "<run id>" screenshot "$RUN/shots/S1-01.png"
-agent-browser --session "<run id>" record start "$RUN/flows/S1.webm"
-agent-browser --session "<run id>" record stop
+agent-browser --session "<run id>" record stop                       # after you saw the result
 agent-browser --session "<run id>" close
 ```
 
