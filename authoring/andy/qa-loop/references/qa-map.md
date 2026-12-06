@@ -35,7 +35,7 @@ What already works. It runs at the end of a wave, or on request.
 
 ## Current
 
-What the change in progress adds or modifies. Every `qa-loop` round runs it.
+What the change in progress adds or modifies. `qa-loop` tests it.
 
 | Scenario | After | Surface | User does | User sees |
 |---|---|---|---|---|
@@ -47,6 +47,7 @@ What the change in progress adds or modifies. Every `qa-loop` round runs it.
 - The `After` column makes the rows a dependency graph. A row runs after each row it names. When a row fails, the scenarios that depend on it are `blocked`, not `fail`
 - A row of either graph is one scenario: what a user does, and a result the user can see. `Surface` is `gui`, `terminal` or `web`. A row of `Setup` is a step, not a scenario
 - Scenario IDs are stable. The ID of a regression scenario starts with `R-`, and the ID of a current scenario starts with `C-`
+- When the `After` of a current scenario names a regression scenario, the brief lists that regression scenario first
 - Keep one regression scenario per user goal, not one per screen. When a feature is removed, remove its scenario
 - When the project has a verification skill, `User does` cites its feature file instead of repeating the recipe
 

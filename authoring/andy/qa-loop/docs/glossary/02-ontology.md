@@ -14,7 +14,7 @@
 ### Rounds
 
 - A **Round** tests one **Subject** on one **QA machine**
-- A **Round** takes its scenarios from the **Current graph**
+- A **Round** takes its scenarios from the **Current graph**, and a regression round from the **Regression graph**
 - A **Round** gives one **Scenario result** to each **Scenario** it runs
 - A **Round** keeps its **Evidence** in one **Run folder** on the **QA machine**
 - A **Finding** belongs to one **Scenario**, cites its **Evidence** and has one **Severity**

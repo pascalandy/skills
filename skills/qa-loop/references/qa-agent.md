@@ -18,18 +18,17 @@ QA round:
 Run this preflight before any scenario. At the first failure, reply `VERDICT: BLOCKED` with the command and its output, and stop.
 
 - The machine is the one the brief names: `hostname`
-- The subject is at the brief's commit. Print the command that proves it and its output, such as `git -C <checkout> rev-parse HEAD`
-- Each surface in the brief has its driver. `drivers.md`, the file beside this one, gives the command that shows each driver is available
-- A scenario with a visible part needs a screen you can capture: take one capture and read back its size
 - Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder
+- Each surface in the brief has its driver, and a scenario with a video has `ffmpeg`. `drivers.md`, the file beside this one, gives the command that shows each one is available
+- A scenario with a visible part needs a screen you can capture: take one capture in the run folder, read back its size, then delete it
 
 ## 2. Launch
 
-Start the app as the brief says. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
+Get the brief's commit and start the app as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. When the commit is not the brief's, reply `VERDICT: BLOCKED` and stop. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
 
 ## 3. Scenarios
 
-Run every scenario of the brief, in order, before you read any diff or pull request discussion. `drivers.md` gives the commands for each surface.
+Run every scenario of the brief, in order, before you read any diff or pull request discussion. `drivers.md` gives the commands for each surface. Name each evidence file with the scenario ID of the brief, where the examples below write `S<n>`.
 
 - Take the path a user takes. Do not call an internal function, a test-only endpoint or the database to produce a result
 - Prefer a stable handle, such as an accessibility name or a prompt string, to screen coordinates
@@ -47,7 +46,7 @@ Each scenario leaves at least this evidence in the run folder:
 | `terminal` | `terminal/S<n>.txt` and `terminal/S<n>.ansi`: the command, its output and its exit code |
 | `web` | `shots/S<n>-<step>.png` and `flows/S<n>.webm` or `.mp4` |
 
-Give each scenario one result: `pass` when you saw the expected result, `fail` when you saw another one, `blocked` when the environment stopped you, `not run` otherwise.
+Give each scenario one result: `pass` when you saw the expected result, `fail` when you saw another one, `blocked` when the environment or a scenario it depends on stopped you, `not run` otherwise.
 
 ## 4. Edge cases
 
@@ -75,7 +74,13 @@ Stop each process you started, by its PID, never by name. Close the driver sessi
 
 ## 7. Report
 
-Derive the verdict, never feel it. It is `ACCEPTED` when every scenario is `pass` and no finding is a `blocker` or a `should`. It is `BLOCKED` when the preflight failed or a scenario is `blocked`. It is `REJECTED` otherwise.
+Derive the verdict, never feel it. Take the first line that fits:
+
+1. `REJECTED` when a scenario is `fail`, or a finding is a `blocker` or a `should`
+2. `BLOCKED` when the preflight or the launch failed, or a scenario is `blocked` or `not run`
+3. `ACCEPTED` otherwise: every scenario is `pass`
+
+In a later round, the brief carries a ledger. Keep the ID of each finding it lists, and mark each one `resolved` or `still open: <reason>`.
 
 Severity: `blocker` means a user cannot reach the goal of a scenario. `should` means a real failure that a user will hit near a scenario. `nit` is the rest.
 
