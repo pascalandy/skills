@@ -735,8 +735,8 @@ LinkUp ==
 \* pending triage has no slot or field and is lost (lead W-L3).
 Rebuild ==
   /\ Crash /\ crashes = 0 /\ findings > 0
-  /\ lost' = IF RKeepFindings THEN lost ELSE lost + findings
   /\ findings' = IF RKeepFindings THEN findings ELSE 0
+  /\ lost' = lost + (findings - findings')
   /\ crashes' = 1
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
                  qw, verdict, rq, qs, qAgents, qPend, qLost, po, poPend, poLost, poIn,
