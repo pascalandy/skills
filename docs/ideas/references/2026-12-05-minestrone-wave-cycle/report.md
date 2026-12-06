@@ -20,7 +20,7 @@ Each change removes a state or a stored value where it could. The prose diff is 
 
 | Counterexample | Route change | Rule constant |
 |---|---|---|
-| C1 demo before a triage task | The `WNN-DEMO` batch stores no dependencies (`sop/head-chef.md:8`). Launch runs `plan_graph.py --ready` on a graph written from `plan/` at `origin/HEAD`, and, once `--ready` names only blockers in another repository, checks each with `gh issue view` (`sop/head-chef.md:15`). It runs the check while no Product Owner task runs and launches in the same turn. A trimmed demo keeps its own launch (`sop/head-chef.md:15`). The Head Chef runs this one script of rolling-wave-planning and does not load the skill (`sop/head-chef.md:8`) | `RDemoFromPlan`, `RDemoNoPo` |
+| C1 demo before a triage task | The `WNN-DEMO` batch stores no dependencies (`sop/head-chef.md:8`). Launch runs `plan_graph.py --ready` on a graph written from `plan/` at `origin/HEAD`, and, once `--ready` names only blockers in another repository, checks each with `gh issue view` (`sop/head-chef.md:15`). It runs the check while no Product Owner task runs and launches the batch before it starts one. A trimmed demo keeps its own launch (`sop/head-chef.md:15`). The Head Chef runs this one script of rolling-wave-planning and does not load the skill (`sop/head-chef.md:8`) | `RDemoFromPlan`, `RDemoNoPo` |
 | C2, C3 carried QA task run twice | A QA task keeps one slot `qa-<q>` for the run, also when a wave review carries it (`sop/head-chef.md:65`) | `ROneQaSlot` |
 | C4 lost QA taskId write | "Before a retry, check whether a launch already created the QA agent", as for a Cook and a Product Owner (`sop/head-chef.md:72`) | `RQaRetryCheck` |
 | C5 lost pending finding | `[[forProductOwner]]` in `watch.toml` holds each finding, Cook report or answer that waits for a Product Owner task (`sop/head-chef.md:3`). The rebuild restores it (`sop/head-chef.md:46`). Launch messages give it as `Inputs` (`sop/head-chef.md:155`) | `RKeepFindings` |
@@ -146,7 +146,7 @@ Each seed puts back the defect that a past fix removed. TLC catches each one at 
 | `53a5feca9006a348de3bbf832472c04150a132e5` | `862cb310281207e3240d4938e2be3e710b49c229` | `RQaOnMerge` | `base` | `QaStartsOnMerge` violated, 10 states |
 | `6cb19af909dda16cd20813bc6ca5dfac28a8c09b` | `89a5de124cd0d78e98494194296bfbce3c982485` | `RFullStopLaunch`, `RDemoFromPlan` | `fullstopDemo` | `NeedsMergedCode` violated, 57 states |
 
-Every rule constant has a mutation: 27 mutations in all, and each gives what it names. 35 reachability checks, one per non-initial state, each reached (mc).
+Every rule constant has a mutation: 27 mutations in all, and each gives what it names. 35 reachability checks, one per non-initial state, each reached (mc). 17 anchors quote the route sentences the rules model.
 
 ## Executable surface
 
