@@ -80,7 +80,7 @@ FinalB   == {"none", "delivered", "stopped"}
 
 VARIABLES
   ready,     \* the latest wave a `📋 Plan ready` named, 0 = none (HC/:142)
-  active,    \* the active wave of the plan; 3 = no wave left (SM/:107)
+  active,    \* the active wave of the plan; 3 = no wave left (SM/:134)
   aligned,   \* the last wave the Head Chef aligned (HC/:145)
   rv,        \* the last wave whose wave review started
   wv,        \* wave of each task in the committed plan, 0 = not in the plan
@@ -90,9 +90,9 @@ VARIABLES
   bs,        \* batch slot state in watch.toml and Cook phase; "checked": the
              \* demo check answered ready and the batch is not yet launched (HC/:15)
   deps,      \* dependencies stored in a batch slot at Align (only without RDemoFromPlan)
-  qw,        \* the wave that holds the QA task q (SM/:147)
-  verdict,   \* verdict of q: "none" or one of Verdicts (SM/:151, never changes)
-  rq,        \* re-QA task r: "none", "todo" (in the plan) or "pass" (SM/:149)
+  qw,        \* the wave that holds the QA task q (SM/:174)
+  verdict,   \* verdict of q: "none" or one of Verdicts (SM/:178, never changes)
+  rq,        \* re-QA task r: "none", "todo" (in the plan) or "pass" (SM/:176)
   qs,        \* qa-<q> slot registered in each wave: "none", "queued", "run", "done",
              \* "stopped". With ROneQaSlot, at most one wave holds a slot
   qAgents,   \* QA agents acting for each slot
@@ -105,7 +105,7 @@ VARIABLES
   poLost,    \* the Head Chef lost the threadId write of that PO launch
   poIn,      \* findings handed to the running Product Owner task
   epic,      \* "open" or "closed"
-  reopened,  \* the epic opened again after it closed (SM/:189)
+  reopened,  \* the epic opened again after it closed (SM/:216)
   trim,      \* trimmed demo batch: "none", "asked", "run", "done", "stopped"
   stopped,   \* Pascal said Stop
   closed,    \* the Head Chef sent its final report
@@ -131,7 +131,7 @@ QaRuns(w) == qw = w /\ \E s \in W : qs[s] = "run" \/ qAgents[s] > 0
 \* A passing verdict for the QA gate of b: q's own, or its re-QA task's
 GatePass == verdict \in Verdicts \ {"fail"} \/ rq = "pass"
 \* The blockers of the demo task in the committed plan: every task of its
-\* wave (SM/:198 D2, refused by `plan_graph.py` when one is missing)
+\* wave (SM/:225 D2, refused by `plan_graph.py` when one is missing)
 PlanBlockers(w) == {x \in Impl : wv[x] = w}
 \* What the launch check of a batch reads. With RDemoFromPlan, the demo batch
 \* asks `plan_graph.py --ready`, which answers from the issue states: a
@@ -268,12 +268,12 @@ StartTriage ==
                  reopened, trim, stopped, closed, crashes, fails, downs, linkUp,
                  discovered, qaFound, early, badCode, badReview>>
 
-\* The triage adds the fix task c to the active wave (SM/:122 T1, SM/:166 F2).
-\* SM/:198 D2: the plan adds c to a todo demo task's blocked_by.
+\* The triage adds the fix task c to the active wave (SM/:149 T1, SM/:189 F2).
+\* SM/:225 D2: the plan adds c to a todo demo task's blocked_by.
 \* HC/:146 "Put each new task in a batch under Launch". Nothing updates a
 \* stored copy of the demo's dependencies: with RDemoFromPlan there is none,
 \* without it the queued WNN-DEMO slot goes stale (lead W-L1).
-\* SM/:189 E5: a closed epic that gains a task opens again.
+\* SM/:216 E5: a closed epic that gains a task opens again.
 TriageAddsFix ==
   /\ wv["c"] = 0 /\ active <= 2
   /\ wv' = [wv EXCEPT !["c"] = active]
@@ -366,11 +366,11 @@ TrimEnds ==
                  badReview, badStop>>
 
 \* The PO ends the wave review with `📋 Plan ready` (PO/:47). Plan-level
-\* assumptions: unfinished tasks are carried (SM/:129 T8), a QA task without
-\* verdict is carried (SM/:147 Q7), the demo is never carried (SM/:199 D3),
-\* findings in the inputs get a fix task (SM/:162 F2), the PO closes the epic
-\* only under the closure rule (SM/:174-186), the next wave becomes active
-\* (SM/:107 W3), and with no work left the project is complete (SM/:112).
+\* assumptions: unfinished tasks are carried (SM/:156 T8), a QA task without
+\* verdict is carried (SM/:174 Q7), the demo is never carried (SM/:226 D3),
+\* findings in the inputs get a fix task (SM/:189 F2), the PO closes the epic
+\* only under the closure rule (SM/:201-213), the next wave becomes active
+\* (SM/:134 W3), and with no work left the project is complete (SM/:139).
 \* The PO waits for the trimmed demo (PO/:12 "Show ⏸️ until Head Chef sends
 \* back the merged `Demo` line or reports that batch stopped").
 PoReviewDone ==
@@ -655,7 +655,7 @@ LoseQaWrite(s) ==
                  discovered, qaFound, early, badCode, badReview, badStop>>
 
 \* A QA agent sends `🧪 QA done` (MN/sop/qa.md). A verdict never changes
-\* (SM/:151). A `rejected` verdict has a finding (SM/:52 S12). In a wave plan,
+\* (SM/:178). A `rejected` verdict has a finding (SM/:53 S12). In a wave plan,
 \* each finding goes to a Product Owner triage (HC/:78).
 QaDone(s) ==
   /\ qAgents[s] > 0
@@ -700,7 +700,7 @@ QaFalseFail(s) ==
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
-\* MN/minestrone.md:138: the re-QA task r verifies the fix task c (SM/:149),
+\* MN/minestrone.md:138: the re-QA task r verifies the fix task c (SM/:176),
 \* and batch b waits on it. Its slot follows the
 \* same steps as q's and is not modeled again: it passes once c merged.
 ReQaDone ==
@@ -846,8 +846,8 @@ OneQaAgent == qAgents[1] + qAgents[2] <= 1
 \* of that QA item, or of its re-QA task after a rejection
 GateNeedsPass == Gate => \A w \in W : bs[<<"b", w>>] \in Launched => GatePass
 \* Rule 6: an epic of a wave plan is closed only under its closure rule
-\* (SM/:174-179): each task done, each QA task with a passing verdict, each
-\* finding closed. A finding of q closes only after its fix task c merged (SM/:163-165).
+\* (SM/:201-206): each task done, each QA task with a passing verdict, each
+\* finding closed. A finding of q closes only after its fix task c merged (SM/:190-192).
 EpicClosesClean == epic = "closed" =>
                      /\ GatePass
                      /\ \A x \in Epic : wv[x] # 0 => ts[x] = "merged"
