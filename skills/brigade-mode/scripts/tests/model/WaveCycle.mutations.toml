@@ -1,156 +1,319 @@
 # Each [[mutation]] removes rules from one scenario of WaveCycle.tla and names
-# what TLC must then report. Same format as the mutations.toml of
-# authoring/andy/rolling-wave-planning/scripts/tests/model/ (PR 1336).
+# what TLC must then report, in the format of
+# authoring/andy/rolling-wave-planning/scripts/tests/model/mutations.toml.
 #
-#   scenario  the config file, without `WaveCycle.` and `.cfg`
+#   scenario  the config file, without `.cfg`
 #   off       the rules to set FALSE
-#   on        the constants to set TRUE
 #   breaks    the invariant or the property that must break, or "nothing"
 #   why       for "nothing" only: why no rule of the model breaks
 #   seed      the fix commit and its parent when the mutation puts back a
 #             defect from git history
+#   as_written  the counterexample of the route at 37fc2011 that the
+#             mutation replays: the rule that phase C added, switched off
 #
-# Each mutation runs on a scenario where the named rule holds with every rule
-# of the current route on. `fixed` (the base scenario with the candidate fixes
-# of the leads) serves the rules that the base scenario already breaks.
+# Each [[reach]] names an invariant that TLC must violate in its scenario:
+# each says that one state of the machine is never reached.
 
 # --- Launch of a wave -----------------------------------------------------
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["RReadyWave"]
 breaks = "StartsInReadyWave"
 
 # --- One Product Owner task at a time -------------------------------------
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["ROnePo"]
 breaks = "OnePoAtATime"
 
 [[mutation]]
-scenario = "crash"
+scenario = "WaveCycle.crash"
 off = ["RRetryCheck"]
 breaks = "OnePoAtATime"
 
 # --- The demo batch -------------------------------------------------------
 
 [[mutation]]
-scenario = "fixed"
-off = ["RDemoDeps"]
+scenario = "WaveCycle.base"
+off = ["RDemoFromPlan"]
 breaks = "DemoAfterWave"
+as_written = "C1: the demo batch starts before a task that a triage added"
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["RDemoStop"]
 breaks = "ReviewStarts"
 seed = "9a09581a39c112e2fd2fb1fb58f24b5d8251f30f, parent 319c726a35926e897220ad53268b5f6f01f57172"
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["RTrimRelaunch"]
 breaks = "Ends"
 
 # --- QA items -------------------------------------------------------------
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["RQaOnMerge"]
 breaks = "QaStartsOnMerge"
 seed = "53a5feca9006a348de3bbf832472c04150a132e5, parent 862cb310281207e3240d4938e2be3e710b49c229"
 
 [[mutation]]
-scenario = "gate"
+scenario = "WaveCycle.gate"
 off = ["RQaPassGate"]
 breaks = "GateNeedsPass"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["ROneQaSlot"]
+breaks = "OneQaAgent"
+as_written = "C2: two QA agents test one carried QA task"
+
+[[mutation]]
+scenario = "WaveCycle.carry"
+off = ["ROneQaSlot"]
+breaks = "OneQaAgent"
+as_written = "C2: the same, with no deferral and no gate"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["ROneQaSlot"]
+breaks = "EpicClosesClean"
+as_written = "C3: a second run of a carried QA task files a finding under a closed epic"
+
+[[mutation]]
+scenario = "WaveCycle.crash"
+off = ["RQaRetryCheck"]
+breaks = "OneQaAgent"
+as_written = "C4: a lost QA taskId write leads to a second QA agent"
+
+[[mutation]]
+scenario = "WaveCycle.timeout"
+off = ["RQaConfirmStop"]
+breaks = "OneQaAgent"
+as_written = "C6: a QA attempt that looks failed gets a fresh agent beside it"
+
+# --- Findings -------------------------------------------------------------
+
+[[mutation]]
+scenario = "WaveCycle.crash"
+off = ["RKeepFindings"]
+breaks = "NoFindingLost"
+as_written = "C5: a registry rebuild loses a pending finding"
+
+[[mutation]]
+scenario = "WaveCycle.base"
+off = ["RFindingJoinsReview"]
+breaks = "nothing"
+why = "Q-W1 is a cost choice: with no order between a due triage and a due wave review, as written at 37fc2011, every rule still holds, as phase B found for each option"
 
 # --- The epic -------------------------------------------------------------
 
 [[mutation]]
-scenario = "nodefer"
+scenario = "WaveCycle.nodefer"
 off = ["RPoClosesEpic"]
 breaks = "EpicClosesClean"
 seed = "37fc20112c403833e4660ae35281d8e34367d684, parent e9a87b5b4fc5c5127ae2a0a28caa8ec9845d5d65"
 
 # --- Full-stop ------------------------------------------------------------
 
+# The parent of 6cb19af9 also stored the dependencies of a batch: with
+# RDemoFromPlan on, the demo batch waits for merged issues, which full-stop
+# never gives, so RFullStopLaunch alone no longer guards the demo batch.
 [[mutation]]
-scenario = "fullstopDemo"
-off = ["RFullStopLaunch"]
+scenario = "WaveCycle.fullstopDemo"
+off = ["RFullStopLaunch", "RDemoFromPlan"]
 breaks = "NeedsMergedCode"
 seed = "6cb19af909dda16cd20813bc6ca5dfac28a8c09b, parent 89a5de124cd0d78e98494194296bfbce3c982485"
 
 [[mutation]]
-scenario = "fullstop"
+scenario = "WaveCycle.fullstop"
 off = ["RFullStopQa"]
 breaks = "Ends"
 
 [[mutation]]
-scenario = "fullstop"
+scenario = "WaveCycle.fullstop"
 off = ["RFullStopQa", "RQaOnMerge"]
 breaks = "NeedsMergedCode"
+
+[[mutation]]
+scenario = "WaveCycle.fullstop"
+off = ["RFullStopNoReview"]
+breaks = "OneCookPerTask"
+as_written = "C7: under full-stop, a wave review carries unmerged tasks to a second Cook"
 
 # --- Deferral by a triage -------------------------------------------------
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["RDeferCut"]
 breaks = "DeferredStaysCut"
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["RDeferNoQa"]
 breaks = "DeferredStaysCut"
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["RDeferStopWaiters"]
 breaks = "ReviewStarts"
 
 # --- Wave review gate -----------------------------------------------------
 
 [[mutation]]
-scenario = "base"
+scenario = "WaveCycle.base"
 off = ["RReviewGate"]
 breaks = "ReviewSeesFinalWave"
 
 # --- Stop -----------------------------------------------------------------
 
 [[mutation]]
-scenario = "stop"
+scenario = "WaveCycle.stop"
 off = ["RStopNoLaunch"]
 breaks = "NothingStartsAfterStop"
 
 [[mutation]]
-scenario = "stop"
+scenario = "WaveCycle.stop"
 off = ["RStopMarks"]
 breaks = "Ends"
 
-# --- Candidate fixes of the leads (not rules of the current route) ---------
-# Each one switches off a single Fix constant of the `fixed` scenario. The
-# rule that breaks shows that the fix is needed, for the phase C worker.
+# --- Reachability ---------------------------------------------------------
 
-[[mutation]]
-scenario = "fixed"
-off = ["FixDemoDeps"]
-breaks = "DemoAfterWave"
+[[reach]]
+rule = "NotBatchQueued"
+scenario = "WaveCycle.base"
 
-[[mutation]]
-scenario = "fixed"
-off = ["FixStopQueuedQa"]
-breaks = "OneQaAgent"
+[[reach]]
+rule = "NotBatchRun"
+scenario = "WaveCycle.base"
 
-[[mutation]]
-scenario = "fixed"
-off = ["FixQaRetryCheck"]
-breaks = "OneQaAgent"
+[[reach]]
+rule = "NotBatchMerged"
+scenario = "WaveCycle.base"
 
-[[mutation]]
-scenario = "fixed"
-off = ["FixQaConfirmStop"]
-breaks = "OneQaAgent"
+[[reach]]
+rule = "NotBatchDelivered"
+scenario = "WaveCycle.base"
 
-[[mutation]]
-scenario = "fixed"
-off = ["FixKeepFindings"]
-breaks = "NoFindingLost"
+[[reach]]
+rule = "NotBatchStopped"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotDemoRun"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotDemoStopped"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotTrimAsked"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotTrimRun"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotTrimDone"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotQaQueued"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotQaRun"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotQaDone"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotQaStopped"
+scenario = "WaveCycle.fullstop"
+
+[[reach]]
+rule = "NotQa2Run"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotReQaPass"
+scenario = "WaveCycle.gate"
+
+[[reach]]
+rule = "NotHandoffRuns"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotTriageRuns"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotReviewRuns"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotPoPending"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotPoLost"
+scenario = "WaveCycle.crash"
+
+[[reach]]
+rule = "NotQaLost"
+scenario = "WaveCycle.crash"
+
+[[reach]]
+rule = "NotDeferred"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotCutPending"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotFindings"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotEpicClosed"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotWave2Active"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotWave2Aligned"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotProjectDone"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotStopped"
+scenario = "WaveCycle.stop"
+
+[[reach]]
+rule = "NotClosed"
+scenario = "WaveCycle.base"
+
+[[reach]]
+rule = "NotLinkDown"
+scenario = "WaveCycle.carry"
+
+[[reach]]
+rule = "NotOpenPr"
+scenario = "WaveCycle.fullstop"
+
+[[reach]]
+rule = "NotDeferredMerged"
+scenario = "WaveCycle.base"
