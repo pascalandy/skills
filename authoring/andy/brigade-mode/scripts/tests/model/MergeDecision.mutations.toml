@@ -1,22 +1,20 @@
 # Each [[mutation]] removes rules from one scenario of MergeDecision.tla and
-# names what TLC must then report, in the format of
-# authoring/andy/rolling-wave-planning/scripts/tests/model/mutations.toml.
+# names what TLC must then report. check_models.py runs them.
 #
 #   scenario  the config file, without `.cfg`
 #   off       the rules to set FALSE
-#   on        the fix constants to set TRUE
 #   breaks    the invariant or the property that must break, or "nothing"
 #   why       for "nothing" only: why no rule of the model breaks
 #   seed      the fix commit of git history that the mutation puts back, or
 #             "synthetic" when history has none
-#
-# Each [[finding]] is a counterexample of the route as written: the scenario
-# breaks each rule of `breaks` with every R rule on, and holds once the F
-# constants of `fix` are TRUE (`X=V` sets X to V). Phase C turns each one
-# into a red test.
+#   finding   the counterexample of the route as written that the mutation
+#             replays: the rule it removes is the sentence that fixed it
 #
 # Each [[reach]] names an invariant that TLC must violate in its scenario:
-# each says that one state is never reached.
+# each says that one state is never reached. Each [[open]] is a
+# counterexample the route still has. Each [[heavy]] scenario holds, but only
+# the recording checks it. Each [[anchor]] quotes the prose of a rule; `file`
+# is relative to authoring/andy/brigade-mode/.
 
 # --- Seeds from git history (all liveness) --------------------------------
 
@@ -46,6 +44,56 @@ off = ["RHcWaitsPascal"]
 breaks = "NoMergeOpenHardStop"
 seed = "synthetic"
 
+# --- Counterexamples of the route as written, fixed by one rule each ------
+
+[[mutation]]
+scenario = "MergeDecision.stale"
+off = ["RFreezeNumbers"]
+breaks = "MergesWhatWasReviewed"
+finding = "M-L1: a `Merge` for an older ready merges heads nobody decided"
+
+[[mutation]]
+scenario = "MergeDecision.stale"
+off = ["RFreezeNumbers"]
+breaks = "DecisionCoversItsHeads"
+finding = "M-L1: the Cook binds a `Merge` for an older ready to its frozen heads"
+
+[[mutation]]
+scenario = "MergeDecision.reorder"
+off = ["RFreezeNumbers"]
+breaks = "BatchEnds"
+finding = "M-L8: a reordered withdrawal erases a newer ready"
+
+[[mutation]]
+scenario = "MergeDecision.reorderask"
+off = ["RFreezeNumbers"]
+breaks = "BatchEnds"
+finding = "M-L8: a reordered withdrawal erases a newer ready and its Pascal ask"
+
+[[mutation]]
+scenario = "MergeDecision.stale"
+off = ["RWithdrawAfterMerging"]
+breaks = "FixIsReported"
+finding = "M-L7: Fix after `Batch merging` leaves the HC on the merging status"
+
+[[mutation]]
+scenario = "MergeDecision.stop"
+off = ["RStopVoidsAnnounced"]
+breaks = "StopVoidsUnusedApproval"
+finding = "M-L2: Stop after `Batch merging` can still merge; Q-M1 (a) is this run"
+
+[[mutation]]
+scenario = "MergeDecision.stop"
+off = ["RLandWholeStack"]
+breaks = "StackLandsWhole"
+finding = "M-L3: Stop in the middle of a plain stack can leave it half landed; Q-M2 (b) is this run"
+
+[[mutation]]
+scenario = "MergeDecision.stop"
+off = ["RStopEndsLanding"]
+breaks = "BatchEnds"
+finding = "M-L12: a merge that fails after Stop sends the Cook to Fix, then to a ready nobody answers"
+
 # --- Every other rule -----------------------------------------------------
 
 [[mutation]]
@@ -69,10 +117,10 @@ off = ["RDropNeedsPascal"]
 breaks = "OnlyPascalDrops"
 
 [[mutation]]
-scenario = "MergeDecision.hardstop"
+scenario = "MergeDecision.reorderask"
 off = ["RWithdrawAsk"]
 breaks = "nothing"
-why = "no `Readiness withdrawn` reaches the HC while its ask is open in this scenario, and a stale Pascal answer is the M-L1 path: the withdrawal only removes a stale ask line"
+why = "the ask left open names the withdrawn freeze, so Pascal's answer becomes a `Merge` that the Cook ignores as stale. The withdrawal notice spares Pascal an obsolete question; no rule of the model tracks his time"
 
 [[mutation]]
 scenario = "MergeDecision.send"
@@ -101,7 +149,7 @@ breaks = "FixIsReported"
 
 [[mutation]]
 scenario = "MergeDecision.faults"
-off = ["RWithdrawOnFail"]
+off = ["RWithdrawAfterMerging"]
 breaks = "FixIsReported"
 
 [[mutation]]
@@ -134,49 +182,18 @@ scenario = "MergeDecision.stop"
 off = ["RFinishRunning"]
 breaks = "OutcomeTellsTruth"
 
-# --- Counterexamples of the route as written ------------------------------
+# --- Open: the route still has this counterexample -------------------------
 
-[[finding]]
-id = "M-L1"
-scenario = "MergeDecision.stale"
-breaks = ["DecisionCoversItsHeads", "MergesWhatWasReviewed"]
-fix = ["FMergeNamesHeads"]
-
-[[finding]]
-id = "M-L7"
-scenario = "MergeDecision.stale"
-breaks = ["FixIsReported"]
-fix = ["FWithdrawAfterMerging"]
-
-[[finding]]
-id = "M-L2"
-scenario = "MergeDecision.stopwritten"
-breaks = ["StopVoidsUnusedApproval"]
-fix = ["FDecided"]
-
-[[finding]]
-id = "M-L3"
-scenario = "MergeDecision.stopwritten"
-breaks = ["StackLandsWhole"]
-fix = ["FDecided"]
-
-[[finding]]
-id = "M-L8"
-scenario = "MergeDecision.reorder"
-breaks = ["BatchEnds"]
-fix = ["Reorder=FALSE"]
-
-[[finding]]
-id = "M-L8-ask"
-scenario = "MergeDecision.reorderask"
-breaks = ["BatchEnds"]
-fix = ["Reorder=FALSE"]
-
-[[finding]]
-id = "M-L4"
+[[open]]
 scenario = "MergeDecision.race"
-breaks = ["MergesOnCheckedTrunk"]
-fix = ["FUpToDate"]
+breaks = "MergesOnCheckedTrunk"
+why = "M-L4: a trunk commit that touches the PR's files lands between the trunk check and the merge command. It needs a commit from outside the run or a batch that left its Align file list. Only a repository setting closes it, such as a required up-to-date branch or a merge queue, and the run changes no repository setting"
+
+# --- Heavy: holds, checked only by the recording --------------------------
+
+[[heavy]]
+scenario = "MergeDecision.reach"
+why = "880,094 distinct states and about 6 minutes with every rule. just check runs only its Reach invariants, which stop early"
 
 # --- Reachability ---------------------------------------------------------
 
@@ -259,3 +276,45 @@ scenario = "MergeDecision.faults"
 [[reach]]
 rule = "ReachFullStopReady"
 scenario = "MergeDecision.fullstop"
+
+# --- The prose each new rule models --------------------------------------
+
+[[anchor]]
+rule = "RFreezeNumbers"
+file = "playbooks/minestrone/minestrone.md"
+text = "Each freeze of new heads takes the next freeze number, from 1"
+
+[[anchor]]
+rule = "RFreezeNumbers"
+file = "playbooks/minestrone/sop/cook-closing.md"
+text = "A decision for another freeze is stale: record it and keep waiting"
+
+[[anchor]]
+rule = "RFreezeNumbers"
+file = "playbooks/minestrone/sop/head-chef.md"
+text = "A report for an older freeze, or a `🍽️ Batch ready` or `🔀 Batch merging` for a withdrawn one, is stale"
+
+[[anchor]]
+rule = "RWithdrawAfterMerging"
+file = "playbooks/minestrone/sop/cook-run.md"
+text = "If you sent `🍽️ Batch ready` or `🔀 Batch merging` for the current freeze, send `Readiness withdrawn` for it"
+
+[[anchor]]
+rule = "RStopVoidsAnnounced"
+file = "playbooks/minestrone/sop/cook-run.md"
+text = "A merge announced with `🔀 Batch merging` whose first merge command has not run does not run"
+
+[[anchor]]
+rule = "RStopVoidsAnnounced"
+file = "playbooks/minestrone/minestrone.md"
+text = "Stop voids unused approval: approval that no merge command used yet"
+
+[[anchor]]
+rule = "RLandWholeStack"
+file = "playbooks/minestrone/sop/cook-run.md"
+text = "land the rest of a stack whose first PR landed"
+
+[[anchor]]
+rule = "RStopEndsLanding"
+file = "playbooks/minestrone/sop/cook-run.md"
+text = "unless a merge fails"
