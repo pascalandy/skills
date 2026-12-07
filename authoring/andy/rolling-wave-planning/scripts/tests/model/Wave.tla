@@ -2,10 +2,11 @@
 (***************************************************************************)
 (* The execution of one epic through the waves of a rolling-wave plan.     *)
 (*                                                                         *)
-(* Actors: the implementers of Impl, one QA agent, the Product Owner (PO)  *)
-(* and the PM. GitHub holds the execution state. The committed graph file  *)
-(* holds the blockers. An implementer decides from a read of both, then    *)
-(* acts later: the time between Pick and Begin is the sync latency.        *)
+(* Actors: the implementers of Impl, one QA agent, the Product Owner (PO), *)
+(* the PM and the Coordinator. GitHub holds the execution state. The       *)
+(* committed graph file holds the blockers. An implementer decides from a  *)
+(* read of both, then acts later: the time between Pick and Begin is the   *)
+(* sync latency.                                                           *)
 (*                                                                         *)
 (* Each constant that starts with R is one rule of the skill. TRUE applies *)
 (* the rule. A mutation sets one rule to FALSE, and an invariant or a      *)
@@ -34,7 +35,8 @@ CONSTANTS
   Waivable,    \* TRUE: the PM can waive a QA task that nobody started
   OneAccount,  \* TRUE: the implementers share one GitHub login
   Coordinator, \* TRUE: one coordinator gives each task to one implementer
-  QaActs       \* FALSE: the QA agent is not fair, so it can stay idle for ever
+  QaActs,      \* FALSE: the QA agent is not fair, so it can stay idle for ever
+  Mortal       \* the implementers whose session can end while it has a task
 
 CONSTANTS
   RBlockedBy,       \* a task starts only when each `blocked_by` is closed
@@ -43,6 +45,8 @@ CONSTANTS
   RNeeds,           \* a failed `needs` check stops the executor: `0-impediment`
   RClaim,           \* the executor assigns the issue, then reads it again
   RRecheck,         \* the executor reads the readiness again before the work
+  RRelease,         \* the Coordinator releases the task of a session that ended
+  RReleaseEnded,    \* the Coordinator releases a task only after its session ended
   RClearStop,       \* who resolves a stop label removes it
   RDropCleans,      \* a dropped task leaves each `blocked_by`
   RDropFree,        \* the PO drops only a task that no executor has
@@ -89,7 +93,7 @@ VARIABLES
   gone,      \* graph file: the dropped tasks that a plan commit removed
   gate,      \* graph file: the QA task in the `blocked_by` of each Gated task, or 0
   needy,     \* the tasks whose `needs` check fails now
-  pc, job,   \* each implementer: idle | picked | claimed | working, and its task
+  pc, job,   \* each implementer: idle | picked | claimed | working | ended, and its task
   qaPc,      \* the QA task that the QA agent does, or 0
   po, tri,   \* the PO: its step, and the QA task of the triage in progress
   handoff,   \* the PO reported `agent_ready: true` for the active wave
@@ -271,6 +275,32 @@ Merge(i) ==
   /\ merged' = merged \cup {t}
   /\ UNCHANGED <<refuses, waivedF, stop, qa, verdict, epic, blk, known, late, gone, gate, needy, qaPc, po, tri,
                  handoff, answered, stops, fails, reviewed, trimmed>>
+
+\* The session of an implementer ends while it has a task. GitHub keeps its
+\* claim, and the session does not return
+SessionEnds(i) ==
+  /\ i \in Mortal
+  /\ pc[i] \in {"claimed", "working"}
+  /\ pc' = [pc EXCEPT ![i] = "ended"]
+  /\ UNCHANGED <<issue, stop, who, qa, verdict, finding, epic, blk, known, merged, late, gone, gate,
+                 needy, job, qaPc, po, tri, handoff, answered, stops, fails,
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
+
+----------------------------------------------------------------------------
+\* The Coordinator
+
+\* T10: the Coordinator releases the task of a session that ended, and a
+\* different implementer can take it. Without RReleaseEnded, the Coordinator
+\* also releases the task of a session that still has it
+Release(i) ==
+  /\ RRelease
+  /\ \/ pc[i] = "ended" /\ job[i] # "none"
+     \/ ~RReleaseEnded /\ pc[i] \in {"claimed", "working"} /\ Me(i) \in who[job[i]]
+  /\ who' = [who EXCEPT ![job[i]] = @ \ {Me(i)}]
+  /\ job' = [job EXCEPT ![i] = IF pc[i] = "ended" THEN "none" ELSE @]
+  /\ UNCHANGED <<issue, stop, qa, verdict, finding, epic, blk, known, merged, late, gone, gate,
+                 needy, pc, qaPc, po, tri, handoff, answered, stops, fails,
+                 reviewed, trimmed, bad, unfixed, refuses, waivedF>>
 
 ----------------------------------------------------------------------------
 \* The PM
@@ -612,7 +642,7 @@ Finish == Done /\ UNCHANGED vars
 
 Implementer(i) ==
   \/ \E t \in Task : Pick(i, t)
-  \/ Claim(i) \/ Begin(i) \/ Replan(i) \/ Merge(i)
+  \/ Claim(i) \/ Begin(i) \/ Replan(i) \/ Merge(i) \/ SessionEnds(i)
 
 QaAgent ==
   \E r \in Rounds :
@@ -628,14 +658,18 @@ Po ==
                         \/ Waive(r) \/ WaiveFinding(r)
   \/ \E t \in Task : DropSync(t)
 
-Next == (\E i \in Impl : Implementer(i)) \/ QaAgent \/ Pm \/ Po \/ Finish
+Next ==
+  \/ \E i \in Impl : Implementer(i) \/ Release(i)
+  \/ QaAgent \/ Pm \/ Po \/ Finish
 
-\* Each actor continues to act. A step that can fail a bounded number of times
-\* is not fair: only the step that makes progress is
+\* Each actor continues to act, but the session of an implementer of Mortal
+\* can end. A step that can fail a bounded number of times is not fair: only
+\* the step that makes progress is
 Fair ==
   /\ \A i \in Impl :
        /\ WF_vars(\E t \in Task : Pick(i, t))
        /\ WF_vars(Claim(i)) /\ WF_vars(Begin(i)) /\ WF_vars(Merge(i))
+       /\ WF_vars(Release(i))
   /\ WF_vars(PmApprove) /\ WF_vars(PmEpicAnswer)
   /\ \A t \in Task : WF_vars(PmHuman(t)) /\ WF_vars(ClearStop(t))
   /\ WF_vars(Handoff) /\ WF_vars(TriageCommit) /\ WF_vars(DropCommit)

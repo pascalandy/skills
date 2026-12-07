@@ -1228,12 +1228,18 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(answer["active"], "W02")
         self.assertFalse(answer["complete"])
         self.assertEqual(answer["waits"], [])
+        # T10: nothing is due, and the answer says who has each task
+        self.assertEqual(
+            answer["taken"],
+            [{"id": "E04-T01", "issue": 41, "why": "assigned to one"}],
+        )
         # A task that closed on GitHub is not a sync to do: GitHub owns that state
         answer, due = self.next(
             issue("E04-T01", closed=True), issue("E04-T02"), issue("E04-QA1")
         )
         self.assertEqual(due, {})
         self.assertEqual(answer["ready"], ["E04-T02"])
+        self.assertEqual(answer["taken"], [])
 
     def test_next_gives_the_wave_review_without_a_wait_for_the_qa_tasks(self):
         # Wave without RTransitive: ReviewNeedsNoQa
