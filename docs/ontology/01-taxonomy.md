@@ -1,0 +1,171 @@
+# Taxonomy
+
+## Shared lifecycle (core:)
+
+### Delegation
+
+- Brief
+  - Def: the message that starts a worker: a bounded task, input paths, permitted writes, the evidence to return and a completion criterion
+  - Is not: a wave-plan Brief, the full definition of one task; the brief of an implementer contains it
+  - Note: `poteto-mode`, `references/agent-runtime.md`, section Delegate
+- Delegate
+  - Def: a child agent that T3 Code starts with `delegate_task` and shows under its parent thread
+  - Is not: a subagent, which the harness starts with its own tool
+  - Note: `t3-runtime`, section Pick the mechanism
+  - tk The minestrone and involtini routes of `brigade-mode` call a delegate that runs tool calls for its lead a "tool worker". I recommend: tool-call delegate
+- Subagent
+  - Def: a child agent that the harness starts with its own tool, such as the Agent tool of Claude Code
+  - Note: `t3-runtime`, section Pick the mechanism
+- Thread
+  - Def: a conversation in the T3 Code sidebar; a launched thread hears only its first message
+  - Is not: a review thread, the discussion that one comment opens on a pull request
+  - Note: `t3-runtime`
+- Worker
+  - Def: any agent that another agent starts: a subagent, a delegate or a thread
+  - Note: `poteto-mode`, `references/agent-runtime.md`
+
+### Delivery
+
+- Delivery mode
+  - Def: the permission that says whether the agent may merge its own pull request
+  - Values:
+    - full send: the agent merges the pull request once the merge gate passes
+    - full stop: the agent stops with the pull request merge-ready and never merges it
+  - Note: `full-send` and `full-stop` define each value, `oem` makes full stop the default, and a `brigade-mode` route can set its own default
+- Merge-ready
+  - Def: a pull request that passes the merge gate that applies to it, so only the merge remains
+  - Avoid: ready, for a pull request
+  - Is not: a wave-plan Ready task, which can start; a grooming Ready issue, which is specified and checked; the `ready` mode of `babysit-pr`, which watches only part of the gate
+  - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check; a `brigade-mode` route applies its own, such as `playbooks/minestrone/minestrone.md`, section Merge gates
+  - tk The `brigade-mode` routes write "ready PR". I recommend: merge-ready PR
+- Signoff
+  - Def: the green `signoff` status that a project's recipe, such as `just signoff`, posts after it runs the checks
+  - Is not: an approval that the user gives in the conversation
+  - Note: `oem`, section Tools and utilities; the merge rule of a repository lives in its `AGENTS.md`
+- Stack
+  - Def: a chain of branches on a trunk, where each branch has one pull request based on the branch below
+  - Note: `gh-stack`
+- Worktree
+  - Def: a checkout of one repository, separate from its main clone
+  - Note: `poteto-mode`, `references/agent-runtime.md`; the projects `AGENTS.md` sets its path
+
+### Verification
+
+- Finding
+  - Def: one problem that a review or a QA round reports, with its evidence
+  - Avoid: issue, for a defect
+  - Is not: a GitHub issue, the record that can track a finding
+  - Note: a QA finding cites a scenario and its evidence, and a review finding cites `file:line` (`qa-loop` glossary)
+- Verification skill
+  - Def: the `verify-<app>` skill of a project, which launches the real app and proves the behavior of each feature
+  - Avoid: verify loop
+  - Note: `create-verification-skill` and `maintain-verification-skill`
+  - tk `diagnose` and the `authoring/verify-loops/` folder say "verify loop". I recommend: verification skill for the skill, and verification run for one execution of it
+
+## Wave plan (plan:)
+
+### Levels
+
+- Brief
+  - Def: the full definition of one task in its wave file; with the agent file, it gives the implementer all the content of the task
+  - Is not: the brief of a worker, the message that starts it
+  - Note: `rolling-wave-planning`, section Rules
+- Demo task
+  - Def: the one task of each wave that shows the PM what the wave changed for a user
+  - Note: `rolling-wave-planning`, `references/demo-task.md`
+- Epic
+  - Def: a block of work in a wave that gives one outcome, named by that outcome
+  - Is not: a grooming Epic, which groups Stories toward one outcome, possibly across repositories
+  - Note: `rolling-wave-planning`, section Levels, which sets its size
+- QA task
+  - Def: a test of the work of one epic by the QA agent
+  - Note: `rolling-wave-planning`, `references/qa-task.md`
+- Subtask
+  - Def: an ordered step of commit size inside the pull request of its task
+  - Is not: a grooming Sub-task, which is a GitHub sub-issue
+  - Note: `rolling-wave-planning`, section Levels
+- Task
+  - Def: the work of one agent session, delivered in one pull request
+  - Note: `rolling-wave-planning`, section Levels, which sets the task limits
+- Wave
+  - Def: one goal and one result that a person can see or measure; only the active wave has open tasks
+  - Note: `rolling-wave-planning`, section Levels
+
+### States
+
+- Ready
+  - Def: a task that an executor may start
+  - Is not: a merge-ready pull request
+  - Note: `rolling-wave-planning`, `references/state-machines.md`; `plan_graph.py --ready` lists the ready tasks
+
+## Brigade (kitchen:)
+
+### Units of work
+
+- Barrage
+  - Def: a delegated review that checks a stack from one angle, named `manic-<n>`
+  - Note: `brigade-mode`, `references/glossary.md`, section Barrages; from the falafel route on, a barrage is an angle of a review loop
+- Batch
+  - Def: the work of one Cook in one repository, grouped by plan
+  - Is not: a group of tool calls that one worker runs, which `tool-call-delegation` also calls a batch; a group of task IDs that can run at the same time in the graph file of `rolling-wave-planning`, which that skill also calls a batch
+  - Note: `brigade-mode`, minestrone route
+  - tk `tool-call-delegation` names its groups of tool calls batches. I recommend: call batch
+- Blocker
+  - Def: a reason a card waits for another card
+  - Is not: a blocker in `rolling-wave-planning`, the task in `blocked_by` that must finish first
+  - Note: `brigade-mode`, minestrone route, which lists the four reasons that count
+- Card
+  - Def: a unit of work within a batch
+  - Note: `brigade-mode`, minestrone route
+
+## Grooming (groom:)
+
+### Levels
+
+- Backlog
+  - Def: the open issues outside any Epic, without the Sub-tasks
+  - Note: `grooming-mode`, section Glossary
+- Epic
+  - Def: Stories that aim at one outcome, possibly across repositories, held by a `4-epic` issue in the home repository
+  - Is not: a wave-plan Epic, a block of work inside one wave
+  - Note: `grooming-mode`, section Glossary
+- Milestone
+  - Def: Epics that serve one shared outcome that a check can verify, held by a GitHub milestone in the home repository
+  - Note: `grooming-mode`, section Glossary; `rolling-wave-planning` uses no milestone
+- Rank
+  - Def: the work order of a Story within its Epic, or of an Epic within its Milestone
+  - Note: `grooming-mode`, section Glossary
+- Story
+  - Def: an issue that grooming placed in an Epic and ranked against the other Stories of that Epic
+  - Is not: a user story written as "As a…, I want…", which `matt-mode` uses
+  - Note: `grooming-mode`, section Glossary
+- Sub-task
+  - Def: a sub-issue of an issue that is not an Epic; it follows its parent
+  - Is not: a wave-plan Subtask, which is never an issue
+  - Note: `grooming-mode`, section Glossary
+
+### States
+
+- Ready
+  - Def: an issue that meets the Definition of Ready of `grooming-mode`
+  - Is not: a merge-ready pull request
+  - Note: `grooming-mode`, section Definition of Ready
+
+## GitHub (gh:)
+
+### Records
+
+- Issue
+  - Def: a GitHub record of work to do or of a problem to fix
+  - Note: `label-for-issues` owns its labels, states and relationships
+- Label
+  - Def: a GitHub tag on an issue or a pull request
+  - Note: `label-for-issues` owns the label set
+- PR: pull request
+  - Def: a proposed change from one branch into another, which GitHub reviews and merges
+- Review thread
+  - Def: the discussion that one review comment opens on a pull request
+  - Note: `babysit-pr` waits until no review thread is unresolved
+- Sub-issue
+  - Def: a GitHub issue nested under one parent issue
+  - Note: `label-for-issues`
