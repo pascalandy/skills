@@ -176,6 +176,7 @@ States as a task. A `done` QA task has one verdict: `accepted`, `accepted-with-f
 | Q6 | `todo` → `dropped` | PO | The PM waives the QA task, or its epic is dropped. The same commit removes it from each `blocked_by` | The issue closes as not planned | graph | `RDropCleans`, `RWaivedCounts` |
 | Q7 | `todo` → `carried→WNN` | PO, in a wave review | It has no verdict | The wave label changes | graph | `RCarry` |
 
+- A QA task in work that has no verdict goes back to `todo` as a task does: the Coordinator releases it (row T10 of [Task](#task))
 - The re-QA task of a `rejected` QA task is a later QA task of its epic, and its `verifies` names the fix tasks. It replaces the rejected QA task in each `blocked_by` that names it (`RReplace`)
 - A triage adds a task to the `verifies` of a QA task only while that QA task is `todo` and no QA agent has it. A verdict covers the tasks that the QA agent tested
 - A verdict never changes. A second test of the same work is a new QA task
