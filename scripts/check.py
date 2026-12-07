@@ -235,9 +235,11 @@ BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
 BRIGADE_MODELS = "authoring/andy/brigade-mode/scripts/tests/model"
 BRIGADE_SCRIPTS = "authoring/andy/brigade-mode/scripts"
 # Each tool of brigade-mode's scripts/ folder, tested by tests/test_<stem>.py
-BRIGADE_TOOLS = ("watch",)
+BRIGADE_TOOLS = ("watch", "check_refusals")
 # Keep this pin equal to the dependency of brigade-mode's watch.py
 TOMLKIT = "tomlkit==0.15.3"
+# Keep this pin equal to the dependency of brigade-mode's check_refusals.py
+MARKDOWN_IT = "markdown-it-py==4.3.0"
 HYPOTHESIS = "hypothesis==6.135.0"
 COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
@@ -458,7 +460,7 @@ CHECKS = [
                 f"{BRIGADE_SCRIPTS}/{tool}.py",
                 f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py",
             )
-            for command in (*ruff(path), pyright(path, TOMLKIT))
+            for command in (*ruff(path), pyright(path, TOMLKIT, MARKDOWN_IT))
         ),
         pytest(
             tuple(f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py" for tool in BRIGADE_TOOLS)
