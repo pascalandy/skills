@@ -4,7 +4,6 @@
 
 - A **Worker** is a **Subagent**, a **Delegate** or a **Thread**
 - A **Brief** starts each **Worker**
-- Each **Worker** writes in its own **Worktree**
 - A **Stack** holds one **PR** per branch
 - The **Delivery mode** decides whether the agent merges a **Merge-ready** **PR**
 - A **PR** merges into `main` only with a green **Signoff**, in a repository that requires one
@@ -35,7 +34,7 @@
 - A **Rank** orders each **Story** within its **Epic**
 - A **Story** is a **Sub-issue** of its **Epic**
 - A **Sub-task** follows its parent **Issue**
-- The **Backlog** holds each open **Issue** outside any **Epic**
+- The **Backlog** holds each open **Issue** outside any **Epic**, excluding each **Sub-task**
 
 ## GitHub (gh:)
 

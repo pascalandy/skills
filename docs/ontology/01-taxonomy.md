@@ -34,10 +34,10 @@
     - full stop: the agent stops with the pull request merge-ready and never merges it
   - Note: `full-send` and `full-stop` define each value, `oem` makes full stop the default, and a `brigade-mode` route can set its own default
 - Merge-ready
-  - Def: a pull request whose required checks are green, whose head a review bot has reviewed, and which has no unresolved review thread
+  - Def: a pull request that passes the merge gate of `full-send`, so only the merge remains
   - Avoid: ready, for a pull request
-  - Is not: a wave-plan Ready task or a grooming Ready issue, which can start
-  - Note: `babysit-pr`, mode `ready`
+  - Is not: a wave-plan Ready task or a grooming Ready issue, which can start; the `ready` mode of `babysit-pr`, which watches only part of the gate
+  - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check
   - tk The `brigade-mode` routes write "ready PR". I recommend: merge-ready PR
 - Signoff
   - Def: the green `signoff` status that a project's recipe, such as `just signoff`, posts after it runs the checks
@@ -47,7 +47,7 @@
   - Def: a chain of branches on a trunk, where each branch has one pull request based on the branch below
   - Note: `gh-stack`
 - Worktree
-  - Def: a separate checkout of one repository, on its own branch, where one worker writes
+  - Def: a checkout of one repository, separate from its main clone
   - Note: `poteto-mode`, `references/agent-runtime.md`; the projects `AGENTS.md` sets its path
 
 ### Verification
@@ -68,7 +68,7 @@
 ### Levels
 
 - Brief
-  - Def: the full definition of one task in its wave file; the implementer reads no other planning document
+  - Def: the full definition of one task in its wave file; with the agent file, it gives the implementer all the content of the task
   - Is not: the brief of a worker, the message that starts it
   - Note: `rolling-wave-planning`, section Rules
 - Demo task
@@ -89,7 +89,7 @@
   - Def: the work of one agent session, delivered in one pull request
   - Note: `rolling-wave-planning`, section Levels, which sets the task limits
 - Wave
-  - Def: one goal and one result that a person can see or measure; only the active wave has tasks
+  - Def: one goal and one result that a person can see or measure; only the active wave has open tasks
   - Note: `rolling-wave-planning`, section Levels
 
 ### States
