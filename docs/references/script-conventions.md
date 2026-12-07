@@ -1,13 +1,13 @@
 ---
 name: Script conventions
-description: How to build a script that follows the output rule: flags, exit codes, how each kind of script adopts the contract, the shared code and tests, and the code kept for older machines
+description: How to build a script that follows the output rule: flags, exit codes, how each kind of script adopts the contract, the cases to try, the shared code and tests, and the code kept for older machines
 tags:
   - area/ea
   - kind/doc
   - topic/scripts
   - status/stable
 date_created: 2026-09-26
-date_updated: 2026-10-18
+date_updated: 2026-12-06
 ---
 
 Every CLI in `scripts/` follows this contract. A skill-local script follows it too, and its skill's own tests cover it
@@ -75,13 +75,26 @@ Add a row's flags only when the script has the matching behavior.
 
 `-v` and `--debug` only add to stderr: stdout and the exit code stay identical at every level. Tiny validators get no `--debug` and never print a stack trace
 
-A dry run changes nothing a user owns, such as a checkout or installed skills. It may write a preview file in the tool's own state folder and refresh caches
+A dry run changes nothing a user owns, such as a checkout or installed skills. It may write a preview file in the tool's own state folder and refresh caches. It lists each check that only a real run makes, such as reading a key, under `pending_checks`, as [[script-output]] shows
 
-A command that changes state lists its changes under `changes`, one array per change, `[action, object]` with an optional detail, as [[script-output]] shows. A real run and its dry run answer the same; a no-op answers `{"ok":true}`. `--check` is a dry run that fails when a change is pending, with `changes` beside the errors. A hook answers like any run. A script that reads another's changes uses `changes_in()` in `scripts/_common.py`
+A command that changes state lists its changes under `changes`, one array per change, `[action, object]` with an optional detail, as [[script-output]] shows. A real run and its dry run list the same `changes`; a no-op answers `{"ok":true}`. `--check` is a dry run that fails when a change is pending, with `changes` beside the errors. A hook answers like any run. A script that reads another's changes uses `changes_in()` in `scripts/_common.py`
 
-Decide at the failing boundary whether a failure is temporary. A network error from git, a timeout, or a held lock exits 75; bad credentials or configuration exit 1. A paid request that may have completed is never reported as safe to retry. A script that runs several steps exits 75 only when every failure was temporary
+Decide at the failing boundary whether a failure is temporary. A network error from git, a timeout, or a held lock exits 75; bad credentials or configuration exit 1. A paid request that may have completed is never retried, by the script itself or through exit 75: only a refusal that proves the request did no work, such as HTTP 429, permits a retry. A script that runs several steps exits 75 only when every failure was temporary and each effect that already landed, such as a write before a lock failed, is safe to repeat; otherwise it exits 1
 
 A duration is `30s`, `5m`, `2h`, or bare seconds
+
+## Cases to try
+
+Before a script is done, try each case that can reach it, and keep one test per case. A case that cannot reach the script needs no test. Nicely's [generic cases](https://github.com/pascalandy/nicely/blob/main/docs/north-star/contract/generic-cases.md) give the full list and the reason for each outcome
+
+| Case | Example | Safe outcome |
+|---|---|---|
+| Wrong type | A list where the script expects a string, such as `effort = []` in a TOML file | One JSON answer whose error names the input, never a stack trace |
+| Unreadable | A file without read permission, or bytes that are not UTF-8 | A refusal before any work, naming the input |
+| Empty or truncated | A JSON file that ends before its last brace | A refusal naming the input, never a partial output |
+| Leading dash | A file named `-notes.md` | The script reads it as a file, never as a flag |
+| Output exists | `notes.txt` exists before a write, without `--force` | A refusal, and the file stays unchanged |
+| Interrupted | Ctrl-C during the work | Exit 130, and no partial output or child process remains |
 
 ## Exceptions
 

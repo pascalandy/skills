@@ -51,6 +51,6 @@ date_updated: 2026-12-06
 | `references/remote-skills-dev.md` | Generated list of the `dev` skills only |
 | `references/remote-skills-general.md` | Generated list of the `general` skills only, for someone who never writes code |
 | `references/remote-skills.md` | Generated name and description of every skill in `skills/`, grouped by kind with modes first, each with its routes and their descriptions, for agents that cannot load these skills |
-| `references/script-conventions.md` | How to build a script that follows the output rule: flags, exit codes, how each kind of script adopts the contract, the shared code and tests, and the code kept for older machines |
+| `references/script-conventions.md` | How to build a script that follows the output rule: flags, exit codes, how each kind of script adopts the contract, the cases to try, the shared code and tests, and the code kept for older machines |
 | `references/script-output.md` | The output rule: what a script answers in one JSON line, its keys, how agents and scripts read it, and why each choice was made |
 | `references/skill-count.md` | Generated count of skills per `authoring/` category and kind, to spot skills that appeared or vanished |

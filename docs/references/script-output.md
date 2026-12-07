@@ -7,7 +7,7 @@ tags:
   - topic/scripts
   - status/stable
 date_created: 2026-10-04
-date_updated: 2026-10-20
+date_updated: 2026-12-06
 ---
 
 A script answers in one line of JSON, so an agent or another script knows the outcome from one read. The rule needs no Python, so a project in Bash or TypeScript can apply it as written.
@@ -40,7 +40,7 @@ To read a failure's errors, merge the streams and keep the last line: `just chec
 
 `just check` ends child output with a newline before its verdict, including when `--verbose` streams that output. This also covers a passing child after an earlier failure. A child that prints no final newline cannot join its diagnostic to the JSON answer
 
-Read the answer as a JSON object: key order carries no meaning, so a reader never matches a prefix such as `{"ok":`. `answer_in()` and `changes_in()` in `scripts/_common.py` read it that way
+Read the answer as a JSON object: key order carries no meaning, so a reader never matches a prefix such as `{"ok":`. A reader ignores a key it does not know, so a new key never breaks a caller, and a test asserts only the keys it reads (decision 16). `answer_in()` and `changes_in()` in `scripts/_common.py` read it that way
 
 ## Keys
 
@@ -54,6 +54,7 @@ Every answer uses only these keys beside a command's own data, so a caller never
 | `retry` | a temporary failure, exit 75 | the same command, safe to run again as is |
 | `rerun` | an unexpected error | the same command with `--debug` |
 | `changes` | a command that changes state, on success, dry run, `--check`, or a failure after a change landed | one array per change, `[action, object]` with an optional detail |
+| `pending_checks` | a dry run | one message per check that only a real run makes, such as reading a key, so a caller knows what can still stop the run (decision 16) |
 | `file`, `files` | a command whose job is content, on success or failure | the path it wrote, or a list of what it wrote: paths, or objects with a `path` and the command's details, as `image-creator` answers |
 
 Any other key is the data the command exists to return, such as `checks` for `just check --list` (decision 6). A new key that means the same as one above reuses that name
@@ -118,8 +119,10 @@ Decided on 2026-10-04, while planning #430
 13. **The lock lives in `test_cli_contract.py`, not in a new check** (#492), because that test already lists every script
 14. **Rejected: a sentence in `AGENTS.md` that explains the silence** (the first proposal in #430), because it fixes one script in one repository. **Rejected: text in a terminal and JSON elsewhere**, because the agent and the human would see two different outputs
 15. **A script whose job is content writes the content to a file and answers with its path**, such as `{"ok":true,"file":"…"}`, so the line stays one line an agent reads whole. A script that streams events, such as a watcher, writes them to stderr and ends with its answer on stdout. Pascal decided on 2026-10-06 that skill scripts follow the rule too, these included (#494)
+16. **A dry run lists its `pending_checks`, and a reader ignores a key it does not know.** Pascal decided on 2026-12-06, after a review of skill scripts through Nicely's contract: `transcript --dry-run` answered a ready plan before it read its Deepgram key, and a test that compared a whole answer would break on any new key. Errors stay strings and a bad configuration stays exit 1, because the callers checked relay the message without branching on a code
 
 ## Related
 
 - [[script-conventions]]
 - [[checks]]
+- [Nicely's output contract](https://github.com/pascalandy/nicely/blob/main/docs/north-star/contract/output.md) descends from this rule and adds error codes, exit 78, and an opt-in `--json` for its human face. A script that needs them becomes a Nicely provider
