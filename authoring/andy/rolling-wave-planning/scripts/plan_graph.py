@@ -43,9 +43,9 @@ is ready, blocked, in impediment, taken or closed, with the reason.
 
 With --next, it reads the waves folder and, on stdin, the same JSON. It writes
 nothing, calls no network, and answers `due`: each procedure that is due for
-the Product Owner (a sync, Procedure C, Procedure B or a hand-off), and `waits`:
-what holds the plan. The `Next step` section of references/state-machines.md
-gives each condition.
+the Product Owner (a sync, Procedure C, Procedure B or a hand-off), `waits`:
+what holds the plan, and `taken`: who has each task. The `Next step` section of
+references/state-machines.md gives each condition.
 """
 
 # >>> cli-block: canonical copy in scripts/_cli.py; do not edit a pasted copy
@@ -1807,6 +1807,12 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
         "due": due,
         "waits": waits,
         "ready": [a["id"] for a in answers.values() if a["status"] == "ready"],
+        # T10: the Coordinator releases the task of a session that ended
+        "taken": [
+            {"id": a["id"], "issue": a["issue"], "why": a["reason"]}
+            for a in answers.values()
+            if a["status"] == "taken"
+        ],
     }
 
 

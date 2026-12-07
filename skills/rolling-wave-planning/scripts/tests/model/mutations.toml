@@ -59,6 +59,18 @@ on = ["OneAccount", "Coordinator"]
 breaks = "nothing"
 why = "a coordinator gives each task to one executor, so the executors need no claim on GitHub"
 
+# --- Wave.tla: a session that ends ----------------------------------------
+
+[[mutation]]
+scenario = "Wave.vanish"
+off = ["RRelease"]
+breaks = "Ends"
+
+[[mutation]]
+scenario = "Wave.vanish"
+off = ["RReleaseEnded"]
+breaks = "OneExecutor"
+
 # --- Wave.tla: the stop labels -------------------------------------------
 
 [[mutation]]
