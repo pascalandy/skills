@@ -457,8 +457,9 @@ ISSUE_NUMBER = re.compile(r"#(\d+)\b")
 # item to do below it
 FIELD = re.compile(r"^- (?P<name>[A-Z][A-Za-z ]*?)(?: \([^)]*\))?:")
 ITEM = re.compile(r"^\s+- \[ \] \S")
-# The first or the last line of an example in a brief
-FENCE = re.compile(r"^\s*(```|~~~)")
+# The first or the last line of an example in a brief. The last line has the
+# run of the first line or a longer one, and nothing after it
+FENCE = re.compile(r"^\s*(?P<run>`{3,}|~{3,})(?P<info>[^`]*)$")
 # The lines that the executor of a `todo` brief works from, as the brief rules
 # of references/wave-file.md list them
 REQUIRED_LINES = {
@@ -481,7 +482,7 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
     current: dict[str, Any] | None = None
     block: list[str] | None = None
     section: str | None = None
-    fenced = False
+    fence: str | None = None
     opened = 0
     for number, line in enumerate(text.splitlines(), start=1):
         if block is not None:
@@ -492,9 +493,12 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             else:
                 block.append(line)
             continue
-        if line.strip() != "```json" and FENCE.match(line):
-            fenced = not fenced
-        elif current is not None and not current["blocks"] and not fenced:
+        if line.strip() != "```json" and (mark := FENCE.match(line)):
+            if fence is None:
+                fence = mark["run"]
+            elif mark["run"].startswith(fence) and not mark["info"].strip():
+                fence = None
+        elif current is not None and not current["blocks"] and fence is None:
             if field := FIELD.match(line):
                 section = field["name"]
                 current["lines"].setdefault(section, 0)
@@ -514,7 +518,7 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             found = BRIEF.match(line)
             current = None
             section = None
-            fenced = False
+            fence = None
             if line.startswith("#### ") and not found:
                 malformed.append(number)
             if found:

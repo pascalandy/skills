@@ -471,6 +471,19 @@ class PlanGraph(unittest.TestCase):
         )
         self.assertIn("E04-T01 has no `- Today:` line", errors)
         self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
+        # Only the fence that opened an example closes it
+        nested = work.replace(
+            "- Today: no page\n", "~~~markdown\n```text\n- Today: no page\n```\n~~~\n"
+        )
+        errors = self.fails(
+            lines(task("E04-T01", executor="agent"), nested), *full[1:], head=head
+        )
+        self.assertIn("E04-T01 has no `- Today:` line", errors)
+        self.assertNotIn("E04-T01 has no `- After:` line", errors)
+        other = work.replace("- Verify:", "~~~text\n```\n~~~\n- Verify:")
+        self.passes(
+            lines(task("E04-T01", executor="agent"), other), *full[1:], head=head
+        )
         # An older wave file, and a brief that is not `todo`, keep their lines
         self.passes(*bare, head=wave(version="4.4.0"))
         done = [
