@@ -256,3 +256,5 @@ The non-negotiable baseline for any script: no hanging on missing input, `--help
 ## Output Format
 
 When auditing an existing CLI, produce a pass/fail assessment organized by section (Input Handling, Help & Discovery, Output, Error Handling, Safety & Reliability, Command Structure). For each failing item, include the specific fix needed with a code example.
+
+Back every verdict, pass or fail, with its evidence: the command you ran or the line you read, the count of hits, and the `file:line` of each hit. An item without that evidence stays open, not passed.

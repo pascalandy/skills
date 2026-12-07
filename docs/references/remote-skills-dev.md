@@ -73,7 +73,7 @@ A mode's routes run through that mode's SKILL.md.
 - `codex-loop`: Use when the user says 'codex loop', 'sol loop', or 'better call sol'.
 - `coding-eng-laws`: Use when analyzing code, architecture, team, or planning decisions using software engineering laws and principles, or when `coding-eng-laws` is mentioned.
 - `coding-language`: Use when writing, debugging, linting, or reviewing Bash, Python, TypeScript, JavaScript-with-types, or Starlette/ASGI code.
-- `coding-standard`: Use when designing, implementing, or reviewing an agent-friendly CLI, including commands, flags, help text, output, errors, and safety behavior.
+- `coding-standard`: Use when designing, implementing, or reviewing a script or an agent-friendly CLI, including commands, flags, help text, output, errors, and safety behavior.
 - `commit`: Use when creating atomic git commits, staging logical changes, splitting commits, or formatting commit messages.
 - `correct`: Use only when explicitly invoked as `correct`.
 - `council`: Use only when explicitly invoked as `council`.
