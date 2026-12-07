@@ -310,7 +310,41 @@ class TestDryRun:
             "output_dir": str(transcript.OUTPUT_DIR),
             "export": None,
             "timeout_seconds": 570.0,
+            "pending_checks": [
+                "the Deepgram key: a real run reads DEEPGRAM_TRANSCRIPT_API_KEY "
+                "from the environment or fnox"
+            ],
         }
+
+    def test_a_dry_run_lists_each_check_that_only_a_real_run_makes(
+        self, monkeypatch, capsys
+    ) -> None:
+        import transcript
+
+        monkeypatch.setattr(
+            transcript,
+            "_preflight",
+            lambda *_args: pytest.fail("dry-run reached execution preflight"),
+        )
+
+        code = transcript.main(
+            [
+                "run",
+                "youtube",
+                "--url",
+                "https://youtu.be/abc",
+                "--profile",
+                "opus",
+                "--dry-run",
+            ]
+        )
+
+        assert code == 0
+        assert json.loads(capsys.readouterr().out)["pending_checks"] == [
+            "the summary CLI: a real run checks that 'claude' is on PATH",
+            "the Deepgram key: a real run reads DEEPGRAM_TRANSCRIPT_API_KEY "
+            "from the environment or fnox",
+        ]
 
 
 class TestDoctor:
