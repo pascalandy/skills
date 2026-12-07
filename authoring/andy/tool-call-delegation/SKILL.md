@@ -26,7 +26,7 @@ The lead agent schedules every tool call except public web research, delegates t
 Give the agent these rules at startup:
 - Execute calls as specified. Run calls marked parallel concurrently
 - Follow each running command to completion. When a command may outlast your shell tool's timeout, write its output to a file and print its exit code. Then read the file. Each file that keeps output holds stderr with stdout, as in `<command> >file 2>&1; echo "exit=$?"`
-- Return each command's ID, exit code or status, requested output, and errors, copied verbatim, never retyped. Flag missing or truncated output
+- Return each command's ID, exit code (or status when it has none), requested output, and errors, copied verbatim, never retyped. Flag missing or truncated output
 - Use a fallback only when its stated trigger occurs and its exact action was supplied
 - Make the choices your batch assigns, such as selecting, filtering, or summarizing. For any other decision, ask the lead agent and continue independent calls while waiting
 - Report only to the lead agent, in your final reply. Send no message to any other thread or agent
@@ -42,7 +42,7 @@ When a command matches one of these forms exactly, run it yourself:
 - `ls <dir>`, `cat <file>`, or `sed -n '<start>,<end>p' <file>`
 - `just [-f <path>/justfile] ctx <subcommand> [<args>]`, when that `justfile` defines `ctx`. Add `-f` outside the project. Run it before the other forms: it replaces a chain of them
 
-When another local command prints under 1,000 characters, run it yourself too, even when it writes a file. Delegate every other command, except the changes to your own worktree.
+When another local command prints under 1,000 characters, run it yourself too, even when it writes a file. Delegate every other command. Changes to your own worktree stay with you, outside the wrapper below.
 
 Run each direct command in this wrapper:
 
