@@ -2,7 +2,7 @@
 
 For Pascal designing the route in VS Code. The roles chart shows who talks to whom. The illustrative sequence shows who owns each handoff: the Head Chef launches each Product Owner and each Cook; the Cook owns its loops, watches, merge and closing.
 
-A CU is a use case showing the process between Pascal and the threads. When an SOP step changes, update the process table in `minestrone.md` and this diagram wherever they show that step. The status model in `references/model.py` does not cover this route yet: https://github.com/pascalandy/skills/issues/1172. Agents executing SOPs do not read this file.
+A CU is a use case showing the process between Pascal and the threads. When an SOP step changes, update the process table in `nachos.md` and this diagram wherever they show that step. The status model in `references/model.py` does not cover this route yet: https://github.com/pascalandy/skills/issues/1172. Agents executing SOPs do not read this file.
 
 ## Conventions
 

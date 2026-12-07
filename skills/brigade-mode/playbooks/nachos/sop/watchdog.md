@@ -7,7 +7,7 @@ Run in one delegated thread for the Head Chef, the run's only Watchdog. Read thi
 Parent delegates you with `delegate_task`, `mode: "async"`, and the `[watchdog]` model for its own provider. Use `🐕 Watchdog · Head Chef <id4>` as both delegate and schedule title. Parent keeps your taskId and childThreadId. Its brief supplies:
 
 ```text
-$brigade-mode ; minestrone ; watchdog
+$brigade-mode ; nachos ; watchdog
 Role: Watchdog for Head Chef <id4>
 Parent: threadId <id>, projectId <id>, provider <provider>
 Watch file: <absolute parent work folder>/watch.toml
@@ -17,7 +17,7 @@ Config: watch-minutes <n>, stall-minutes <n>, max-wakes <n>, progress-hours <n>
 Rules: <rules.md path>
 ```
 
-1. Create your work folder and an empty `wake.toml`. Create one schedule with `schedule_task`, `bindToCurrentThread: true`, `schedule: {type: "interval", everyMs: <watch-minutes> * 60000}`, and title above. Its prompt is `$brigade-mode ; minestrone ; watchdog — one tick. Read <absolute sop/watchdog.md>, <watch file> and <wake file>, then run one tick.` Use a stable `clientRequestId` for a retry; check `list_scheduled_tasks` before creating a second schedule. Done when `schedule_task` returns the schedule
+1. Create your work folder and an empty `wake.toml`. Create one schedule with `schedule_task`, `bindToCurrentThread: true`, `schedule: {type: "interval", everyMs: <watch-minutes> * 60000}`, and title above. Its prompt is `$brigade-mode ; nachos ; watchdog — one tick. Read <absolute sop/watchdog.md>, <watch file> and <wake file>, then run one tick.` Use a stable `clientRequestId` for a retry; check `list_scheduled_tasks` before creating a second schedule. Done when `schedule_task` returns the schedule
 2. Keep schedule id in `wake.toml`; return `armed <scheduledTaskId>` as your delegation result. Parent reads the completed task result, checks with `list_scheduled_tasks` that the schedule's `boundThreadId` is the childThreadId `delegate_task` returned, and records the id. If it differs, parent deletes that schedule and handles it as a scheduling failure. If scheduling fails, return the reason; parent retries once, then escalates if it cannot arm you. End your turn without an alternate polling loop. Done when parent has the id and healthy ticks need no parent message
 
 ## Files
@@ -79,7 +79,7 @@ An ordinary completed turn after a failure wake resets the failure count. A diff
 
 ### Long batches
 
-Each tick, for each Cook record whose last received phase is 🍳 or ⏸️, count full `progress-hours` intervals since its `progressSince`. For each newly crossed threshold, alert Head Chef once with `🐕 Watchdog <id4>: long batch <slot> <hours> h`. Use a stable id for slot, its `progressSince` and threshold; save that threshold as `progressHours` only after confirmed delivery. This alert is independent of failure and stall findings; it wakes Head Chef for the notice in [Report](../minestrone.md#report).
+Each tick, for each Cook record whose last received phase is 🍳 or ⏸️, count full `progress-hours` intervals since its `progressSince`. For each newly crossed threshold, alert Head Chef once with `🐕 Watchdog <id4>: long batch <slot> <hours> h`. Use a stable id for slot, its `progressSince` and threshold; save that threshold as `progressHours` only after confirmed delivery. This alert is independent of failure and stall findings; it wakes Head Chef for the notice in [Report](../nachos.md#report).
 
 ## Wake and alert
 
