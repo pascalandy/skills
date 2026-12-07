@@ -171,7 +171,14 @@ def test_dry_run_describes_file_without_opening_secrets_or_writing(
     captured = capsys.readouterr()
     assert code == 0
     assert captured.err == ""
-    assert json.loads(captured.out)["source"]["cookies_file"] == str(cookies_file)
+    plan = json.loads(captured.out)
+    assert plan["source"]["cookies_file"] == str(cookies_file)
+    assert plan["pending_checks"] == [
+        f"the cookies file: a real run reads {cookies_file} "
+        "and checks its Netscape format",
+        "the Deepgram key: a real run reads DEEPGRAM_TRANSCRIPT_API_KEY "
+        "from the environment or fnox",
+    ]
     assert SENTINEL not in captured.out
     assert not output.exists()
 

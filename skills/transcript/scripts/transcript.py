@@ -3257,9 +3257,12 @@ def _pending_checks(plan: RunPlan) -> list[str]:
     Keep this list in step with `_preflight`, in the same order.
     """
     checks = []
-    if isinstance(plan.youtube_auth, CookieFile) and plan.youtube_auth.verify_session:
+    if isinstance(plan.youtube_auth, CookieFile):
         checks.append(
             "the YouTube session: a real run checks that the stored cookies still sign in"
+            if plan.youtube_auth.verify_session
+            else f"the cookies file: a real run reads {plan.youtube_auth.label} "
+            "and checks its Netscape format"
         )
     if plan.summarize:
         checks.append(
