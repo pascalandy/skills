@@ -104,6 +104,9 @@ def test_the_vault_is_the_cookie_source_when_no_cookies_file_is_given(
     assert transcript.main(["run", "youtube", "--url", URL, "--dry-run"]) == 0
     answer = json.loads(capsys.readouterr().out)
     assert answer["source"]["cookies_file"] == LABEL
+    assert answer["pending_checks"][0] == (
+        "the YouTube session: a real run checks that the stored cookies still sign in"
+    )
     # A dry run names the source from `fnox list`, never from a decryption
     assert all(call == ["list"] for call in fnox.calls)
 

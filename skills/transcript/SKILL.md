@@ -64,7 +64,7 @@ Only `summary_with_quotes` receives the timestamped transcript; every other prom
 
 ## Agent operation
 
-Every command answers in one JSON line. Success is `{"ok":true,…}` on `stdout`: a run lists the `files` it saved, `list` its values, and a dry run its plan. A failure leaves `stdout` empty and ends `stderr` with `{"ok":false,"errors":[…]}`. While a run works, `stderr` shows each result folder as soon as it appears.
+Every command answers in one JSON line. Success is `{"ok":true,…}` on `stdout`: a run lists the `files` it saved, `list` its values, and a dry run its plan with the `pending_checks` that only a real run makes. A failure leaves `stdout` empty and ends `stderr` with `{"ok":false,"errors":[…]}`. While a run works, `stderr` shows each result folder as soon as it appears.
 
 For an unfamiliar machine or after a preflight failure, run:
 

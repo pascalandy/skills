@@ -3005,6 +3005,7 @@ def _dry_run_plan(
         "output_dir": str(output_dir),
         "export": target.destination if target else None,
         "timeout_seconds": args.timeout,
+        "pending_checks": _pending_checks(plan),
     }
 
 
@@ -3248,6 +3249,31 @@ def _preflight(plan: RunPlan, budget: RunBudget) -> str:
     if plan.summarize:
         ensure_cli_available(PROVIDER_RUNNERS[plan.provider])
     return validate_env(budget)
+
+
+def _pending_checks(plan: RunPlan) -> list[str]:
+    """Name each check of `_preflight` for a dry run, which reads no secret.
+
+    Keep this list in step with `_preflight`, in the same order.
+    """
+    checks = []
+    if isinstance(plan.youtube_auth, CookieFile):
+        checks.append(
+            "the YouTube session: a real run checks that the stored cookies still sign in"
+            if plan.youtube_auth.verify_session
+            else f"the cookies file: a real run reads {plan.youtube_auth.label} "
+            "and checks its Netscape format"
+        )
+    if plan.summarize:
+        checks.append(
+            f"the summary CLI: a real run checks that "
+            f"'{PROVIDER_RUNNERS[plan.provider]}' is on PATH"
+        )
+    checks.append(
+        f"the Deepgram key: a real run reads {DEEPGRAM_KEY_NAME} "
+        "from the environment or fnox"
+    )
+    return checks
 
 
 def _validate_source_selection(plan: RunPlan, args: argparse.Namespace) -> None:
