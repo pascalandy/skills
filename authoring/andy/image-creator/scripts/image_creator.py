@@ -1035,7 +1035,9 @@ def api_post(route: str, body: dict[str, Any]) -> dict[str, Any]:
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
             payload = error.read().decode(errors="replace")
-            if (error.code == 429 or error.code >= 500) and attempt < 2:
+            # A 429 refuses the request before any work, so its retry bills nothing.
+            # A 5xx can arrive after the image was made and billed, so it never retries.
+            if error.code == 429 and attempt < 2:
                 time.sleep(2**attempt * 5)
                 continue
             try:
@@ -1043,16 +1045,20 @@ def api_post(route: str, body: dict[str, Any]) -> dict[str, Any]:
             except ValueError:
                 detail = {"message": payload[:300]}
             code = detail.get("code") or detail.get("type") or error.code
+            if error.code == 400:
+                fallback = "change the prompt or inputs before retrying"
+            elif error.code >= 500:
+                fallback = (
+                    "the request may have made and billed an image: "
+                    "check your OpenRouter activity before you run it again"
+                )
+            else:
+                fallback = "retry later"
             hint = {
                 401: "check the OpenRouter key in the keyring or OPENROUTER_API_KEY",
                 402: "check your OpenRouter credit balance",
                 403: "check OpenRouter account and provider access",
-            }.get(
-                error.code,
-                "change the prompt or inputs before retrying"
-                if error.code == 400
-                else "retry later",
-            )
+            }.get(error.code, fallback)
             raise RunError(
                 f"OpenRouter API {error.code} ({code}): {detail.get('message', '')}; {hint}"
             ) from None
