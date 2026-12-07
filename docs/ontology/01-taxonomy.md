@@ -35,7 +35,7 @@
 - Merge-ready
   - Def: a pull request that passes the merge gate that applies to it, so only the merge remains
   - Avoid: ready, for a pull request
-  - Is not: a wave-plan Ready task or a grooming Ready issue, which can start; the `ready` mode of `babysit-pr`, which watches only part of the gate
+  - Is not: a wave-plan Ready task, which can start; a grooming Ready issue, which is specified and checked; the `ready` mode of `babysit-pr`, which watches only part of the gate
   - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check; a `brigade-mode` route applies its own, such as `playbooks/minestrone/minestrone.md`, section Merge gates
   - tk The `brigade-mode` routes write "ready PR". I recommend: merge-ready PR
 - Signoff
