@@ -139,7 +139,7 @@ Restate invariants in each edit and compare with the original. "Keep unchanged" 
 
 ## 6. Errors
 
-Retry `429` and transient `5xx` with backoff. For invalid requests or moderation errors, inspect the returned error and change the request before retrying. Missing plan login or OpenRouter key is a readiness error, not permission to switch modes.
+The script retries a `429` with backoff, since the refused request billed nothing. A `5xx` may have made and billed an image: check the OpenRouter activity page before you run the request again. For invalid requests or moderation errors, inspect the returned error and change the request before retrying. Missing plan login or OpenRouter key is a readiness error, not permission to switch modes.
 
 ## 7. ChatGPT and Codex plans
 

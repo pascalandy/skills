@@ -6,7 +6,9 @@ import base64
 import io
 import json
 import stat
+import urllib.error
 import urllib.request
+from email.message import Message
 from pathlib import Path
 from typing import Any
 
@@ -332,6 +334,48 @@ def test_the_keyring_key_wins_over_the_variable(
         '{"ok":true,"plan":{"ready":false,"detail":"codex is not on PATH"},'
         '"openrouter":{"ready":true,"detail":"the keyring holds the OpenRouter key"}}\n'
     )
+
+
+@pytest.mark.parametrize(
+    ("status", "attempts", "error"),
+    [
+        (
+            502,
+            1,
+            (
+                "OpenRouter API 502 (502): upstream; the request may have made and "
+                "billed an image: check your OpenRouter activity before you run it again"
+            ),
+        ),
+        (429, 3, "OpenRouter API 429 (429): upstream; retry later"),
+    ],
+)
+def test_a_paid_request_retries_only_a_429(
+    env: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    status: int,
+    attempts: int,
+    error: str,
+) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-env")
+    sent: list[str] = []
+
+    def respond(request: urllib.request.Request, timeout: int) -> io.BytesIO:
+        sent.append(request.full_url)
+        body = io.BytesIO(b'{"error":{"message":"upstream"}}')
+        raise urllib.error.HTTPError(request.full_url, status, "fail", Message(), body)
+
+    monkeypatch.setattr(image_creator.urllib.request, "urlopen", respond)
+    monkeypatch.setattr(image_creator.time, "sleep", lambda seconds: None)
+    out = env / "out.png"
+    code, stdout, err = run(
+        capsys, "generate", "--model", "flare", "--prompt", "poster", "--out", str(out)
+    )
+    assert len(sent) == attempts
+    assert code == 1
+    assert failure(stdout, err)["errors"] == [error]
+    assert not out.exists()
 
 
 def test_without_any_openrouter_key_the_error_says_how_to_add_one(
