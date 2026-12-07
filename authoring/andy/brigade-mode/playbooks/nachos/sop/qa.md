@@ -21,7 +21,7 @@ Copy and check off this workflow:
 
 ## Report and handoff
 
-Post the report in your own thread. Then send it to Head Chef as `🧪 QA done · QA <q> <id4>`. Derive the verdict with the rule of step 7 of `qa-agent.md`. It replaces the verdict definition of the QA card, which keeps only its label and issue state. `ACCEPTED` with open `nit` findings is accepted with findings. `BLOCKED` ends the run with `🧪 QA end`, as below. Start with exactly these three PM summary lines, filled with observed facts:
+Post the report in your own thread. Then send it to Head Chef as `🧪 QA done · QA <q> <id4>`. If T3 refuses that send, e.g. from a QA machine whose T3 does not know Head Chef's machine, end your turn with the report as your final message: the result of your delegated task carries it to Head Chef. Derive the verdict with the rule of step 7 of `qa-agent.md`. It replaces the verdict definition of the QA card, which keeps only its label and issue state. `ACCEPTED` with open `nit` findings is accepted with findings. `BLOCKED` ends the run with `🧪 QA end`, as below. Start with exactly these three PM summary lines, filled with observed facts:
 
 ```text
 Scope: <outcome, journeys and tested SHA>

@@ -1,18 +1,18 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 71 and seed -6471158524030856068 with 1 worker on 20 cores with 6096MB heap and 64MB offheap memory [pid: 921136] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpv6ia4yrh/MergeDecision.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpv6ia4yrh/tmp/Integers.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpv6ia4yrh/tmp/Sequences.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpv6ia4yrh/tmp/FiniteSets.tla
-Parsing file /home/pascal/.cache/brigade-minestrone-models/tmpv6ia4yrh/tmp/Naturals.tla
+Running breadth-first search Model-Checking with fp 68 and seed -891088939750484717 with 1 worker on 20 cores with 910MB heap and 64MB offheap memory [pid: 3830532] (Linux 7.3.6-10-omarchy amd64, Eclipse Adoptium 25.0.5 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmptf4l_636/MergeDecision.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmptf4l_636/tmp/Integers.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmptf4l_636/tmp/Sequences.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmptf4l_636/tmp/FiniteSets.tla
+Parsing file /home/pascal/.cache/brigade-minestrone-models/tmptf4l_636/tmp/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module Integers
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module MergeDecision
-Starting... (2026-12-06 01:55:15)
+Starting... (2026-12-07 18:24:32)
 Computing initial states...
-Finished computing initial states: 2 distinct states generated at 2026-12-06 01:55:16.
+Finished computing initial states: 2 distinct states generated at 2026-12-07 18:24:33.
 Error: Invariant FixIsReported is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -67,7 +67,7 @@ State 1: <Initial predicate>
   fault |-> FALSE ]
 /\ sent = {}
 
-State 2: <CookGate line 195, col 3 to line 204, col 29 of module MergeDecision>
+State 2: <CookGate line 198, col 3 to line 207, col 29 of module MergeDecision>
 /\ bad = {}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {0},
@@ -119,7 +119,7 @@ State 2: <CookGate line 195, col 3 to line 204, col 29 of module MergeDecision>
   fault |-> FALSE ]
 /\ sent = {[k |-> "merging", h |-> 0, s |-> 0]}
 
-State 3: <Finding line 222, col 3 to line 227, col 17 of module MergeDecision>
+State 3: <Finding line 225, col 3 to line 230, col 17 of module MergeDecision>
 /\ bad = {"S9"}
 /\ toCk = <<>>
 /\ ck = [ ok |-> {0},
@@ -174,4 +174,5 @@ State 3: <Finding line 222, col 3 to line 227, col 17 of module MergeDecision>
 13 states generated, 12 distinct states found, 6 states left on queue.
 The depth of the complete state graph search is 3.
 The average outdegree of the complete state graph is 2 (minimum is 2, the maximum 3 and the 95th percentile is 3).
-Finished in 02s at (2026-12-06 01:55:16)
+Finished in 01s at (2026-12-07 18:24:33)
+Picked up JAVA_TOOL_OPTIONS: -Xms64m -Xmx1g

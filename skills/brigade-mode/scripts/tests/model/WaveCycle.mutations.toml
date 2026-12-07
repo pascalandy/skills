@@ -327,104 +327,120 @@ scenario = "WaveCycle.fullstop"
 rule = "NotDeferredMerged"
 scenario = "WaveCycle.base"
 
+[[mutation]]
+scenario = "WaveCycle.refused"
+off = ["RQaFinalReport"]
+breaks = "QaRunsOnce"
+seed = "synthetic: #1254, a QA agent whose send T3 refused ended with its report, and the Head Chef started a fresh agent"
+
 # --- Anchors: the prose of each rule that phase C or a review added -------
 
 [[anchor]]
 rule = "RDemoFromPlan"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "Put it in its own batch, with no stored dependencies: Launch reads them from the plan"
 
 [[anchor]]
 rule = "RDemoFromPlan"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "Launch a `WNN-DEMO` batch only when `plan_graph.py --ready` answers `ready` for its task: fetch `origin`, extract `plan/` at `origin/HEAD` into your work folder with `git archive`, write the graph of the wave file there with `plan_graph.py <wave file>`, then pipe the issue list into `--ready`"
 
 [[anchor]]
 rule = "ROneQaSlot"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "unless the QA task has one: it keeps one slot for the run, also when a wave review carries it"
 
 [[anchor]]
 rule = "RQaRetryCheck"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "Before a retry, check whether a launch already created the QA agent"
 
 [[anchor]]
 rule = "RQaConfirmStop"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "If the QA agent fails or stops without `🧪 QA done`, and no Stop came, confirm that it stopped acting on the environment, then start a fresh one once"
 
 [[anchor]]
 rule = "RKeepFindings"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "list under `[[forProductOwner]]` each finding, Cook report or answer of Pascal that waits for a Product Owner task, with its URL, until a launch message gives it as `Inputs`"
 
 [[anchor]]
 rule = "RFullStopNoReview"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "Never under full-stop: the run closes after the first wave, as a wave review would give its unmerged tasks a second Cook"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "While a wave review is due, that work goes in its `Inputs` instead"
 
 [[anchor]]
 rule = "RDemoNoPo"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "Run that check while no Product Owner task runs, and launch the batch before you start one"
 
 [[anchor]]
 rule = "RDemoFromPlan"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "If `--ready` names only blockers in another repository, launch once `gh issue view` shows each closed as completed"
 
 [[anchor]]
 rule = "RTrimRelaunch"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "A trimmed `WNN-DEMO` launches under [Product Owner](#product-owner) step 2 instead"
 
 [[anchor]]
 rule = "RKeepFindings"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "recorded Watchdog ids and `[[forProductOwner]]`"
 
 [[anchor]]
 rule = "RKeepFindings"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "For a triage, each entry of `[[forProductOwner]]`"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "the verdict and the report link of each QA item, and each entry of `[[forProductOwner]]`"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
-file = "playbooks/minestrone/sop/product-owner.md"
+file = "playbooks/nachos/sop/product-owner.md"
 text = "run Procedure B up to its checkpoint, with Procedure C on each discovery or finding of your `Inputs`"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "In a wave plan, send each finding to a Product Owner instead, as the `triage` row of [Product Owner](#product-owner) says"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "Send each answer to a Product Owner under the `triage` row of [Product Owner](#product-owner)"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
-file = "playbooks/minestrone/minestrone.md"
+file = "playbooks/nachos/nachos.md"
 text = "the findings go to a Product Owner, as the `triage` row of [Product Owner](sop/head-chef.md#product-owner) says"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
-file = "playbooks/minestrone/minestrone.md"
+file = "playbooks/nachos/nachos.md"
 text = "Each finding goes to a Product Owner task under the `triage` row of [Product Owner](sop/head-chef.md#product-owner)"
 
 [[anchor]]
 rule = "RQaPassGate"
-file = "playbooks/minestrone/minestrone.md"
+file = "playbooks/nachos/nachos.md"
 text = "After `rejected`, that task also adds the re-QA task, and the batch waits on that task"
+
+[[anchor]]
+rule = "RQaFinalReport"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "A QA agent whose task result ends with its QA report sent `🧪 QA done`: take that report as `🧪 QA done`, and start no fresh agent"
+
+[[anchor]]
+rule = "RQaFinalReport"
+file = "playbooks/nachos/sop/qa.md"
+text = "If T3 refuses that send, e.g. from a QA machine whose T3 does not know Head Chef's machine, end your turn with the report as your final message"

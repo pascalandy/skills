@@ -11,6 +11,7 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `MergeDecision.faults` | holds | nothing | nothing | 404 | 28 |
 | `MergeDecision.fullstop` | holds | nothing | nothing | 36 | 11 |
 | `MergeDecision.hardstop` | holds | nothing | nothing | 50 | 14 |
+| `MergeDecision.lost` | holds | nothing | nothing | 24 | 10 |
 | `MergeDecision.reach` | heavy | nothing | nothing | 541395 | 48 |
 | `MergeDecision.reorder` | holds | nothing | nothing | 495 | 21 |
 | `MergeDecision.reorderask` | holds | nothing | nothing | 27103 | 22 |
@@ -25,18 +26,18 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `stale-RFreezeNumbers-MergesWhatWasReviewed` | mutation | MergesWhatWasReviewed | MergesWhatWasReviewed | 193 | 9 |
 | `stale-RFreezeNumbers-DecisionCoversItsHeads` | mutation | DecisionCoversItsHeads | DecisionCoversItsHeads | 100 | 7 |
 | `reorder-RFreezeNumbers-BatchEnds` | mutation | a property | a property | 672 | partial |
-| `reorderask-RFreezeNumbers-BatchEnds` | mutation | a property | a property | 2451 | partial |
+| `reorderask-RFreezeNumbers-BatchEnds` | mutation | a property | a property | 4422 | partial |
 | `stale-RWithdrawAfterMerging-FixIsReported` | mutation | FixIsReported | FixIsReported | 12 | 3 |
 | `send-RWithdrawAfterMerging-FixIsReported` | mutation | FixIsReported | FixIsReported | 23 | 4 |
 | `stop-RStopVoidsAnnounced-StopVoidsUnusedApproval` | mutation | StopVoidsUnusedApproval | StopVoidsUnusedApproval | 142 | 7 |
 | `stop-RLandWholeStack-StackLandsWhole` | mutation | StackLandsWhole | StackLandsWhole | 195 | 8 |
-| `stop-RStopEndsLanding-BatchEnds` | mutation | a property | a property | 2040 | partial |
+| `stop-RStopEndsLanding-BatchEnds` | mutation | a property | a property | 4915 | partial |
 | `fullstop-RFullStopNoMerge-NoMergeUnderFullStop` | mutation | NoMergeUnderFullStop | NoMergeUnderFullStop | 11 | 4 |
 | `advance-RAdvScope-NoMergeOpenHardStop` | mutation | NoMergeOpenHardStop | NoMergeOpenHardStop | 52 | 8 |
 | `hardstop-RHardStopGate-NoMergeOpenHardStop` | mutation | NoMergeOpenHardStop | NoMergeOpenHardStop | 10 | 4 |
 | `send-RDropNeedsPascal-OnlyPascalDrops` | mutation | OnlyPascalDrops | OnlyPascalDrops | 10 | 3 |
 | `reorderask-RWithdrawAsk-nothing` | mutation | nothing | nothing | 27177 | 22 |
-| `send-RHeldAsks-ReadyGetsAnswer` | mutation | a property | a property | 1644 | partial |
+| `send-RHeldAsks-ReadyGetsAnswer` | mutation | a property | a property | 2139 | partial |
 | `send-RReapprove-MergesWhatWasReviewed` | mutation | MergesWhatWasReviewed | MergesWhatWasReviewed | 86 | 7 |
 | `send-RRecheck-MergesWhatWasReviewed` | mutation | MergesWhatWasReviewed | MergesWhatWasReviewed | 98 | 7 |
 | `send-RTrunkCheck-MergesOnCheckedTrunk` | mutation | MergesOnCheckedTrunk | MergesOnCheckedTrunk | 23 | 4 |
@@ -48,6 +49,7 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `stop-RStopClears-NoMergeDecisionAfterStop` | mutation | NoMergeDecisionAfterStop | NoMergeDecisionAfterStop | 30 | 5 |
 | `stopfast-RStopCook-StopVoidsUnusedApproval` | mutation | StopVoidsUnusedApproval | StopVoidsUnusedApproval | 40 | 7 |
 | `stop-RFinishRunning-OutcomeTellsTruth` | mutation | OutcomeTellsTruth | OutcomeTellsTruth | 449 | 10 |
+| `lost-RReconcile-BatchEnds` | mutation | a property | a property | 19 | partial |
 | `ReachServed` | reach | ReachServed | ReachServed | 3 | 2 |
 | `ReachAnnounced` | reach | ReachAnnounced | ReachAnnounced | 105 | 5 |
 | `ReachLanding` | reach | ReachLanding | ReachLanding | 465 | 7 |

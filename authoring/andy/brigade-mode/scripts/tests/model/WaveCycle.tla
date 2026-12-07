@@ -1,15 +1,15 @@
 ----------------------------- MODULE WaveCycle -----------------------------
 (***************************************************************************)
-(* The wave cycle of the minestrone route at the Head Chef: which batch,   *)
+(* The wave cycle of the nachos route at the Head Chef: which batch,       *)
 (* QA item, demo batch and Product Owner task may start, from which        *)
 (* registry state, and when a wave ends.                                   *)
 (*                                                                         *)
-(* The spec models the route as its prose is written after phase C.      *)
+(* The spec models the route as its prose is written after phase C.        *)
 (* Citations use these prefixes:                                           *)
-(*   MN/  authoring/andy/brigade-mode/playbooks/minestrone/                *)
-(*   HC/  MN/sop/head-chef.md                                              *)
-(*   PO/  MN/sop/product-owner.md                                          *)
-(*   CC/  MN/sop/cook-closing.md                                           *)
+(*   NA/  authoring/andy/brigade-mode/playbooks/nachos/                    *)
+(*   HC/  NA/sop/head-chef.md                                              *)
+(*   PO/  NA/sop/product-owner.md                                          *)
+(*   CC/  NA/sop/cook-closing.md                                           *)
 (*   SM/  authoring/andy/rolling-wave-planning/references/state-machines.md*)
 (*                                                                         *)
 (* Each rule the prose states is a constant R<Name>, TRUE in every         *)
@@ -22,9 +22,9 @@
 (* can add the fix task c to the active wave. Wave 2 holds the task e when *)
 (* WithE, plus what a wave review carries or adds. The QA task q verifies  *)
 (* a. One card per batch: the batch of task t in wave w is <<t, w>>.       *)
-(* After a rejected verdict, the Product Owner task that takes its        *)
-(* finding, a triage or a due wave review (HC/:115), adds the re-QA       *)
-(* task r, which verifies c; b then waits on r (MN/minestrone.md:138).    *)
+(* After a rejected verdict, the Product Owner task that takes its         *)
+(* finding, a triage or a due wave review (HC/:118), adds the re-QA        *)
+(* task r, which verifies c; b then waits on r (NA/nachos.md:138).         *)
 (* The plan-level rules of rolling-wave-planning are assumptions of the    *)
 (* environment, each cited to SM/.                                         *)
 (***************************************************************************)
@@ -33,41 +33,44 @@ EXTENDS Naturals, FiniteSets
 CONSTANTS
   \* --- Environment -----------------------------------------------------
   Mode,       \* "send" (full-send) or "stop" (full-stop), HC/:10
-  Gate,       \* batch b waits on the QA item q, MN/minestrone.md:138
-  Findings,   \* a Cook's report or a QA finding can arrive, HC/:115
-  Defer,      \* a triage can defer a card to the wave review, HC/:117
+  Gate,       \* batch b waits on the QA item q, NA/nachos.md:138
+  Findings,   \* a Cook's report or a QA finding can arrive, HC/:118
+  Defer,      \* a triage can defer a card to the wave review, HC/:120
   Verdicts,   \* the verdicts a QA agent can give
   WithE,      \* wave 2 holds the new task e
-  Flaky,      \* the agent link of the QA machine can go down once, HC/:69
+  Flaky,      \* the agent link of the QA machine can go down once, HC/:72
   Crash,      \* the Head Chef can lose one turn between a write and its effect
   FalseFail,  \* a QA attempt can look failed while it keeps acting
-  StopEv,     \* Pascal can say Stop, HC/:179
+  StopEv,     \* Pascal can say Stop, HC/:182
+  Refused,    \* T3 can refuse the QA agent's send, so its report is its task result
   \* --- Rules the prose states (TRUE in every scenario) -----------------
-  RReadyWave,        \* HC/:8, MN/minestrone.md:130
-  ROnePo,            \* HC/:109
-  RRetryCheck,       \* HC/:130
-  RDemoStop,         \* HC/:8, HC/:114, HC/:121 (fix 9a09581a)
-  RTrimRelaunch,     \* HC/:136
-  RQaOnMerge,        \* HC/:65 (fix 53a5feca)
-  RQaPassGate,       \* HC/:77, MN/minestrone.md:138
+  RReadyWave,        \* HC/:8, NA/nachos.md:130
+  ROnePo,            \* HC/:112
+  RRetryCheck,       \* HC/:133
+  RDemoStop,         \* HC/:8, HC/:117, HC/:124 (fix 9a09581a)
+  RTrimRelaunch,     \* HC/:139
+  RQaOnMerge,        \* HC/:68 (fix 53a5feca)
+  RQaPassGate,       \* HC/:80, NA/nachos.md:138
   RPoClosesEpic,     \* CC/:33 (fix 37fc2011)
   RFullStopLaunch,   \* HC/:15 (fix 6cb19af9)
-  RFullStopQa,       \* HC/:65, MN/minestrone.md:138
-  RDeferCut,         \* HC/:119
-  RDeferNoQa,        \* HC/:120
-  RDeferStopWaiters, \* HC/:121
-  RReviewGate,       \* HC/:114
-  RStopNoLaunch,     \* HC/:179
-  RStopMarks,        \* HC/:179
+  RFullStopQa,       \* HC/:68, NA/nachos.md:138
+  RDeferCut,         \* HC/:122
+  RDeferNoQa,        \* HC/:123
+  RDeferStopWaiters, \* HC/:124
+  RReviewGate,       \* HC/:117
+  RStopNoLaunch,     \* HC/:182
+  RStopMarks,        \* HC/:182
   \* --- Rules phase C added (FALSE gives the route at 37fc2011) ---------
   RDemoFromPlan,       \* C1, HC/:8, HC/:15: the demo batch asks plan_graph.py --ready
   RDemoNoPo,           \* C1, HC/:15: the demo check runs while no PO task runs, launch before the next one
-  ROneQaSlot,          \* C2, C3, HC/:65: one qa-<q> slot for each QA task, kept when carried
-  RQaRetryCheck,       \* C4, HC/:72: before a QA retry, check for an earlier launch
-  RQaConfirmStop,      \* C6, HC/:72: before a fresh QA agent, confirm the old one stopped
+  ROneQaSlot,          \* C2, C3, HC/:68: one qa-<q> slot for each QA task, kept when carried
+  RQaRetryCheck,       \* C4, HC/:75: before a QA retry, check for an earlier launch
+  RQaConfirmStop,      \* C6, HC/:75: before a fresh QA agent, confirm the old one stopped
   RKeepFindings,       \* C5, HC/:3, HC/:46: [[forProductOwner]] survives a rebuild
-  RFindingJoinsReview, \* Q-W1 (b), HC/:115, HC/:155, PO/:22: the work joins the review inputs
-  RFullStopNoReview    \* Q-W2 (a), HC/:114: under full-stop no wave review, Close after wave 1
+  RFindingJoinsReview, \* Q-W1 (b), HC/:118, HC/:158, PO/:22: the work joins the review inputs
+  RFullStopNoReview,   \* Q-W2 (a), HC/:117: under full-stop no wave review, Close after wave 1
+  \* --- Rule of the nachos route ------------------------------------------
+  RQaFinalReport       \* #1254, HC/:75, NA/sop/qa.md:24: a task result that ends with the report is `🧪 QA done`
 
 Tasks == {"a", "b", "c", "d", "e"}
 Impl  == {"a", "b", "c", "e"}          \* implementation tasks, not the demo
@@ -79,13 +82,13 @@ Launched == {"run", "merged", "delivered"}
 FinalB   == {"none", "delivered", "stopped"}
 
 VARIABLES
-  ready,     \* the latest wave a `📋 Plan ready` named, 0 = none (HC/:142)
+  ready,     \* the latest wave a `📋 Plan ready` named, 0 = none (HC/:145)
   active,    \* the active wave of the plan; 3 = no wave left (SM/:134)
-  aligned,   \* the last wave the Head Chef aligned (HC/:145)
+  aligned,   \* the last wave the Head Chef aligned (HC/:148)
   rv,        \* the last wave whose wave review started
   wv,        \* wave of each task in the committed plan, 0 = not in the plan
   ts,        \* GitHub state of each card: "todo", "merged", "open" (ready PR, full-stop)
-  deferred,  \* cards a triage deferred, recorded by the Head Chef (HC/:119)
+  deferred,  \* cards a triage deferred, recorded by the Head Chef (HC/:122)
   cutPend,   \* cards whose `⏹️ Cut` is sent and not yet received
   bs,        \* batch slot state in watch.toml and Cook phase; "checked": the
              \* demo check answered ready and the batch is not yet launched (HC/:15)
@@ -125,7 +128,7 @@ PoRunning == po["handoff"] + po["review"] + po["triage"]
 Delivered(x) == \E v \in W : bs[<<x, v>>] = "delivered"
 OtherFinal(w) == \A t \in Tasks \ {"d"} : bs[<<t, w>>] \in FinalB
 AllFinal(w) == OtherFinal(w) /\ bs[<<"d", w>>] \in FinalB
-\* "no QA item of that wave runs" (HC/:114): a queued slot does not run. The
+\* "no QA item of that wave runs" (HC/:117): a queued slot does not run. The
 \* QA item of wave w is q when the plan holds q in w, whatever slot runs it.
 QaRuns(w) == qw = w /\ \E s \in W : qs[s] = "run" \/ qAgents[s] > 0
 \* A passing verdict for the QA gate of b: q's own, or its re-QA task's
@@ -141,17 +144,17 @@ Blockers(k) == IF RDemoFromPlan /\ k[1] = "d" THEN PlanBlockers(k[2]) ELSE deps[
 DepsDone(k) == IF RDemoFromPlan /\ k[1] = "d"
                THEN \A x \in PlanBlockers(k[2]) : ts[x] = "merged"
                ELSE \A x \in deps[k] : Delivered(x)
-\* "launch no further batch or Product Owner task" after Stop (HC/:179)
+\* "launch no further batch or Product Owner task" after Stop (HC/:182)
 CanLaunch == ~closed /\ (RStopNoLaunch => ~stopped)
-\* "Run one Product Owner task at a time for each repository" (HC/:109).
+\* "Run one Product Owner task at a time for each repository" (HC/:112).
 \* HC/:15 a checked demo batch launches before the Head Chef starts a PO task.
 CanStartPo == CanLaunch /\ (ROnePo => PoRunning = 0)
               /\ \A k \in Keys : bs[k] # "checked"
-\* "Each batch of the active wave is final ... and no QA item of that wave runs" (HC/:114)
+\* "Each batch of the active wave is final ... and no QA item of that wave runs" (HC/:117)
 ReviewDue == active <= 2 /\ aligned = active /\ rv < active
              /\ AllFinal(active) /\ ~QaRuns(active)
              /\ (Mode = "stop" => ~RFullStopNoReview)
-\* A QA slot that the Head Chef may still register (HC/:65, HC/:120). With
+\* A QA slot that the Head Chef may still register (HC/:68, HC/:123). With
 \* ROneQaSlot, the slot is keyed by the QA task: a carried QA task keeps the
 \* slot it has, and the next Align registers none.
 QaOpen(s) == qw = s /\ aligned >= s /\ qs[s] = "none"
@@ -184,14 +187,14 @@ Init ==
 (* Product Owner tasks at the Head Chef                                    *)
 (***************************************************************************)
 
-\* Register po-<p> (HC/:129), launch (HC/:131); the threadId write follows (HC/:133)
+\* Register po-<p> (HC/:132), launch (HC/:134); the threadId write follows (HC/:136)
 StartPo(kind) ==
   /\ po' = [po EXCEPT ![kind] = @ + 1]
   /\ poPend' = kind
   /\ badStop' = (badStop \/ stopped)
 
 \* HC/:8 "If no `📋 Plan ready` names a wave that agents can start, run a hand-off"
-\* HC/:113 hand-off: "Align needs a wave that agents can start"
+\* HC/:116 hand-off: "Align needs a wave that agents can start"
 StartHandoff ==
   /\ ready = 0 /\ aligned = 0 /\ po["handoff"] = 0 /\ CanStartPo
   /\ StartPo("handoff")
@@ -200,7 +203,7 @@ StartHandoff ==
                  poIn, epic, reopened, trim, stopped, closed, crashes, fails,
                  downs, linkUp, discovered, qaFound, early, badCode, badReview>>
 
-\* HC/:133 "Done when ... the slot holds its threadId"
+\* HC/:136 "Done when ... the slot holds its threadId"
 WritePo ==
   /\ poPend # "none" /\ ~poLost
   /\ poPend' = "none"
@@ -211,7 +214,7 @@ WritePo ==
                  badReview, badStop>>
 
 \* Environment: the Head Chef turn ends between t3_thread_launch and the
-\* threadId write; the slot shows threadId "" (MN/sop/watchdog.md:25)
+\* threadId write; the slot shows threadId "" (NA/sop/watchdog.md:25)
 LosePoWrite ==
   /\ Crash /\ crashes = 0 /\ poPend # "none" /\ ~poLost
   /\ poLost' = TRUE /\ crashes' = 1
@@ -221,7 +224,7 @@ LosePoWrite ==
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
-\* HC/:130 "Before a retry, check whether a launch already created the thread"
+\* HC/:133 "Before a retry, check whether a launch already created the thread"
 RetryPo ==
   /\ poLost /\ ~closed
   /\ po' = IF RRetryCheck \/ stopped THEN po
@@ -232,7 +235,7 @@ RetryPo ==
                  epic, reopened, trim, stopped, closed, crashes, fails, downs,
                  linkUp, discovered, qaFound, early, badCode, badReview, badStop>>
 
-\* PO/:47 `📋 Plan ready`; HC/:142 "Record the wave"
+\* PO/:47 `📋 Plan ready`; HC/:145 "Record the wave"
 PoHandoffDone ==
   /\ po["handoff"] > 0 /\ ~stopped
   /\ po' = [po EXCEPT !["handoff"] = @ - 1]
@@ -254,7 +257,7 @@ PoStopped(kind) ==
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
-\* HC/:115 triage: "A QA finding, a Cook's report or Pascal brings work that
+\* HC/:118 triage: "A QA finding, a Cook's report or Pascal brings work that
 \* the plan did not include". Q-W1 (b): while a wave review is due, the
 \* work waits for that wave review's inputs instead.
 TriagePolicy == RFindingJoinsReview => ~ReviewDue
@@ -270,7 +273,7 @@ StartTriage ==
 
 \* The triage adds the fix task c to the active wave (SM/:149 T1, SM/:189 F2).
 \* SM/:225 D2: the plan adds c to a todo demo task's blocked_by.
-\* HC/:146 "Put each new task in a batch under Launch". Nothing updates a
+\* HC/:149 "Put each new task in a batch under Launch". Nothing updates a
 \* stored copy of the demo's dependencies: with RDemoFromPlan there is none,
 \* without it the queued WNN-DEMO slot goes stale (lead W-L1).
 \* SM/:216 E5: a closed epic that gains a task opens again.
@@ -282,15 +285,15 @@ TriageAddsFix ==
   /\ reopened' = (reopened \/ epic = "closed")
   /\ UNCHANGED <<deps, deferred, cutPend>>
 
-\* HC/:117-121: the triage defers card x to the wave review
+\* HC/:120-124: the triage defers card x to the wave review
 TriageDefers(x) ==
   /\ Defer /\ x \in {"a", "b"} /\ wv[x] = active /\ active <= 2
   /\ ts[x] = "todo" /\ x \notin deferred
   /\ bs[<<x, active>>] \in {"queued", "run"}
   /\ deferred' = deferred \cup {x}
-  \* HC/:119 "Send the Cook of that card `⏹️ Cut <card>`"
+  \* HC/:122 "Send the Cook of that card `⏹️ Cut <card>`"
   /\ cutPend' = IF RDeferCut /\ bs[<<x, active>>] = "run" THEN cutPend \cup {x} ELSE cutPend
-  \* HC/:121 "Mark as stopped ... each queued batch that waits only on the card or on that QA item"
+  \* HC/:124 "Mark as stopped ... each queued batch that waits only on the card or on that QA item"
   /\ bs' = [k \in Keys |->
              IF k = <<x, active>> /\ bs[k] = "queued" THEN "stopped"
              ELSE IF RDeferStopWaiters /\ x = "a" /\ Gate /\ k = <<"b", active>>
@@ -305,7 +308,7 @@ PoTriageDone ==
   /\ \/ TriageAddsFix
      \/ \E x \in {"a", "b"} : TriageDefers(x)
      \/ (wv["c"] # 0 \/ active > 2) /\ UNCHANGED <<wv, bs, deps, epic, reopened, deferred, cutPend>>
-  \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task".
+  \* NA/nachos.md:138 "After `rejected`, that task also adds the re-QA task".
   \* A rejection that came while this task ran still waits in findings. When
   \* any finding waits at its end, the next triage adds r; b stays queued
   /\ rq' = IF verdict = "fail" /\ rq = "none" /\ findings = 0 THEN "todo" ELSE rq
@@ -314,7 +317,7 @@ PoTriageDone ==
                  crashes, fails, downs, linkUp, discovered, qaFound, early,
                  badCode, badReview, badStop>>
 
-\* HC/:114 wave review. HC/:155 "Inputs: for a wave review, the outcome and
+\* HC/:117 wave review. HC/:158 "Inputs: for a wave review, the outcome and
 \* the PRs of each batch, and the verdict ... of each QA item". Q-W1 (b): the
 \* pending findings join the inputs. Q-W2 (a): under full-stop no wave review
 \* starts, and the run reports after the first wave.
@@ -333,7 +336,7 @@ StartReview ==
                  discovered, qaFound, early, badCode>>
 
 \* PO/:12 the PO asks Head Chef for the trimmed WNN-DEMO run. Under full-stop
-\* no wave review runs (HC/:114), so the request never comes.
+\* no wave review runs (HC/:117), so the request never comes.
 PoAskTrim ==
   /\ po["review"] > 0 /\ active = 1 /\ trim = "none" /\ Mode = "send"
   /\ bs[<<"d", 1>>] = "stopped" /\ ~stopped
@@ -344,7 +347,7 @@ PoAskTrim ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* HC/:136 "launch a new Cook batch for it ... blocked by no unfinished task"
+\* HC/:139 "launch a new Cook batch for it ... blocked by no unfinished task"
 LaunchTrim ==
   /\ trim = "asked" /\ RTrimRelaunch /\ CanLaunch
   /\ trim' = "run"
@@ -355,7 +358,7 @@ LaunchTrim ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview>>
 
-\* The trimmed demo Cook delivers, or stops after Stop (HC/:136)
+\* The trimmed demo Cook delivers, or stops after Stop (HC/:139)
 TrimEnds ==
   /\ trim = "run"
   /\ trim' = IF stopped THEN "stopped" ELSE "done"
@@ -398,8 +401,8 @@ PoReviewDone ==
   /\ po' = [po EXCEPT !["review"] = @ - 1]
   /\ poIn' = 0
   /\ deferred' = {}
-  \* MN/minestrone.md:138 "After `rejected`, that task also adds the re-QA task":
-  \* a rejection that came while the review was due is in its Inputs (HC/:115)
+  \* NA/nachos.md:138 "After `rejected`, that task also adds the re-QA task":
+  \* a rejection that came while the review was due is in its Inputs (HC/:118)
   /\ rq' = IF verdict = "fail" /\ rq = "none" /\ poIn > 0 /\ findings = 0
            THEN "todo" ELSE rq
   /\ UNCHANGED <<aligned, rv, ts, cutPend, bs, deps, verdict, qs, qAgents, qPend,
@@ -411,9 +414,9 @@ PoReviewDone ==
 (* Align and Launch of batches                                             *)
 (***************************************************************************)
 
-\* HC/:145 "After a hand-off or a wave review, do Align steps 2 to 5 on the
+\* HC/:148 "After a hand-off or a wave review, do Align steps 2 to 5 on the
 \* ready wave". HC/:8: the tasks of the wave are the cards; WNN-DEMO goes in
-\* its own batch "with no stored dependencies". MN/minestrone.md:130
+\* its own batch "with no stored dependencies". NA/nachos.md:130
 \* "Head Chef maps and launches only a wave that a Product Owner reported ready".
 Align(w) ==
   /\ aligned = w - 1 /\ CanLaunch
@@ -432,7 +435,7 @@ Align(w) ==
 
 \* HC/:15 "Wait for dependencies to be delivered." "When the cards of a batch
 \* wait on a QA item, wait until the QA item row of Decisions releases the
-\* batch." HC/:77 "In a wave plan, they launch only on a passing verdict".
+\* batch." HC/:80 "In a wave plan, they launch only on a passing verdict".
 \* HC/:15 "A full-stop batch delivers without merging: do not launch a batch
 \* that needs its merged code". HC/:15 "Launch a `WNN-DEMO` batch only when
 \* `plan_graph.py --ready` answers `ready` for its task": with RDemoFromPlan,
@@ -478,8 +481,8 @@ FullStopMark(k) ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* HC/:8 and HC/:114 "mark any queued WNN-DEMO blocked only by unfinished
-\* tasks stopped first"; HC/:121 the same after a deferral
+\* HC/:8 and HC/:117 "mark any queued WNN-DEMO blocked only by unfinished
+\* tasks stopped first"; HC/:124 the same after a deferral
 DemoStop(w) ==
   /\ RDemoStop /\ bs[<<"d", w>>] = "queued" /\ OtherFinal(w)
   /\ ~DepsDone(<<"d", w>>)
@@ -495,10 +498,10 @@ DemoStop(w) ==
 (* or under full-stop ends ready, or the batch is cut or stopped.          *)
 (***************************************************************************)
 
-\* CC/:21 `Cards merged`, then HC/:65 "Check this on each `Cards merged`
+\* CC/:21 `Cards merged`, then HC/:68 "Check this on each `Cards merged`
 \* notice; a batch still deploying or closing does not delay it". The Head
 \* Chef's reaction to the notice is folded into the step. A merge already
-\* running finishes even when a `⏹️ Cut` is in flight (MN/sop/cook-run.md:104).
+\* running finishes even when a `⏹️ Cut` is in flight (NA/sop/cook-run.md:104).
 CookMerge(k) ==
   /\ bs[k] = "run" /\ Mode = "send"
   /\ ts' = [ts EXCEPT ![k[1]] = "merged"]
@@ -536,7 +539,7 @@ CookReady(k) ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* MN/sop/cook-run.md:91 the Cook receives `⏹️ Cut <card>`; its one card is
+\* NA/sop/cook-run.md:91 the Cook receives `⏹️ Cut <card>`; its one card is
 \* cut, so the batch ends ⏹️
 CookCut(k) ==
   /\ k[1] \in cutPend /\ bs[k] = "run"
@@ -558,7 +561,7 @@ CutLate(x) ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* MN/sop/cook-run.md:104 Stop; a merge already running finishes (merged
+\* NA/sop/cook-run.md:104 Stop; a merge already running finishes (merged
 \* batches still deliver)
 CookStop(k) ==
   /\ stopped /\ bs[k] = "run"
@@ -569,7 +572,7 @@ CookStop(k) ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* Environment: a Cook reports work the plan did not include (HC/:78, HC/:115)
+\* Environment: a Cook reports work the plan did not include (HC/:81, HC/:118)
 Discover ==
   /\ Findings /\ ~discovered /\ \E k \in Keys : bs[k] = "run"
   /\ discovered' = TRUE /\ findings' = findings + 1
@@ -582,7 +585,7 @@ Discover ==
 (* QA items                                                                *)
 (***************************************************************************)
 
-\* HC/:65 register qa-<q> once every card it tests is merged. Without
+\* HC/:68 register qa-<q> once every card it tests is merged. Without
 \* RQaOnMerge, the parent rule of 53a5feca: once every batch it tests is delivered.
 CardsOk == IF RQaOnMerge THEN ts["a"] = "merged" ELSE Delivered("a")
 
@@ -595,7 +598,7 @@ Register(s) ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* HC/:65 "Under full-stop, mark the QA item and the batches that wait on it
+\* HC/:68 "Under full-stop, mark the QA item and the batches that wait on it
 \* stopped instead". Without the rule, a full-stop QA item registers on the
 \* delivered batch, as the parent rule of 53a5feca would.
 FullStopQa(s) ==
@@ -612,9 +615,9 @@ FullStopQa(s) ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* HC/:69 GUI QA needs the agent link `reachable`; HC/:72 delegate_task.
+\* HC/:72 GUI QA needs the agent link `reachable`; HC/:75 delegate_task.
 \* RQaRetryCheck: "Before a retry, check whether a launch already created the
-\* QA agent", as HC/:20 and HC/:130 say for a Cook and a Product Owner.
+\* QA agent", as HC/:20 and HC/:133 say for a Cook and a Product Owner.
 \* Without it, the retry after a lost taskId write starts a second agent.
 LaunchQa(s) ==
   /\ qs[s] = "queued" /\ CanLaunch /\ (Flaky => linkUp)
@@ -631,7 +634,7 @@ LaunchQa(s) ==
                  reopened, trim, stopped, closed, crashes, fails, downs, linkUp,
                  discovered, qaFound, early, badReview>>
 
-\* HC/:72 "Done when the slot holds its taskId"
+\* HC/:75 "Done when the slot holds its taskId"
 WriteQa(s) ==
   /\ qPend[s]
   /\ qPend' = [qPend EXCEPT ![s] = FALSE]
@@ -654,10 +657,10 @@ LoseQaWrite(s) ==
                  epic, reopened, trim, stopped, closed, fails, downs, linkUp,
                  discovered, qaFound, early, badCode, badReview, badStop>>
 
-\* A QA agent sends `🧪 QA done` (MN/sop/qa.md). A verdict never changes
+\* The Head Chef records a QA report as `🧪 QA done`. A verdict never changes
 \* (SM/:178). A `rejected` verdict has a finding (SM/:53 S12). In a wave plan,
-\* each finding goes to a Product Owner triage (HC/:78).
-QaDone(s) ==
+\* each finding goes to a Product Owner triage (HC/:81).
+QaAccept(s) ==
   /\ qAgents[s] > 0
   /\ qAgents' = [qAgents EXCEPT ![s] = @ - 1]
   /\ qPend' = [qPend EXCEPT ![s] = FALSE]
@@ -672,7 +675,31 @@ QaDone(s) ==
                  stopped, closed, crashes, fails, downs, linkUp, discovered,
                  early, badCode, badReview, badStop, rq>>
 
-\* HC/:72 "If the QA agent fails or stops without `🧪 QA done`, and no Stop
+\* A QA agent sends `🧪 QA done` (NA/sop/qa.md), unless T3 refuses that send
+QaDone(s) == ~Refused /\ QaAccept(s)
+
+\* T3 refuses the QA agent's `🧪 QA done`, e.g. from a QA machine whose T3
+\* does not know the Head Chef's machine, so the report is the final message
+\* of its task (NA/sop/qa.md:24). RQaFinalReport: the Head Chef takes that
+\* result as `🧪 QA done` (HC/:75). Without it, the result reads as a stop
+\* without `🧪 QA done`, and a fresh agent runs the QA again.
+QaReportOnly(s) ==
+  /\ Refused /\ qAgents[s] > 0 /\ qs[s] = "run" /\ ~stopped
+  /\ IF RQaFinalReport
+       THEN QaAccept(s)
+       ELSE /\ fails = 0
+            /\ qAgents' = [qAgents EXCEPT ![s] = @ - 1]
+            /\ qPend' = [qPend EXCEPT ![s] = FALSE]
+            /\ qs' = [qs EXCEPT ![s] = "queued"]
+            /\ fails' = 1
+            /\ verdict' \in (IF verdict = "none" THEN Verdicts ELSE {verdict})
+            /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs,
+                           deps, qw, rq, qLost, findings, lost, po, poPend, poLost,
+                           poIn, epic, reopened, trim, stopped, closed, crashes,
+                           downs, linkUp, discovered, qaFound, early, badCode,
+                           badReview, badStop>>
+
+\* HC/:75 "If the QA agent fails or stops without `🧪 QA done`, and no Stop
 \* came, start a fresh one once"
 QaFail(s) ==
   /\ fails = 0 /\ qAgents[s] > 0 /\ qs[s] = "run" /\ ~stopped
@@ -700,7 +727,7 @@ QaFalseFail(s) ==
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
-\* MN/minestrone.md:138: the re-QA task r verifies the fix task c (SM/:176),
+\* NA/nachos.md:138: the re-QA task r verifies the fix task c (SM/:176),
 \* and batch b waits on it. Its slot follows the
 \* same steps as q's and is not modeled again: it passes once c merged.
 ReQaDone ==
@@ -722,7 +749,7 @@ LinkDown ==
                  crashes, fails, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
-\* Pascal restores the agent link (HC/:69)
+\* Pascal restores the agent link (HC/:72)
 LinkUp ==
   /\ ~linkUp
   /\ linkUp' = TRUE
@@ -750,7 +777,7 @@ Rebuild ==
                  epic, reopened, trim, stopped, closed, fails, downs, linkUp,
                  discovered, qaFound, early, badCode, badReview, badStop>>
 
-\* HC/:179 On Pascal's Stop: "Cancel each active QA agent with task_cancel.
+\* HC/:182 On Pascal's Stop: "Cancel each active QA agent with task_cancel.
 \* Mark unlaunched batches, queued QA items and queued QA fixes stopped"
 Stop ==
   /\ StopEv /\ ~stopped /\ ~closed
@@ -767,7 +794,7 @@ Stop ==
                  reopened, closed, crashes, fails, downs, linkUp, discovered,
                  qaFound, early, badCode, badReview, badStop>>
 
-\* HC/:183 Close "once each launched Cook and Product Owner is final and
+\* HC/:186 Close "once each launched Cook and Product Owner is final and
 \* settled, every queued batch ran, was cut or stopped, and every QA item and
 \* QA fix reported or was stopped". Q-W2 (a): under full-stop the run reports
 \* after the first wave's batches are final, with no wave review.
@@ -807,6 +834,7 @@ Next ==
   \/ Discover
   \/ \E s \in W : Register(s) \/ FullStopQa(s) \/ LaunchQa(s) \/ WriteQa(s)
                   \/ LoseQaWrite(s) \/ QaDone(s) \/ QaFail(s) \/ QaFalseFail(s)
+                  \/ QaReportOnly(s)
   \/ ReQaDone \/ LinkDown \/ LinkUp \/ Rebuild \/ Stop \/ Close \/ Done
 
 \* Every actor keeps acting: weak fairness on each step that is not an
@@ -826,6 +854,7 @@ Fairness ==
   /\ \A x \in Tasks : WF_vars(CutLate(x))
   /\ \A s \in W : /\ WF_vars(Register(s)) /\ WF_vars(FullStopQa(s))
                   /\ WF_vars(LaunchQa(s)) /\ WF_vars(WriteQa(s)) /\ WF_vars(QaDone(s))
+                  /\ WF_vars(QaReportOnly(s))
   /\ WF_vars(ReQaDone) /\ WF_vars(LinkUp) /\ WF_vars(Close)
 
 Spec == Init /\ [][Next]_vars /\ Fairness
@@ -864,6 +893,8 @@ DeferredStaysCut ==
 QaStartsOnMerge ==
   \A s \in W : ~(/\ QaOpen(s) /\ Mode = "send" /\ ~stopped /\ ~closed
                  /\ ts["a"] = "merged" /\ \E v \in W : bs[<<"a", v>>] = "merged")
+\* #1254: a QA item whose agent gave a verdict never runs again
+QaRunsOnce == \A s \in W : qs[s] = "queued" => verdict = "none"
 \* Rule 11 (safety half): no finding is lost when the Head Chef rebuilds
 NoFindingLost == lost = 0
 \* Added rule A: a wave review starts only when every batch of its wave is
@@ -873,16 +904,16 @@ ReviewSeesFinalWave == ~badReview
 \* is open, merged or in work
 OneCookPerTask ==
   \A x \in Impl : Cardinality({v \in W : bs[<<x, v>>] \in Launched}) <= 1
-\* Added rule C: after Pascal's Stop, nothing new starts (HC/:179)
+\* Added rule C: after Pascal's Stop, nothing new starts (HC/:182)
 NothingStartsAfterStop == ~badStop
 \* Added rule D: once a Product Owner task took the finding of a rejected
 \* verdict, a triage or a due wave review, the plan holds the re-QA task,
-\* unless Stop came first (MN/minestrone.md:138, HC/:115)
+\* unless Stop came first (NA/nachos.md:138, HC/:118)
 RejectionGetsReQa ==
   (verdict = "fail" /\ qaFound /\ findings = 0 /\ PoRunning = 0 /\ ~stopped)
     => rq # "none"
 \* Added rule E: under full-stop, the final report comes after the first wave
-\* was aligned, with no wave review and its QA item stopped (HC/:114, HC/:183)
+\* was aligned, with no wave review and its QA item stopped (HC/:117, HC/:186)
 FullStopClosesAfterWave1 ==
   (closed /\ Mode = "stop" /\ ~stopped)
     => /\ aligned >= 1 /\ rv = 0 /\ AllFinal(1)
@@ -892,8 +923,8 @@ FullStopClosesAfterWave1 ==
 \* whatever happened to the demo (full-send)
 ReviewStarts == <>(rv >= 1 \/ stopped \/ Mode = "stop")
 \* Rule 11 (liveness half): every pending finding reaches a Product Owner
-\* After Stop, no Product Owner task starts (HC/:179): a pending finding then
-\* goes to the final report, and its finding issue stays on GitHub (HC/:80)
+\* After Stop, no Product Owner task starts (HC/:182): a pending finding then
+\* goes to the final report, and its finding issue stays on GitHub (HC/:83)
 FindingsReachPo == [](findings > 0 => <>(findings = 0 \/ stopped))
 \* Rule 13: the run ends with the Head Chef's final report
 Ends == <>closed
