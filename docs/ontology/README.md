@@ -2,7 +2,7 @@
 
 The vocabulary, relations and actors of the software lifecycle that the skills of this repository share: delegation, planning, delivery and verification. It has five rungs, and each rung uses only the rungs below it. This ontology is in light mode, so 04 and 05 hold only their placeholder
 
-Read it before you name a lifecycle concept in a skill. An agent never loads it during a task: each term names, in `Note`, the skill that defines it, and that skill carries its own definition
+Read it before you name a lifecycle concept in a skill. An agent that runs a skill never loads it: each term names, in `Note`, the skill that defines it, and that skill carries its own definition
 
 ## Rungs
 
@@ -12,7 +12,7 @@ Read it before you name a lifecycle concept in a skill. An agent never loads it 
 - [04-knowledge-graph.md](04-knowledge-graph.md): what is true?
 - [05-guardrails.md](05-guardrails.md): what is refused or required, and who checks it?
 
-The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy/qa-loop/docs/glossary/README.md), such as Check, Code review, Proof, QA and UAT; this ontology cites it and does not redefine them
+The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy/qa-loop/docs/glossary/README.md), such as Check, Code review, Proof, QA and UAT, and its actors, such as QA agent and Code reviewer; this ontology cites it and does not redefine them
 
 ## Contexts
 

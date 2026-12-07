@@ -7,7 +7,7 @@
   - Responsibilities:
     - chooses the delivery mode; `oem` makes full stop the default
     - settles a question that no evidence can settle
-  - Note: other contexts name this actor PM (wave plan, QA), Executive Chef and Product Manager (brigade), and operator (`poteto-mode`). A skill that only Pascal uses can name Pascal
+  - Note: other contexts name this actor PM (wave plan, QA), Executive Chef (brigade), Product Manager (brigade, grooming), and operator (`poteto-mode`). A skill that only Pascal uses can name Pascal
 - Agent
   - Role: a model session that runs skills for the user
   - Note: a worker is an agent that another agent starts (01-taxonomy.md)

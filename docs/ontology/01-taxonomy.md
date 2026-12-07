@@ -12,6 +12,7 @@
   - Def: a child agent that T3 Code starts with `delegate_task` and shows under its parent thread
   - Is not: a subagent, which the harness starts with its own tool
   - Note: `t3-runtime`, section Pick the mechanism
+  - tk The minestrone route of `brigade-mode` calls a delegate that runs tool calls for its lead a "tool worker". I recommend: tool-call delegate
 - Subagent
   - Def: a child agent that the harness starts with its own tool, such as the Agent tool of Claude Code
   - Note: `t3-runtime`, section Pick the mechanism
@@ -21,9 +22,7 @@
   - Note: `t3-runtime`
 - Worker
   - Def: any agent that another agent starts: a subagent, a delegate or a thread
-  - Avoid: tool worker
   - Note: `poteto-mode`, `references/agent-runtime.md`
-  - tk The minestrone route of `brigade-mode` calls the delegate that runs a role's tool calls a "tool worker". I recommend: tool-call delegate
 
 ### Delivery
 
@@ -34,10 +33,10 @@
     - full stop: the agent stops with the pull request merge-ready and never merges it
   - Note: `full-send` and `full-stop` define each value, `oem` makes full stop the default, and a `brigade-mode` route can set its own default
 - Merge-ready
-  - Def: a pull request that passes the merge gate of `full-send`, so only the merge remains
+  - Def: a pull request that passes the merge gate that applies to it, so only the merge remains
   - Avoid: ready, for a pull request
   - Is not: a wave-plan Ready task or a grooming Ready issue, which can start; the `ready` mode of `babysit-pr`, which watches only part of the gate
-  - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check
+  - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check; a `brigade-mode` route applies its own, such as `playbooks/minestrone/minestrone.md`, section Merge gates
   - tk The `brigade-mode` routes write "ready PR". I recommend: merge-ready PR
 - Signoff
   - Def: the green `signoff` status that a project's recipe, such as `just signoff`, posts after it runs the checks
@@ -53,7 +52,7 @@
 ### Verification
 
 - Finding
-  - Def: one problem that a check, a review or a QA round reports, with its evidence
+  - Def: one problem that a review or a QA round reports, with its evidence
   - Avoid: issue, for a defect
   - Is not: a GitHub issue, the record that can track a finding
   - Note: a QA finding cites a scenario and its evidence, and a review finding cites `file:line` (`qa-loop` glossary)
@@ -61,7 +60,7 @@
   - Def: the `verify-<app>` skill of a project, which launches the real app and proves the behavior of each feature
   - Avoid: verify loop
   - Note: `create-verification-skill` and `maintain-verification-skill`
-  - tk `diagnose` and the `authoring/verify-loops/` folder say "verify loop". I recommend: verification skill for the skill, and verify-loop run for one execution of it
+  - tk `diagnose` and the `authoring/verify-loops/` folder say "verify loop". I recommend: verification skill for the skill, and verification run for one execution of it
 
 ## Wave plan (plan:)
 
@@ -105,14 +104,15 @@
 
 - Barrage
   - Def: a delegated review that checks a stack from one angle, named `manic-<n>`
-  - Note: `brigade-mode`, `references/glossary.md`, section Barrages
+  - Note: `brigade-mode`, `references/glossary.md`, section Barrages; from the falafel route on, a barrage is an angle of a review loop
 - Batch
   - Def: the work of one Cook in one repository, grouped by plan
-  - Is not: a group of tool calls that one worker runs, which `tool-call-delegation` also calls a batch
+  - Is not: a group of tool calls that one worker runs, which `tool-call-delegation` also calls a batch; a group of task IDs that can run at the same time in the graph file of `rolling-wave-planning`, which that skill also calls a batch
   - Note: `brigade-mode`, minestrone route
   - tk `tool-call-delegation` names its groups of tool calls batches. I recommend: call batch
 - Blocker
   - Def: a reason a card waits for another card
+  - Is not: a blocker in `rolling-wave-planning`, the task in `blocked_by` that must finish first
   - Note: `brigade-mode`, minestrone route, which lists the four reasons that count
 - Card
   - Def: a unit of work within a batch
