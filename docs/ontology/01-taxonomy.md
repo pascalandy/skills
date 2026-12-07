@@ -12,7 +12,7 @@
   - Def: a child agent that T3 Code starts with `delegate_task` and shows under its parent thread
   - Is not: a subagent, which the harness starts with its own tool
   - Note: `t3-runtime`, section Pick the mechanism
-  - tk The minestrone route of `brigade-mode` calls a delegate that runs tool calls for its lead a "tool worker". I recommend: tool-call delegate
+  - tk The minestrone and involtini routes of `brigade-mode` call a delegate that runs tool calls for its lead a "tool worker". I recommend: tool-call delegate
 - Subagent
   - Def: a child agent that the harness starts with its own tool, such as the Agent tool of Claude Code
   - Note: `t3-runtime`, section Pick the mechanism

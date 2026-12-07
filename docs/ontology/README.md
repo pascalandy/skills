@@ -2,7 +2,7 @@
 
 The vocabulary, relations and actors of the software lifecycle that the skills of this repository share: delegation, planning, delivery and verification. It has five rungs, and each rung uses only the rungs below it. This ontology is in light mode, so 04 and 05 hold only their placeholder
 
-Read it before you name a lifecycle concept in a skill. An agent that runs a skill never loads it: each term names, in `Note`, the skill that defines it, and that skill carries its own definition
+Read it before you name a lifecycle concept in a skill. An agent that runs a skill never loads this ontology: each term names, in `Note`, the skill that defines it, and that skill carries its own definition
 
 ## Rungs
 
