@@ -414,6 +414,85 @@ class PlanGraph(unittest.TestCase):
         self.assertIn("E04 has no `- Executor:` line", missing)
         self.assertIn("E04-T01 has no `Executor`", missing)
 
+    def test_a_todo_brief_of_version_4_5_has_the_lines_that_its_executor_works_from(
+        self,
+    ):
+        def lines(brief, text):
+            return brief.replace("\n\n```json", f"\n{text}\n```json")
+
+        work = (
+            "- Today: no page\n- After: one page\n- Acceptance:\n"
+            "  - [ ] `just check` passes\n- Verify: `just check`\n"
+        )
+        test = "- Procedure: Read qa-task.md\n- QA scenarios (≤ 8):\n  - [ ] FR-01: x\n"
+        full = [
+            lines(task("E04-T01", executor="agent"), work),
+            lines(qa("E04-QA1", ["E04-T01"]), test),
+            lines(
+                task("W02-DEMO", ["E04-T01"], ["docs/demos/**"], executor="agent"),
+                "- Procedure: Read demo-task.md\n" + work,
+            ),
+        ]
+        head = wave(version="4.5.0")
+        self.passes(*full, head=head)
+        bare = [
+            task("E04-T01", executor="agent"),
+            qa("E04-QA1", ["E04-T01"]),
+            task("W02-DEMO", ["E04-T01"], ["docs/demos/**"], executor="agent"),
+        ]
+        errors = self.fails(*bare, head=head)
+        for name, missing in (
+            ("E04-T01", ("Today", "After", "Acceptance", "Verify")),
+            ("E04-QA1", ("Procedure", "QA scenarios")),
+            ("W02-DEMO", ("Procedure", "Today", "After", "Acceptance", "Verify")),
+        ):
+            for line in missing:
+                self.assertIn(f"{name} has no `- {line}:` line", errors)
+        # A list line without an item is not an acceptance item
+        empty = work.replace("  - [ ] `just check` passes\n", "")
+        errors = self.fails(
+            lines(task("E04-T01", executor="agent"), empty), *full[1:], head=head
+        )
+        self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
+        self.assertNotIn("has no `- Acceptance:` line", errors)
+        # A checked item is not an item to do
+        checked = work.replace("- [ ]", "- [x]")
+        errors = self.fails(
+            lines(task("E04-T01", executor="agent"), checked), *full[1:], head=head
+        )
+        self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
+        # An example between fences is not a line of the brief
+        example = (
+            "- After: one page\n- Acceptance:\n```text\n- Today: no page\n"
+            "  - [ ] `just check` passes\n```\n- Verify: `just check`\n"
+        )
+        errors = self.fails(
+            lines(task("E04-T01", executor="agent"), example), *full[1:], head=head
+        )
+        self.assertIn("E04-T01 has no `- Today:` line", errors)
+        self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
+        # Only the fence that opened an example closes it
+        nested = work.replace(
+            "- Today: no page\n", "~~~markdown\n```text\n- Today: no page\n```\n~~~\n"
+        )
+        errors = self.fails(
+            lines(task("E04-T01", executor="agent"), nested), *full[1:], head=head
+        )
+        self.assertIn("E04-T01 has no `- Today:` line", errors)
+        self.assertNotIn("E04-T01 has no `- After:` line", errors)
+        other = work.replace("- Verify:", "~~~text\n```\n~~~\n- Verify:")
+        self.passes(
+            lines(task("E04-T01", executor="agent"), other), *full[1:], head=head
+        )
+        # An older wave file, and a brief that is not `todo`, keep their lines
+        self.passes(*bare, head=wave(version="4.4.0"))
+        done = [
+            task("E04-T01", state="done", executor="agent"),
+            qa("E04-QA1", ["E04-T01"], state="done", verdict="accepted"),
+            task("W02-DEMO", ["E04-T01"], state="done", executor="agent"),
+        ]
+        self.passes(*done, head=head)
+
     def test_a_legacy_file_without_executor_lines_passes(self):
         legacy = wave(executor=None, epic=None, version="2.0.0")
         self.passes(task("E04-T01"), task("E04-T02", ["E04-T01"]), head=legacy)
