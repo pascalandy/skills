@@ -87,6 +87,9 @@ def run(sandbox: Path, shell: str, *args: str, env_key: str | None = None):
         ["-X", "POST", "https://api.tavily.com@example.com/search"],
         ["https://api.tavily.com/search", "https://example.com"],
         ["--url", "https://example.com"],
+        ["https://api.tavily.com/search", "--url=https://example.com/"],
+        ["https://api.tavily.com/search", "https:/example.com/"],
+        ["https://api.tavily.com/search", "https:///example.com/"],
         ["-X", "POST", "example.com"],
     ],
     ids=[
@@ -97,6 +100,9 @@ def run(sandbox: Path, shell: str, *args: str, env_key: str | None = None):
         "userinfo",
         "second-url",
         "url-flag",
+        "url-equals",
+        "one-slash",
+        "three-slashes",
         "no-scheme",
     ],
 )

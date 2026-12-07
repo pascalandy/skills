@@ -41,11 +41,12 @@ fnox exec --only TAVILY_API_KEY --if-missing error -- <command>
 ```bash
 fnox_run() { for f in "$(command -v fnox)" ~/.local/bin/fnox ~/.local/share/fnox/fnox; do [ -x "$f" ] && { "$f" "$@"; return; }; done; echo 'fnox not found' >&2; return 127; }
 tavily_curl() {
-  local arg tavily=
+  local arg url tavily=
   for arg in "$@"; do
-    case "$arg" in
-      https://api.tavily.com/*) tavily=1 ;;
-      *) [[ "$arg" =~ ^[[:alpha:]][[:alnum:]+.-]*:// ]] && { echo "tavily_curl: refused $arg: the key goes only to https://api.tavily.com/" >&2; return 2; } ;;
+    url=${arg#--url=}
+    case "$url" in
+      https://api.tavily.com | https://api.tavily.com/*) tavily=1 ;;
+      *) [[ "$url" =~ ^[[:alpha:]][[:alnum:]+.-]*:/ ]] && { echo "tavily_curl: refused $url: the key goes only to https://api.tavily.com/" >&2; return 2; } ;;
     esac
   done
   [ -n "$tavily" ] || { echo 'tavily_curl: no https://api.tavily.com/ URL given' >&2; return 2; }
