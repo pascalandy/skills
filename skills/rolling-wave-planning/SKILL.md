@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use as the Product Owner of a rolling-wave plan: breaking a plan into waves, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead."
 kind: "dev"
-version: "4.4.0"
+version: "4.5.0"
 ---
 
 # Rolling Wave Planning
@@ -238,7 +238,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 ```
 
 - It answers `{"ok":true,"file":"…"}`, with `changes` when it wrote the graph file
-- It fails and writes nothing when a brief has no valid graph block, an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, an `Executor` breaks a rule of [Levels](#levels), or the states of the wave file break an invariant of [State machines](references/state-machines.md). The last line of stderr lists each error with its correction. Correct the wave file and run it again
+- It fails and writes nothing when a brief has no valid graph block, a `todo` brief lacks a required line of the [brief rules](references/wave-file.md#brief-rules), an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, an `Executor` breaks a rule of [Levels](#levels), or the states of the wave file break an invariant of [State machines](references/state-machines.md). The last line of stderr lists each error with its correction. Correct the wave file and run it again
 - With `--check`, it writes nothing and fails when the graph file does not match the briefs
 - Prefer short, independent chains to long serial chains across epics. Report the longest chain, the number of `batches`, in the hand-off
 - With `--hitl plan/waves`, it writes nothing and answers each wave with its `executor`, its `unresolved` items and `agent_ready`. It fails on an `Executor` that the graph check rejects, on two `active` or two `planned` waves, on no `active` wave while a wave is open, on a wave table of `01-project.md` that disagrees with the wave files, and on a `Next IDs` line that gives an ID that the plan uses. An unresolved item is a human task that is not `done` or `dropped`, or a `tbd` item. Only the `active` wave can have `agent_ready: true`. It ignores a `carried→WNN` task, because the receiving wave has its copy

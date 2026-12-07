@@ -20,6 +20,10 @@ the states that the status of the wave permits, the copy of each carried task,
 one brief for each ID, the verdict of each QA task, the blockers of a finished
 task, the QA tasks that a task waits for, and the blockers of the demo task.
 
+In a wave file with `skill_version` 4.5.0 or later, it also fails when a `todo`
+brief lacks a line that its executor works from, as the brief rules of
+references/wave-file.md list them.
+
 It writes the graph beside the wave file, as `<wave file name>.graph.json`:
 `status` and `tbd` (what stops the hand-off), `issues` (the issue number of
 each ID), `unread` (each heading whose issue is not `→ #57`), `nodes` (each block with its kind, state and executor), `edges`
@@ -449,16 +453,31 @@ NEXT_IDS = re.compile(r"^\W*Next IDs:(?P<ids>.*)$", re.MULTILINE)
 DECISION = re.compile(r"^#{1,6} D(?P<number>\d+)\b", re.MULTILINE)
 EPIC_NUMBER = re.compile(r"E(\d+)")
 ISSUE_NUMBER = re.compile(r"#(\d+)\b")
+# A line of a brief, such as `- Verify: …` or `- QA scenarios (≤ 8):`, and a
+# checklist item below it
+FIELD = re.compile(r"^- (?P<name>[A-Z][A-Za-z ]*?)(?: \([^)]*\))?:")
+ITEM = re.compile(r"^\s+- \[[ xX]\] \S")
+# The lines that the executor of a `todo` brief works from, as the brief rules
+# of references/wave-file.md list them
+REQUIRED_LINES = {
+    "task": ("Today", "After", "Acceptance", "Verify"),
+    "qa": ("Procedure", "QA scenarios"),
+    "demo": ("Procedure", "Today", "After", "Acceptance", "Verify"),
+}
+# Each of these lines has one `- [ ]` item or more
+LIST_LINES = {"Acceptance", "QA scenarios"}
 
 
 def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
     """Each brief of a wave file by ID: its line, kind, state, verdict, issue
-    number and raw json block. Then the lines of the level-4 headings that are
-    not a brief heading, and of a json fence that never closes."""
+    number, raw json block, and each line before that block with the number of
+    its checklist items. Then the lines of the level-4 headings that are not a
+    brief heading, and of a json fence that never closes."""
     briefs: dict[str, dict[str, Any]] = {}
     malformed: list[int] = []
     current: dict[str, Any] | None = None
     block: list[str] | None = None
+    section: str | None = None
     opened = 0
     for number, line in enumerate(text.splitlines(), start=1):
         if block is not None:
@@ -469,6 +488,12 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             else:
                 block.append(line)
             continue
+        if current is not None and not current["blocks"]:
+            if field := FIELD.match(line):
+                section = field["name"]
+                current["lines"].setdefault(section, 0)
+            elif section and ITEM.match(line):
+                current["lines"][section] += 1
         if line.strip() == "```json":
             block = []
             opened = number
@@ -482,6 +507,7 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
         elif HEADING.match(line):
             found = BRIEF.match(line)
             current = None
+            section = None
             if line.startswith("#### ") and not found:
                 malformed.append(number)
             if found:
@@ -495,6 +521,7 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
                     "issue": int(issue["number"]) if issue else None,
                     "unread": unread["reference"] if unread else None,
                     "blocks": [],
+                    "lines": {},
                     "duplicate": found["id"] in briefs,
                 }
                 briefs[found["id"]] = current
@@ -600,6 +627,33 @@ def declaration_errors(
             errors.append(f"{where} has no `Executor`; add `agent` or `human`")
         elif value is not None and value not in ("agent", "human"):
             errors.append(f"{where} has `Executor: {value}`; write agent or human")
+    return errors
+
+
+def line_errors(
+    wave_file: Path, text: str, briefs: Mapping[str, dict[str, Any]]
+) -> list[str]:
+    """Each required line that a `todo` brief lacks. Only a wave file of
+    version 4.5.0 or later must have these lines."""
+    if version_of(text) < (4, 5):
+        return []
+    errors: list[str] = []
+    for brief_id, brief in briefs.items():
+        if brief["state"] != "todo":
+            continue
+        kind = "demo" if brief["wave"] else "qa" if brief["qa"] else "task"
+        where = f"{wave_file}:{brief['line']}: {brief_id}"
+        for name in REQUIRED_LINES[kind]:
+            if name not in brief["lines"]:
+                errors.append(
+                    f"{where} has no `- {name}:` line; add it as the template "
+                    "of references/wave-file.md shows"
+                )
+            elif name in LIST_LINES and not brief["lines"][name]:
+                errors.append(
+                    f"{where} has no `- [ ]` item below `- {name}:`; add one "
+                    "command or exact steps, with the expected result"
+                )
     return errors
 
 
@@ -1326,6 +1380,7 @@ def check(args: argparse.Namespace) -> Mapping[str, Any]:
                     f"and both touch {', '.join(shared)}; add {first} to the "
                     f"`blocked_by` of {second}, or correct `touches`"
                 )
+    errors += line_errors(wave_file, text, briefs)
     errors += executor_errors(wave_file, text, briefs, before)
     errors += state_errors(wave_file, text, briefs, elsewhere)
     errors += graph_errors(wave_file, text, briefs, graphs, elsewhere, before)
