@@ -27,11 +27,10 @@ A version or effort the user names wins. Do not hardcode an ID. From here on,
 
 ## Budget
 
-- Default: 3 rounds total. Round 1 is full. Later rounds check only
-  changed parts and open findings.
+- Default: 3 rounds total. A round count the user names wins. Round 1 is
+  full. Later rounds check only changed parts and open findings.
 - Extend to 5 only for security, permissions, auth, data loss, or
-  state/concurrency, while a blocker or should stays open with evidence. Or when
-  the user asks.
+  state/concurrency, while a blocker or should stays open with evidence.
 - Stop early if a round returns only nits. Declined nits and comment,
   wording, or format-only fixes need no new round, unless wording is the goal.
 - One reviewer only. The reviewer must not start subagents or reviewers.

@@ -26,7 +26,7 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 
 ## Budget
 
-- 3 rounds. Round 1 runs every scenario. A later round runs each scenario that did not pass, those that the fix touches, and those with an open finding
+- 3 rounds. A round count the user names wins. Round 1 runs every scenario. A later round runs each scenario that did not pass, those that the fix touches, and those with an open finding
 - One QA agent at a time on a QA machine, since it has one desktop. A QA agent starts no subagent
 - Keep a ledger: finding id, severity, scenario, your answer, evidence path
 - A timeout, an error, no reply, or the end of the budget is not acceptance. Before you replace a QA agent that failed, cancel it and confirm that it stopped
