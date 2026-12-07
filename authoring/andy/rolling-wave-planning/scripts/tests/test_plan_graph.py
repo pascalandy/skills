@@ -455,6 +455,22 @@ class PlanGraph(unittest.TestCase):
         )
         self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
         self.assertNotIn("has no `- Acceptance:` line", errors)
+        # A checked item is not an item to do
+        checked = work.replace("- [ ]", "- [x]")
+        errors = self.fails(
+            lines(task("E04-T01", executor="agent"), checked), *full[1:], head=head
+        )
+        self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
+        # An example between fences is not a line of the brief
+        example = (
+            "- After: one page\n- Acceptance:\n```text\n- Today: no page\n"
+            "  - [ ] `just check` passes\n```\n- Verify: `just check`\n"
+        )
+        errors = self.fails(
+            lines(task("E04-T01", executor="agent"), example), *full[1:], head=head
+        )
+        self.assertIn("E04-T01 has no `- Today:` line", errors)
+        self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
         # An older wave file, and a brief that is not `todo`, keep their lines
         self.passes(*bare, head=wave(version="4.4.0"))
         done = [

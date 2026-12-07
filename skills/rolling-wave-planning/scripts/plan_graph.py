@@ -453,10 +453,12 @@ NEXT_IDS = re.compile(r"^\W*Next IDs:(?P<ids>.*)$", re.MULTILINE)
 DECISION = re.compile(r"^#{1,6} D(?P<number>\d+)\b", re.MULTILINE)
 EPIC_NUMBER = re.compile(r"E(\d+)")
 ISSUE_NUMBER = re.compile(r"#(\d+)\b")
-# A line of a brief, such as `- Verify: …` or `- QA scenarios (≤ 8):`, and a
-# checklist item below it
+# A line of a brief, such as `- Verify: …` or `- QA scenarios (≤ 8):`, and an
+# item to do below it
 FIELD = re.compile(r"^- (?P<name>[A-Z][A-Za-z ]*?)(?: \([^)]*\))?:")
-ITEM = re.compile(r"^\s+- \[[ xX]\] \S")
+ITEM = re.compile(r"^\s+- \[ \] \S")
+# The first or the last line of an example in a brief
+FENCE = re.compile(r"^\s*(```|~~~)")
 # The lines that the executor of a `todo` brief works from, as the brief rules
 # of references/wave-file.md list them
 REQUIRED_LINES = {
@@ -471,13 +473,15 @@ LIST_LINES = {"Acceptance", "QA scenarios"}
 def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
     """Each brief of a wave file by ID: its line, kind, state, verdict, issue
     number, raw json block, and each line before that block with the number of
-    its checklist items. Then the lines of the level-4 headings that are not a
-    brief heading, and of a json fence that never closes."""
+    its items to do. An example between fences gives no line. Then the lines of
+    the level-4 headings that are not a brief heading, and of a json fence that
+    never closes."""
     briefs: dict[str, dict[str, Any]] = {}
     malformed: list[int] = []
     current: dict[str, Any] | None = None
     block: list[str] | None = None
     section: str | None = None
+    fenced = False
     opened = 0
     for number, line in enumerate(text.splitlines(), start=1):
         if block is not None:
@@ -488,7 +492,9 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             else:
                 block.append(line)
             continue
-        if current is not None and not current["blocks"]:
+        if line.strip() != "```json" and FENCE.match(line):
+            fenced = not fenced
+        elif current is not None and not current["blocks"] and not fenced:
             if field := FIELD.match(line):
                 section = field["name"]
                 current["lines"].setdefault(section, 0)
@@ -508,6 +514,7 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             found = BRIEF.match(line)
             current = None
             section = None
+            fenced = False
             if line.startswith("#### ") and not found:
                 malformed.append(number)
             if found:
