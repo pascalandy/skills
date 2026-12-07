@@ -36,14 +36,24 @@ fnox exec --only TAVILY_API_KEY --if-missing error -- <command>
 
 `tavily_curl` below sends the key as a header on stdin, so it stays out of argv. It uses `TAVILY_API_KEY` from the environment when set, otherwise fnox, which it finds even under a bare `PATH`, such as T3 Code's on macOS. The endpoint examples call it.
 
+`tavily_curl` only talks to `https://api.tavily.com/`. Before it reads the key, it refuses any other URL, and `--proto =https` stops a URL written without a scheme. To read any other site, use plain `curl` or the Extract endpoint, never `tavily_curl`.
+
 ```bash
 fnox_run() { for f in "$(command -v fnox)" ~/.local/bin/fnox ~/.local/share/fnox/fnox; do [ -x "$f" ] && { "$f" "$@"; return; }; done; echo 'fnox not found' >&2; return 127; }
 tavily_curl() {
+  local arg tavily=
+  for arg in "$@"; do
+    case "$arg" in
+      https://api.tavily.com/*) tavily=1 ;;
+      *) [[ "$arg" =~ ^[[:alpha:]][[:alnum:]+.-]*:// ]] && { echo "tavily_curl: refused $arg: the key goes only to https://api.tavily.com/" >&2; return 2; } ;;
+    esac
+  done
+  [ -n "$tavily" ] || { echo 'tavily_curl: no https://api.tavily.com/ URL given' >&2; return 2; }
   if [ -n "${TAVILY_API_KEY:-}" ]; then
-    printf 'Authorization: Bearer %s\n' "$TAVILY_API_KEY" | curl -q -sS -H @- "$@"
+    printf 'Authorization: Bearer %s\n' "$TAVILY_API_KEY" | curl -q -sS --proto =https -H @- "$@"
   else
     fnox_run exec --only TAVILY_API_KEY --if-missing error -- sh -c \
-      'printf "Authorization: Bearer %s\n" "$TAVILY_API_KEY" | curl -q -sS -H @- "$@"' sh "$@"
+      'printf "Authorization: Bearer %s\n" "$TAVILY_API_KEY" | curl -q -sS --proto =https -H @- "$@"' sh "$@"
   fi
 }
 ```
