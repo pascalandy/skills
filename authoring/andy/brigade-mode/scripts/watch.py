@@ -15,7 +15,9 @@ a temporary file in the same folder. A refusal leaves the file byte-identical.
 
 It edits with tomlkit, a format-preserving TOML library, instead of a text
 edit: comments, blank lines, key order and the other records keep their bytes,
-and quoting a value with `"` or `#` needs no hand-written escape. After the
+and quoting a value with `"` or `#` needs no hand-written escape. When another
+table splits the `[[slots]]` records, tomlkit writes them back together, so
+records and comments move while the data stays the same. After the
 edit, the standard library's tomllib parses the result and must find the
 original data with only the requested fields changed; any other difference
 refuses the write.
