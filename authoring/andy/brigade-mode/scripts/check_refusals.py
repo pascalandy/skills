@@ -373,6 +373,9 @@ SHELLS = ("bash", "sh")
 NAME = re.compile(r"[A-Za-z0-9_.-]+")
 VARIABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 COMMENT = re.compile(r"<!--\s*(refusal|success|privileged):(.*?)-->")
+# The start of a case comment, closed on its line or not, so one that runs
+# past its line is refused instead of dropped
+OPENER = re.compile(r"<!--\s*(refusal|success|privileged):")
 # CommonMark decides where each container and fence starts and ends
 # (https://spec.commonmark.org/0.31.2/#fenced-code-blocks), so an unclosed
 # fence in a list item or quote ends with its container
@@ -570,6 +573,13 @@ def blocks(source: str, text: str) -> list[Block]:
         start = token.map[0] + 1 if token.map else len(lines)
         if token.type == "html_block":
             for offset, line in enumerate(NEWLINE.split(token.content)):
+                for opener in OPENER.finditer(line):
+                    if not COMMENT.match(line, opener.start()):
+                        raise ScriptError(
+                            f"{source}:{start + offset}: the {opener[1]} comment sits "
+                            "on more than one line, so it is not read; write it on "
+                            "one line"
+                        )
                 for match in COMMENT.finditer(line):
                     if token.level > 0:
                         raise ScriptError(
@@ -585,7 +595,7 @@ def blocks(source: str, text: str) -> list[Block]:
         elif token.type == "inline":
             for child in token.children or []:
                 if child.type == "html_inline" and (
-                    match := COMMENT.search(child.content)
+                    match := OPENER.search(child.content)
                 ):
                     # The comment's own line, not the paragraph's first one
                     at = token.content.find(child.content)
@@ -603,7 +613,7 @@ def blocks(source: str, text: str) -> list[Block]:
             # An indented case comment is code to the parser, so it would be
             # dropped without a word
             for offset, line in enumerate(NEWLINE.split(token.content)):
-                if match := COMMENT.search(line):
+                if match := OPENER.search(line):
                     raise ScriptError(
                         f"{source}:{start + offset}: the {match[1]} comment sits in "
                         "an indented code block, so it is not read; start it at "
