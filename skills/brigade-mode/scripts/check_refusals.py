@@ -424,8 +424,8 @@ LANG, BASH_ENV, ENV, SHELLOPTS or BASHOPTS, which the runner owns. Each
 refusal case names, with expect=, the explanation the block must print,
 which may not be blank; a success case takes no expect. Each case runs the
 block with bash in its own sandbox: an empty work folder, its own HOME and
-TMPDIR, and a stub in front of PATH for each privileged command, sudo when
-the block names none. A stub records its call and exits 0. A refusal case
+TMPDIR, and a stub in front of PATH for sudo and for each privileged command
+the block names. A stub records its call and exits 0. A refusal case
 passes when the block exits non-zero, prints its expect text on stdout or
 stderr and calls no stub. A success case passes when the block calls a stub
 and exits 0. Each block needs at least one case of each kind. Start each
@@ -665,7 +665,7 @@ def problems(block: Block) -> list[str]:
         f"{where}: case {name!r} is named twice; give each case its own name"
         for name in sorted({name for name in names if names.count(name) > 1})
     ]
-    for name in block.privileged or ["sudo"]:
+    for name in dict.fromkeys(["sudo", *block.privileged]):
         if re.search(rf"/{re.escape(name)}\b", block.text):
             found.append(
                 f"{where}: the block calls {name} by path; call it by name so its stub replaces it"
@@ -719,7 +719,7 @@ def run_case(bash: str, block: Block, case: Case, timeout: float) -> dict[str, A
         stubs, calls = root / "stubs", root / "calls.log"
         for each in ("home", "tmp", "work", "stubs"):
             (root / each).mkdir()
-        for name in block.privileged or ["sudo"]:
+        for name in dict.fromkeys(["sudo", *block.privileged]):
             stub = stubs / name
             stub.write_text(
                 f"#!/bin/sh\nprintf '%s\\n' \"{name} $*\" >> {shlex.quote(str(calls))}\nexit 0\n",

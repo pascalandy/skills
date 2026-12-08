@@ -180,6 +180,42 @@ def test_a_named_privileged_command_gets_the_stub(tmp_path: Path) -> None:
     assert answer(run(str(fiche(tmp_path, text)))) == {"ok": True, "cases": 2}
 
 
+def test_a_refusal_that_says_why_but_exits_0_fails(tmp_path: Path) -> None:
+    block = ANNOUNCED.replace("exit 1; }", "exit 0; }")
+    assert block != ANNOUNCED
+
+    found = failed(run(str(fiche(tmp_path, CASES + block))))
+
+    assert list(found) == ["changed"]
+    assert found["changed"]["reason"] == "exited 0 instead of refusing"
+
+
+def test_sudo_keeps_its_stub_when_the_block_names_other_commands(
+    tmp_path: Path,
+) -> None:
+    # A sudo found on PATH stands in for the machine's own sudo
+    machine = tmp_path / "machine"
+    machine.mkdir()
+    ran = tmp_path / "machine-sudo-ran"
+    sudo = machine / "sudo"
+    sudo.write_text(f"#!/bin/sh\ntouch '{ran}'\n", encoding="utf-8")
+    sudo.chmod(0o755)
+    text = "<!-- privileged: systemctl -->\n" + CASES + ANNOUNCED
+
+    result = subprocess.run(
+        command(str(fiche(tmp_path, text))),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        env={**os.environ, "PATH": f"{machine}{os.pathsep}{os.environ['PATH']}"},
+        timeout=120,
+    )
+
+    assert answer(result) == {"ok": True, "cases": 2}
+    assert not ran.exists()
+
+
 def test_a_block_without_a_refusal_case_is_rejected(tmp_path: Path) -> None:
     text = "<!-- success: same REVISION=reviewed -->\n" + ANNOUNCED
 
