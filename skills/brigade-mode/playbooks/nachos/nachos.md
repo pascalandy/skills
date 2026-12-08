@@ -40,7 +40,7 @@ description: "Run batches under a Head Chef with no Chef: for a wave plan, a Pro
 
 A title shows computed status. It does not prove a report arrived or an external action finished. Parent's `watch.toml` records received child phases, holds and report receipts. Check T3 for a launched thread's run state and settlement. Check GitHub for PR heads, checks and merges.
 
-After renaming, read title from T3. If stale, retry the rename before ending the turn. Report a persistent failure to the parent. Head Chef reports its own failure to Pascal.
+After renaming, read title from T3. If stale, retry the rename before ending the turn. Report a persistent failure to the parent. Head Chef reports its own failure to Pascal. A rename that the permission mode denies is such a failure, never a Stop: keep the old title, do not retry it, report it once, and keep launching and coordinating; only Pascal's Stop starts the Stop procedure, directly for Head Chef and through Head Chef's relay for its children. A Done when that names the title counts the title as met once that failure is reported; its other conditions still apply.
 
 ## Statuses
 
@@ -154,7 +154,7 @@ Each gate passes when its purpose holds on frozen heads; its mechanics show how.
 
 ### Approval
 
-An approval holds until shipped behavior changes. A behavior change goes back through both loops, in parallel: loop 1 on each changed high PR, loop 2 on what will merge together. Rate a changed PR's tier again at its new head; a PR that became high gets loop 1. A fix for a loop 2 finding needs only the next round of loop 2, unless it made a low PR high. This covers each loop's APPROVE and each `🔀 Merge`. [Loops](sop/cook-run.md#loops) gives each reviewer an immutable base SHA and head SHA.
+An approval holds until shipped behavior changes. A behavior change goes back through both loops, in parallel: loop 1 on each changed high PR, loop 2 on what will merge together. Rate a changed PR's tier again at its new head; a PR that became high gets loop 1. A fix for a loop 2 finding needs only the next round of loop 2, unless it made a low PR high. A fix for a loop 1 finding made after loop 1 ended needs no new loop 1 round when the loop 2 brief names the fix with its SHA and loop 2 returns an explicit verdict on it. This covers each loop's APPROVE and each `🔀 Merge`. [Loops](sop/cook-run.md#loops) gives each reviewer an immutable base SHA and head SHA.
 
 A restack or a change moved between layers keeps approval when top tree is unchanged on the same base. Compare `git rev-parse <approved-top>^{tree} <new-top>^{tree}` and both base SHAs. Record matching base and tree IDs in Detail; approval then covers the new frozen heads. Each new head still needs its required checks. Otherwise compare shipped behavior under the rule above before another merge decision. Stop voids unused approval: approval that no merge command used yet.
 
@@ -175,7 +175,7 @@ Only these items produce ❓. One item: label the title `align`, `hard stop <wha
 
 1. Align: a question the plan, issues and agreed requirements leave open, at Align or for work added during the run. Never ask Pascal a choice a Decisions row covers
 2. A hard stop above. At Align, ask in advance for each one the batch's own cards will hit
-3. Fact only Pascal knows, e.g. diagnose's one question when Align did not answer it
+3. Fact only Pascal knows that the work waits on, e.g. diagnose's one question when Align did not answer it; a fact with a safe default is decided, logged and listed in the final report's `Reste pour toi` line
 4. Fault the brigade cannot repair, incl. a replacement Cook that fails again or a merge that fails twice for the same cause
 5. Held batch once nothing else in the run can progress
 6. Pascal-owned card ready, per Decisions
@@ -313,7 +313,7 @@ PR <fusionnées under full-send or prêtes under full-stop> : <#<n>–#<n>, or a
 Plan : <each wave reviewed with its plan PR, then the wave now active, or aucun>
 QA : <QA <q> verdict, report URL and fixed findings, per QA item, or aucun>
 Démo : <per wave, the WNN-DEMO record link and its folder of videos and screenshots, or aucune>
-Reste pour toi : <🙋 lines, decided follow-up work with GitHub URLs after a Stop, then each external_gap machine with its cause and fix command, or rien>
+Reste pour toi : <🙋 lines, facts decided on a safe default, decided follow-up work with GitHub URLs after a Stop, then each external_gap machine with its cause and fix command, or rien>
 ```
 
 `📍` progress, in Cook's own thread, at end of each process step: `📍 <card> <step>/6 · <PR URL> · checks <state>`, where `<step>` is the step's number in the [Process table](#process), never in the repository's own checklist. Cook posts this line as its own message when the step ends, and does not send it to Head Chef. Step 1 posts one line per card. Steps 2 to 6 cover the whole stack: post one line with `stack` as `<card>` and top PR's URL.
