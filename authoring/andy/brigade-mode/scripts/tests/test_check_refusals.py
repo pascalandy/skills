@@ -412,6 +412,8 @@ def test_a_shell_fence_line_inside_a_quoted_text_block_is_text(tmp_path: Path) -
         "<!-- refusal: hidden\n     expect=Stop -->\n",
         "Before <!-- refusal: hidden\nexpect=Stop --> the block.\n",
         "    <!-- refusal: hidden\n     expect=Stop -->\n\n",
+        "<!--\nrefusal: hidden expect=Stop -->\n",
+        "    <!--\n    refusal: hidden expect=Stop -->\n\n",
     ],
     ids=[
         "quote",
@@ -422,6 +424,8 @@ def test_a_shell_fence_line_inside_a_quoted_text_block_is_text(tmp_path: Path) -
         "two-lines",
         "two-lines-paragraph",
         "two-lines-indented",
+        "opener-alone",
+        "opener-alone-indented",
     ],
 )
 def test_a_case_comment_the_checker_would_not_read_is_rejected(

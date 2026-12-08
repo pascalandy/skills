@@ -185,7 +185,7 @@ Each item is one Canadian French line starting with `🙋`. Use plain words, a r
 
 Pascal's reply decides the item it names. A reply naming none applies only to items open when sent. One item: `oui` accepts its recommendation. Several items: `oui` accepts all stated recommendations only when none is a hard stop. Otherwise ask in one line which item Pascal means. Announce accepted recommendations in the next message. Keep a batch with an unanswered hard stop at 🍽️.
 
-Before a role publishes a command block for Pascal to run that holds a guard, such as a revision check before `sudo`, it writes the block's refusal and success cases, in a file that holds only guarded blocks, and runs `uv run scripts/check_refusals.py <file>` from this skill's folder; `--help` gives the case format, where each refusal case names with `expect=` the explanation the block must print and a `privileged:` comment names the guarded commands other than `sudo`. It publishes the block only when the checker's answer has `"ok": true`.
+Before a role publishes a command block for Pascal to run that holds a guard, such as a revision check before `sudo`, it writes the block's refusal and success cases, in a file that holds only guarded blocks, and runs `uv run scripts/check_refusals.py <file>` from this skill's folder; `--help` gives the case format, where each refusal case names with `expect=` the explanation the block must print and a `privileged:` comment, which replaces the default `sudo` stub, names every guarded command the block calls, `sudo` included. It publishes the block only when the checker's answer has `"ok": true`.
 
 ## SOPs
 

@@ -373,8 +373,8 @@ SHELLS = ("bash", "sh")
 NAME = re.compile(r"[A-Za-z0-9_.-]+")
 VARIABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 COMMENT = re.compile(r"<!--\s*(refusal|success|privileged):(.*?)-->")
-# The start of a case comment, closed on its line or not, so one that runs
-# past its line is refused instead of dropped
+# The start of a case comment, closed on its line or not, even with a line
+# break after `<!--`, so one that runs past its line is refused, not dropped
 OPENER = re.compile(r"<!--\s*(refusal|success|privileged):")
 # CommonMark decides where each container and fence starts and ends
 # (https://spec.commonmark.org/0.31.2/#fenced-code-blocks), so an unclosed
@@ -572,14 +572,17 @@ def blocks(source: str, text: str) -> list[Block]:
     for token in MARKDOWN.parse(text):
         start = token.map[0] + 1 if token.map else len(lines)
         if token.type == "html_block":
+            for opener in OPENER.finditer(token.content):
+                whole = COMMENT.match(token.content, opener.start())
+                if whole is None or NEWLINE.search(whole[0]):
+                    number = start + len(
+                        NEWLINE.findall(token.content, 0, opener.start())
+                    )
+                    raise ScriptError(
+                        f"{source}:{number}: the {opener[1]} comment sits on more "
+                        "than one line, so it is not read; write it on one line"
+                    )
             for offset, line in enumerate(NEWLINE.split(token.content)):
-                for opener in OPENER.finditer(line):
-                    if not COMMENT.match(line, opener.start()):
-                        raise ScriptError(
-                            f"{source}:{start + offset}: the {opener[1]} comment sits "
-                            "on more than one line, so it is not read; write it on "
-                            "one line"
-                        )
                 for match in COMMENT.finditer(line):
                     if token.level > 0:
                         raise ScriptError(
@@ -612,13 +615,13 @@ def blocks(source: str, text: str) -> list[Block]:
                 raise nested_fence(source, start, opening["info"])
             # An indented case comment is code to the parser, so it would be
             # dropped without a word
-            for offset, line in enumerate(NEWLINE.split(token.content)):
-                if match := OPENER.search(line):
-                    raise ScriptError(
-                        f"{source}:{start + offset}: the {match[1]} comment sits in "
-                        "an indented code block, so it is not read; start it at "
-                        "the beginning of its line"
-                    )
+            if match := OPENER.search(token.content):
+                number = start + len(NEWLINE.findall(token.content, 0, match.start()))
+                raise ScriptError(
+                    f"{source}:{number}: the {match[1]} comment sits in an indented "
+                    "code block, so it is not read; start it at the beginning of "
+                    "its line"
+                )
         elif token.type == "fence":
             info = language(token.info)
             indented = token.map is not None and lines[token.map[0]][:1] in (" ", "\t")
