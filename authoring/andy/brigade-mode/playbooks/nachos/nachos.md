@@ -40,7 +40,7 @@ description: "Run batches under a Head Chef with no Chef: for a wave plan, a Pro
 
 A title shows computed status. It does not prove a report arrived or an external action finished. Parent's `watch.toml` records received child phases, holds and report receipts. Check T3 for a launched thread's run state and settlement. Check GitHub for PR heads, checks and merges.
 
-After renaming, read title from T3. If stale, retry the rename before ending the turn. Report a persistent failure to the parent. Head Chef reports its own failure to Pascal. A rename that the permission mode denies is such a failure, never a Stop: keep the old title, do not retry it, report it once, and keep launching and coordinating; only Pascal's Stop starts the Stop procedure, directly for Head Chef and through Head Chef's relay for its children. A Done when that names the title counts the title as met once that failure is reported; its other conditions still apply.
+After renaming, read title from T3. If stale, retry the rename before ending the turn. Report a persistent failure to the parent. Head Chef reports its own failure to Pascal. A rename that the permission mode denies is such a failure, never a Stop: keep the old title, do not retry it, report it once, and keep launching and coordinating; only Pascal's Stop starts the Stop procedure. A Done when that names the title counts the title as met once that failure is reported; its other conditions still apply.
 
 ## Statuses
 
