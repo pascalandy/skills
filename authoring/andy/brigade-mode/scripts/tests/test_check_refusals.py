@@ -485,15 +485,18 @@ def test_a_comment_in_a_paragraph_names_its_own_line(tmp_path: Path) -> None:
     assert error.startswith(f"{tmp_path / 'fiche.md'}:6: the refusal comment sits")
 
 
+@pytest.mark.parametrize(
+    "named", ["", "<!-- privileged: systemctl -->\n"], ids=["default", "named"]
+)
 def test_a_privileged_command_called_by_path_is_rejected_before_any_run(
-    tmp_path: Path,
+    tmp_path: Path, named: str
 ) -> None:
     marker = tmp_path / "ran"
     block = ANNOUNCED.replace("echo checking", f"touch {marker}").replace(
         "sudo systemctl", "/usr/bin/sudo systemctl"
     )
 
-    result = run(str(fiche(tmp_path, CASES + block)))
+    result = run(str(fiche(tmp_path, named + CASES + block)))
 
     assert result.returncode == 1
     assert "calls sudo by path" in answer(result)["errors"][0]
