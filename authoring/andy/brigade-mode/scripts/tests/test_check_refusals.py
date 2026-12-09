@@ -516,7 +516,13 @@ def test_a_quoted_value_with_spaces_reaches_the_block(tmp_path: Path) -> None:
     assert answer(run(str(fiche(tmp_path, text)))) == {"ok": True, "cases": 2}
 
 
-def test_each_case_runs_in_its_own_sandbox(tmp_path: Path) -> None:
+def test_each_case_runs_in_its_own_sandbox(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A temporary folder behind a link, as /var is on macOS
+    (tmp_path / "real").mkdir()
+    (tmp_path / "link").symlink_to(tmp_path / "real")
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "link"))
     text = (
         CASES + "```bash\n" + 'echo "$HOME|$TMPDIR|$PWD|$(command -v sudo)"\n' + "```\n"
     )

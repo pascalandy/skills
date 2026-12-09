@@ -715,7 +715,9 @@ def drain(process: subprocess.Popen[str]) -> tuple[str, str]:
 
 def run_case(bash: str, block: Block, case: Case, timeout: float) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="check-refusals-") as folder:
-        root = Path(folder)
+        # bash reads $PWD from getcwd, which resolves links such as macOS /var,
+        # so HOME, TMPDIR and the stubs take the same resolved spelling
+        root = Path(folder).resolve()
         stubs, calls = root / "stubs", root / "calls.log"
         for each in ("home", "tmp", "work", "stubs"):
             (root / each).mkdir()
