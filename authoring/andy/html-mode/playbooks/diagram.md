@@ -12,6 +12,7 @@ description: "Choose the diagram that best shows how components, events, states,
    | Mermaid source that GitHub or Obsidian also renders | `playbooks/mermaid.md` |
    | Lanes as straight vertical columns | `playbooks/graphviz.md` |
    | Proof that state rules hold, with the paths that break them | `playbooks/statechart.md` |
+   | Values on numeric axes, such as a scatter plot or a line chart | `references/charts-and-data.md`, section Draw a static chart |
    | Clickable nodes, a custom visual metaphor, or pan and zoom | [Hand-drawn](#hand-drawn) |
 
 2. When the request explores, render two or three options on one page. Each option reveals a different fact about the subject, with one line on what it shows. Wait for the user's choice. Otherwise, keep the best option. Finish when one option is chosen.
