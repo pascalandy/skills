@@ -233,6 +233,11 @@ HEADLESS = "authoring/andy/headless/scripts"
 ANDY_MODE = "authoring/andy/andy-mode"
 BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
 BRIGADE_MODELS = "authoring/andy/brigade-mode/scripts/tests/model"
+BRIGADE_SCRIPTS = "authoring/andy/brigade-mode/scripts"
+# Each tool of brigade-mode's scripts/ folder, tested by tests/test_<stem>.py
+BRIGADE_TOOLS = ("watch",)
+# Keep this pin equal to the dependency of brigade-mode's watch.py
+TOMLKIT = "tomlkit==0.15.3"
 HYPOTHESIS = "hypothesis==6.135.0"
 COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
@@ -443,6 +448,21 @@ CHECKS = [
         pytest(f"{BRIGADE_REPLAY}/tests", PLAYWRIGHT, parallel=False),
         # test_page.py opens a recorded page with html-mode's checker (#808)
         reads=(f"{HTML_MODE}/check_page.py",),
+    ),
+    Check(
+        "brigade-scripts",
+        *(
+            command
+            for tool in BRIGADE_TOOLS
+            for path in (
+                f"{BRIGADE_SCRIPTS}/{tool}.py",
+                f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py",
+            )
+            for command in (*ruff(path), pyright(path, TOMLKIT))
+        ),
+        pytest(
+            tuple(f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py" for tool in BRIGADE_TOOLS)
+        ),
     ),
     Check(
         "distill",
