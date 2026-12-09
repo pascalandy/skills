@@ -75,6 +75,15 @@ When my instructions come as queued steps (NEXT, THEN, ENSUITE), load each skill
 - Sign off through the project's recipe, such as `just signoff`, which runs the checks before it calls `gh signoff`. A bare `gh signoff` posts a green status without running anything
 - To find the latest screenshot, follow the fleet skill's Roles section for the screenshot location and access. If the fleet skill is absent, look on the current machine. Set `screenshot_dir` to the capture tool's output directory. On macOS, `defaults read com.apple.screencapture location` shows the custom directory when one is configured. Run `ls -lt "$screenshot_dir" | head -2` in the resolved location
 
+## Oracle
+
+The oracle is a read-only second opinion from the other model family. It advises; you keep the decision.
+
+- Call it on your own, at most twice per task: when two attempts fail, before a decision that is hard to undo, and before you declare non-trivial work done
+- Pick the profile from your own model family, whatever the harness: a Claude model reads `oracle-claude`, any other family reads `oracle-codex`. Run `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile <profile>` and send its first candidate a brief through `delegate_task` inside T3 Code, or through `$headless` elsewhere. If the script is missing, say the oracle is unavailable and continue
+- The brief stands alone: context, the smallest set of files, one question, what you tried with exact errors, constraints, and the answer format. Check each claim against the code before you act on it
+- GPT-6 Pro is not the oracle: consult it only through `$gpt-pro`, when I ask
+
 ## Definitions
 
 - AFK: away from keyboard
