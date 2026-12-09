@@ -188,6 +188,12 @@ scenario = "MergeDecision.stop"
 off = ["RFinishRunning"]
 breaks = "OutcomeTellsTruth"
 
+[[mutation]]
+scenario = "MergeDecision.lost"
+off = ["RReconcile"]
+breaks = "BatchEnds"
+seed = "synthetic: #1378, a delivered Cook whose last run ended before its final report stayed unrecorded"
+
 # --- Open: the route still has this counterexample -------------------------
 
 [[open]]
@@ -287,50 +293,55 @@ scenario = "MergeDecision.fullstop"
 
 [[anchor]]
 rule = "RFreezeNumbers"
-file = "playbooks/minestrone/minestrone.md"
+file = "playbooks/nachos/nachos.md"
 text = "Each freeze takes the next freeze number, from 1, even when its heads did not change"
 
 [[anchor]]
 rule = "RFreezeNumbers"
-file = "playbooks/minestrone/sop/cook-closing.md"
+file = "playbooks/nachos/sop/cook-closing.md"
 text = "A decision for another freeze is stale: record it and keep waiting"
 
 [[anchor]]
 rule = "RFreezeNumbers"
-file = "playbooks/minestrone/sop/head-chef.md"
+file = "playbooks/nachos/sop/head-chef.md"
 text = "A report for an older freeze, or a `🍽️ Batch ready` or `🔀 Batch merging` for a withdrawn one, is stale"
 
 [[anchor]]
 rule = "RWithdrawAfterMerging"
-file = "playbooks/minestrone/sop/cook-run.md"
+file = "playbooks/nachos/sop/cook-run.md"
 text = "If you sent `🍽️ Batch ready` or `🔀 Batch merging` for the current freeze, send `Readiness withdrawn` for it"
 
 [[anchor]]
 rule = "RStopVoidsAnnounced"
-file = "playbooks/minestrone/sop/cook-run.md"
+file = "playbooks/nachos/sop/cook-run.md"
 text = "A merge announced with `🔀 Batch merging` whose first merge command has not run does not run"
 
 [[anchor]]
 rule = "RStopVoidsAnnounced"
-file = "playbooks/minestrone/minestrone.md"
+file = "playbooks/nachos/nachos.md"
 text = "Stop voids unused approval: approval that no merge command used yet"
 
 [[anchor]]
 rule = "RLandWholeStack"
-file = "playbooks/minestrone/sop/cook-run.md"
+file = "playbooks/nachos/sop/cook-run.md"
 text = "land the rest of a stack whose first PR landed"
 
 [[anchor]]
 rule = "RStopEndsLanding"
-file = "playbooks/minestrone/sop/cook-run.md"
+file = "playbooks/nachos/sop/cook-run.md"
 text = "unless a merge fails"
 
 [[anchor]]
 rule = "RFreezeNumbers"
-file = "playbooks/minestrone/minestrone.md"
+file = "playbooks/nachos/nachos.md"
 text = "Head Chef's `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat the freeze number of the ready they answer"
 
 [[anchor]]
 rule = "RWithdrawAfterMerging"
-file = "playbooks/minestrone/sop/cook-closing.md"
+file = "playbooks/nachos/sop/cook-closing.md"
 text = "After a rebase, send `Readiness withdrawn` for the announced freeze"
+
+[[anchor]]
+rule = "RReconcile"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "To reconcile a Cook whose last run ended without its final report after its batch was delivered, check in its thread and on GitHub that each closing step before its final report is done. Then record that `⛳ Batch delivered` once as step 3 does for a received report, count it as that report counts, set `reportReceived = true` and rename its thread to that outcome"

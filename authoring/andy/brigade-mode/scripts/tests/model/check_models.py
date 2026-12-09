@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pytest"]
 # ///
-"""Check the TLA+ models of the minestrone route of brigade-mode with TLC.
+"""Check the TLA+ models of the nachos route of brigade-mode with TLC.
 
 Each model `<Model>.tla` has scenario configs `<Model>.<scenario>.cfg` and one
 `<Model>.mutations.toml`. A new model of the folder plugs in with no change here.
