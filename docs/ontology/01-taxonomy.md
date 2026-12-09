@@ -12,7 +12,7 @@
   - Def: a child agent that T3 Code starts with `delegate_task` and shows under its parent thread
   - Is not: a subagent, which the harness starts with its own tool
   - Note: `t3-runtime`, section Pick the mechanism
-  - tk The minestrone and involtini routes of `brigade-mode` call a delegate that runs tool calls for its lead a "tool worker". I recommend: tool-call delegate
+  - tk The nachos route of `brigade-mode` calls a delegate that runs tool calls for its lead a "tool worker". I recommend: tool-call delegate
 - Subagent
   - Def: a child agent that the harness starts with its own tool, such as the Agent tool of Claude Code
   - Note: `t3-runtime`, section Pick the mechanism
@@ -36,7 +36,7 @@
   - Def: a pull request that passes the merge gate that applies to it, so only the merge remains
   - Avoid: ready, for a pull request
   - Is not: a wave-plan Ready task, which can start; a grooming Ready issue, which is specified and checked; the `ready` mode of `babysit-pr`, which watches only part of the gate
-  - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check; a `brigade-mode` route applies its own, such as `playbooks/minestrone/minestrone.md`, section Merge gates
+  - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check; a `brigade-mode` route applies its own, such as `playbooks/nachos/nachos.md`, section Merge gates
   - tk The `brigade-mode` routes write "ready PR". I recommend: merge-ready PR
 - Signoff
   - Def: the green `signoff` status that a project's recipe, such as `just signoff`, posts after it runs the checks
@@ -104,19 +104,19 @@
 
 - Barrage
   - Def: a delegated review that checks a stack from one angle, named `manic-<n>`
-  - Note: `brigade-mode`, `references/glossary.md`, section Barrages; from the falafel route on, a barrage is an angle of a review loop
+  - Note: `brigade-mode`, `references/glossary.md`, section Barrages; in the nachos route, a barrage is an angle of a review loop
 - Batch
   - Def: the work of one Cook in one repository, grouped by plan
   - Is not: a group of tool calls that one worker runs, which `tool-call-delegation` also calls a batch; a group of task IDs that can run at the same time in the graph file of `rolling-wave-planning`, which that skill also calls a batch
-  - Note: `brigade-mode`, minestrone route
+  - Note: `brigade-mode`, nachos route
   - tk `tool-call-delegation` names its groups of tool calls batches. I recommend: call batch
 - Blocker
   - Def: a reason a card waits for another card
   - Is not: a blocker in `rolling-wave-planning`, the task in `blocked_by` that must finish first
-  - Note: `brigade-mode`, minestrone route, which lists the four reasons that count
+  - Note: `brigade-mode`, nachos route, which lists the four reasons that count
 - Card
   - Def: a unit of work within a batch
-  - Note: `brigade-mode`, minestrone route
+  - Note: `brigade-mode`, nachos route
 
 ## Grooming (groom:)
 

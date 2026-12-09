@@ -359,7 +359,6 @@ from contextlib import closing, nullcontext
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-import t3
 from headchefs import snapshot
 
 ARTIFACT = Path(
@@ -367,6 +366,43 @@ ARTIFACT = Path(
 )
 DATABASE = Path("~/.t3/userdata/statev2.sqlite")
 NAME = "dashboard-headchefs"
+
+
+class DatabaseError(Exception):
+    """The T3 database cannot be read; `temporary` says whether a retry may fix it."""
+
+    def __init__(self, message: str, temporary: bool = False) -> None:
+        super().__init__(message)
+        self.temporary = temporary
+
+
+def connect(path: str | Path, timeout: float) -> sqlite3.Connection:
+    """A read-only connection that never writes T3's live database.
+
+    Each query fetches its rows at once, so no read transaction stays open
+    between reads and T3's WAL can checkpoint.
+    """
+    source = Path(path).expanduser().resolve()
+    if not source.is_file():
+        raise DatabaseError(
+            f"No T3 database at {source}; rerun with --db PATH pointing to statev2.sqlite"
+        )
+    try:
+        con = sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=timeout)
+        con.execute("pragma query_only=on")
+    except sqlite3.OperationalError as error:
+        raise DatabaseError(
+            f"Cannot open T3 database read-only: {source}; rerun with --db PATH pointing to statev2.sqlite"
+        ) from error
+    return con
+
+
+def database_files(path: str | Path) -> set[Path]:
+    """T3's database and the files SQLite keeps beside it: no output may name one."""
+    source = Path(path).expanduser().resolve()
+    return {source} | {
+        source.with_name(source.name + end) for end in ("-wal", "-shm", "-journal")
+    }
 
 
 def atomic_write(path: Path, contents: str) -> None:
@@ -412,9 +448,9 @@ def read_dashboard(path: Path) -> snapshot.Snapshot:
 def capture(args: argparse.Namespace, artifact: Path) -> snapshot.Snapshot:
     previous = read_dashboard(artifact) if artifact.exists() else None
     try:
-        with closing(t3.connect(args.db, timeout=min(args.timeout, 5))) as db:
+        with closing(connect(args.db, timeout=min(args.timeout, 5))) as db:
             return snapshot.capture(db, previous)
-    except t3.DatabaseError as error:
+    except DatabaseError as error:
         raise ScriptError(str(error)) from error
     except sqlite3.Error as error:
         code = getattr(error, "sqlite_errorcode", 0) & 255
@@ -522,7 +558,7 @@ def work(args: argparse.Namespace) -> dict[str, Any]:
         if (
             output == artifact
             or output.is_relative_to(receipt)
-            or output in t3.database_files(args.db)
+            or output in database_files(args.db)
         ):
             raise UsageError(
                 "Choose a preview file with --output outside the artifact, receipt, and T3 database."
@@ -560,7 +596,7 @@ def work(args: argparse.Namespace) -> dict[str, Any]:
             raise ScriptError(
                 "A publication is still pending. Run just retry-headchefs before generating a new capture."
             )
-        if artifact in t3.database_files(args.db):
+        if artifact in database_files(args.db):
             raise UsageError("Choose an --artifact path outside the T3 database files.")
         log.info("Reading T3 runs and validating the new dashboard.")
         data = capture(args, artifact)

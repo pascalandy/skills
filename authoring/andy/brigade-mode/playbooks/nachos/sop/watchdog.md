@@ -100,7 +100,7 @@ To read last run, call `t3_thread_read` on schedule's `boundThreadId` with `limi
 
 ## Forbidden combinations at rest
 
-Check these against title and received phases in `watch.toml`. At rest = no thread mid-turn and no report in flight. A two-tick observation gives an in-flight handoff time to settle. Each row signals a stuck or orphaned slot; numbers match the rows of carpaccio and dolma.
+Check these against title and received phases in `watch.toml`. At rest = no thread mid-turn and no report in flight. A two-tick observation gives an in-flight handoff time to settle. Each row signals a stuck or orphaned slot.
 
 | # | Finding |
 |---|---|

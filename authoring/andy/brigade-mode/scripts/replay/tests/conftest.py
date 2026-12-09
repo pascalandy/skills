@@ -1,4 +1,4 @@
-"""Shared module path and browser fixture for the replay and live page tests."""
+"""Shared module path and browser fixture for the Head Chefs dashboard tests."""
 
 from __future__ import annotations
 

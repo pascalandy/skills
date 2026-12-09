@@ -446,10 +446,8 @@ CHECKS = [
         "brigade-replay",
         *ruff(BRIGADE_REPLAY),
         pyright(BRIGADE_REPLAY, PLAYWRIGHT),
-        # test_live.py drives the live page in Chromium through Playwright
+        # test_headchefs_dashboard.py drives the dashboard in Chromium through Playwright
         pytest(f"{BRIGADE_REPLAY}/tests", PLAYWRIGHT, parallel=False),
-        # test_page.py opens a recorded page with html-mode's checker (#808)
-        reads=(f"{HTML_MODE}/check_page.py",),
     ),
     Check(
         "brigade-scripts",
@@ -519,12 +517,6 @@ CHECKS = [
         *ruff(HEADLESS),
         pyright(HEADLESS),
         pytest(f"{HEADLESS}/tests"),
-    ),
-    # carpaccio's status model; arancini and bisque have none
-    Check(
-        "brigade-carpaccio",
-        uv_run("authoring/andy/brigade-mode/references/model.py"),
-        pytest("authoring/andy/brigade-mode/references/tests"),
     ),
     Check(
         "writing-for-agents",
