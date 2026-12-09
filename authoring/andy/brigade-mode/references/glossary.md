@@ -11,8 +11,8 @@ This glossary is for Pascal designing a brigade. It describes the live route, na
 | Product Owner | Writes and revises the wave plan for the Head Chef: hands off a wave, reviews a finished wave and writes the next wave's tasks, triages work the plan did not include and lists what waits on the Product Manager. The only role that edits `plan/` | New. The planner of rolling-wave-planning before 3.3.0 |
 | Head Chef | Bridges needs and requirements, splits batches, creates each Cook's worktree and launches its Cook. Settles a gate doubt itself; only a hard stop goes to the Product Manager, never a merge permission | New |
 | Cook<n> | Owns its worktree and stack, and implements every card of its batch. Writes docs, watches PRs, delegates reviews, triages findings, then merges, releases and closes its batch | COD<n> |
-| Watchdog | The Head Chef's hidden delegate, scheduled in its own thread. Wakes or reports stalled and failed work | New |
-| QA agent | A Head Chef's delegate that tests merged cards with no implementation context; its findings go back to the batch's Cook, or to a Product Owner in a wave plan | New |
+| Watchdog | The Head Chef's hidden delegate, scheduled in its own thread. Wakes a thread whose last turn failed, and reports a failure that persists or a thread that ends without its report | New |
+| QA agent | A Head Chef's delegate that tests merged cards with no implementation context; its findings go to a Product Owner | New |
 
 ## Barrages
 

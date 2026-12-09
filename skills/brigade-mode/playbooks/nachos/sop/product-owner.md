@@ -10,15 +10,15 @@ Load 🧰 rolling-wave-planning. Your launch message gives your `Task`: `hand-of
 - The [PM item](../nachos.md#decisions) row of Decisions replaces the PM checkpoint of Procedure B
 - When rolling-wave-planning tells you to ask for a QA agent session, ask Head Chef for a QA item. Give its scenarios. Show ⏸️ until Head Chef sends you its `🧪 QA done`
 - When Procedure B step 3 finds `WNN-DEMO` not done, remove each unfinished task from its `blocked_by` and `After` in the wave file (write "No demo" when no visible change remains), and run the graph script. Sync the `WNN-DEMO` issue with that trimmed brief, then ask Head Chef to run the trimmed `WNN-DEMO` batch, giving the trimmed brief word for word, its issue number and `Demo steps`. Show ⏸️ until Head Chef sends back the merged `Demo` line or reports that batch stopped
-- Run your authorized network calls directly under the network rule in [Shared rules](../nachos.md#shared-rules), and record each such command in your Detail or plan PR body
-- Your plan PR obeys [Shared rules](../nachos.md#shared-rules), the delivery mode, and the Checks and Judgment gates of [Merge gates](../nachos.md#merge-gates). [Plan review](#plan-review) replaces loop 1 and loop 2
+- Record in your Detail or plan PR body each command that writes outside your machine
+- Your plan PR obeys [Shared rules](../nachos.md#shared-rules) and the Checks and Judgment gates of [Merge gates](../nachos.md#merge-gates). [Plan review](#plan-review) replaces loop 1 and loop 2
 
 ## Task
 
 Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoint, and each write to GitHub that follows an approval or belongs to a sync. In step 1, stop before them, except syncing an unfinished `WNN-DEMO` issue before requesting its trimmed demo run.
 
 1. Show 🍳. Run the procedure for your `Task` on your `Inputs`:
-   - `hand-off`: run Hand off a wave, then the Status report
+   - `hand-off`: when the repository holds no wave plan, run Procedure A on the goal and requirements of your `Inputs`, where small work makes a single wave; otherwise run Hand off a wave. Then run the Status report
    - `wave review`: run Procedure B up to its checkpoint, with Procedure C on each discovery or finding of your `Inputs`. Then, for the new active wave, do the file changes and the `--hitl` check of Hand off a wave
    - `triage`: run Procedure C on each discovery or finding, up to its sync
 
@@ -39,9 +39,9 @@ Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoin
    - Do the writes to GitHub that step 1 left. An example is the sync of a wave review or of a triage
    - Commit to the plan PR the issue numbers and states that the sync writes in the plan files. This commit records the state of GitHub, so the approval stays valid
    - Post the required owner status with the recipe of the repository, such as `just signoff`. Use the gate lock of Shared rules
-   - Under full-send, when the gates pass, show 🔀 and merge with the merge procedure of the project. Under full-stop, keep the plan PR open
+   - When the gates pass, show 🔀 and merge with the merge procedure of the project
 
-   A plan review can end without APPROVE, or a check can stay unconfirmed. In each case, send the doubt to Head Chef as a question and show ⏸️. Done when the plan PR is `MERGED`, or is open under full-stop, or Head Chef has the doubt
+   A plan review can end without APPROVE, or a check can stay unconfirmed. In each case, send the doubt to Head Chef as a question and show ⏸️. Done when the plan PR is `MERGED`, or Head Chef has the doubt
 6. Report and close:
    - Write the `Implementer steps`, the `QA steps` and the `Demo steps` from rolling-wave-planning. An agent must be able to follow them without that skill. The implementer steps give the signals that the work must produce, and the action for work that the plan did not include. The QA steps give the QA task procedure. The demo steps give the procedure of the `WNN-DEMO` task, from `references/demo-task.md` and the `## Demo` section of `plan/qa.md`: the guided videos, the screenshots, the record and the index line. With these steps, a Cook runs the demo task without rolling-wave-planning
    - Send `📋 Plan ready`. If no plan is ready, send `⏹️ Plan stopped` with the reason
@@ -63,7 +63,7 @@ Wave: <id and name>, agent_ready true · <for a wave review: the closed wave, an
 Epics: <each epic with its tasks in graph order and its QA tasks, by ID and issue>
 Demo: <WNN-DEMO ID and issue, or none>
 Changed: <each task added, changed, carried or dropped, with its reason, or none>
-Plan PR: <URL and merge commit, or the URL of the open PR under full-stop, or none>
+Plan PR: <URL and merge commit, or none>
 Implementer steps: <numbered steps for a Cook of this plan>
 QA steps: <numbered steps for a QA agent of this plan>
 Demo steps: <numbered steps from rolling-wave-planning/references/demo-task.md covering videos, screenshots, record and index, or none>
@@ -85,7 +85,7 @@ Subject: git diff <base SHA> <head SHA>. Read surrounding files with git show <h
 Checkout: <isolated: use only the checkout that T3 prepared. T3 created it, and its local `t3/` branch, at the isolation commit <literal SHA>, the last local commit of the Product Owner. Detach it at Head. Shared: read the frozen head with git show and change nothing>. Do not change the worktree of the Product Owner.
 Task: <hand-off, wave review or triage>, with its Inputs
 Angles: use 🧰 poteto-mode. Load 🧰 rolling-wave-planning and run its Plan checks on the subject. For a wave review, check each verdict and each bucket against the default branch, and each new brief against the goal of the wave.
-Tools: apply 🧰 tool-call-delegation as Rules say. Your tool workers run your calls. Start no other delegate: no reviewer and no other subagent.
+Tools: run your own tool calls. Start no delegate: no reviewer, tool worker or subagent.
 Rules: <rules.md path, plus additions>. Read and follow it.
 Work folder: <absolute path>
 ```

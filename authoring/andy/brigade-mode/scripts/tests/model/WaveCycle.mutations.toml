@@ -332,7 +332,7 @@ text = "If the QA agent fails or stops without `🧪 QA done`, and no Stop came,
 [[anchor]]
 rule = "RKeepFindings"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "list under `[[forProductOwner]]` each finding, Cook report or answer of Pascal that waits for a Product Owner task, with its URL, until a launch message gives it as `Inputs`"
+text = "List under `[[forProductOwner]]` each finding, Cook report or answer of Pascal that waits for a Product Owner task, with its URL, until a launch message gives it as `Inputs`"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
@@ -377,7 +377,7 @@ text = "run Procedure B up to its checkpoint, with Procedure C on each discovery
 [[anchor]]
 rule = "RFindingJoinsReview"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "In a wave plan, send each finding to a Product Owner instead, as the `triage` row of [Product Owner](#product-owner) says"
+text = "Send each finding to a Product Owner, as the `triage` row of [Product Owner](#product-owner) says"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
