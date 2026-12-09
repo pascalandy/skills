@@ -233,6 +233,13 @@ HEADLESS = "authoring/andy/headless/scripts"
 ANDY_MODE = "authoring/andy/andy-mode"
 BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
 BRIGADE_MODELS = "authoring/andy/brigade-mode/scripts/tests/model"
+BRIGADE_SCRIPTS = "authoring/andy/brigade-mode/scripts"
+# Each tool of brigade-mode's scripts/ folder, tested by tests/test_<stem>.py
+BRIGADE_TOOLS = ("watch", "check_refusals")
+# Keep this pin equal to the dependency of brigade-mode's watch.py
+TOMLKIT = "tomlkit==0.15.3"
+# Keep this pin equal to the dependency of brigade-mode's check_refusals.py
+MARKDOWN_IT = "markdown-it-py==4.3.0"
 HYPOTHESIS = "hypothesis==6.135.0"
 COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
@@ -419,7 +426,7 @@ CHECKS = [
     ),
     Check(
         "brigade-minestrone-models",
-        # TLC checks the TLA+ models of the minestrone route, each mutation of a
+        # TLC checks the TLA+ models of the nachos route, each mutation of a
         # rule and each reachable state; the anchors tie each new rule to its prose.
         # test_demo_ready.py drives the demo launch check through plan_graph.py
         pytest(
@@ -443,6 +450,21 @@ CHECKS = [
         pytest(f"{BRIGADE_REPLAY}/tests", PLAYWRIGHT, parallel=False),
         # test_page.py opens a recorded page with html-mode's checker (#808)
         reads=(f"{HTML_MODE}/check_page.py",),
+    ),
+    Check(
+        "brigade-scripts",
+        *(
+            command
+            for tool in BRIGADE_TOOLS
+            for path in (
+                f"{BRIGADE_SCRIPTS}/{tool}.py",
+                f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py",
+            )
+            for command in (*ruff(path), pyright(path, TOMLKIT, MARKDOWN_IT))
+        ),
+        pytest(
+            tuple(f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py" for tool in BRIGADE_TOOLS)
+        ),
     ),
     Check(
         "distill",
