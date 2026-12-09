@@ -16,25 +16,13 @@
 # the recording checks it. Each [[anchor]] quotes the prose of a rule; `file`
 # is relative to authoring/andy/brigade-mode/.
 
-# --- Seeds from git history (all liveness) --------------------------------
+# --- Seed from git history (liveness) ------------------------------------
 
 [[mutation]]
 scenario = "MergeDecision.away"
 off = ["RAdvance"]
 breaks = "BatchEnds"
 seed = "5d1e7bcd (parent 51c7506f): a gate exception known at Align surfaced only at merge"
-
-[[mutation]]
-scenario = "MergeDecision.fullstop"
-off = ["RDefer"]
-breaks = "BatchEnds"
-seed = "6cb19af9 (parent 89a5de12): under full-stop a merge-only hard stop blocked readiness"
-
-[[mutation]]
-scenario = "MergeDecision.send"
-off = ["RDefaultSend"]
-breaks = "FullSendUnlessAsked"
-seed = "3a7084ff (parent c5c52e0a): default full-stop left batches that need merged code waiting"
 
 # --- Synthetic safety seed: history has no safety fix of this machine -----
 
@@ -101,11 +89,6 @@ breaks = "BatchEnds"
 finding = "M-L12: a merge that fails after Stop sends the Cook to Fix, then to a ready nobody answers"
 
 # --- Every other rule -----------------------------------------------------
-
-[[mutation]]
-scenario = "MergeDecision.fullstop"
-off = ["RFullStopNoMerge"]
-breaks = "NoMergeUnderFullStop"
 
 [[mutation]]
 scenario = "MergeDecision.advance"
@@ -284,10 +267,6 @@ scenario = "MergeDecision.faults"
 [[reach]]
 rule = "ReachHcFault"
 scenario = "MergeDecision.faults"
-
-[[reach]]
-rule = "ReachFullStopReady"
-scenario = "MergeDecision.fullstop"
 
 # --- The prose each new rule models --------------------------------------
 

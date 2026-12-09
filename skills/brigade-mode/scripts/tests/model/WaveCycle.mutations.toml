@@ -122,33 +122,6 @@ off = ["RPoClosesEpic"]
 breaks = "EpicClosesClean"
 seed = "37fc20112c403833e4660ae35281d8e34367d684, parent e9a87b5b4fc5c5127ae2a0a28caa8ec9845d5d65"
 
-# --- Full-stop ------------------------------------------------------------
-
-# The parent of 6cb19af9 also stored the dependencies of a batch: with
-# RDemoFromPlan on, the demo batch waits for merged issues, which full-stop
-# never gives, so RFullStopLaunch alone no longer guards the demo batch.
-[[mutation]]
-scenario = "WaveCycle.fullstopDemo"
-off = ["RFullStopLaunch", "RDemoFromPlan"]
-breaks = "NeedsMergedCode"
-seed = "6cb19af909dda16cd20813bc6ca5dfac28a8c09b, parent 89a5de124cd0d78e98494194296bfbce3c982485"
-
-[[mutation]]
-scenario = "WaveCycle.fullstop"
-off = ["RFullStopQa"]
-breaks = "Ends"
-
-[[mutation]]
-scenario = "WaveCycle.fullstop"
-off = ["RFullStopQa", "RQaOnMerge"]
-breaks = "NeedsMergedCode"
-
-[[mutation]]
-scenario = "WaveCycle.fullstop"
-off = ["RFullStopNoReview"]
-breaks = "OneCookPerTask"
-finding = "C7: under full-stop, a wave review carries unmerged tasks to a second Cook"
-
 # --- Deferral by a triage -------------------------------------------------
 
 [[mutation]]
@@ -245,7 +218,7 @@ scenario = "WaveCycle.base"
 
 [[reach]]
 rule = "NotQaStopped"
-scenario = "WaveCycle.fullstop"
+scenario = "WaveCycle.stop"
 
 [[reach]]
 rule = "NotQa2Run"
@@ -320,10 +293,6 @@ rule = "NotLinkDown"
 scenario = "WaveCycle.carry"
 
 [[reach]]
-rule = "NotOpenPr"
-scenario = "WaveCycle.fullstop"
-
-[[reach]]
 rule = "NotDeferredMerged"
 scenario = "WaveCycle.base"
 
@@ -364,11 +333,6 @@ text = "If the QA agent fails or stops without `🧪 QA done`, and no Stop came,
 rule = "RKeepFindings"
 file = "playbooks/nachos/sop/head-chef.md"
 text = "list under `[[forProductOwner]]` each finding, Cook report or answer of Pascal that waits for a Product Owner task, with its URL, until a launch message gives it as `Inputs`"
-
-[[anchor]]
-rule = "RFullStopNoReview"
-file = "playbooks/nachos/sop/head-chef.md"
-text = "Never under full-stop: the run closes after the first wave, as a wave review would give its unmerged tasks a second Cook"
 
 [[anchor]]
 rule = "RFindingJoinsReview"

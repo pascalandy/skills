@@ -8,8 +8,6 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `WaveCycle.carry` | holds | nothing | nothing | 20061 | 38 |
 | `WaveCycle.crash` | holds | nothing | nothing | 11371 | 35 |
 | `WaveCycle.faults` | holds | nothing | nothing | 99954 | 41 |
-| `WaveCycle.fullstop` | holds | nothing | nothing | 122 | 15 |
-| `WaveCycle.fullstopDemo` | holds | nothing | nothing | 415 | 17 |
 | `WaveCycle.gate` | holds | nothing | nothing | 4345 | 35 |
 | `WaveCycle.nodefer` | holds | nothing | nothing | 3287 | 34 |
 | `WaveCycle.refused` | holds | nothing | nothing | 9629 | 38 |
@@ -21,8 +19,8 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `crash-RRetryCheck-OnePoAtATime` | mutation | OnePoAtATime | OnePoAtATime | 7 | 4 |
 | `base-RDemoFromPlan-DemoAfterWave` | mutation | DemoAfterWave | DemoAfterWave | 762 | 15 |
 | `base-RDemoNoPo-DemoAfterWave` | mutation | DemoAfterWave | DemoAfterWave | 709 | 14 |
-| `base-RDemoStop-ReviewStarts` | mutation | a property | a property | 2910 | partial |
-| `base-RTrimRelaunch-Ends` | mutation | a property | a property | 2116 | partial |
+| `base-RDemoStop-ReviewStarts` | mutation | a property | a property | 5211 | partial |
+| `base-RTrimRelaunch-Ends` | mutation | a property | a property | 5349 | partial |
 | `base-RQaOnMerge-QaStartsOnMerge` | mutation | QaStartsOnMerge | QaStartsOnMerge | 10 | 6 |
 | `gate-RQaPassGate-GateNeedsPass` | mutation | GateNeedsPass | GateNeedsPass | 49 | 9 |
 | `base-ROneQaSlot-OneQaAgent` | mutation | OneQaAgent | OneQaAgent | 3626 | 20 |
@@ -33,16 +31,12 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `crash-RKeepFindings-NoFindingLost` | mutation | NoFindingLost | NoFindingLost | 28 | 7 |
 | `base-RFindingJoinsReview-nothing` | mutation | nothing | nothing | 9651 | 38 |
 | `nodefer-RPoClosesEpic-EpicClosesClean` | mutation | EpicClosesClean | EpicClosesClean | 138 | 11 |
-| `fullstopDemo-RFullStopLaunch+RDemoFromPlan-NeedsMergedCode` | mutation | NeedsMergedCode | NeedsMergedCode | 57 | 9 |
-| `fullstop-RFullStopQa-Ends` | mutation | a property | a property | 82 | partial |
-| `fullstop-RFullStopQa+RQaOnMerge-NeedsMergedCode` | mutation | NeedsMergedCode | NeedsMergedCode | 28 | 8 |
-| `fullstop-RFullStopNoReview-OneCookPerTask` | mutation | OneCookPerTask | OneCookPerTask | 111 | 12 |
 | `base-RDeferCut-DeferredStaysCut` | mutation | DeferredStaysCut | DeferredStaysCut | 28 | 8 |
 | `base-RDeferNoQa-DeferredStaysCut` | mutation | DeferredStaysCut | DeferredStaysCut | 104 | 10 |
-| `base-RDeferStopWaiters-ReviewStarts` | mutation | a property | a property | 2898 | partial |
+| `base-RDeferStopWaiters-ReviewStarts` | mutation | a property | a property | 7045 | partial |
 | `base-RReviewGate-ReviewSeesFinalWave` | mutation | ReviewSeesFinalWave | ReviewSeesFinalWave | 8 | 5 |
 | `stop-RStopNoLaunch-NothingStartsAfterStop` | mutation | NothingStartsAfterStop | NothingStartsAfterStop | 7 | 3 |
-| `stop-RStopMarks-Ends` | mutation | a property | a property | 3104 | partial |
+| `stop-RStopMarks-Ends` | mutation | a property | a property | 8861 | partial |
 | `refused-RQaFinalReport-QaRunsOnce` | mutation | QaRunsOnce | QaRunsOnce | 24 | 8 |
 | `NotBatchQueued` | reach | NotBatchQueued | NotBatchQueued | 6 | 4 |
 | `NotBatchRun` | reach | NotBatchRun | NotBatchRun | 8 | 5 |
@@ -58,7 +52,7 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `NotQaQueued` | reach | NotQaQueued | NotQaQueued | 10 | 6 |
 | `NotQaRun` | reach | NotQaRun | NotQaRun | 15 | 7 |
 | `NotQaDone` | reach | NotQaDone | NotQaDone | 23 | 8 |
-| `NotQaStopped` | reach | NotQaStopped | NotQaStopped | 19 | 7 |
+| `NotQaStopped` | reach | NotQaStopped | NotQaStopped | 29 | 7 |
 | `NotQa2Run` | reach | NotQa2Run | NotQa2Run | 3065 | 19 |
 | `NotReQaPass` | reach | NotReQaPass | NotReQaPass | 432 | 13 |
 | `NotHandoffRuns` | reach | NotHandoffRuns | NotHandoffRuns | 2 | 2 |
@@ -77,5 +71,4 @@ Written by `check_models.py` with `BRIGADE_MODELS_RECORD=1`. A broken run stops 
 | `NotStopped` | reach | NotStopped | NotStopped | 3 | 2 |
 | `NotClosed` | reach | NotClosed | NotClosed | 6477 | 26 |
 | `NotLinkDown` | reach | NotLinkDown | NotLinkDown | 3 | 2 |
-| `NotOpenPr` | reach | NotOpenPr | NotOpenPr | 12 | 6 |
 | `NotDeferredMerged` | reach | NotDeferredMerged | NotDeferredMerged | 54 | 9 |

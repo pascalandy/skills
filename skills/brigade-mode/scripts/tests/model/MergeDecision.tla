@@ -32,9 +32,7 @@ EXTENDS Integers, Sequences, FiniteSets
 CONSTANTS
   NPR,                \* PRs in the stack
   Native,             \* TRUE: one `gh stack merge` lands the whole stack
-  PascalSaidFullStop, \* Pascal said "full stop" in the invocation or at Align
-  HardStop,           \* "none", "cards" (the batch's own cards hit it) or
-                      \* "mergeOnly" (only the merge crosses it, e.g. a public deploy)
+  HardStop,           \* "none" or "cards" (the batch's own cards hit it)
   KnownAtAlign,       \* TRUE: Align knew the hard stop and drafted an advance authorization
   PascalHere,         \* TRUE: Pascal answers during the run (weak fairness)
   CanStop,            \* TRUE: Pascal can say Stop once
@@ -54,9 +52,6 @@ CONSTANTS
                       \* after its closing steps and before its final report
 
 CONSTANTS
-  RDefaultSend,          \* the default delivery mode is full-send (NA/nachos.md:24)
-  RFullStopNoMerge,      \* under full-stop the batch ends ready, unmerged (NA/nachos.md:126, NA/sop/cook-closing.md:8)
-  RDefer,                \* under full-stop a merge-only hard stop is deferred (NA/nachos.md:126, NA/sop/head-chef.md:56)
   RAdvance,              \* Align asks in advance for a hard stop the cards will hit (NA/nachos.md:177, NA/sop/head-chef.md:10)
   RAdvScope,             \* an advance authorization holds only while the diff stays in its scope (NA/nachos.md:170)
   RHardStopGate,         \* the Cook merges alone only when no hard stop is open (NA/sop/cook-closing.md:8)
@@ -97,11 +92,6 @@ Drop1(q, i) == [j \in 1..(Len(q) - 1) |-> IF j < i THEN q[j] ELSE q[j + 1]]
 \* FIFO reads the oldest message; Reorder reads any
 Readable(q) == IF Reorder THEN DOMAIN q ELSE (IF q = <<>> THEN {} ELSE {1})
 
-\* NA/nachos.md:24: full-send unless Pascal says "full stop"
-Mode == IF PascalSaidFullStop THEN "stop" ELSE IF RDefaultSend THEN "send" ELSE "stop"
-\* What the Cook does once merging is authorized (NA/sop/cook-closing.md:8)
-MergesNow == Mode = "send" \/ ~RFullStopNoMerge
-
 VARIABLES
   ck,   \* the Cook: its phase, heads, beliefs and messages sent
   w,    \* the world: GitHub, the trunk, the loops' real verdicts, budgets
@@ -127,7 +117,6 @@ Init ==
                 stop |-> FALSE,      \* the Cook read Stop
                 stopAt |-> "none",   \* the Cook's phase when it read Stop
                 stopFails |-> 0,     \* failed merge commands when the Cook read Stop
-                readyFS |-> FALSE,   \* a ready full-stop batch
                 recorded |-> FALSE,  \* the Cook recorded the deploy result
                 crashed |-> FALSE,
                 outcome |-> "none"]
@@ -172,14 +161,11 @@ Quiet == UNCHANGED <<toHc, toCk, sent>>
 ----------------------------------------------------------------------------
 \* Hard stops (NA/nachos.md:126, NA/nachos.md:163-170)
 
-TrueDeferred == Mode = "stop" /\ HardStop = "mergeOnly"
-\* NA/nachos.md:126: deferred, it "blocks neither readiness nor Merge"
-RouteDeferred == RDefer /\ TrueDeferred
 \* NA/nachos.md:170: an advance authorization clears it while the diff stays in scope
 AdvCovers == hc.adv /\ (w.inScope \/ ~RAdvScope)
-RouteHsOpen == HardStop # "none" /\ ~RouteDeferred /\ ~hc.answered /\ ~AdvCovers
+RouteHsOpen == HardStop # "none" /\ ~hc.answered /\ ~AdvCovers
 \* The truth that S2 checks: the hard stop is cleared only in scope
-HsOpenTruth == HardStop # "none" /\ ~TrueDeferred /\ ~hc.answered
+HsOpenTruth == HardStop # "none" /\ ~hc.answered
                   /\ ~(hc.adv /\ w.inScope)
 
 ----------------------------------------------------------------------------
@@ -190,18 +176,15 @@ GatePass == /\ ck.subj \in ck.ok
             /\ ck.head \in ck.tst
             /\ ~(RHardStopGate /\ RouteHsOpen)
 
-\* NA/sop/cook-closing.md:7-8: freeze, check, apply the gates. Pass under
-\* full-send: show the merging status and send `Batch merging`; under
-\* full-stop: Closing. Otherwise: send `Batch ready` and wait
+\* NA/sop/cook-closing.md:7-8: freeze, check, apply the gates. Pass: show
+\* the merging status and send `Batch merging`. Otherwise: send `Batch ready`
+\* and wait
 \* (NA/nachos.md:95). Both carry the freeze number (NA/nachos.md:268).
 CookGate ==
   /\ ck.ph = "gate"
   /\ IF GatePass
-     THEN IF MergesNow
-          THEN /\ ck' = [ck EXCEPT !.ph = "announced", !.merging = TRUE, !.trunkOk = FALSE]
-               /\ CkPost(toCk, <<Msg("merging", ck.head, ck.subj)>>)
-          ELSE /\ ck' = [ck EXCEPT !.ph = "closing", !.readyFS = TRUE]
-               /\ Quiet
+     THEN /\ ck' = [ck EXCEPT !.ph = "announced", !.merging = TRUE, !.trunkOk = FALSE]
+          /\ CkPost(toCk, <<Msg("merging", ck.head, ck.subj)>>)
      ELSE /\ ck' = [ck EXCEPT !.ph = "served", !.ready = TRUE]
           /\ CkPost(toCk, <<Msg("ready", ck.head, ck.subj)>>)
   /\ UNCHANGED <<w, hc, bad>>
@@ -355,10 +338,10 @@ CookRecord ==
   /\ UNCHANGED <<w, hc, bad>>
 
 \* NA/sop/cook-closing.md:36, NA/nachos.md:67: delivered for a merged and
-\* released batch or a ready full-stop batch, else stopped
+\* released batch, else stopped
 CookClose ==
   /\ ck.ph = "closing"
-  /\ LET o == IF (w.gh = NPR /\ ck.recorded) \/ ck.readyFS THEN "delivered" ELSE "stopped"
+  /\ LET o == IF w.gh = NPR /\ ck.recorded THEN "delivered" ELSE "stopped"
      IN /\ ck' = [ck EXCEPT !.ph = "done", !.outcome = o]
         /\ CkPost(toCk, <<Msg(o, ck.head, ck.subj)>>)
   /\ UNCHANGED <<w, hc, bad>>
@@ -369,7 +352,7 @@ CookClose ==
 CookLoseFinal ==
   /\ LoseFinal
   /\ ck.ph = "closing"
-  /\ (w.gh = NPR /\ ck.recorded) \/ ck.readyFS
+  /\ w.gh = NPR /\ ck.recorded
   /\ ck' = [ck EXCEPT !.ph = "done", !.outcome = "delivered"]
   /\ UNCHANGED <<w, hc, bad>>
   /\ Quiet
@@ -399,16 +382,12 @@ FaultResolved ==
   /\ Quiet
 
 \* NA/sop/cook-closing.md:8: "On Merge, record decision and frozen heads in
-\* Detail, then under full-send send Batch merging before step 3; under
-\* full-stop go to Closing". Without RFreezeNumbers the Cook binds a `Merge` to
-\* its own frozen heads, whatever ready it answered.
+\* Detail, then send Batch merging before step 3". Without RFreezeNumbers the
+\* Cook binds a `Merge` to its own frozen heads, whatever ready it answered.
 OnMerge(m, inq) ==
-  /\ IF MergesNow
-     THEN /\ ck' = [ck EXCEPT !.ph = "announced", !.dec = m.s, !.merging = TRUE,
-                      !.trunkOk = FALSE]
-          /\ CkPost(inq, <<Msg("merging", ck.head, ck.subj)>>)
-     ELSE /\ ck' = [ck EXCEPT !.ph = "closing", !.dec = m.s, !.readyFS = TRUE]
-          /\ CkPost(inq, <<>>)
+  /\ ck' = [ck EXCEPT !.ph = "announced", !.dec = m.s, !.merging = TRUE,
+              !.trunkOk = FALSE]
+  /\ CkPost(inq, <<Msg("merging", ck.head, ck.subj)>>)
   \* S4: a decision covers only the freeze it answers (NA/sop/cook-closing.md:8)
   /\ bad' = IF m.h # ck.head THEN bad \cup {"S4"} ELSE bad
   /\ UNCHANGED <<w, hc>>
@@ -670,8 +649,6 @@ Spec == Init /\ [][Next]_vars /\ Fair
 ----------------------------------------------------------------------------
 \* Safety
 
-\* S1: a batch never merges under full-stop
-NoMergeUnderFullStop == Mode = "stop" => w.gh = 0
 \* S2: a batch never merges while a hard stop is open that Pascal has neither
 \* answered nor authorized in advance within the diff's scope
 NoMergeOpenHardStop == "S2" \notin bad
@@ -699,10 +676,7 @@ CountedOnce == hc.count <= 1
 \* The final outcome matches GitHub and the deploy
 OutcomeTellsTruth ==
   ck.ph = "done" =>
-    ((ck.outcome = "delivered") <=> ((w.gh = NPR /\ w.deploys >= 1) \/ ck.readyFS))
-\* Seed 3a7084ff: without Pascal's "full stop", a delivered batch has merged
-FullSendUnlessAsked ==
-  (ck.ph = "done" /\ ck.outcome = "delivered" /\ ~PascalSaidFullStop) => w.gh = NPR
+    ((ck.outcome = "delivered") <=> (w.gh = NPR /\ w.deploys >= 1))
 \* Q-M2 (a): a Stop read while a plain stack lands lets the whole stack land,
 \* unless a merge fails after that Stop (NA/sop/cook-run.md:104)
 StackLandsWhole ==
@@ -740,5 +714,4 @@ ReachHcFault == ~hc.fault
 ReachStopRead == ~ck.stop
 ReachRebased == ~(w.otherDone /\ w.trunk = "clean")
 ReachCrashed == ~ck.crashed
-ReachFullStopReady == ~ck.readyFS
 =============================================================================

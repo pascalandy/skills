@@ -31,6 +31,8 @@ coverage/
 dist/
 build/
 *.tsbuildinfo
+# TLC traces of brigade-mode's models: BRIGADE_MODELS_RECORD=1 rewrites them
+authoring/andy/brigade-mode/scripts/tests/model/*.tlc/*.out
 
 # Local skill collections
 /_skills_archived/
