@@ -8,7 +8,7 @@ max-parallel = 4 # Head Chef: simultaneous Cooks when Decisions allow parallel
 retro = true # Head Chef: run its closing retros
 
 [product-owner]
-agent = { instance = "claudeAgent", model = "fable", reasoning-level = "high" } # Head Chef: Product Owner selection
+agent = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: Product Owner selection
 review-1 = { instance = "codex", model = "sol" } # Product Owner: first reviewer of a plan PR
 review-2 = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Product Owner: second reviewer, once review 1 has ended
 retro = true # Product Owner: run its closing retros
