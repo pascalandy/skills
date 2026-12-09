@@ -22,7 +22,7 @@ Verify values against the source, including filtered views and reset. Use motion
 
 ## Draw a static chart
 
-Draw a chart that places values on numeric axes, such as a scatter plot on a log scale, from a Vega-Lite spec rendered to SVG by vl-convert. Mermaid and Pele place such points from coordinates you compute by hand and draw no true line between them.
+Draw a chart that places values on numeric axes, such as a scatter plot on a log scale, from a Vega-Lite spec rendered to SVG by vl-convert.
 
 Requires `uv` ([install](https://docs.astral.sh/uv/getting-started/installation/)); confirm with `uv --version`.
 
