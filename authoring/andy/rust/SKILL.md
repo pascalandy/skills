@@ -8,6 +8,8 @@ kind: "dev"
 
 An agent skims prose but cannot argue with a failing build. This skill puts the rules in lints, a check recipe, and a diff guard, and keeps one rule in prose: when a guardrail blocks you, stop and ask before you add an exception.
 
+For a Rust CLI or script, also follow `coding-standard` for its output, flags, and errors.
+
 Rules that belong to one project, such as its error type, its async runtime, or its module layout, live in that project's `AGENTS.md`. Read it first, and follow it where it differs from this skill.
 
 ## Prerequisites
