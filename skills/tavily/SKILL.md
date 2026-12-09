@@ -51,7 +51,7 @@ tavily_curl() {
   done
   [ -n "$tavily" ] || { echo 'tavily_curl: no https://api.tavily.com/ URL given' >&2; return 2; }
   if [ -n "${TAVILY_API_KEY:-}" ]; then
-    printf 'Authorization: Bearer %s\n' "$TAVILY_API_KEY" | curl -q -sS --proto =https -H @- "$@"
+    printf 'Authorization: Bearer %s\n' "$TAVILY_API_KEY" | curl -q -sS --proto '=https' -H @- "$@"
   else
     fnox_run exec --only TAVILY_API_KEY --if-missing error -- sh -c \
       'printf "Authorization: Bearer %s\n" "$TAVILY_API_KEY" | curl -q -sS --proto =https -H @- "$@"' sh "$@"
