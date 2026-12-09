@@ -1,10 +1,10 @@
-"""The launch check of a `WNN-DEMO` batch in the minestrone route.
+"""The launch check of a `WNN-DEMO` batch in the nachos route.
 
 The Head Chef launches the demo batch of a wave only when `plan_graph.py
 --ready` of rolling-wave-planning answers `ready` for the demo task. It copies
 `plan/` at `origin/HEAD` into its work folder, writes the graph of the wave
 file there, and pipes the issue list into `--ready` (Launch in
-playbooks/minestrone/sop/head-chef.md). These tests drive those command lines
+playbooks/nachos/sop/head-chef.md). These tests drive those command lines
 on the plans of counterexample C1 in
 docs/ideas/references/2026-12-05-minestrone-wave-cycle/report.md, where a
 triage adds a task to the wave after Align.
