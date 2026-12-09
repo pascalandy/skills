@@ -41,7 +41,7 @@ Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [
 ```text
 Repo: <assigned isolated or shared checkout of repository>. Base: <sha>. Head: <sha>. Checks: <results>
 Subject: git diff <base SHA> <head SHA>. Read surrounding files with git show <head SHA>:<path>.
-Checkout: <isolated: use only the T3-prepared checkout at Cook's literal last-commit SHA, detach at Head to run code; shared: read-only frozen head, inspect with git show, no mutation>. Keep the Cook's worktree untouched.
+Checkout: <isolated: use only the T3-prepared checkout; its isolation commit, the Cook's last local commit, is <literal SHA>; detach it at Head to run code; shared: read-only frozen head, inspect with git show, no mutation>. Keep the Cook's worktree untouched.
 Plan: <goal, every card's acceptance criteria and batch threat model>
 Evidence: <evidence you claim for the acceptance criteria in the subject>
 Docs: <doc layers, top docs PR or no-docs decision; loop 2 only>

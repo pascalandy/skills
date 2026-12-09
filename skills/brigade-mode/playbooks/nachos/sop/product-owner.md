@@ -82,7 +82,7 @@ A plan PR gets two reviews in sequence: plan review 1 with `review-1`, then plan
 ```text
 Repo: <assigned isolated or shared checkout of repository>. Base: <sha>. Head: <sha>. Checks: <results>
 Subject: git diff <base SHA> <head SHA>. Read surrounding files with git show <head SHA>:<path>.
-Checkout: <isolated: use only the checkout that T3 prepared. It starts at the last local commit of the Product Owner, <literal SHA>. Detach it at Head. Shared: read the frozen head with git show and change nothing>. Do not change the worktree of the Product Owner.
+Checkout: <isolated: use only the checkout that T3 prepared. T3 created it, and its local `t3/` branch, at the isolation commit <literal SHA>, the last local commit of the Product Owner. Detach it at Head. Shared: read the frozen head with git show and change nothing>. Do not change the worktree of the Product Owner.
 Task: <hand-off, wave review or triage>, with its Inputs
 Angles: use 🧰 poteto-mode. Load 🧰 rolling-wave-planning and run its Plan checks on the subject. For a wave review, check each verdict and each bucket against the default branch, and each new brief against the goal of the wave.
 Tools: apply 🧰 tool-call-delegation as Rules say. Your tool workers run your calls. Start no other delegate: no reviewer and no other subagent.
