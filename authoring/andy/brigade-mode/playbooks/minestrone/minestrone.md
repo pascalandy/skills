@@ -310,10 +310,11 @@ Head Chef records overrides, exceptional calls and authorizations in its Detail.
 ```text
 <⛳ or ⏹️> <done>/<batches> lots livrés : <one-line outcome>
 PR <fusionnées under full-send or prêtes under full-stop> : <#<n>–#<n>, or aucune>
-Plan : <each wave reviewed with its plan PR, then the wave now active, or aucun>
+Plan : <each wave reviewed with its plan PR, or aucun>
 QA : <QA <q> verdict, report URL and fixed findings, per QA item, or aucun>
 Démo : <per wave, the WNN-DEMO record link and its folder of videos and screenshots, or aucune>
 Reste pour toi : <🙋 lines, decided follow-up work with GitHub URLs after a Stop, then each external_gap machine with its cause and fix command, or rien>
+Suite : <C'est terminé : tu peux lancer <WNN> (<wave name>), the next wave the plan marks ready ; or Aucune vague prête : <what it waits on>>
 ```
 
 `📍` progress, in Cook's own thread, at end of each process step: `📍 <card> <step>/6 · <PR URL> · checks <state>`, where `<step>` is the step's number in the [Process table](#process), never in the repository's own checklist. Cook posts this line as its own message when the step ends, and does not send it to Head Chef. Step 1 posts one line per card. Steps 2 to 6 cover the whole stack: post one line with `stack` as `<card>` and top PR's URL.
