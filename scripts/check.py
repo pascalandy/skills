@@ -425,7 +425,7 @@ CHECKS = [
         reads=("authoring/poteto/statechart/scripts/run.ts",),
     ),
     Check(
-        "brigade-minestrone-models",
+        "brigade-models",
         # TLC checks the TLA+ models of the nachos route, each mutation of a
         # rule and each reachable state; the anchors tie each new rule to its prose.
         # test_demo_ready.py drives the demo launch check through plan_graph.py

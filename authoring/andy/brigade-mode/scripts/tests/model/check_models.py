@@ -23,7 +23,7 @@ TLC and Java come from `TLA2TOOLS` and `JAVA` when set, then from mise, with
 the pins of the statechart skill. Without mise, `java` comes from the PATH and
 the pinned jar is downloaded once.
 
-Run it with `just check --only brigade-minestrone-models`. With
+Run it with `just check --only brigade-models`. With
 `BRIGADE_MODELS_RECORD=1` set, it also rewrites `<Model>.tlc/`: `summary.md`
 with every run, its verdict and its distinct states, and the full TLC output
 of each counterexample and each seeded bug.
@@ -198,7 +198,7 @@ def downloaded(url: str, checksum: str, folder: Path) -> Path:
 def cache() -> Path:
     """A folder on disk: the jar, and the state files of the recording."""
     root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    folder = root / "brigade-minestrone-models"
+    folder = root / "brigade-models"
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
