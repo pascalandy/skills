@@ -23,9 +23,6 @@ retro = true # Cook: run its closing retros
 watch-on-claude = { instance = "claudeAgent", model = "haiku" } # Head Chef on Claude: same-provider Watchdog
 watch-on-codex = { instance = "codex", model = "terra" } # Head Chef on Codex: same-provider Watchdog
 watch-minutes = 15 # Watchdog: schedule interval
-stall-minutes = 60 # Watchdog: idle threshold for a Cook on 🍳
-max-wakes = 2 # Watchdog: counted wakes before alert
-progress-hours = 8 # Watchdog: long-batch alert interval
 
 [qa]
 agent = { instance = "codex", model = "sol", reasoning-level = "medium" } # Head Chef: QA agent selection

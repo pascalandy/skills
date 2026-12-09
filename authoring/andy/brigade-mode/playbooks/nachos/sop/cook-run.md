@@ -7,15 +7,15 @@ Follow Implement, Docs, loop 2 under Loops and Proof in process order, then [coo
 Each step runs the solo skill it names. Brigade rules below override those skills:
 
 - Ask Head Chef with `t3_thread_send`; show ⏸️ until it answers. Never use a question tool, e.g. AskUserQuestion
-- Run your authorized network calls directly under the network rule in [Shared rules](../nachos.md#shared-rules), and record each such command in the PR body
-- Delivery mode and merge rule in [Decisions](../nachos.md#decisions) replace 🧰 full-send's merge gate; [cook-closing](cook-closing.md) replaces its Merge step. From full-send, use only Proof and its babysit step; loops replace its codex-loop step, [Report](../nachos.md#report) replaces its report
+- Run each write outside your machine yourself, never through a tool worker, as [Shared rules](../nachos.md#shared-rules) say, and record each such command in the PR body
+- The merge rule in [Decisions](../nachos.md#decisions) replaces 🧰 full-send's merge gate; [cook-closing](cook-closing.md) replaces its Merge step. From full-send, use only Proof and its babysit step; loops replace its codex-loop step, [Report](../nachos.md#report) replaces its report
 - Between rounds, follow [Fix](#fix) instead of review-loop's local-only restriction
 - [Shared rules](../nachos.md#shared-rules) set one PR per card, layer ownership and repository's `AGENTS.md` first
 
 ## Implement
 
 1. Show 🍳. For each card, in Plan's order:
-   - Wave plan: for each card, do the `Wave plan` steps of your launch message. When a step makes you open or label an issue, send that issue to Head Chef immediately. These steps replace the gap filing of step 2
+   - For each card, do the `Wave plan` steps of your launch message. When a step makes you open or label an issue, send that issue to Head Chef immediately. These steps replace the gap filing of step 2
    - Demo card (`WNN-DEMO`): do the `Demo steps` of your launch message. They replace the `Wave plan` steps for this card. Its PR holds the demo record and the index line. After it merges, add the `Demo` line of [Report](../nachos.md#report) to `⛳ Batch delivered`
    - Bug card: run 🧰 diagnose before reading source code. Send its one question for Pascal to Head Chef; show ⏸️ until answer comes
    - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
@@ -45,12 +45,12 @@ Checkout: <isolated: use only the T3-prepared checkout; its isolation commit, th
 Plan: <goal, every card's acceptance criteria and batch threat model>
 Evidence: <evidence you claim for the acceptance criteria in the subject>
 Docs: <doc layers, top docs PR or no-docs decision; loop 2 only>
-Epic: <for loop 2 of a wave plan only: the Outcome line of the epic from the Plan, and the PRs of the epic that earlier batches merged>. Check that the subject and those PRs together deliver this Outcome.
+Epic: <for loop 2 only: the Outcome line of the epic from the Plan, and the PRs of the epic that earlier batches merged>. Check that the subject and those PRs together deliver this Outcome.
 Score: for loop 2 only, end your reply with a score out of 10 for the subject.
 Loop 1 ledgers: <each PR's loop 1 ledger; loop 2 only>
 Angles: read <absolute playbook path>/sop/manic-1.md and sop/manic-2.md for loop 1, or sop/manic-3.md and sop/manic-5.md for loop 2, and review through each.
 Probes: follow the package-copy rule in Rules.
-Tools: apply 🧰 tool-call-delegation as Rules say. Your tool workers run your calls. Start no other delegate: no reviewer and no other subagent.
+Tools: run your own tool calls. Start no delegate: no reviewer, tool worker or subagent.
 Rules: <rules.md path, plus additions>. Read and follow it.
 Work folder: <absolute path>
 ```
@@ -93,11 +93,11 @@ Treat CI failure or conflict as a finding to fix. Judge external review as 🧰 
 
 ## QA findings
 
-On `🧪 QA findings` after your batch is delivered, including a record-only message with no finding issue URLs:
+On `🧪 QA findings` after your batch is delivered, a record step with no finding issue URLs:
 
 1. Show 🍳. Recreate your work folder. In your kept worktree, fetch `origin` and create branch `<branch>-qa<q>` from `origin/HEAD`. Done when the worktree is clean on that branch
-2. Treat each finding as a bug card. Run steps 1 to 5 of the Process on it, with loop 1 on each high PR, loop 2 and Proof. Use one layer per finding, or one layer per set of related findings. A record step is a chore layer: copy the delivered run record from the durable relay folder into its repository path, and commit it. Apply the same checks and merge procedure to it, without bug diagnosis. The QA item does not run again; Pascal reads its report. A finding can be merged, declined with a reason or reported blocked. A mandatory record step stays assigned and pending until its PR merges. Report its blocker to Head Chef, and keep your worktree and the relay evidence. Done when each finding has an outcome and each assigned record PR is merged
-3. Follow [cook-closing Closing](cook-closing.md#closing) on the fix stack only after step 2 is complete. In its step 4, send `🧪 QA fixed` as your only final message, never a second batch outcome. Give each finding's outcome, and the merged record PR URL when a record was assigned. Do not finalize a record return without that merged URL. On a Stop, follow [Stop](#stop) and keep the unfinished record handoff for the report. Done when Head Chef received the completed outcome and your settle returns `settlesWhenTurnEnds: true`
+2. Copy the delivered run record from the durable relay folder into its repository path, and commit it as one chore layer. Run steps 1 to 5 of the Process on it, without bug diagnosis. The QA item does not run again; Pascal reads its report. The record step stays assigned and pending until its PR merges. Report its blocker to Head Chef, and keep your worktree and the relay evidence. Done when the record PR is merged
+3. Follow [cook-closing Closing](cook-closing.md#closing) on the record stack only after step 2 is complete. In its step 4, send `🧪 QA fixed` as your only final message, never a second batch outcome, with the merged record PR URL. Do not finalize a record return without that merged URL. On a Stop, follow [Stop](#stop) and keep the unfinished record handoff for the report. Done when Head Chef received the completed outcome and your settle returns `settlesWhenTurnEnds: true`
 
 ## Stop
 

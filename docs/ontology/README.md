@@ -23,7 +23,7 @@ The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy
 - Grooming `groom:`, supporting: the levels of a `grooming-mode` plan
 - GitHub `gh:`, generic: issues, sub-issues, labels, pull requests and review threads, as GitHub defines them
 - QA → Shared lifecycle, conformist: the shared lifecycle uses Check, Code review, Proof, QA and UAT as the `qa-loop` glossary defines them
-- Wave plan → Brigade, customer-supplier: in a wave plan, a batch holds the tasks of one epic, and the Product Owner of the minestrone route is the Product Owner of the plan
+- Wave plan → Brigade, customer-supplier: in a wave plan, a batch holds the tasks of one epic, and the Product Owner of the nachos route is the Product Owner of the plan
 - Wave plan and Grooming, separate-ways: a project follows one of them, and a project with `plan/01-project.md` plans with `rolling-wave-planning`. A grooming Epic is close to a wave-plan Epic (`skos:closeMatch`); a grooming Sub-task is a GitHub sub-issue, and a wave-plan Subtask never is. `grooming-mode` uses no wave as a level
 - GitHub → Wave plan and Grooming, conformist: issues, sub-issues and labels keep their GitHub meaning, through `label-for-issues`
 

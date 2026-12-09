@@ -23,7 +23,7 @@
   - Note: `rolling-wave-planning`, section Actors, defines each actor of a plan
 - Product Owner
   - Role: the agent session that writes and revises the plan, and the only actor that edits `plan/`
-  - Note: the minestrone route of `brigade-mode` gives this role the same duties
+  - Note: the nachos route of `brigade-mode` gives this role the same duties
 - Implementer
   - Role: the agent session that executes one task from its brief
 - Coordinator
@@ -37,9 +37,7 @@
 - Product Manager
   - Role: the user managing one project, who decides what to build and has the last word
 - Head Chef
-  - Role: the thread the user talks to; it splits the plan into batches and guides the Chefs or Cooks, and never edits code
-- Chef
-  - Role: in the bisque, carpaccio, dolma and escargot routes, coordinates one batch, then validates, merges and closes it
+  - Role: the thread the user talks to; it splits the plan into batches and guides the Cooks, and never edits code
 - Cook
   - Role: owns its worktree and stack, and implements each card of its batch
 - Watchdog

@@ -759,18 +759,18 @@ def test_repository_dependency_changes_select_their_test_modules(
 @pytest.mark.parametrize(
     ("changed_path", "selected"),
     [
-        ("authoring/andy/brigade-mode/playbooks/carpaccio/carpaccio.md", True),
-        ("authoring/andy/brigade-mode/references/model.py", True),
+        ("authoring/andy/brigade-mode/playbooks/nachos/nachos.md", True),
+        ("authoring/andy/brigade-mode/scripts/watch.py", True),
         ("authoring/andy/headless/SKILL.md", False),
         ("scripts/check.py", True),
         (None, True),
     ],
-    ids=["playbook", "model", "other-skill", "check-py", "no-origin-main"],
+    ids=["playbook", "script", "other-skill", "check-py", "no-origin-main"],
 )
-def test_brigade_carpaccio_runs_when_brigade_mode_changes(
+def test_brigade_scripts_runs_when_brigade_mode_changes(
     routing_repo: Path, changed_path: str | None, selected: bool
 ) -> None:
-    row = next(row for row in check.CHECKS if row.name == "brigade-carpaccio")
+    row = next(row for row in check.CHECKS if row.name == "brigade-scripts")
     skill(routing_repo / "authoring/andy", "brigade-mode")
     skill(routing_repo / "authoring/andy", "headless")
     if changed_path:

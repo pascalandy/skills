@@ -2,7 +2,9 @@
 
 docs/INDEX.md lists and counts every page (#521), the pages a reader follows
 to pick a skill name no deleted one (#575), and every relative link of the
-README and docs/ leads to a file (#576).
+README and docs/ leads to a file (#576). The copied inputs a sources/ folder
+keeps, such as an archive of a skill's old files, keep the index and links of
+their origin, so neither check reads them.
 """
 
 from __future__ import annotations
@@ -159,8 +161,10 @@ def deleted_skill_mentions(root: Path) -> list[str]:
 
 
 def relative_links(root: Path) -> Iterator[tuple[Path, int, str]]:
-    """Each relative link of the README and docs/, outside code, with its file and line."""
+    """Each relative link of the README and docs/, outside code and sources/ folders, with its file and line."""
     for path in markdown(root, "README.md", "docs"):
+        if "sources" in path.relative_to(root).parts:
+            continue
         for number, line, fenced in lines(path):
             if fenced:
                 continue
@@ -305,6 +309,10 @@ def test_broken_links_name_the_file_line_and_target(tmp_path: Path) -> None:
         "```\n"
         "[old]: ./old.md\n",
         encoding="utf-8",
+    )
+    (tmp_path / "docs/archive/sources").mkdir(parents=True)
+    (tmp_path / "docs/archive/sources/copied.md").write_text(
+        "[origin](../../SKILL.md)\n", encoding="utf-8"
     )
 
     assert broken_links(tmp_path) == [

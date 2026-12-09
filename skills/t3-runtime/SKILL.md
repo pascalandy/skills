@@ -38,6 +38,22 @@ Keep each threadId a launch returns. Your own completion depends on them.
 
 The sidebar shows each title on one line and cuts the end. Put what identifies the thread first. Use the title for a custom progress label, since T3 computes the runtime status and offers no labels or tags.
 
+After a rename, read the title back from T3 and retry a stale one before you end the turn. Report a failure that persists to the thread you report to. A rename that the permission mode denies is such a failure, not a stop: keep the old title, do not retry it, report it once and keep working.
+
+## Send a message
+
+Send with `t3_thread_send`, `mode: "auto"` and one `clientRequestId` for every retry of that message. The result's `delivery` says where the message went, not that the receiver acted on it; the receiver's reply shows that:
+
+- `steered`: the message entered the running turn. If that turn ends without acting on it, send it again with `mode: "queue"` and a new `clientRequestId`
+- `queued`: not received yet. Find it with `t3_queue`, the receiver's `threadId` and `action: "list"`. Once the receiver's turn is steerable, call `t3_queue` again with `action: "promote_to_steer"`, the message's queued run as `queuedRunId` and the active run as `targetRunId`
+
+## Check a thread
+
+- `t3_thread_list` can omit a settled thread. Read a thread missing from it by its exact threadId with `t3_thread_read`, to tell a settled or archived thread from a missing one
+- The list can show another status after the last turn failed. Read the newest run as `recentRuns[0]` of `t3_thread_read` with `limit: 1, runLimit: 1`
+- A message posted with `send_to_user` shows only in `view: "activity"`
+- After a failed run that names a usage or rate limit, a `mode: "queue"` message resumes the thread once the limit resets. After another provider error, such as a content filter, send the message once more in neutral words, with `mode: "queue"` and a new `clientRequestId`, and record the failed run and the retry run that this send returns. A second failure is a fault for the thread you report to
+
 ## Pull requests
 
 - Link each pull request with `link_pull_request`. A `t3_thread_update` link replaces the pull request linked before it

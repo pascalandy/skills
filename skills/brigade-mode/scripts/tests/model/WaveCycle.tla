@@ -16,7 +16,7 @@
 (* scenario. A mutation sets rules FALSE. The rules marked "phase C" did   *)
 (* not exist at 37fc20112c403833e4660ae35281d8e34367d684: with them FALSE, *)
 (* the spec is the route as written there, and TLC finds its counter-      *)
-(* examples. Q-W1 and Q-W2 are Pascal's decisions of 2026-12-05.           *)
+(* examples. Q-W1 is Pascal's decision of 2026-12-05.                      *)
 (*                                                                         *)
 (* Universe. Wave 1 holds the tasks a and b and the demo task d. A triage  *)
 (* can add the fix task c to the active wave. Wave 2 holds the task e when *)
@@ -32,7 +32,6 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS
   \* --- Environment -----------------------------------------------------
-  Mode,       \* "send" (full-send) or "stop" (full-stop), HC/:10
   Gate,       \* batch b waits on the QA item q, NA/nachos.md:138
   Findings,   \* a Cook's report or a QA finding can arrive, HC/:118
   Defer,      \* a triage can defer a card to the wave review, HC/:120
@@ -52,8 +51,6 @@ CONSTANTS
   RQaOnMerge,        \* HC/:68 (fix 53a5feca)
   RQaPassGate,       \* HC/:80, NA/nachos.md:138
   RPoClosesEpic,     \* CC/:33 (fix 37fc2011)
-  RFullStopLaunch,   \* HC/:15 (fix 6cb19af9)
-  RFullStopQa,       \* HC/:68, NA/nachos.md:138
   RDeferCut,         \* HC/:122
   RDeferNoQa,        \* HC/:123
   RDeferStopWaiters, \* HC/:124
@@ -68,7 +65,6 @@ CONSTANTS
   RQaConfirmStop,      \* C6, HC/:75: before a fresh QA agent, confirm the old one stopped
   RKeepFindings,       \* C5, HC/:3, HC/:46: [[forProductOwner]] survives a rebuild
   RFindingJoinsReview, \* Q-W1 (b), HC/:118, HC/:158, PO/:22: the work joins the review inputs
-  RFullStopNoReview,   \* Q-W2 (a), HC/:117: under full-stop no wave review, Close after wave 1
   \* --- Rule of the nachos route ------------------------------------------
   RQaFinalReport       \* #1254, HC/:75, NA/sop/qa.md:24: a task result that ends with the report is `🧪 QA done`
 
@@ -87,7 +83,7 @@ VARIABLES
   aligned,   \* the last wave the Head Chef aligned (HC/:148)
   rv,        \* the last wave whose wave review started
   wv,        \* wave of each task in the committed plan, 0 = not in the plan
-  ts,        \* GitHub state of each card: "todo", "merged", "open" (ready PR, full-stop)
+  ts,        \* GitHub state of each card: "todo" or "merged"
   deferred,  \* cards a triage deferred, recorded by the Head Chef (HC/:122)
   cutPend,   \* cards whose `⏹️ Cut` is sent and not yet received
   bs,        \* batch slot state in watch.toml and Cook phase; "checked": the
@@ -153,7 +149,6 @@ CanStartPo == CanLaunch /\ (ROnePo => PoRunning = 0)
 \* "Each batch of the active wave is final ... and no QA item of that wave runs" (HC/:117)
 ReviewDue == active <= 2 /\ aligned = active /\ rv < active
              /\ AllFinal(active) /\ ~QaRuns(active)
-             /\ (Mode = "stop" => ~RFullStopNoReview)
 \* A QA slot that the Head Chef may still register (HC/:68, HC/:123). With
 \* ROneQaSlot, the slot is keyed by the QA task: a carried QA task keeps the
 \* slot it has, and the next Align registers none.
@@ -161,8 +156,7 @@ QaOpen(s) == qw = s /\ aligned >= s /\ qs[s] = "none"
              /\ (ROneQaSlot => \A v \in W : qs[v] = "none")
              /\ (RDeferNoQa => "a" \notin deferred)
 \* The QA registration the Head Chef makes when the tested card merged
-RegAll == [s \in W |-> IF QaOpen(s) /\ CanLaunch /\ Mode = "send"
-                       THEN "queued" ELSE qs[s]]
+RegAll == [s \in W |-> IF QaOpen(s) /\ CanLaunch THEN "queued" ELSE qs[s]]
 
 Init ==
   /\ ready = 0 /\ active = 1 /\ aligned = 0 /\ rv = 0
@@ -319,12 +313,10 @@ PoTriageDone ==
 
 \* HC/:117 wave review. HC/:158 "Inputs: for a wave review, the outcome and
 \* the PRs of each batch, and the verdict ... of each QA item". Q-W1 (b): the
-\* pending findings join the inputs. Q-W2 (a): under full-stop no wave review
-\* starts, and the run reports after the first wave.
+\* pending findings join the inputs.
 StartReview ==
   /\ active <= 2 /\ aligned = active /\ rv < active /\ CanStartPo
   /\ RReviewGate => (AllFinal(active) /\ ~QaRuns(active))
-  /\ Mode = "stop" => ~RFullStopNoReview
   /\ StartPo("review")
   /\ rv' = active
   /\ badReview' = (badReview \/ ~(AllFinal(active) /\ ~QaRuns(active)))
@@ -335,10 +327,9 @@ StartReview ==
                  reopened, trim, stopped, closed, crashes, fails, downs, linkUp,
                  discovered, qaFound, early, badCode>>
 
-\* PO/:12 the PO asks Head Chef for the trimmed WNN-DEMO run. Under full-stop
-\* no wave review runs (HC/:117), so the request never comes.
+\* PO/:12 the PO asks Head Chef for the trimmed WNN-DEMO run.
 PoAskTrim ==
-  /\ po["review"] > 0 /\ active = 1 /\ trim = "none" /\ Mode = "send"
+  /\ po["review"] > 0 /\ active = 1 /\ trim = "none"
   /\ bs[<<"d", 1>>] = "stopped" /\ ~stopped
   /\ trim' = "asked"
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
@@ -378,7 +369,7 @@ TrimEnds ==
 \* back the merged `Demo` line or reports that batch stopped").
 PoReviewDone ==
   /\ po["review"] > 0 /\ ~stopped
-  /\ ~(active = 1 /\ Mode = "send" /\ bs[<<"d", 1>>] = "stopped"
+  /\ ~(active = 1 /\ bs[<<"d", 1>>] = "stopped"
        /\ trim \notin {"done", "stopped"})
   /\ LET w == active
          carried == {x \in Impl : wv[x] = w /\ ts[x] # "merged"}
@@ -436,8 +427,7 @@ Align(w) ==
 \* HC/:15 "Wait for dependencies to be delivered." "When the cards of a batch
 \* wait on a QA item, wait until the QA item row of Decisions releases the
 \* batch." HC/:80 "In a wave plan, they launch only on a passing verdict".
-\* HC/:15 "A full-stop batch delivers without merging: do not launch a batch
-\* that needs its merged code". HC/:15 "Launch a `WNN-DEMO` batch only when
+\* HC/:15 "Launch a `WNN-DEMO` batch only when
 \* `plan_graph.py --ready` answers `ready` for its task": with RDemoFromPlan,
 \* the demo batch launches from CheckDemo below. HC/:20 launch.
 Launch(k) ==
@@ -445,7 +435,6 @@ Launch(k) ==
   /\ bs[k] = IF RDemoFromPlan /\ t = "d" THEN "checked" ELSE "queued"
   /\ CanLaunch
   /\ (RDemoFromPlan /\ t = "d") \/ DepsDone(k)
-  /\ (Mode = "stop" /\ RFullStopLaunch) => Blockers(k) = {}
   /\ (t = "b" /\ Gate) => (IF RQaPassGate THEN GatePass ELSE verdict # "none")
   /\ bs' = [bs EXCEPT ![k] = "run"]
   /\ early' = (early \/ (t = "d" /\ \E x \in Impl : wv[x] = k[2] /\ ts[x] # "merged"))
@@ -471,16 +460,6 @@ CheckDemo(k) ==
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* HC/:15 "mark it stopped in the registry and name it ... in the final report"
-FullStopMark(k) ==
-  /\ Mode = "stop" /\ RFullStopLaunch /\ bs[k] = "queued" /\ Blockers(k) # {}
-  /\ bs' = [bs EXCEPT ![k] = "stopped"]
-  /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
-                 fails, downs, linkUp, discovered, qaFound, early, badCode,
-                 badReview, badStop>>
-
 \* HC/:8 and HC/:117 "mark any queued WNN-DEMO blocked only by unfinished
 \* tasks stopped first"; HC/:124 the same after a deferral
 DemoStop(w) ==
@@ -495,7 +474,7 @@ DemoStop(w) ==
 
 (***************************************************************************)
 (* Cooks (environment). The merge decision is one atomic step: it merges, *)
-(* or under full-stop ends ready, or the batch is cut or stopped.          *)
+(* or the batch is cut or stopped.                                         *)
 (***************************************************************************)
 
 \* CC/:21 `Cards merged`, then HC/:68 "Check this on each `Cards merged`
@@ -503,7 +482,7 @@ DemoStop(w) ==
 \* Chef's reaction to the notice is folded into the step. A merge already
 \* running finishes even when a `⏹️ Cut` is in flight (NA/sop/cook-run.md:104).
 CookMerge(k) ==
-  /\ bs[k] = "run" /\ Mode = "send"
+  /\ bs[k] = "run"
   /\ ts' = [ts EXCEPT ![k[1]] = "merged"]
   /\ bs' = [bs EXCEPT ![k] = "merged"]
   /\ qs' = IF RQaOnMerge /\ k[1] = "a" THEN RegAll ELSE qs
@@ -527,17 +506,6 @@ CookDeliver(k) ==
                  poLost, poIn, reopened, trim, stopped, closed, crashes, fails,
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
-
-\* CC/:8 "under full-stop go to Closing with your PRs open and unmerged"
-CookReady(k) ==
-  /\ bs[k] = "run" /\ Mode = "stop"
-  /\ ts' = [ts EXCEPT ![k[1]] = "open"]
-  /\ bs' = [bs EXCEPT ![k] = "delivered"]
-  /\ UNCHANGED <<ready, active, aligned, rv, wv, deferred, cutPend, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
-                 fails, downs, linkUp, discovered, qaFound, early, badCode,
-                 badReview, badStop>>
 
 \* NA/sop/cook-run.md:91 the Cook receives `⏹️ Cut <card>`; its one card is
 \* cut, so the batch ends ⏹️
@@ -590,27 +558,10 @@ Discover ==
 CardsOk == IF RQaOnMerge THEN ts["a"] = "merged" ELSE Delivered("a")
 
 Register(s) ==
-  /\ QaOpen(s) /\ CanLaunch /\ CardsOk /\ Mode = "send"
+  /\ QaOpen(s) /\ CanLaunch /\ CardsOk
   /\ qs' = [qs EXCEPT ![s] = "queued"]
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
                  qw, verdict, rq, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
-                 fails, downs, linkUp, discovered, qaFound, early, badCode,
-                 badReview, badStop>>
-
-\* HC/:68 "Under full-stop, mark the QA item and the batches that wait on it
-\* stopped instead". Without the rule, a full-stop QA item registers on the
-\* delivered batch, as the parent rule of 53a5feca would.
-FullStopQa(s) ==
-  /\ Mode = "stop" /\ qw = s /\ aligned >= s /\ qs[s] = "none" /\ Delivered("a")
-  /\ IF RFullStopQa
-       THEN /\ qs' = [qs EXCEPT ![s] = "stopped"]
-            /\ bs' = [k \in Keys |-> IF Gate /\ k = <<"b", s>> /\ bs[k] = "queued"
-                                    THEN "stopped" ELSE bs[k]]
-       ELSE /\ ~RQaOnMerge
-            /\ qs' = [qs EXCEPT ![s] = "queued"] /\ bs' = bs
-  /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
-                 verdict, rq, qAgents, qPend, qLost, findings, lost, po, poPend,
                  poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
@@ -796,8 +747,7 @@ Stop ==
 
 \* HC/:186 Close "once each launched Cook and Product Owner is final and
 \* settled, every queued batch ran, was cut or stopped, and every QA item and
-\* QA fix reported or was stopped". Q-W2 (a): under full-stop the run reports
-\* after the first wave's batches are final, with no wave review.
+\* QA fix reported or was stopped".
 Quiet ==
   /\ PoRunning = 0 /\ ~poLost /\ poPend = "none"
   /\ \A k \in Keys : bs[k] \in FinalB
@@ -812,7 +762,6 @@ Close ==
   /\ ~closed /\ Quiet /\ (stopped \/ findings = 0)
   /\ \/ stopped
      \/ active = 3
-     \/ Mode = "stop" /\ RFullStopNoReview /\ aligned >= 1 /\ rv = 0
   /\ closed' = TRUE
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
                  qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
@@ -828,11 +777,10 @@ Next ==
   \/ StartTriage \/ PoTriageDone \/ StartReview \/ PoAskTrim \/ LaunchTrim
   \/ TrimEnds \/ PoReviewDone
   \/ \E w \in W : Align(w) \/ DemoStop(w)
-  \/ \E k \in Keys : CheckDemo(k) \/ Launch(k) \/ FullStopMark(k) \/ CookMerge(k) \/ CookDeliver(k)
-                      \/ CookReady(k) \/ CookCut(k) \/ CookStop(k)
+  \/ \E k \in Keys : CheckDemo(k) \/ Launch(k) \/ CookMerge(k) \/ CookDeliver(k) \/ CookCut(k) \/ CookStop(k)
   \/ \E x \in Tasks : CutLate(x)
   \/ Discover
-  \/ \E s \in W : Register(s) \/ FullStopQa(s) \/ LaunchQa(s) \/ WriteQa(s)
+  \/ \E s \in W : Register(s) \/ LaunchQa(s) \/ WriteQa(s)
                   \/ LoseQaWrite(s) \/ QaDone(s) \/ QaFail(s) \/ QaFalseFail(s)
                   \/ QaReportOnly(s)
   \/ ReQaDone \/ LinkDown \/ LinkUp \/ Rebuild \/ Stop \/ Close \/ Done
@@ -847,12 +795,12 @@ Fairness ==
   /\ WF_vars(PoAskTrim) /\ WF_vars(LaunchTrim) /\ WF_vars(TrimEnds)
   /\ WF_vars(PoReviewDone)
   /\ \A w \in W : WF_vars(Align(w)) /\ WF_vars(DemoStop(w))
-  /\ \A k \in Keys : /\ WF_vars(CheckDemo(k)) /\ WF_vars(Launch(k)) /\ WF_vars(FullStopMark(k))
+  /\ \A k \in Keys : /\ WF_vars(CheckDemo(k)) /\ WF_vars(Launch(k))
                      /\ WF_vars(CookMerge(k)) /\ WF_vars(CookDeliver(k))
-                     /\ WF_vars(CookReady(k)) /\ WF_vars(CookCut(k))
+                     /\ WF_vars(CookCut(k))
                      /\ WF_vars(CookStop(k))
   /\ \A x \in Tasks : WF_vars(CutLate(x))
-  /\ \A s \in W : /\ WF_vars(Register(s)) /\ WF_vars(FullStopQa(s))
+  /\ \A s \in W : /\ WF_vars(Register(s))
                   /\ WF_vars(LaunchQa(s)) /\ WF_vars(WriteQa(s)) /\ WF_vars(QaDone(s))
                   /\ WF_vars(QaReportOnly(s))
   /\ WF_vars(ReQaDone) /\ WF_vars(LinkUp) /\ WF_vars(Close)
@@ -891,7 +839,7 @@ DeferredStaysCut ==
 \* Rule 10 (timing, as an invariant): while the batch that holds the tested
 \* card is still deploying or closing after its merge, the QA item is registered
 QaStartsOnMerge ==
-  \A s \in W : ~(/\ QaOpen(s) /\ Mode = "send" /\ ~stopped /\ ~closed
+  \A s \in W : ~(/\ QaOpen(s) /\ ~stopped /\ ~closed
                  /\ ts["a"] = "merged" /\ \E v \in W : bs[<<"a", v>>] = "merged")
 \* #1254: a QA item whose agent gave a verdict never runs again
 QaRunsOnce == \A s \in W : qs[s] = "queued" => verdict = "none"
@@ -912,16 +860,9 @@ NothingStartsAfterStop == ~badStop
 RejectionGetsReQa ==
   (verdict = "fail" /\ qaFound /\ findings = 0 /\ PoRunning = 0 /\ ~stopped)
     => rq # "none"
-\* Added rule E: under full-stop, the final report comes after the first wave
-\* was aligned, with no wave review and its QA item stopped (HC/:117, HC/:186)
-FullStopClosesAfterWave1 ==
-  (closed /\ Mode = "stop" /\ ~stopped)
-    => /\ aligned >= 1 /\ rv = 0 /\ AllFinal(1)
-       /\ Delivered("a") => \E s \in W : qs[s] = "stopped"
-
 \* Rule 9: each wave review starts once every batch of the wave is final,
-\* whatever happened to the demo (full-send)
-ReviewStarts == <>(rv >= 1 \/ stopped \/ Mode = "stop")
+\* whatever happened to the demo
+ReviewStarts == <>(rv >= 1 \/ stopped)
 \* Rule 11 (liveness half): every pending finding reaches a Product Owner
 \* After Stop, no Product Owner task starts (HC/:182): a pending finding then
 \* goes to the final report, and its finding issue stays on GitHub (HC/:83)
@@ -965,7 +906,6 @@ NotStopped        == ~stopped
 NotClosed         == ~closed
 NotLinkDown       == linkUp
 NotReQaPass       == rq # "pass"
-NotOpenPr         == ~(\E t \in Tasks : ts[t] = "open")
 \* A deferred card merges before its Cut lands (lead W-L7)
 NotDeferredMerged == ~(\E x \in deferred : ts[x] = "merged")
 =============================================================================
