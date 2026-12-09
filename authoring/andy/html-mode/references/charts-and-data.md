@@ -35,4 +35,10 @@ Requires `uv` ([install](https://docs.astral.sh/uv/getting-started/installation/
    ```
 
 3. Put the SVG inline in the page. For a Markdown page, commit `chart.vl.json` and `chart.svg` side by side and show the SVG as an image
-4. View the SVG in a browser, or render a throwaway PNG with `vegalite_to_png` in place of `vegalite_to_svg`, and compare positions, labels, and colors with the source. Fix the spec and render again until the validation passes and each value sits where the source puts it
+4. View the SVG in a browser, or render a throwaway `chart.png` that you do not commit:
+
+   ```sh
+   uv run --no-project --with vl-convert-python==1.9.0 python -I -c "import json,vl_convert as v; open('chart.png','wb').write(v.vegalite_to_png(json.load(open('chart.vl.json')), vl_version='6.4'))"
+   ```
+
+   Compare positions, labels, and colors with the source. Fix the spec and render again until the validation passes and each value sits where the source puts it
