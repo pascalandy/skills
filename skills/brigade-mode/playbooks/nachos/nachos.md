@@ -20,7 +20,7 @@ description: "Run batches under a Head Chef with no Chef: for a wave plan, a Pro
 - **Review tier**: `high` or `low` for one PR, from the rule the repository's `AGENTS.md` gives, applied to the files the PR changes. Without such a rule, every PR is high
 - **Loop 1**: 🧰 review-loop on one high PR, via manic-1 and manic-2 angles. A low PR skips it
 - **Loop 2**: the epic council. A seat is one reviewer that `[loop-2]` names. Each of the two seats runs 🧰 review-loop on what will merge together, whole stack or single PR, via manic-3 and manic-5 angles, and gives a score out of 10
-- **Fast track**: `$brigade ; minestrone ; manic-4`, or Pascal's request during a run. Cook implements only, skipping docs and both loops
+- **Fast track**: `$brigade ; nachos ; manic-4`, or Pascal's request during a run. Cook implements only, skipping docs and both loops
 - **Delivery mode**: `full-send` or `full-stop`, default full-send: invoking this route is Pascal's "full send" request. Full-stop only when Pascal says "full stop" in the invocation or at Align. [Decisions](#decisions) owns what each allows
 - **Shipped behavior**: what a user or caller of the cards' work can observe. A comment, wording, format, docs or test-only change keeps approval when it leaves that unchanged, even if a reviewer proposed it. Text an agent executes, e.g. a prompt or a skill instruction, is behavior
 
