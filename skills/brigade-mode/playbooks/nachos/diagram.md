@@ -10,7 +10,7 @@ A CU is a use case showing the process between Pascal and the threads. When a ro
 flowchart LR
     accTitle: Who talks to whom
     accDescr: Pascal talks only to the Head Chef. The Head Chef launches the Product Owner, the Cooks, the QA agents and the Watchdog. A reviewer answers the Cook or the Product Owner that delegated it. The Watchdog wakes a thread whose last turn failed and alerts the Head Chef.
-    PM["Product Manager<br>Pascal, human in the loop"] <-->|"🙋 numbered lines, answers"| HC[Head Chef]
+    PM["Product Manager<br>Pascal, human in the loop"] <-->|"$feel-me questions, answers"| HC[Head Chef]
     subgraph Roles
         PO[Product Owner]
         C[Cook]

@@ -28,6 +28,7 @@ COOK_STYLES = {
     "5": "cook5-1",
 }
 HEAD_CHEF = re.compile(r"^Head Chef ([0-9a-z]{4})\b", re.IGNORECASE)
+HEAD_CHEF_STATUS_EMOJI = ("⏹", "⛳", "❓", "⏳", "🟢")
 HIDDEN_CHART_TITLE = re.compile(r"Watchdog|Queuer", re.IGNORECASE)
 SNAPSHOT_LINE = re.compile(r"^const snapshot=(.*);$", re.MULTILINE)
 TEMPLATE = Path(__file__).with_name("template.html")
@@ -265,6 +266,18 @@ def _distribute_production(rows: dict[Lane, list[Interval]], kickoff: int) -> No
             end_of_main = item["end"]
 
 
+def _head_chef_state(title: str, group_name: str | None) -> str:
+    # An explicit status emoji in the thread title wins over a stored group name,
+    # because disabling Thread groups keeps the old group payload frozen while
+    # Head Chef falls back to writing status in its own title.
+    source = (
+        title
+        if any(marker in title for marker in HEAD_CHEF_STATUS_EMOJI)
+        else (group_name or title)
+    )
+    return "Arrêté" if "⏹" in source else "Terminé" if "⛳" in source else "En pause"
+
+
 def _capture(
     db: sqlite3.Connection, moment: datetime, previous: Snapshot | None
 ) -> Snapshot:
@@ -273,12 +286,13 @@ def _capture(
         days=HISTORY_DAYS - 1
     )
     oldest = _milliseconds(datetime.combine(history_start, time.min, MONTREAL))
-    threads: dict[str, tuple[str, str, str | None, str | None]] = {
-        thread: (title, created, archived, settled)
-        for thread, title, created, archived, settled in db.execute(
+    threads: dict[str, tuple[str, str, str | None, str | None, str | None]] = {
+        thread: (title, created, archived, settled, group_name)
+        for thread, title, created, archived, settled, group_name in db.execute(
             """
             select thread_id, title, created_at, archived_at,
-                   json_extract(payload_json, '$.settledAt')
+                   json_extract(payload_json, '$.settledAt'),
+                   json_extract(payload_json, '$.group.name')
             from orchestration_v2_projection_threads where deleted_at is null
             """
         )
@@ -313,7 +327,7 @@ def _capture(
     }
     known_threads = set(threads)
     chefs: list[Chef] = []
-    for root, (title, created, archived, settled) in threads.items():
+    for root, (title, created, archived, settled, group_name) in threads.items():
         heading = HEAD_CHEF.match(title)
         if not heading or not root.lower().endswith(short_id := heading[1].lower()):
             continue
@@ -344,7 +358,7 @@ def _capture(
                 spans_by_thread.append(spans)
             if worker:
                 workers[worker] += sum(end - begin for begin, end in _merge(spans))
-        state = "Arrêté" if "⏹" in title else "Terminé" if "⛳" in title else "En pause"
+        state = _head_chef_state(title, group_name)
         running = any(item.get("running") for items in rows.values() for item in items)
         is_open = not (archived or settled) and state == "En pause"
         is_active = running or is_open
