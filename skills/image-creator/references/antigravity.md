@@ -34,7 +34,7 @@ The Antigravity plan does not expose these controls:
 ## 3. Steps
 
 1. Confirm that the session runs on an Antigravity host with `image-generator` or `generate_image` available. Outside Antigravity, stop, state that Nano Banana needs an Antigravity host, and offer the Codex plan route
-2. If the request needs a quality level, native `2K` or `4K` resolution, a chosen model version, or a GIF, stop. Report the Antigravity plan limit and name the paid routes in [section 4](#4-where-to-get-higher-quality-or-resolution)
+2. If the request requires a quality level, native `2K` or `4K` resolution, or a GIF, stop. If the request requires a model other than Nano Banana 3, stop too. Report the Antigravity plan limit and name the paid routes in [section 4](#4-where-to-get-higher-quality-or-resolution)
 3. Send the brief to `image-generator` (or `generate_image` when exposed directly). Set `AspectRatio` to the closest supported value for the 1K budget. Pass one to three absolute local `ImagePaths` for style references or edits. Include visible details, hex codes, named fonts, transparency needs, and exclusions in `Prompt`
 4. Inspect the returned image at full resolution for composition, text accuracy, fidelity, and real alpha transparency when requested. If an opaque `.jpg` returns for a transparency request, report that result or offer the Codex plan `--transparent` route. To fix a layout defect, pass the image back through `ImagePaths` and state the change plus what stays unchanged
 5. If the caller requested another format, exact pixels, or a different path, convert, crop, resize, and copy the file. Run those operations in the parent agent. Resizing adds pixels, not native detail
