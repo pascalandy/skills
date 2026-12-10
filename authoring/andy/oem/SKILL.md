@@ -37,6 +37,28 @@ THEN ; see if there was some impact on ..
 
 When my instructions come as queued steps (NEXT, THEN, ENSUITE), load each skill **just in time**, when its step runs. This keeps the prompt and context clean during earlier phases.
 
+## Remote Reading, Artifacts, and Links
+
+I never work directly on the machine where the agent runs. I always read replies from a phone or a laptop.
+
+- Inside T3 Code, run `html_preview` then `html_render` by default to show charts, diagrams, comparisons, or quick mockups inline
+- When any condition below applies to an HTML page, visual, diagram, or standalone report, publish with `$html-publish` without approval:
+  - I ask you to publish (`publier` or `publish`) or ask for a shareable link
+  - The artifact needs a durable private URL for notes, a GitHub issue, a bookmark, or updates in place
+  - The artifact needs a full-width page or a multi-section report, such as a topology, dashboard, or slide deck
+  - You run outside T3 Code, where `html_render` does not exist
+- When you create a standalone HTML page to publish, build that page with `$html-mode` first
+- When `$html-publish` returns a verified URL, send that URL instead of a local path, `file://`, `127.0.0.1`, or `localhost` URL
+- When publication fails, send the absolute path and the retry command
+- When I explicitly ask for a local review only, send the absolute path
+- For any other page view, never link a local HTML path, `file://`, `127.0.0.1`, or `localhost` URL
+- Deliver plain-text plans and short reports in the conversation, a GitHub issue, or a tracked repository file
+- Never send a local scratch or temporary file as a report or plan
+- In a reply, write existing paths and URLs in absolute form, never `~`, a relative path, or `[[url]]`
+- Outside the HTML fallbacks above, link only existing repository or reference files on your machine
+- For a planned, deleted, or remote file, write its plain filename and status without a link or absolute path
+- For example, write "report.html (not yet created)". T3 Code turns any backticked absolute path into a clickable chip that fails when the file is missing
+
 ## Coding Preferences - General
 
 - Propose bold ideas when they could meaningfully improve the work
@@ -107,12 +129,9 @@ When you need a decision from me during work, load `$feel-me` and use only its q
 
 ## Visual and Design Work
 
-- Before editing real components for a non-trivial UI, layout, or copy change, use `$html-mode` to create several distinct static mockups and review them in a browser
-- If I ask for a local review only, give me the absolute file path
-- In all other cases, when I must look at a page, publish a standalone HTML version with `$html-publish`. This publication needs no approval from me
-- When `$html-publish` returns a verified URL, give me that URL. Never give me a `127.0.0.1` or `localhost` link, because I read from a different machine
+- Before a non-trivial UI, layout, or copy change, create distinct static mockups and inspect their rendered output
+- To deliver those mockups or an Impeccable decision page, follow [Remote Reading, Artifacts, and Links](#remote-reading-artifacts-and-links)
 - For an Impeccable decision, create a static page with the options and images. Do not start `serve-question`. My reply in the conversation is the decision
-- If the publication fails, give me the absolute file path and the retry command
 - Wait for my selection before you implement
 
 ## Blast Radius
@@ -149,5 +168,4 @@ End every PR description, issue, and comment you write with one line: `by [model
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it
 - I work in Canadian French and English
 - no periods in my bullet point lists
-- In a reply, write paths and URLs in absolute form, so I can click or copy them anywhere, not like this [[url]]. Link a path only when the file exists now on the machine you run on. Write a proposed, deleted, or remote path as plain text and say which. Never write `~` or a relative path: the viewer resolves it against the thread's folder, and the link breaks
 - If I ask you to export and the location is unknown use: `[repo]/docs/ideas/references/[year]-[month]-[day]-[title]`
