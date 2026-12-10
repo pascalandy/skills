@@ -1,39 +1,57 @@
-# Antigravity native image generation (Nano Banana)
+# Antigravity native image generation (Nano Banana 3)
 
-Use this route only when the request names Antigravity or Nano Banana. Otherwise use the default Codex plan route in `SKILL.md`.
+Use this route only when a request names Antigravity or Nano Banana. Otherwise, follow the Codex plan route in `SKILL.md`.
 
-## 1. Host, plan, and fixed limits
+## 1. Host, plan, and CLI
 
-Native image generation requires a signed-in Antigravity host (Antigravity IDE, Antigravity App, Antigravity CLI `agy`, or Antigravity ACP such as T3 Code) with its built-in `image-generator` subagent or `generate_image` tool available. Plan quotas and overage credits follow the active Antigravity account plan (Google AI Pro and Ultra apply to personal Google accounts; see [plans](https://antigravity.google/docs/plans)).
+Native image generation requires a signed-in Antigravity host with `image-generator` or `generate_image` available. Supported hosts are Antigravity App, Antigravity IDE, Antigravity CLI (`agy`), and Antigravity ACP clients such as T3 Code.
 
-Two models run in sequence on this route:
+`agy` provides no dedicated image subcommand. For terminal runs, send an agent prompt such as `agy -p "..."`.
 
-1. **Director (`image-generator` subagent)**: runs at high reasoning, reads local reference images, writes a detailed visual prompt, invokes `generate_image`, inspects the output, and retries up to three times
-2. **Painter (`generate_image`)**: runs **Nano Banana 2** (`gemini-3.1-flash-image`), fixed server-side
+Quotas and overage credits follow the active plan on a personal Google Account (Free, Google AI Pro, or Google AI Ultra). See [plans](https://antigravity.google/docs/plans) for details. Two models run in sequence:
 
-`generate_image` exposes only `Prompt`, `ImageName`, `AspectRatio`, and optional `ImagePaths` (local references for style matching or targeted edits). Fixed limits:
+1. **Director (`image-generator` subagent)**: reads reference images, writes the prompt, calls `generate_image`, checks the output, and retries up to three times
+2. **Painter (`generate_image`)**: runs **Nano Banana 3**, selected by the Antigravity server for personal Google Accounts
 
-- **Model**: Nano Banana 2 only; no model selector (cannot select Nano Banana Pro, Nano Banana 2.1, or 2 Lite)
-- **Resolution**: 1K tier only (for example `1376x768` at `16:9` or `~1024x1024` at `1:1`); no `2K` or `4K` parameter
-- **Format and background**: opaque `.jpg` saved into conversation artifacts; no alpha transparency, no GIF or animation, and no shell tool inside `image-generator`
-- **Thinking**: painter thinking level is not exposed; the `image-generator` subagent already runs at high reasoning
-- **Watermarks**: invisible SynthID and C2PA credentials; no visible Gemini sparkle watermark observed on Antigravity outputs
+## 2. Available and unavailable options
 
-## 2. Steps
+`generate_image` exposes four parameters:
 
-1. Confirm the active session runs on an Antigravity host with the built-in `image-generator` subagent or `generate_image` tool available. Outside Antigravity (Claude Code, Codex, Pi, OpenCode), stop, report that native Nano Banana generation requires an Antigravity host, and offer the default Codex plan route
-2. Check for unsupported requirements before generating. Stop and report the native limit when the request requires transparent background or cutout (converting `.jpg` to `.png` cannot create alpha transparency; offer the Codex plan `--transparent` route), GIF or animation, native 2K or 4K resolution, or a model other than Nano Banana 2 (such as Nano Banana Pro, Nano Banana 2.1, or the Gemini API)
-3. Send the brief to the active Antigravity session's built-in `image-generator` subagent (or `generate_image` when exposed directly): set `AspectRatio` closest to the final frame (`16:9`, `1:1`, `3:2`, `21:9`) so the 1K pixel budget fills the composition without destructive cropping, include one to three absolute local `ImagePaths` when locking a visual style or subject, and state visible details and exclusions
-4. View the returned `.jpg` at full resolution and verify composition, text accuracy, and fidelity. To fix a defect without losing a mostly good layout, pass the generated `.jpg` back via `ImagePaths` and describe only the targeted change plus what must stay unchanged
-5. When the caller asked for `.png`, exact delivery dimensions (such as `1280x640`), or a path outside conversation artifacts, convert, crop/resize, and copy the accepted `.jpg` in the parent agent. Resizing adds pixels, not native detail
-6. Deliver the final file path, route (Antigravity plan), model (Nano Banana 2, 1K JPEG), any post-processing applied, and unresolved defects
+- **`Prompt`** (required): visual brief, edit instructions, exact hex codes, named fonts, or a transparency request
+- **`ImageName`** (required): short filename stem saved in conversation artifacts
+- **`AspectRatio`** (optional, default `1:1`): `"1:1"`, `"2:3"`, `"3:2"`, `"3:4"`, `"4:3"`, `"9:16"`, or `"16:9"`
+- **`ImagePaths`** (optional): absolute local paths to images to edit, combine, or use as style references
 
-## 3. Billing boundary
+The Antigravity plan does not expose these controls:
 
-Google AI Pro covers Antigravity through its native OAuth login only and excludes the Gemini API (Google AI Studio). This skill has no Gemini API backend; never switch to a separately billed Gemini API call or reuse an Antigravity OAuth login in third-party software (which violates Antigravity terms of service). When a request exceeds Antigravity's fixed 1K Nano Banana 2 limits, report the limit instead of paying externally.
+- **Quality**: no `quality` parameter and no painter thinking control
+- **Resolution and size**: no `resolution`, `size`, `2K`, or `4K` parameter. Output stays at the server-fixed 1K tier (for example, `1344x756` at `16:9` or `~1024x1024` at `1:1`)
+- **Model**: no `model` selector. The server selects Nano Banana 3 automatically and hides its version string
+- **Format and transparency**: no `format` or `transparency` parameter. Standard outputs save as `.jpg`. Nano Banana 3 creates transparent PNGs only when `Prompt` asks for transparency
+- **Other**: no candidate count (`n`), seed, GIF, animation, or shell tool inside `image-generator`
+- **Watermarks**: invisible SynthID and C2PA credentials, with no visible Gemini sparkle watermark
+
+## 3. Steps
+
+1. Confirm that the session runs on an Antigravity host with `image-generator` or `generate_image` available. Outside Antigravity, stop, state that Nano Banana needs an Antigravity host, and offer the Codex plan route
+2. If the request needs a quality level, native `2K` or `4K` resolution, a chosen model version, or a GIF, stop. Report the Antigravity plan limit and name the paid routes in [section 4](#4-where-to-get-higher-quality-or-resolution)
+3. Send the brief to `image-generator` (or `generate_image` when exposed directly). Set `AspectRatio` to the closest supported value for the 1K budget. Pass one to three absolute local `ImagePaths` for style references or edits. Include visible details, hex codes, named fonts, transparency needs, and exclusions in `Prompt`
+4. Inspect the returned image at full resolution for composition, text accuracy, fidelity, and real alpha transparency when requested. If an opaque `.jpg` returns for a transparency request, report that result or offer the Codex plan `--transparent` route. To fix a layout defect, pass the image back through `ImagePaths` and state the change plus what stays unchanged
+5. If the caller requested another format, exact pixels, or a different path, convert, crop, resize, and copy the file. Run those operations in the parent agent. Resizing adds pixels, not native detail
+6. Deliver the final file path, route (Antigravity plan), model (Nano Banana 3, 1K tier), format, dimensions, post-processing, and unresolved defects
+
+## 4. Where to get higher quality or resolution
+
+When the Antigravity plan's fixed 1K output is not enough, two paid routes exist:
+
+- **OpenRouter (in this skill)**: when the user names the API or OpenRouter, run `image_creator.py`. OpenRouter bills GPT Image 2.6 per image and supports `--model sunburst`, `--model flare`, `--quality` (`low`, `medium`, `high`, `xhigh`, `max`), `--size`, `--candidates`, and `.gif`
+- **Gemini Developer API (outside this skill)**: use Google AI Studio with a separate Gemini API key. Google bills that route per image and exposes Nano Banana model selection plus native `2K` and `4K` resolution
+
+Google AI Pro and Google AI Ultra cover Antigravity through native OAuth login only. Those plans exclude the Gemini Developer API, and this skill has no Gemini Developer API backend. Do not run a paid API call without consent, and do not reuse an Antigravity OAuth login in third-party tools. When a request exceeds Antigravity limits, report the limit and the two paid routes above.
 
 ## Sources
 
+- [Nano Banana 3 in Antigravity](https://antigravity.google/blog/nano-banana-3/)
 - [Antigravity models](https://antigravity.google/docs/models), [plans](https://antigravity.google/docs/plans), and [FAQ](https://antigravity.google/docs/faq)
 - [Antigravity hooks](https://antigravity.google/docs/hooks) and [changelog](https://antigravity.google/docs/changelog)
 - [Gemini image generation](https://aistudio.google.com/docs/image-generation) and [pricing](https://aistudio.google.com/docs/pricing)
