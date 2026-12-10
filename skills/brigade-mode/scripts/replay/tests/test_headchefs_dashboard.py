@@ -559,3 +559,98 @@ def test_selected_bar_shows_a_summary_without_listing_parallel_runs(
         expect(page.get_by_role("table")).to_have_count(0)
     finally:
         page.close()
+
+
+def test_grouped_head_chef_state_and_fallback_title_precedence(
+    tmp_path: Path,
+) -> None:
+    captured = _local("12:00")
+    started = _local("10:00").isoformat()
+    ended = _local("11:00").isoformat()
+    database = tmp_path / "groups.sqlite"
+    with closing(sqlite3.connect(database)) as db:
+        db.executescript("""
+            create table orchestration_v2_projection_threads(
+                thread_id, title, created_at, archived_at, deleted_at, payload_json);
+            create table orchestration_v2_projection_runs(
+                thread_id, ordinal, status, completed_at, payload_json);
+            create table orchestration_v2_projection_turn_items(
+                thread_id, type, status, payload_json);
+            create table orchestration_v2_projection_subagents(thread_id, child_thread_id);
+            """)
+        rows = [
+            (
+                "root-1111",
+                "Head Chef 1111 2/2 epics",
+                started,
+                json.dumps(
+                    {
+                        "settledAt": ended,
+                        "group": {"id": "g-1", "name": "mixtape 1111 ⛳ W11F"},
+                    }
+                ),
+            ),
+            (
+                "root-2222",
+                "Head Chef 2222 1/2 epics",
+                started,
+                json.dumps(
+                    {
+                        "settledAt": ended,
+                        "group": {"id": "g-2", "name": "mixtape 2222 ⏹️ W11F"},
+                    }
+                ),
+            ),
+            (
+                "root-3333",
+                "Head Chef 3333 1/2 epics",
+                started,
+                json.dumps({"group": {"id": "g-3", "name": "mixtape 3333 ❓ W11F"}}),
+            ),
+            (
+                "root-4444",
+                "Head Chef 4444 1/2 epics ⏳ mixtape W11F",
+                started,
+                json.dumps({"group": {"id": "g-4", "name": "mixtape 4444 ⛳ W11F"}}),
+            ),
+            (
+                "root-5555",
+                "Head Chef 5555 1/2 epics ⏹️ mixtape W11F",
+                started,
+                json.dumps(
+                    {
+                        "settledAt": ended,
+                        "group": {"id": "g-5", "name": "mixtape 5555 ⛳ W11F"},
+                    }
+                ),
+            ),
+            (
+                "root-6666",
+                "Head Chef 6666 ⛳",
+                started,
+                json.dumps({"settledAt": ended}),
+            ),
+        ]
+        db.executemany(
+            "insert into orchestration_v2_projection_threads values(?, ?, ?, null, null, ?)",
+            rows,
+        )
+        db.executemany(
+            "insert into orchestration_v2_projection_runs values(?, 1, 'completed', ?, ?)",
+            [
+                (thread_id, ended, json.dumps({"startedAt": started}))
+                for thread_id, *_ in rows
+            ],
+        )
+        db.commit()
+        result = snapshot.capture(db, captured=captured)
+
+    states = {chef["id"]: chef["state"] for chef in result["chefs"]}
+    assert states == {
+        "1111": "Terminé",
+        "2222": "Arrêté",
+        "3333": "En pause",
+        "4444": "En pause",
+        "5555": "Arrêté",
+        "6666": "Terminé",
+    }

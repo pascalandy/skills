@@ -7,10 +7,10 @@ description: "Run batches under a Head Chef with no Chef: a Product Owner writes
 ## Vocabulary
 
 - **SOP**: a role's procedure in `sop/`
-- **Batch**: one Cook's work in one repository: the tasks of one epic. One Cook implements all of it
+- **Batch**: one Cook's internal execution unit in one repository, tracked in `watch.toml`: the tasks of one epic (or a split slice when a blocker or shared file requires it). Never call a batch a "lot" in messages to Pascal; address Pascal in wave-plan terms (Wave, Epic, Task, QA, Demo)
 - **Card**: unit of work within a batch
 - **Blocker**: a reason a card waits for another card. Four reasons count: the card uses the other card's contract or output; its acceptance needs the other card; both cards change the same file; the plan orders their groups, e.g. waves or phases, and does not mark them independent
-- **Lot map**: Head Chef's Align view of the batches. It gives each batch's blockers with their reasons, the batches that run in parallel and the critical path with its length in cards
+- **Wave map**: Head Chef's Align view of the active wave's epics, Cook execution batches, blockers with their reasons, parallel work and critical path length in cards
 - **QA item**: a plan item that tests merged cards without changing code. It opens no PR and has no Cook
 - **Wave plan**: a plan that follows 🧰 rolling-wave-planning. Its file `plan/01-project.md` is in the repository. Only the active wave has tasks, and a wave review writes the tasks of the next wave
 - **PM item**: a point for which a wave plan waits on Pascal, such as a human task, a `tbd` item or an open question. The Product Owner lists the PM items, and only Head Chef sends them to Pascal
@@ -27,7 +27,7 @@ description: "Run batches under a Head Chef with no Chef: a Product Owner writes
 
 | Role | Runs as | Title | Statuses | Responsibility |
 |---|---|---|---|---|
-| Head Chef | Pascal's pinned thread | `Head Chef <id4> <done>/<batches> <status> <subject>` | 🟢 ⏳ ❓ ⛳ ⏹️ | Bridges needs and requirements, splits batches, creates each Cook's worktree, launches and guides Cooks, resumes coordination on escalation, relays QA evidence and the wave demo record, retains and removes Cook and QA worktrees under Coordinate. Never edits code or opens a PR, even after Close |
+| Head Chef | Pascal's pinned thread in the brigade's T3 group | Group: `<project> <id4> <status> <wave>`; Title: `Head Chef <id4> <done>/<epics> epics` | 🟢 ⏳ ❓ ⛳ ⏹️ | Bridges needs and requirements, splits batches, creates each Cook's worktree, launches and guides Cooks, resumes coordination on escalation, relays QA evidence and the wave demo record, retains and removes Cook and QA worktrees under Coordinate. Never edits code or opens a PR, even after Close |
 | Cook | Thread bound to its own worktree | `🧑‍🍳 Cook <b>.1 <id4> <status> <batch>` | 🍳 ⏸️ 🍽️ 🔀 🧹 ⛳ ⏹️ | Runs Pascal's solo recipe on every card of its batch, one PR per card in one stack, owns watches, docs and both loops, then merges and releases and closes its batch |
 | Product Owner | Thread bound to its own worktree, one for each Product Owner task | `📋 Product Owner <p> <id4> <status> <wave>` | 🍳 ⏸️ 🔀 🧹 ⛳ ⏹️ | Writes and revises the wave plan, and is the only role that edits `plan/`. Hands off a wave before agents start it. Reviews a finished wave and writes the tasks of the next wave. Triages work that the plan did not include. Lists the PM items. Merges its plan PR |
 | Watchdog | Head Chef's delegate | `🐕 Watchdog · Head Chef <id4>` | none | Ticks in its own thread, wakes a thread whose last turn failed, alerts Head Chef when that failure persists or a thread ends without its report |
@@ -35,24 +35,24 @@ description: "Run batches under a Head Chef with no Chef: a Product Owner writes
 | Tool worker | Delegate of its lead: a Head Chef or Cook | `🔧 <task> · <role and number of its lead> <id4>` | none | Runs the tool calls or the side work that its lead delegates, such as the Verify of the repository |
 | QA agent | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the merged cards its QA item names, with no implementation context. Files its findings and delivers durable evidence with its PM report |
 
-`<id4>` = last four characters of first Head Chef's threadId; a Head Chef that takes over the run keeps it. `<b>` numbers batches in launch order. Cook title keeps the `.1` that the Head Chefs dashboard reads; a replacement keeps it. `<n>` is `1` or `2`. `<p>` numbers Product Owner tasks in launch order. `<q>` numbers QA items in launch order. `<task>` names the side work in one word, e.g. `verify`. `<done>` counts delivered batches. Status is the emoji alone. ❓ adds the item label. Words in the Statuses table are a glossary; never put them in a title. Put status before subject, without `·` separators. Progress goes in `📍` lines, never in a title.
+`<id4>` = last four characters of first Head Chef's threadId; a Head Chef that takes over the run keeps it. `<b>` numbers batches in launch order. Cook title keeps the `.1` that the Head Chefs dashboard reads; a replacement keeps it. `<n>` is `1` or `2`. `<p>` numbers Product Owner tasks in launch order. `<q>` numbers QA items in launch order. `<task>` names the side work in one word, e.g. `verify`. `<done>/<epics>` counts completed epics in the displayed wave scope. Status is always the emoji alone (never add an item label after ❓). Words in the Statuses table are a glossary; never put them in a title or group name. For multi-repo runs, the group name uses `<projects> <id4> <status> <waves>` within T3's 80-character limit; before the wave ID is known during initial hand-off, omit `<wave>`. Progress goes in `📍` lines, never in a title.
 
-A title shows computed status. It does not prove a report arrived or an external action finished. Parent's `watch.toml` records received child phases, holds and report receipts. Check T3 for a launched thread's run state and settlement. Check GitHub for PR heads, checks and merges.
+A title or group name shows computed status. It does not prove a report arrived or an external action finished. Parent's `watch.toml` records received child phases, holds and report receipts. Check T3 for a launched thread's run state and settlement. Check GitHub for PR heads, checks and merges.
 
-Rename as 🧰 t3-runtime says; Head Chef reports its own rename failure to Pascal. A denied rename never starts the Stop procedure: only Pascal's Stop does. A Done when that names the title counts the title as met once that failure is reported; its other conditions still apply.
+Rename and group as 🧰 t3-runtime says; Head Chef reports its own rename or group failure to Pascal. On every group status or wave change, after confirming a Cook or Product Owner settled, or after reactivating the newest settled Cook or Product Owner, Head Chef updates `group.name` on itself and on the newest currently settled top-level Cook or Product Owner in `settledThreads` (at most 2 `t3_thread_group` calls, never delegates, preserving every thread title). If `t3_thread_group` is unavailable or denied (e.g. Thread groups disabled), report it once, never stop, and append `<status> <project> <wave>` to Head Chef's thread title (`Head Chef <id4> <done>/<epics> epics <status> <project> <wave>`). A denied rename or group call never starts the Stop procedure: only Pascal's Stop does. A Done when that names the title or group counts that condition as met once that failure is reported; its other conditions still apply.
 
 ## Statuses
 
-Pascal watches the pinned Head Chef. ❓ means Pascal has an action; all other statuses belong to the brigade. If T3 shows pinned Head Chef failed and its Watchdog stopped, that failed row also needs Pascal's attention.
+Pascal watches the brigade group header and pinned Head Chef. ❓ means Pascal has an action; all other statuses belong to the brigade. If T3 shows pinned Head Chef failed and its Watchdog stopped, that failed row also needs Pascal's attention.
 
-Every thread computes its status from its own facts and last phases received from its children when it enters a phase and before ending a turn. A registered slot not yet launched is live. First applicable line below wins. Statuses use the set of child phases; counters count every slot, repeated phases included.
+Every thread computes its status from its own facts and last phases received from its children when it enters a phase and before ending a turn. A registered slot not yet launched is live. First applicable line below wins. Statuses use the set of child phases; internal slot counters in `watch.toml` count every Cook batch slot, repeated phases included, while Head Chef's title counts epics.
 
 | Status | Meaning | Final for |
 |---|---|---|
 | 🟢 working | Head Chef does its own work, incl. answering a Cook and closing the run | none |
 | ⏳ monitoring | Head Chef follows unfinished batches | none |
 | 🍳 cooking | Cook implements, runs its loops, writes docs, proves, babysits or fixes its stack | none |
-| ❓ `<item>` | Head Chef waits on Pascal for an item in Asking Pascal | none |
+| ❓ waiting on Pascal | Head Chef waits on Pascal for an item in Asking Pascal | none |
 | 🔀 merging | Cook merges its stack and releases | none |
 | 🧹 closing | Cook runs retros and cleanup | none |
 | 🍽️ served | Cook sent `🍽️ Batch ready`, waits for Head Chef's decision | none |
@@ -74,14 +74,20 @@ A delivered Cook that receives `🧪 QA findings` shows 🍳 until it sends `�
 
 Batch without PRs: finishing Cook's own work satisfies its checks, merge and merged facts. A release is done when completed, not required or cut by Pascal.
 
-Head Chef, in priority order:
+Head Chef's 5-state machine (group status, emoji alone):
 
-1. ❓ while Pascal owes an answer to an item in Asking Pascal. A held batch adds an item once no other batch or Head Chef work can progress
-2. 🟢 while doing its own work or answering a Cook
-3. ⏳ while any in-scope batch, Product Owner task, QA item or QA fix is unfinished, launched or not
-4. ⛳ when at least one batch was delivered and no Stop came; else ⏹️. A batch Pascal cuts leaves the count
+- **Open run**, in priority order:
+  1. ❓ while Pascal owes an answer to an item in Asking Pascal. A held batch adds an item once no other batch or Head Chef work can progress
+  2. 🟢 while doing its own work, answering a Cook or preparing Close
+  3. ⏳ while any in-scope batch (including `WNN-DEMO`), Product Owner task, QA item or QA fix is unfinished, launched or not
+- **Completed Close** (terminal states, superseding non-blocking unanswered items retained in `Reste pour toi`):
+  4. ⛳ when every launched Cook and Product Owner is final and settled, at least one in-scope item was delivered and no Stop came
+  5. ⏹️ after Stop or when nothing was delivered
 
-Head Chef counts delivered batches over batches in scope. A cut batch, or one whose cards were all cut, leaves Head Chef's count. A stopped thread keeps the count it had. A replaced thread leaves the tree when archived; its replacement takes the slot. Only `⛳ Batch delivered` increments Head Chef's numerator. `Batch merged` notice does not. A Product Owner task is not a batch and stays out of the count.
+Head Chef keeps two separate counts:
+
+- **Displayed epic count (`Head Chef <id4> <done>/<epics> epics`):** tracks the displayed wave scope per repository in `watch.toml` (`displayedWaves`), identifying each epic by `<repo>:<epicId>`. `<epics>` counts non-dropped in-scope epics of the displayed wave scope (`WNN-DEMO` belongs to the wave, not to an epic, and keeps the group at ⏳ until done); splitting one epic across two Cooks does not change `<epics>`. `<done>` counts those epics currently meeting conditions 1–4 of rolling-wave-planning's Epic closure rule (every task `done` or `dropped`, every non-dropped QA task with a verdict whose latest re-QA passed or was waived by Pascal, and every `qa-finding` closed). Head Chef reads that state only and never closes a GitHub epic issue, which stays Product Owner-only at wave review; if a triage adds a task or QA rejects an epic, `<done>` recomputes downward. When a wave review opens a new active wave in scope, advance that repository's displayed wave scope; when the final wave review leaves no active wave, retain the completed wave scope through Close
+- **Internal delivery ledger (`watch.toml`):** counts delivered Cook batches over in-scope batch slots for Cook completion and wave-review readiness. A cut batch, or one whose cards were all cut, leaves that ledger count. A stopped thread keeps the count it had. A replaced thread leaves the tree when archived; its replacement takes the slot. Only `⛳ Batch delivered` increments the ledger count. `Batch merged` notice does not. A Product Owner task is not a batch and stays out of that count
 
 ## Messages
 
@@ -99,7 +105,7 @@ Send an answer or relay as 🧰 t3-runtime says. Receipt counts when receiver's 
 | Readiness withdrawn | Cook → Head Chef | Records a return to Fix, withdraws its freeze and any merge decision for it |
 | ⛳ Batch delivered or ⏹️ Batch stopped | Cook → Head Chef | Counts final batch outcome |
 | ⏹️ Stop | Pascal → Head Chef → Cook | Closes remaining work once a stack whose first PR landed has landed |
-| ⛳ or ⏹️ `<done>/<batches>` lots livrés | Head Chef → Pascal | Reports final run outcome |
+| ⛳ or ⏹️ `<done>/<epics>` épics livrés | Head Chef → Pascal | Reports final run outcome across all executed waves |
 | ⏳ Rework, 🍽️ Hold, ⏹️ Drop | Head Chef → Cook | Records Head Chef's decision or relays Pascal's answer; only Pascal can Drop |
 | QA start | QA agent → Head Chef → Pascal | Announces the reserved GUI session under [QA items](sop/head-chef.md#qa-items) |
 | 🧪 QA evidence ready | QA agent → Head Chef | Starts the authorized transfer actor that the brief names, for the durable relay copies and the run record |
@@ -111,7 +117,7 @@ Send an answer or relay as 🧰 t3-runtime says. Receipt counts when receiver's 
 | 📋 PM items | Product Owner → Head Chef | Gives each PM item a number and names what the item blocks. The Product Owner waits for the answers |
 | 📋 PM answers | Head Chef → Product Owner | Gives the answer of Pascal to each numbered PM item |
 | 📋 Plan ready or ⏹️ Plan stopped | Product Owner → Head Chef | Ends a Product Owner task. `📋 Plan ready` names the wave that agents can start, with its epics, tasks and QA tasks, its `Demo` task (`WNN-DEMO`), each task that changed, and the plan PR. `⏹️ Plan stopped` gives the reason that no plan is ready |
-| `🙋 <card> : <URL>` | Cook → Head Chef → Pascal | Presents a Pascal-owned card after Head Chef checks it against the Plan |
+| `🙋 <card> : <URL>` | Cook → Head Chef | Reports a ready Pascal-owned card to Head Chef, which verifies it against the Plan and presents it to Pascal under Asking Pascal |
 | ⏹️ Cut `<card>` | Head Chef → Cook | Removes scope Pascal cut |
 | `🐕 Watchdog <id4>: wake` | Watchdog → watched thread | Queues a resume turn after a failed turn |
 | `🐕 Watchdog <id4>: <finding>` | Watchdog → Head Chef | Reports a failed turn that a wake did not resume, or a thread that ended without its report; [Coordinate](sop/head-chef.md#coordinate) owns the response |
@@ -133,7 +139,7 @@ Invoking this route is Pascal's "full send" request: it decides that a batch mer
 | Release | If repository's `AGENTS.md` or release doc requires a release after a merge, release. Otherwise do not release | Head Chef, at Align |
 | Docs | Put a card's doc change in that card's layer. Open a top docs PR only for docs no card owns | Cook |
 | Another machine, e.g. macOS | Use 🧰 fleet from the machine of the run. For macOS, follow its Roles section for the machine and who runs the check. When the Roles section calls for a handoff, give Pascal the commit and exact check command and collect the result. Use the remote procedures below when the fleet access matrix lets you run the check. Name the machine in the report. Public repository: use fleet's `check_remote.py` receipt for the tested head and exact `--command`. Private repository: record in your Detail host, worktree, folder and tested SHA, plus borrowed checkout's `git worktree list --porcelain` and `git for-each-ref` before adding yours. Create a detached worktree at `HEAD`, fetch with `git fetch --no-tags --no-prune <repository URL> <tested SHA>` inside it, then check out that SHA there; only its `FETCH_HEAD` is written. Before your final report, remove that worktree without `--force`, then your folder under Work folders. Check both paths are gone and borrowed checkout's refs match your record. If either procedure fails, stop, keep what remains and report remaining paths to Head Chef with the reason. Leave borrowed checkouts. Optional check: explain why its absence cannot change the result | Cook |
-| Pascal-owned card ready, e.g. a mockup | Align marks these cards in the Plan. When one is ready, Cook sends `🙋 <card> : <URL>` at once and keeps other work running. Head Chef checks the card against the Plan, then posts the line in same turn or returns the card with each mismatch | Cook sends; Head Chef checks and posts |
+| Pascal-owned card ready, e.g. a mockup | Align marks these cards in the Plan. When one is ready, Cook sends `🙋 <card> : <URL>` at once and keeps other work running. Head Chef checks the card against the Plan, then presents it to Pascal under [Asking Pascal](#asking-pascal) in same turn or returns the card with each mismatch | Cook sends; Head Chef checks and presents |
 | QA item | When every card that a QA item tests is merged, Head Chef delegates the QA item under [QA items](sop/head-chef.md#qa-items), without waiting for the rest of a batch. A batch whose cards wait on the QA item launches only on a passing verdict. Each finding goes to a Product Owner task under the `triage` row of [Product Owner](sop/head-chef.md#product-owner), which adds its fix task. When the repository requires a committed QA record, its record PR goes to the record Cook that Head Chef named before launch. After `rejected`, that task also adds the re-QA task, and the batch waits on that task. Pascal reads the QA report on his own, so no thread waits on him for it | Head Chef |
 | Work after Close | Reopen the run. Align the addition, rewrite `rules.md`, re-arm the Watchdog, launch a Cook | Head Chef |
 | Anything else with a safe default, e.g. a cost trade-off | If you have the context, decide and log it. Otherwise send it one level up with your default | Lowest role that has the context |
@@ -170,7 +176,7 @@ Pascal's answer clears a hard stop. So does an advance authorization from Align,
 
 ### Asking Pascal
 
-Only these items produce ❓. One item: label the title `align`, `hard stop <what>`, `fact`, `fault <what>`, `held batch <b>`, `card <card>` or `pm item`. Two or more items: label it `<n> for you`.
+Only these items set the group status to ❓ (emoji alone, with no extra label):
 
 1. Align: a question the plan, issues and agreed requirements leave open, at Align or for work added during the run. Never ask Pascal a choice a Decisions row covers
 2. A hard stop above. At Align, ask in advance for each one the batch's own cards will hit
@@ -178,11 +184,11 @@ Only these items produce ❓. One item: label the title `align`, `hard stop <wha
 4. Fault the brigade cannot repair, incl. a replacement Cook that fails again or a merge that fails twice for the same cause
 5. Held batch once nothing else in the run can progress
 6. Pascal-owned card ready, per Decisions
-7. PM item from the list of a Product Owner, as Decisions says. Give each `🙋` line its number in that list, so that Pascal can answer by number
+7. PM item from the list of a Product Owner, as Decisions says
 
-Each item is one Canadian French line starting with `🙋`. Use plain words, a recommendation and a link needed to answer. Say why the work needs the answer and what a no would cost: `🙋 Publier le site maintenant : <URL> ? C'est la dernière étape promise ; sinon la nouvelle page reste invisible`. No option menu, long status block, protocol name or cache path. Put open items last in each ❓ turn, above Detail; repost them when they change.
+Head Chef formats every question to Pascal in Canadian French via 🧰 oem's When You Need Me (load 🧰 feel-me and use its question criteria, rules, `### Décisions de l'agent`, `### N) 🙋` FMO/CMO template, options marked `🟢 recommandé`, and Mermaid diagram when linked parts depend on a question; skip its goal restatement, file freeze and per-round `2nd-pass`). Head Chef assigns one continuous public question sequence (`1, 2, 3, …`) across the run, maps each public number in `watch.toml` (`questionMap`) back to its source slot or Product Owner task and local item number (so `📋 PM answers` still replies with each Product Owner's local numbers), and presents at most 4 questions per round (blocking and highest-priority first; queue overflow for the next round while ❓ stays active). Put the `$feel-me` block last in each ❓ turn, above Detail. On a later notice while open questions have not changed, never compress them into a paragraph: add one line pointing to the open question numbers above, and repost the full `$feel-me` block only when an item is added or changes.
 
-Pascal's reply decides the item it names. A reply naming none applies only to items open when sent. One item: `oui` accepts its recommendation. Several items: `oui` accepts all stated recommendations only when none is a hard stop. Otherwise ask in one line which item Pascal means. Announce accepted recommendations in the next message. Keep a batch with an unanswered hard stop at 🍽️.
+Pascal's reply decides the items it names (e.g. `1a, 2b`). A reply naming none applies only to items open when sent. One item: `oui` accepts its `🟢 recommandé` option. Several items: `oui` accepts all stated `🟢 recommandé` options only when none is a hard stop. All four [Hard stops](#hard-stops) above (including scope cuts) are exempt from `$feel-me`'s unanswered-question default: each requires Pascal's explicit answer or an Align advance authorization. Otherwise ask in one line which item Pascal means. Announce accepted recommendations in the next message. Keep a batch with an unanswered hard stop at 🍽️.
 
 Before a role publishes a command block for Pascal to run that holds a guard, such as a revision check before `sudo`, it writes the block's refusal and success cases, in a file that holds only guarded blocks, and runs `uv run scripts/check_refusals.py <file>` from this skill's folder; `--help` gives the case format, where each refusal case names with `expect=` the explanation the block must print and a `privileged:` comment names each guarded command the block calls besides `sudo`, which the checker always stubs. It publishes the block only when the checker's answer has `"ok": true`.
 
@@ -213,7 +219,7 @@ Copy the table and check off your role's steps:
 
 | # | Step | Owner and SOP |
 |---|---|---|
-| 0 | Align with the lot map and arm Watchdog. The hand-off of the Product Owner comes first | Head Chef and Pascal, `head-chef`; Product Owner, `product-owner` |
+| 0 | Align with the wave map and arm Watchdog. The hand-off of the Product Owner comes first | Head Chef and Pascal, `head-chef`; Product Owner, `product-owner` |
 | 1 | For each card in Plan's order: diagnose first for a bug card, implement it on a new stack layer, open its PR, rate its tier, run loop 1 on a high PR until it ends; only then start next card | Cook, `cook-run` Implement and Loops |
 | 2 | Docs and required release content; loop 1 on each high PR this step opens | Cook, `cook-run` Docs |
 | 3 | Loop 2, the epic council, on whole stack or single PR | Cook, `cook-run` Loops |
@@ -265,7 +271,7 @@ Head Chef selects `[cook]`, `[product-owner].agent`, `[qa].agent` and `[watchdog
 
 Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the freeze number and frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its ledger of fixed, declined and disputed findings with reasons, each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. When a `Detail` exceeds what one message takes, e.g. `send_to_user`'s 4000 characters, post it as numbered parts, each starting `Detail · <role and id> (<k>/<n>)`. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
 
-A Report message uses only its field set below. Max 8 lines and 1200 characters, plus its `🙋` lines. A QA report uses [QA report and handoff](sop/qa.md#report-and-handoff) instead. So does a wave-feedback report, when the repository defines that round. These reports include their pictures inline.
+A Report message uses only its field set below. Max 8 lines and 1200 characters, excluding any [Asking Pascal](#asking-pascal) `$feel-me` block. A QA report uses [QA report and handoff](sop/qa.md#report-and-handoff) instead. So does a wave-feedback report, when the repository defines that round. These reports include their pictures inline.
 
 Each freeze takes the next freeze number, from 1, even when its heads did not change. A Cook gives the freeze number in `🍽️ Batch ready`, `🔀 Batch merging` and `Readiness withdrawn`, and lists the freeze's PRs and heads in the first two. Head Chef's `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat the freeze number of the ready they answer. Later messages give the range only if needed to identify a partial outcome.
 
@@ -288,31 +294,31 @@ For Pascal: <🙋 lines, or none>
 
 For `🔀 Batch merging`, replace first line's message. For `⛳ Batch delivered` or `⏹️ Batch stopped`, send outcome, deploy result, Detail threadId and `For Pascal: <items with GitHub URLs, or none>`. Give PR range only for a partial outcome. A batch that holds the `WNN-DEMO` card adds `Demo: <first line of the demo record, record PR URL, demo folder and the paths of its screenshots or captures>` to `⛳ Batch delivered`.
 
-Head Chef → Pascal, in Canadian French. At Align, send Align plan below, then any open `🙋` lines. Repeat the `Lot` block per batch in launch order, one line per acceptance criterion; omit an empty line. The `Lot`, `QA` and `Chemin critique` lines show the lot map. Align plan has no line limit. For a later ask, send only the `🙋` lines.
+Head Chef → Pascal, in Canadian French. At Align, send Align plan below, followed by any open questions or advance authorizations formatted under [Asking Pascal](#asking-pascal) (`$feel-me`). Repeat the `Épic` (or `Démo`) block per Cook batch in launch order, one line per acceptance criterion; omit an empty line. The `Épic`, `Démo`, `QA` and `Chemin critique` lines show the wave map. Align plan has no line limit. For a later ask, send only the `$feel-me` block.
 
 ```text
 ⚠️ Conflit : <route rule> contre <repository rule> → <decision>, or omit
 Je veux <goal>, pour régler <problem>
 Vague : <wave> · <prête pour les agents, or pas prête : <n> points pour toi>
-Lot <b> · <repository> · après <batch and blocker reason, or aucun> · en parallèle avec <batches, or aucun> · release <oui/non> · cook <Cook model> · revue <reviewer model>
-- <card> : <acceptance criterion> → <evidence that will prove it>
-QA <q> : teste <cards> · avant <batches that wait on it, or aucun>
-Chemin critique : <batches in order> · <length> cartes · <batches running at once>/<max-parallel> au plus
-Pour toi : <Pascal-owned cards>
-🙋 feu vert d'avance lot <b> : <action> pour <why needed> ; sinon <cost of no> · <scope and conditions>
+Épic <E##> (Cook <b>) · <repository> · après <dependencies and blocker reason, or aucun> · en parallèle avec <parallel epics/Cooks, or aucun> · release <oui/non> · cook <Cook model> · revue <reviewer model>
+- <task> : <acceptance criterion> → <evidence that will prove it>
+Démo <WNN-DEMO> (Cook <b>) · <repository> · après toutes les tâches de la vague · cook <Cook model>
+QA <q> : teste <tasks> · avant <epics/Cooks that wait on it, or aucun>
+Chemin critique : <epics/Cooks in order> · <length> tâches · <Cooks running at once>/<max-parallel> au plus
+Pour toi : <Pascal-owned tasks>
 ```
 
 Head Chef messages Pascal only for an action in Asking Pascal, a requested status or these notices: Align plan, a merge outcome, a wave review's summary, withdrawal of a Pascal ask, QA start and QA end, each full QA report relayed inline, the wave demo record, the wave-end feedback round under [Wave feedback](sop/head-chef.md#wave-feedback) when the repository defines one, final report and kept folders after cleanup. It never relays that there is nothing to do. A merge or withdrawal notice has at most 3 lines: outcome, PR range and next step. The wave demo notice gives the first line of the record, the record link and the video folder. It shows the screenshots or captures inline when they exist, so that Pascal can review the demo quickly. The summary of a wave review has at most 5 lines: the closed wave and whether its exit criteria are met, the QA verdicts and the open findings, each change to the structure of the plan, the wave that is ready, and the plan PR.
 
-Head Chef records overrides, exceptional calls and authorizations in its Detail. Include it in next allowed message as one `<details>` block after open `🙋` lines, with summary `Detail · Head Chef <id4>`. Write settled asks in prose inside it. Message's line limit excludes Detail. For the final report, use this template:
+Head Chef records overrides, exceptional calls and authorizations in its Detail. Include it in next allowed message as one `<details>` block after any open `$feel-me` block, with summary `Detail · Head Chef <id4>`. Write settled asks in prose inside it. Message's line limit excludes Detail. For the final report, which summarizes the whole run across all executed waves (deduplicated by `<repo>:<epicId>`), use this template:
 
 ```text
-<⛳ or ⏹️> <done>/<batches> lots livrés : <one-line outcome>
+<⛳ or ⏹️> <done>/<epics> épics livrés : <one-line outcome>
 PR fusionnées : <#<n>–#<n>, or aucune>
 Plan : <each wave reviewed with its plan PR, or aucun>
 QA : <QA <q> verdict, report URL and fixed findings, per QA item, or aucun>
 Démo : <per wave, the WNN-DEMO record link and its folder of videos and screenshots, or aucune>
-Reste pour toi : <🙋 lines, facts decided on a safe default, decided follow-up work with GitHub URLs after a Stop, then each external_gap machine with its cause and fix command, or rien>
+Reste pour toi : <unanswered questions, facts decided on a safe default, decided follow-up work with GitHub URLs after a Stop, then each external_gap machine with its cause and fix command, or rien>
 Suite : <C'est terminé : tu peux lancer <WNN> (<wave name>), the next wave the plan marks ready ; or Aucune vague prête : <what it waits on>>
 ```
 

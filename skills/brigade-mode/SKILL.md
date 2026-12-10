@@ -8,7 +8,7 @@ kind: "dev"
 
 ## Pick the route
 
-- Load 🧰 t3-runtime before following the route. A nachos Head Chef, Cook or Product Owner also loads 🧰 oem first; the route's chain and Asking Pascal replace oem's When You Need Me
+- Load 🧰 t3-runtime before following the route. A nachos Head Chef, Cook or Product Owner also loads 🧰 oem first. The route's chain replaces oem's When You Need Me for Cooks and Product Owners; Head Chef follows oem's When You Need Me (🧰 feel-me) under [Asking Pascal](playbooks/nachos/nachos.md#asking-pascal)
 - **A delegated nachos Watchdog, ending in `watchdog`:** read only `playbooks/nachos/sop/watchdog.md` and your brief, then run its scheduled tick
 - **Two parts, `$brigade ; <route>` or `$brigade-mode ; <route>`:** you are the Head Chef, the thread the user talks to. Read `playbooks/<route>/<route>.md` and run its use case on the agreed plan
 - **Three parts ending in `manic-4`, such as `$brigade ; nachos ; manic-4`:** you are the thread the user talks to. Read `playbooks/<route>/<route>.md` and run its use case on the agreed plan, in fast track as the playbook defines it
