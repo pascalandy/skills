@@ -40,6 +40,15 @@ The sidebar shows each title on one line and cuts the end. Put what identifies t
 
 After a rename, read the title back from T3 and retry a stale one before you end the turn. Report a failure that persists to the thread you report to. A rename that the permission mode denies is such a failure, not a stop: keep the old title, do not retry it, report it once and keep working.
 
+## Group threads
+
+When T3's Thread groups setting is enabled, the first `t3_thread_launch` or `create_threads` call from an ungrouped parent creates a group whose name is a snapshot of the parent's current title (at most 80 characters). Every launched child inherits that group. `delegate_task` inherits `parent.group` only when the parent already belongs to a group; it does not create one.
+
+- **Create early for a controlled name.** To keep the group name separate from the parent's initial title, and to include early delegates, call `t3_thread_group` (`action: "group"`, new UUID or existing `group.id`, and your chosen `name`) before launching or delegating any child
+- **Per-thread storage.** T3 stores `group` on each thread, not in a shared group record. Calling `t3_thread_group` with the same `group.id` and a new `name` updates only that `threadId`, including a settled non-deleted thread. Moving a thread to a different `group.id` requires `ungroup` first. `t3_thread_update` changes only `title`, never `group.name`
+- **Sidebar header precedence.** Each sidebar section (`Pinned`, `Active`, `Snoozed`, `Settled`) displays `members[0].group.name`, even when only one member is visible. A pinned thread leads `Pinned`; the newest `settledAt` leads `Settled`. A coordinator that updates its live group name must also update the newest currently settled top-level member (reselecting if a message reactivates that member), and update its own group name to the final status right before settling last
+- **Readback and fallback.** Read the group name back after an update, as for a rename. If `t3_thread_group` fails because Thread groups is disabled or denied, do not retry and do not stop: report it once and fall back to thread-title conventions
+
 ## Send a message
 
 Send with `t3_thread_send`, `mode: "auto"` and one `clientRequestId` for every retry of that message. The result's `delivery` says where the message went, not that the receiver acted on it; the receiver's reply shows that:
