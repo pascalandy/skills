@@ -1534,13 +1534,7 @@ def read_stdin(stream: TextIO, *, flag: str, target: str | Path, timeout: float)
         poller.register(fd, select.POLLIN)
         while True:
             remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TemporaryError(
-                    f"timed out after {timeout:g}s waiting for stdin; check the "
-                    f"upstream command or raise --timeout. Run: "
-                    f"{piped_command(flag, target)}"
-                )
-            events = poller.poll(remaining * 1000)
+            events = poller.poll(max(remaining, 0) * 1000) if remaining > 0 else []
             if not events:
                 raise TemporaryError(
                     f"timed out after {timeout:g}s waiting for stdin; check the "
@@ -1625,8 +1619,6 @@ def readiness(
     """Whether each ID of a graph file is ready, blocked, in impediment, taken
     or closed, from the issue states on stdin, or from `listed`. Each guard is
     a rule of references/state-machines.md, read from the live issue states."""
-    if listed is None:
-        require_piped_stdin(sys.stdin, flag="--ready", target=graph_file)
     if not graph_file.is_file():
         raise UsageError(
             f"{graph_file} is not a file; with --ready, give the graph file, such "

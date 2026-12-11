@@ -59,7 +59,8 @@ def pins() -> tuple[str, str, str, str]:
 
 
 def mise(*args: str, timeout: float = MISE_TIMEOUT) -> str | None:
-    """The answer of one mise command, or None when it fails."""
+    """The answer of one mise command, or None when it exits non-zero. A
+    command that outlives `timeout` raises RuntimeError instead."""
     try:
         done = subprocess.run(
             ["mise", *args],
@@ -98,14 +99,6 @@ def exclusive_lock(path: Path, timeout: float = LOCK_TIMEOUT) -> Iterator[None]:
         yield
 
 
-def _set_reply_timeout(reply: object, remaining: float) -> None:
-    """Tighten the underlying socket timeout of a urllib response to `remaining`."""
-    raw = getattr(getattr(reply, "fp", None), "raw", None)
-    sock = getattr(raw, "_sock", None)
-    if sock is not None and hasattr(sock, "settimeout"):
-        sock.settimeout(remaining)
-
-
 def downloaded(
     url: str, checksum: str, folder: Path, *, timeout: float = DOWNLOAD_TIMEOUT
 ) -> Path:
@@ -124,7 +117,6 @@ def downloaded(
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
                         raise TimeoutError("download deadline exceeded")
-                    _set_reply_timeout(reply, remaining)
                     chunk = read_chunk(65536)
                     if not chunk:
                         break
