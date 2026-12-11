@@ -8,12 +8,12 @@ For `html-mode`, use these defaults unless user or project decisions override th
 
 - Keep layout dense and scannable, like a specification. No hero or decorative cards, pills, or other chrome
 - Use the `omarchy` theme by default. When an artifact offers a theme switcher, include only `omarchy`, `ember`, and `t3-chat`
-- Label a theme switcher `Thème` in French or `Theme` in English. Write the active theme to the `?theme=` query parameter with `history.replaceState` so bookmarks preserve the choice
+- Label a theme switcher `Thème` in French or `Theme` in English. On load, read `?theme=` and use `omarchy` when it is missing or unknown. When the reader picks a theme, set `?theme=` through `URL.searchParams` and `history.replaceState` so bookmarks keep the choice
 - Avoid marketing voice, em dashes, and light-gray subtitle lines above sections
 
 ### Preferred themes
 
-Define tokens once with `light-dark()` on `:root[data-theme="<id>"]`. Add a `@media (prefers-color-scheme: light)` fallback for the default theme. Verify 4.5:1 text contrast on every surface in light and dark color schemes.
+Set the default theme tokens on `:root, :root[data-theme="omarchy"]`, and set alternate themes on `:root[data-theme="<id>"]`.
 
 | Theme (`data-theme`) | Color scheme | Canvas (`--bg`) | Surface (`--surface`) | Raised (`--surface-2`) | Border (`--border`) | Ink (`--ink`) | Muted (`--ink-muted`) | Active (`--active-bg`, `--active-ink`) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
