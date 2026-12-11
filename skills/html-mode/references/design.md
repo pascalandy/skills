@@ -8,7 +8,7 @@ For `html-mode`, use these defaults unless user or project decisions override th
 
 - Keep layout dense and scannable, like a specification. No hero or decorative cards, pills, or other chrome
 - Use the `omarchy` theme by default. When an artifact offers a theme switcher, include only `omarchy`, `ember`, and `t3-chat`
-- Label a theme switcher `Thème` in French or `Theme` in English. On load, read `?theme=` and use `omarchy` when it is missing or unknown. When the reader picks a theme, set `?theme=` through `URL.searchParams` and `history.replaceState` so bookmarks keep the choice
+- Label a theme switcher `Thème` in French or `Theme` in English. On load, read `?theme=`. If the theme parameter is missing or unknown, use `omarchy`. When the reader picks a theme, set `?theme=` through `URL.searchParams` and `history.replaceState` so bookmarks keep the choice
 - Avoid marketing voice, em dashes, and light-gray subtitle lines above sections
 
 ### Preferred themes
