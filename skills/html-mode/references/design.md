@@ -7,8 +7,22 @@ Read when visual decisions remain open.
 For `html-mode`, use these defaults unless user or project decisions override them.
 
 - Keep layout dense and scannable, like a specification. No hero or decorative cards, pills, or other chrome
-- Use true black (`#000`) backgrounds, white primary text, and dark gray only for secondary surfaces or accents
+- Use the `omarchy` theme by default. When an artifact offers a theme switcher, include only `omarchy`, `ember`, and `t3-chat`
+- Label a theme switcher `Thème` in French or `Theme` in English. Write the active theme to the `?theme=` query parameter with `history.replaceState` so bookmarks preserve the choice
 - Avoid marketing voice, em dashes, and light-gray subtitle lines above sections
+
+### Preferred themes
+
+Define tokens once with `light-dark()` on `:root[data-theme="<id>"]`. Add a `@media (prefers-color-scheme: light)` fallback for the default theme. Verify 4.5:1 text contrast on every surface in light and dark color schemes.
+
+| Theme (`data-theme`) | Color scheme | Canvas (`--bg`) | Surface (`--surface`) | Raised (`--surface-2`) | Border (`--border`) | Ink (`--ink`) | Muted (`--ink-muted`) | Active (`--active-bg`, `--active-ink`) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `omarchy` (default) | Dark | `#1a1b26` | `#20212d` | `#252734` | `#2b2d3b` | `#c0caf5` | `#9aa5ce` | `#7aa2f7`, `#0f111a` |
+| `omarchy` (default) | Light | `#e6e7ed` | `#f0f1f5` | `#dfe1ea` | `#c0c4d6` | `#1a1b26` | `#4e5470` | `#2e59b8`, `#ffffff` |
+| `ember` | Dark | `oklch(0.2459 0.0191 42.04)` | `oklch(0.2997 0.0172 39.97)` | `oklch(0.3513 0.0157 37.59)` | `oklch(0.4410 0.0402 48.81)` | `oklch(0.9903 0.0084 325.64)` | `#c2b8b4` | `oklch(0.7622 0.1241 52.08)`, `oklch(0.2220 0.0348 328.98)` |
+| `ember` | Light | `oklch(0.9765 0.0027 60.73)` | `oklch(0.9600 0.0027 47.51)` | `oklch(0.9423 0.0115 50.79)` | `oklch(0.8706 0.0132 39.43)` | `oklch(0.2220 0.0348 328.98)` | `#564f4c` | `#9c4d2c`, `#ffffff` |
+| `t3-chat` | Dark | `oklch(0.2281 0.0204 307.47)` | `oklch(0.2671 0.0202 311.80)` | `oklch(0.2799 0.0216 309.53)` | `oklch(0.3600 0.0280 310.00)` | `oklch(0.9807 0.0041 301.43)` | `#c9b5c4` | `oklch(0.4607 0.1853 4.10)`, `#ffffff` |
+| `t3-chat` | Light | `oklch(0.9824 0.0101 325.65)` | `oklch(0.9718 0.0129 321.89)` | `oklch(0.9539 0.0197 315.67)` | `oklch(0.8950 0.0250 328.00)` | `oklch(0.3257 0.1161 325.04)` | `#6b3656` | `#a32162`, `#ffffff` |
 
 ## Pages for readers
 
@@ -44,6 +58,6 @@ Before CSS, record visual premise, hierarchy, layout, color roles, type roles, d
 - Keep status colors distinct from decorative accents and pair them with another state cue
 - Emphasize the argument and keep surrounding content quieter
 
-If both themes are required, define palette tokens for components. Put OS-preference overrides before explicit root `data-theme` overrides so manual selection wins both ways. Verify both palettes. For single-theme projects, add no theme system.
+When a page supports light and dark color schemes, define tokens for components. Put OS-preference rules before explicit root `data-theme` rules so manual selection wins. Verify every active theme in both color schemes. For single-theme projects, omit the theme switcher.
 
 Before delivery, check that content shaped the composition. If a different subject could reuse the design unchanged, revise hierarchy, notation, type, or interaction within the user's chosen style.

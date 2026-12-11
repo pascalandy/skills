@@ -30,6 +30,10 @@ The slides playbook, `playbooks/slides.md`, replaces retired `html-slides`, whos
 
 The [slides template](../assets/slides-template.html) loads [reveal.js 6.0.2](https://github.com/hakimel/reveal.js/releases/tag/6.0.2) from jsDelivr. reveal.js is copyright (c) 2011-2026 Hakim El Hattab and contributors, under the [MIT license](LICENSE-revealjs.txt).
 
+## Themes
+
+The `ember` and `t3-chat` colors in `references/design.md` adapt themes from [T3 Code](https://github.com/pingdotgg/t3code), copyright (c) 2026 T3 Tools Inc., MIT license. Their muted and light-mode active colors adjust for 4.5:1 text contrast. The `omarchy` theme uses the Omarchy Tokyo Night palette.
+
 ## Adaptations
 
 - Replaced six registered skills with one entry point and plain playbooks, per local `poteto-mode` structure
