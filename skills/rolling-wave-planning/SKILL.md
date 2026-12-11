@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use as the Product Owner of a rolling-wave plan: breaking a plan into waves, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead."
 kind: "dev"
-version: "4.5.0"
+version: "4.5.1"
 ---
 
 # Rolling Wave Planning
@@ -32,7 +32,7 @@ The Product Owner plans the later waves again at each wave review.
   - The implementer reports work that the plan did not include, as [Procedure C](#procedure-c-triage-during-a-wave) says
   - Before the work starts, the executor of a task or QA task runs each `check` of the `needs` in its brief. If a `check` fails, the executor stops, comments the command and its output on the issue, and adds the label `0-impediment`
   - Agents start a wave only after the Product Owner reports `agent_ready: true` for it ([Hand off a wave](#hand-off-a-wave))
-  - An executor starts a task only when the task is [ready](references/state-machines.md#ready), and one executor works on a task at a time. `plan_graph.py --ready` answers which tasks are ready
+  - An executor starts a task only when the task is [ready](references/state-machines.md#ready), and one executor works on a task at a time. The [Ready](references/state-machines.md#ready) command answers which tasks are ready
   - An executor does not edit the body of an issue of the plan. It reports its progress in its PR or in a comment
 
 ## Rules
@@ -135,7 +135,12 @@ plan/
 
 ## Pick the procedure
 
-To find which procedure is due, run the graph script with `--next`, as [Next step](references/state-machines.md#next-step) says.
+To find which procedure is due, pipe the issue list into the graph script ([Next step](references/state-machines.md#next-step)):
+
+```bash
+gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \
+  | uv run <this-skill-folder>/scripts/plan_graph.py --next plan/waves
+```
 
 - To make the first plan from a business case, follow **Procedure A**
 - When each task of the active wave is finished, dropped, stopped by a `needs-replan` or `0-impediment` label, or blocked, directly or through other tasks, by a stopped task or by a QA task, follow **Procedure B**. Do not wait for the QA tasks
@@ -242,8 +247,21 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 - With `--check`, it writes nothing and fails when the graph file does not match the briefs
 - Prefer short, independent chains to long serial chains across epics. Report the longest chain, the number of `batches`, in the hand-off
 - With `--hitl plan/waves`, it writes nothing and answers each wave with its `executor`, its `unresolved` items and `agent_ready`. It fails on an `Executor` that the graph check rejects, on two `active` or two `planned` waves, on no `active` wave while a wave is open, on a wave table of `01-project.md` that disagrees with the wave files, and on a `Next IDs` line that gives an ID that the plan uses. An unresolved item is a human task that is not `done` or `dropped`, or a `tbd` item. Only the `active` wave can have `agent_ready: true`. It ignores a `carried→WNN` task, because the receiving wave has its copy
-- With `--ready`, it reads a graph file and the issue states on stdin, and answers which IDs are [ready](references/state-machines.md#ready)
-- With `--next plan/waves`, it writes nothing, reads the issue states on stdin, and answers each procedure that is due for the Product Owner, and what the plan waits for
+- To check which IDs are [ready](references/state-machines.md#ready), pipe the issue states into `--ready`:
+
+  ```bash
+  gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \
+    | uv run <this-skill-folder>/scripts/plan_graph.py --ready plan/waves/W02-user-onboarding.graph.json
+  ```
+
+- To find which procedure is due for the Product Owner and what the plan waits for ([Next step](references/state-machines.md#next-step)), pipe the issue states into `--next`:
+
+  ```bash
+  gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \
+    | uv run <this-skill-folder>/scripts/plan_graph.py --next plan/waves
+  ```
+
+- `--ready` and `--next` refuse a terminal on stdin and time out on a stalled pipe; run `uv run <this-skill-folder>/scripts/plan_graph.py --help` for options such as `--timeout`
 - A wave file with `skill_version` 3.0.0 or later must give each `Executor`. In an older wave file, the script reports a missing wave or epic `Executor` as `unknown`
 
 ## Procedure B: review a wave
