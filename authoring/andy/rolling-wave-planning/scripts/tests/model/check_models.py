@@ -22,7 +22,11 @@ import os
 import re
 import shutil
 import subprocess
+import time
+import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -36,6 +40,10 @@ MUTATIONS = tomllib.loads((MODELS / "mutations.toml").read_text(encoding="utf-8"
 ]
 SCENARIOS = sorted(path.stem for path in MODELS.glob("*.cfg"))
 TIMEOUT = 600
+MISE_TIMEOUT = 30
+MISE_INSTALL_TIMEOUT = 300
+DOWNLOAD_TIMEOUT = 120
+LOCK_TIMEOUT = 300
 
 
 def pins() -> tuple[str, str, str, str]:
@@ -50,27 +58,91 @@ def pins() -> tuple[str, str, str, str]:
     return tlc[1], tlc[2], tlc[3], java[1]
 
 
-def mise(*args: str) -> str | None:
+def mise(*args: str, timeout: float = MISE_TIMEOUT) -> str | None:
     """The answer of one mise command, or None when it fails."""
-    done = subprocess.run(
-        ["mise", *args],
-        capture_output=True,
-        text=True,
-        check=False,
-        cwd=MODELS,
-        env={**os.environ, "MISE_CEILING_PATHS": str(MODELS)},
-    )
+    try:
+        done = subprocess.run(
+            ["mise", *args],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=MODELS,
+            env={**os.environ, "MISE_CEILING_PATHS": str(MODELS)},
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(
+            f"mise {' '.join(args)} timed out after {timeout:g}s; "
+            "check network or set TLA2TOOLS and JAVA"
+        ) from None
     return done.stdout.strip() if done.returncode == 0 else None
 
 
-def downloaded(url: str, checksum: str, folder: Path) -> Path:
+@contextmanager
+def exclusive_lock(path: Path, timeout: float = LOCK_TIMEOUT) -> Iterator[None]:
+    """Hold an exclusive lock on `path`, failing after `timeout` seconds."""
+    deadline = time.monotonic() + timeout
+    with path.open("w") as handle:
+        while True:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(
+                        f"timed out after {timeout:g}s waiting for lock {path}; "
+                        "check for a stalled pytest worker or remove the lock file"
+                    ) from None
+                time.sleep(0.1)
+        yield
+
+
+def _set_reply_timeout(reply: object, remaining: float) -> None:
+    """Tighten the underlying socket timeout of a urllib response to `remaining`."""
+    raw = getattr(getattr(reply, "fp", None), "raw", None)
+    sock = getattr(raw, "_sock", None)
+    if sock is not None and hasattr(sock, "settimeout"):
+        sock.settimeout(remaining)
+
+
+def downloaded(
+    url: str, checksum: str, folder: Path, *, timeout: float = DOWNLOAD_TIMEOUT
+) -> Path:
     """The pinned jar in `folder`, downloaded once and checked."""
     jar = folder / f"tla2tools-{checksum[:12]}.jar"
     if not jar.is_file():
         partial = jar.with_suffix(".part")
-        with urllib.request.urlopen(url, timeout=120) as reply:
-            partial.write_bytes(reply.read())
-        partial.replace(jar)
+        deadline = time.monotonic() + timeout
+        try:
+            with (
+                urllib.request.urlopen(url, timeout=timeout) as reply,
+                partial.open("wb") as out,
+            ):
+                read_chunk = getattr(reply, "read1", reply.read)
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError("download deadline exceeded")
+                    _set_reply_timeout(reply, remaining)
+                    chunk = read_chunk(65536)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+            partial.replace(jar)
+        except (TimeoutError, urllib.error.URLError) as error:
+            partial.unlink(missing_ok=True)
+            if isinstance(error, urllib.error.URLError) and not isinstance(
+                error.reason, TimeoutError
+            ):
+                raise
+            raise RuntimeError(
+                f"downloading {url} timed out after {timeout:g}s; "
+                "check network or set TLA2TOOLS"
+            ) from None
+        except BaseException:
+            partial.unlink(missing_ok=True)
+            raise
     found = hashlib.sha256(jar.read_bytes()).hexdigest()
     if found != checksum:
         jar.unlink()
@@ -87,8 +159,7 @@ def tools() -> tuple[str, str]:
     folder = cache / "rolling-wave-models"
     folder.mkdir(parents=True, exist_ok=True)
     # One pytest worker installs; the others wait for it
-    with (folder / "lock").open("w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with exclusive_lock(folder / "lock"):
         if shutil.which("mise"):
 
             def found() -> tuple[str | None, str | None]:
@@ -98,7 +169,7 @@ def tools() -> tuple[str, str]:
 
             where, java = found()
             if not where or not java:
-                mise("install", java_tool, tlc_tool)
+                mise("install", java_tool, tlc_tool, timeout=MISE_INSTALL_TIMEOUT)
                 where, java = found()
             if where and java:
                 return java, str(Path(where) / "tla2tools.jar")
@@ -140,7 +211,13 @@ def mutated(config: str, mutation: dict) -> tuple[str, bool]:
 
 
 def run_tlc(
-    tools: tuple[str, str], spec: str, config: str, folder: Path, deadlock: bool
+    tools: tuple[str, str],
+    spec: str,
+    config: str,
+    folder: Path,
+    deadlock: bool,
+    *,
+    timeout: float = TIMEOUT,
 ) -> str:
     """What TLC prints for one config, run on a copy of the models."""
     java, jar = tools
@@ -150,29 +227,33 @@ def run_tlc(
     # TLC unpacks its standard modules in the temp folder: one folder for each
     # run, or two runs at the same time read a module that the other writes
     (folder / "tmp").mkdir()
-    done = subprocess.run(
-        [
-            java,
-            "-XX:+UseParallelGC",
-            f"-Djava.io.tmpdir={folder / 'tmp'}",
-            "-cp",
-            jar,
-            "tlc2.TLC",
-            "-workers",
-            "1",
-            *(() if deadlock else ("-deadlock",)),
-            "-metadir",
-            str(folder / "states"),
-            "-config",
-            "run.cfg",
-            f"{spec}.tla",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-        cwd=folder,
-        timeout=TIMEOUT,
-    )
+    try:
+        done = subprocess.run(
+            [
+                java,
+                "-XX:+UseParallelGC",
+                f"-Djava.io.tmpdir={folder / 'tmp'}",
+                "-cp",
+                jar,
+                "tlc2.TLC",
+                "-workers",
+                "1",
+                *(() if deadlock else ("-deadlock",)),
+                "-metadir",
+                str(folder / "states"),
+                "-config",
+                "run.cfg",
+                f"{spec}.tla",
+            ],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=folder,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"TLC timed out after {timeout:g}s on {spec}.tla") from None
     return done.stdout + done.stderr
 
 

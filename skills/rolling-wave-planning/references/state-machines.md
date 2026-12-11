@@ -27,7 +27,7 @@ Each table gives all the permitted changes of one entity. A change that is not i
 - **Held by:** what refuses a breach:
   - `graph`: the graph script fails on the wave file
   - `--hitl`: `plan_graph.py --hitl` fails on the waves folder
-  - `--ready`: `plan_graph.py --ready` does not answer `ready`
+  - `--ready`: the [Ready](#ready) command does not answer `ready`
   - `actor`: only the actor holds the rule
 - **Rule:** the name of the rule in the [models](#models). TLC proves that an invariant breaks without it
 

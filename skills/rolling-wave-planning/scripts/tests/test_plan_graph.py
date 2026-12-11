@@ -1,8 +1,11 @@
 """Run plan_graph.py on wave files written in a temporary plan folder."""
 
 import json
+import os
+import pty
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -11,6 +14,34 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "plan_graph.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+CHECK_MODELS = Path(__file__).resolve().parent / "model" / "check_models.py"
+SUBPROCESS_TIMEOUT = 15
+
+
+def run_script(
+    *args: str,
+    input: str | None = None,
+    timeout: float = SUBPROCESS_TIMEOUT,
+    check: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    """Run plan_graph.py with a hard timeout and never inherit a terminal stdin."""
+    if input is None:
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=check,
+            timeout=timeout,
+        )
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        input=input,
+        capture_output=True,
+        text=True,
+        check=check,
+        timeout=timeout,
+    )
 
 
 def task(
@@ -96,12 +127,7 @@ class PlanGraph(unittest.TestCase):
     ):
         path = self.waves / name
         path.write_text(head + "\n".join(briefs))
-        return subprocess.run(
-            [sys.executable, str(SCRIPT), *flags, str(path)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        return run_script(*flags, str(path))
 
     def passes(self, *briefs, head="# W02\n\n### E04: epic\n\n"):
         result = self.run_on(*briefs, head=head)
@@ -287,22 +313,12 @@ class PlanGraph(unittest.TestCase):
         self.assertIn('"needs" each item must be', self.fails(need))
 
     def test_a_missing_file_is_a_usage_error(self):
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), str(self.waves / "none.md")],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_script(str(self.waves / "none.md"))
         self.assertEqual(result.returncode, 2)
 
     def hitl(self):
         before = sorted(self.waves.iterdir())
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_script("--hitl", str(self.waves))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(self.waves.iterdir()), before)
         return {each["wave"]: each for each in json.loads(result.stdout)["waves"]}
@@ -506,12 +522,7 @@ class PlanGraph(unittest.TestCase):
         (self.waves / "W03-y.md").write_text(
             wave(executor=None, epic=None, status="planned").replace("W02", "W03")
         )
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_script("--hitl", str(self.waves))
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, "")
         errors = " ".join(json.loads(result.stderr.splitlines()[-1])["errors"])
@@ -523,22 +534,12 @@ class PlanGraph(unittest.TestCase):
         (self.waves / "W02-x.md").write_text(
             wave(executor="human") + task("E04-T01", executor="agent")
         )
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_script("--hitl", str(self.waves))
         self.assertEqual(result.returncode, 1)
         self.assertIn("the wave declares `human`", result.stderr)
 
     def test_hitl_needs_a_folder(self):
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves / "none.md")],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_script("--hitl", str(self.waves / "none.md"))
         self.assertEqual(result.returncode, 2)
 
     def test_only_the_active_wave_is_ready_for_agents(self):
@@ -730,12 +731,7 @@ class PlanGraph(unittest.TestCase):
         project.write_text("\n".join(lines) + "\n")
 
     def hitl_errors(self):
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_script("--hitl", str(self.waves))
         self.assertEqual(result.returncode, 1, result.stdout)
         return result.stderr
 
@@ -805,12 +801,7 @@ class PlanGraph(unittest.TestCase):
             + task("E03-T01", state="done", executor="agent")
         )
         (self.waves / "W02-x.md").write_text(wave(status="planned"))
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_script("--hitl", str(self.waves))
         self.assertEqual(result.returncode, 1)
         self.assertIn("no wave is `active`", result.stderr)
         # Neon N15: before Procedure A makes W01 active, each wave is proposed
@@ -834,12 +825,7 @@ class PlanGraph(unittest.TestCase):
     def test_the_waves_folder_refuses_a_wrong_status_a_second_id_and_a_late_plan(self):
         # Neon N4
         def run():
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT), "--hitl", str(self.waves)],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            result = run_script("--hitl", str(self.waves))
             self.assertEqual(result.returncode, 1, result.stdout)
             return result.stderr
 
@@ -863,16 +849,9 @@ class PlanGraph(unittest.TestCase):
     def counterexample(self, case, target, *flags):
         """Run the script on a fixture that holds the end state of one
         counterexample of the TLA+ models, and give its errors."""
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(SCRIPT),
-                *flags,
-                str(FIXTURES / "counterexamples" / case / "plan" / target),
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
+        result = run_script(
+            *flags,
+            str(FIXTURES / "counterexamples" / case / "plan" / target),
         )
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertEqual(result.stdout, "")
@@ -986,25 +965,13 @@ class PlanGraph(unittest.TestCase):
             wave_file.read_text().replace("status: active", f"status: {status}")
         )
         if status == "active":
-            written = subprocess.run(
-                [sys.executable, str(SCRIPT), str(wave_file)],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            written = run_script(str(wave_file))
             self.assertEqual(written.returncode, 0, written.stderr)
         before = sorted(plan.rglob("*"))
-        result = subprocess.run(
-            [
-                sys.executable,
-                str(SCRIPT),
-                "--ready",
-                str(wave_file.with_suffix(".graph.json")),
-            ],
+        result = run_script(
+            "--ready",
+            str(wave_file.with_suffix(".graph.json")),
             input=(FIXTURES / "ready" / f"{issues}.json").read_text(),
-            capture_output=True,
-            text=True,
-            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(plan.rglob("*")), before)
@@ -1117,13 +1084,7 @@ class PlanGraph(unittest.TestCase):
             {**good, "assignees": [{"login": "  "}]},
         )
         for text in (json.dumps([issue]) for issue in wrong):
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT), "--ready", str(graph_file)],
-                input=text,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            result = run_script("--ready", str(graph_file), input=text)
             self.assertEqual(result.returncode, 2, text)
             self.assertIn("issue #57", result.stderr)
 
@@ -1136,13 +1097,7 @@ class PlanGraph(unittest.TestCase):
             issues = json.loads((FIXTURES / "ready" / "qa-accepted.json").read_text())
             for issue in issues:
                 issue.update(changes.get(f"n{issue['number']}", {}))
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT), "--ready", str(graph_file)],
-                input=json.dumps(issues),
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            result = run_script("--ready", str(graph_file), input=json.dumps(issues))
             self.assertEqual(result.returncode, 0, result.stderr)
             return {each["id"]: each for each in json.loads(result.stdout)["ids"]}
 
@@ -1212,13 +1167,7 @@ class PlanGraph(unittest.TestCase):
         graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
 
         def run(path, text):
-            return subprocess.run(
-                [sys.executable, str(SCRIPT), "--ready", str(path)],
-                input=text,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            return run_script("--ready", str(path), input=text)
 
         self.assertEqual(run(graph_file, "not json").returncode, 2)
         self.assertEqual(run(graph_file, '{"number": 1}').returncode, 2)
@@ -1268,23 +1217,12 @@ class PlanGraph(unittest.TestCase):
         path = self.waves / "W02-x.md"
         path.write_text(numbered(wave(executor, executor) + "\n".join(briefs)))
         self.table(("W01", "x", "done"), ("W02", "x", "active"))
-        written = subprocess.run(
-            [sys.executable, str(SCRIPT), str(path)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        written = run_script(str(path))
         self.assertEqual(written.returncode, 0, written.stderr)
 
     def next(self, *issues, code=0):
         before = sorted(self.waves.rglob("*"))
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), "--next", str(self.waves)],
-            input=json.dumps(list(issues)),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_script("--next", str(self.waves), input=json.dumps(list(issues)))
         self.assertEqual(result.returncode, code, result.stderr)
         self.assertEqual(sorted(self.waves.rglob("*")), before)
         answer = json.loads(result.stdout or result.stderr.splitlines()[-1])
@@ -1427,7 +1365,7 @@ class PlanGraph(unittest.TestCase):
         path.write_text(
             path.read_text().replace("E04-T01: title → #41", "E04-T01: title")
         )
-        subprocess.run([sys.executable, str(SCRIPT), str(path)], check=True)
+        run_script(str(path), check=True)
         _, due = self.next()
         self.assertEqual([item["id"] for item in due["sync"]["items"]], ["E04-T01"])
         self.assertIn("has no issue number for E04-T01", due["sync"]["items"][0]["why"])
@@ -1437,7 +1375,7 @@ class PlanGraph(unittest.TestCase):
                 "E04-T01: title", "E04-T01: title → #24 (owner/repo)"
             )
         )
-        subprocess.run([sys.executable, str(SCRIPT), str(path)], check=True)
+        run_script(str(path), check=True)
         answer, due = self.next()
         self.assertEqual(due, {})
         self.assertEqual([wait["id"] for wait in answer["waits"]], ["E04-T01"])
@@ -1495,6 +1433,176 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(ids["E04-T01"]["waits_for"], ["E04-T03"])
         self.assertEqual(ids["E04-QA1"]["waits_for"], ["E04-T03", "E04-T01", "E04-T02"])
         self.assertNotIn("waits_for", ids["E04-T03"])
+
+    def test_next_and_ready_refuse_terminal_stdin(self):
+        self.plan(task("E04-T01", executor="agent"))
+        graph_file = self.waves / "W02-x.graph.json"
+        for flag, target in (("--next", self.waves), ("--ready", graph_file)):
+            with self.subTest(flag=flag):
+                master, slave = pty.openpty()
+                try:
+                    result = subprocess.run(
+                        [sys.executable, str(SCRIPT), flag, str(target)],
+                        stdin=slave,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                        timeout=5,
+                    )
+                finally:
+                    os.close(slave)
+                    os.close(master)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, "")
+                answer = json.loads(result.stderr.splitlines()[-1])
+                self.assertFalse(answer["ok"])
+                message = answer["errors"][0]
+                self.assertIn("stdin is a terminal", message)
+                self.assertIn(
+                    "gh issue list --state all --limit 1000 "
+                    "--json number,state,stateReason,labels,assignees | ",
+                    message,
+                )
+                self.assertIn(f"{flag} {target}", message)
+
+    def test_next_and_ready_time_out_on_stalled_pipe(self):
+        self.plan(task("E04-T01", executor="agent"))
+        graph_file = self.waves / "W02-x.graph.json"
+        for flag, target in (("--next", self.waves), ("--ready", graph_file)):
+            with self.subTest(flag=flag):
+                read_fd, write_fd = os.pipe()
+                try:
+                    result = subprocess.run(
+                        [
+                            sys.executable,
+                            str(SCRIPT),
+                            "--timeout",
+                            "0.2s",
+                            flag,
+                            str(target),
+                        ],
+                        stdin=read_fd,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                        timeout=5,
+                    )
+                finally:
+                    os.close(read_fd)
+                    os.close(write_fd)
+                self.assertEqual(result.returncode, 75, result.stderr)
+                self.assertEqual(result.stdout, "")
+                answer = json.loads(result.stderr.splitlines()[-1])
+                self.assertFalse(answer["ok"])
+                self.assertIn(
+                    "timed out after 0.2s waiting for stdin", answer["errors"][0]
+                )
+                self.assertIn("retry", answer)
+
+    def test_next_and_ready_refuse_non_utf8_stdin(self):
+        self.plan(task("E04-T01", executor="agent"))
+        graph_file = self.waves / "W02-x.graph.json"
+        bad_json_file = self.waves.parent / "bad-utf8.json"
+        bad_json_file.write_bytes(
+            b'[{"number": 41, "state": "OPEN", '
+            b'"labels": [{"name": "a\xffb"}], "assignees": []}]'
+        )
+        for flag, target in (("--next", self.waves), ("--ready", graph_file)):
+            with self.subTest(flag=flag, source="pipe"):
+                result = subprocess.run(
+                    [sys.executable, str(SCRIPT), flag, str(target)],
+                    input=b"\xff\xfe",
+                    capture_output=True,
+                    check=False,
+                    timeout=5,
+                )
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, b"")
+                answer = json.loads(result.stderr.decode("utf-8").splitlines()[-1])
+                self.assertFalse(answer["ok"])
+                self.assertIn("stdin is not valid UTF-8", answer["errors"][0])
+            with self.subTest(flag=flag, source="file"), bad_json_file.open("rb") as fh:
+                result = subprocess.run(
+                    [sys.executable, str(SCRIPT), flag, str(target)],
+                    stdin=fh,
+                    capture_output=True,
+                    check=False,
+                    timeout=5,
+                )
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, b"")
+                answer = json.loads(result.stderr.decode("utf-8").splitlines()[-1])
+                self.assertFalse(answer["ok"])
+                self.assertIn("stdin is not valid UTF-8", answer["errors"][0])
+
+    def test_check_models_mise_times_out_with_clear_error(self):
+        fake_bin = self.waves.parent / "bin"
+        fake_bin.mkdir()
+        fake_mise = fake_bin / "mise"
+        fake_mise.write_text("#!/bin/sh\nsleep 10\n", encoding="utf-8")
+        fake_mise.chmod(fake_mise.stat().st_mode | stat.S_IEXEC)
+        env = {**os.environ, "PATH": f"{fake_bin}:{os.environ.get('PATH', '')}"}
+        probe = (
+            "import importlib.util, sys; "
+            f"spec = importlib.util.spec_from_file_location('cm', {str(CHECK_MODELS)!r}); "
+            "mod = importlib.util.module_from_spec(spec); "
+            "spec.loader.exec_module(mod); "
+            "mod.mise('where', 'tlc', timeout=0.2)"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", probe],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+            timeout=5,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("mise where tlc timed out after 0.2s", result.stderr)
+
+    def test_check_models_download_enforces_overall_deadline(self):
+        probe = (
+            "import http.server, importlib.util, threading, time\n"
+            "from pathlib import Path\n"
+            f"spec = importlib.util.spec_from_file_location('cm', {str(CHECK_MODELS)!r})\n"
+            "mod = importlib.util.module_from_spec(spec)\n"
+            "spec.loader.exec_module(mod)\n"
+            "class Trickle(http.server.BaseHTTPRequestHandler):\n"
+            "    def log_message(self, *args): pass\n"
+            "    def do_GET(self):\n"
+            "        self.send_response(200)\n"
+            "        self.send_header('Content-Length', '100000')\n"
+            "        self.end_headers()\n"
+            "        for _ in range(100):\n"
+            "            try:\n"
+            "                self.wfile.write(b'x')\n"
+            "                self.wfile.flush()\n"
+            "            except OSError:\n"
+            "                break\n"
+            "            time.sleep(0.05)\n"
+            "srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Trickle)\n"
+            "threading.Thread(target=srv.serve_forever, daemon=True).start()\n"
+            "try:\n"
+            f"    dest = Path({str(self.waves.parent / 'dl')!r})\n"
+            "    dest.mkdir()\n"
+            "    url = f'http://127.0.0.1:{srv.server_address[1]}/tla.jar'\n"
+            "    mod.downloaded(url, '0' * 64, dest, timeout=0.25)\n"
+            "finally:\n"
+            "    srv.shutdown()\n"
+            "    srv.server_close()\n"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", probe],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("timed out after 0.25s", result.stderr)
+        self.assertEqual(list((self.waves.parent / "dl").glob("*.part")), [])
 
 
 if __name__ == "__main__":

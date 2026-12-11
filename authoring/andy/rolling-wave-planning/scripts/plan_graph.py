@@ -41,15 +41,17 @@ gives an ID that the plan uses, and answers `waves`: for
 each wave its `executor`, its `unresolved` items (human tasks that are not done
 or dropped, and each `tbd`) and `agent_ready`.
 
-With --ready, it reads a graph file and, on stdin, the JSON of `gh issue list`.
-It writes nothing, calls no network, and answers `ids`: for each ID whether it
-is ready, blocked, in impediment, taken or closed, with the reason.
+With --ready, it reads a graph file and, on piped stdin, the JSON of
+`gh issue list`. It refuses a terminal on stdin, writes nothing, calls no
+network, and answers `ids`: for each ID whether it is ready, blocked, in
+impediment, taken or closed, with the reason.
 
-With --next, it reads the waves folder and, on stdin, the same JSON. It writes
-nothing, calls no network, and answers `due`: each procedure that is due for
-the Product Owner (a sync, Procedure C, Procedure B or a hand-off), `waits`:
-what holds the plan, and `taken`: who has each task. The `Next step` section of
-references/state-machines.md gives each condition.
+With --next, it reads the waves folder and, on piped stdin, the same JSON.
+It refuses a terminal on stdin, writes nothing, calls no network, and answers
+`due`: each procedure that is due for the Product Owner (a sync, Procedure C,
+Procedure B or a hand-off), `waits`: what holds the plan, and `taken`: who has
+each task. The `Next step` section of references/state-machines.md gives each
+condition.
 """
 
 # >>> cli-block: canonical copy in scripts/_cli.py; do not edit a pasted copy
@@ -396,7 +398,16 @@ def answer_failure(
 
 # <<< cli-block
 
+import select
+import stat
+import time
 from pathlib import Path
+
+GH_ISSUE_LIST = (
+    "gh issue list --state all --limit 1000 "
+    "--json number,state,stateReason,labels,assignees"
+)
+DEFAULT_STDIN_TIMEOUT = 30.0
 
 EPILOG = """\
 examples:
@@ -410,7 +421,10 @@ examples:
     | uv run scripts/plan_graph.py --next plan/waves"""
 
 EXIT_CODES = exit_codes(
-    {1: "a brief or the graph has an error, or --check found a stale graph file"}
+    {
+        1: "a brief or the graph has an error, or --check found a stale graph file",
+        TEMPORARY: "timed out waiting for stdin",
+    }
 )
 
 log = logging.getLogger("plan_graph")
@@ -1486,23 +1500,90 @@ def names_of(values: object, key: str) -> list[str]:
     return [name.strip() if isinstance(name, str) else "" for name in names]
 
 
-def issues_on(stream: TextIO) -> dict[int, dict[str, Any]]:
-    """The issues of the `gh issue list` JSON on stdin, by number."""
+def piped_command(flag: str, target: str | Path) -> str:
+    """The copy-ready piped command that feeds `gh issue list` JSON to `flag`."""
+    script = shlex.quote(str(Path(__file__).resolve()))
+    return f"{GH_ISSUE_LIST} | uv run {script} {flag} {shlex.quote(str(target))}"
+
+
+def require_piped_stdin(stream: TextIO, *, flag: str, target: str | Path) -> None:
+    """Refuse to start when stdin is a terminal, so the script never blocks
+    waiting for EOF in an interactive PTY."""
+    if stream.isatty():
+        raise UsageError(
+            f"stdin is a terminal; {flag} reads `gh issue list` JSON from a pipe. "
+            f"Run: {piped_command(flag, target)}"
+        )
+
+
+def read_stdin(stream: TextIO, *, flag: str, target: str | Path, timeout: float) -> str:
+    """Read UTF-8 text from `stream` with a deadline so a stalled pipe fails
+    instead of blocking indefinitely."""
+    require_piped_stdin(stream, flag=flag, target=target)
     try:
-        listed = json.load(stream)
+        fd = stream.fileno()
+    except (AttributeError, OSError, ValueError):
+        return stream.read()
+    chunks: list[bytes] = []
+    if stat.S_ISREG(os.fstat(fd).st_mode):
+        while chunk := os.read(fd, 65536):
+            chunks.append(chunk)
+    else:
+        deadline = time.monotonic() + timeout
+        poller = select.poll()
+        poller.register(fd, select.POLLIN)
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TemporaryError(
+                    f"timed out after {timeout:g}s waiting for stdin; check the "
+                    f"upstream command or raise --timeout. Run: "
+                    f"{piped_command(flag, target)}"
+                )
+            events = poller.poll(remaining * 1000)
+            if not events:
+                raise TemporaryError(
+                    f"timed out after {timeout:g}s waiting for stdin; check the "
+                    f"upstream command or raise --timeout. Run: "
+                    f"{piped_command(flag, target)}"
+                )
+            try:
+                chunk = os.read(fd, 65536)
+            except BlockingIOError:
+                continue
+            if not chunk:
+                break
+            chunks.append(chunk)
+    try:
+        return b"".join(chunks).decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise UsageError(
+            f"stdin is not valid UTF-8: {error}; run: {piped_command(flag, target)}"
+        ) from error
+
+
+def issues_on(
+    stream: TextIO,
+    *,
+    flag: str = "--ready",
+    target: str | Path = "plan/waves",
+    timeout: float = DEFAULT_STDIN_TIMEOUT,
+) -> dict[int, dict[str, Any]]:
+    """The issues of the `gh issue list` JSON on stdin, by number."""
+    text = read_stdin(stream, flag=flag, target=target, timeout=timeout)
+    try:
+        listed = json.loads(text)
     except json.JSONDecodeError as error:
         raise UsageError(
-            f"stdin is not JSON: {error}; pipe `gh issue list --state all --limit "
-            "1000 --json number,state,stateReason,labels,assignees`"
+            f"stdin is not JSON: {error}; run: {piped_command(flag, target)}"
         ) from error
     if not isinstance(listed, list) or not all(
         isinstance(issue, dict) and isinstance(issue.get("number"), int)
         for issue in listed
     ):
         raise UsageError(
-            "stdin must be a JSON list of issues, each with `number`; pipe "
-            "`gh issue list --state all --limit 1000 --json "
-            "number,state,stateReason,labels,assignees`"
+            "stdin must be a JSON list of issues, each with `number`; "
+            f"run: {piped_command(flag, target)}"
         )
     for issue in listed:
         if (
@@ -1514,8 +1595,7 @@ def issues_on(stream: TextIO) -> dict[int, dict[str, Any]]:
         ):
             raise UsageError(
                 f"issue #{issue['number']} on stdin has no valid `state`, `labels` "
-                "or `assignees`; pipe `gh issue list --state all --limit 1000 "
-                "--json number,state,stateReason,labels,assignees`"
+                f"or `assignees`; run: {piped_command(flag, target)}"
             )
     return {
         issue["number"]: {
@@ -1532,15 +1612,21 @@ def issues_on(stream: TextIO) -> dict[int, dict[str, Any]]:
 
 
 def ready(args: argparse.Namespace) -> Mapping[str, Any]:
-    return readiness(Path(args.path))
+    require_piped_stdin(sys.stdin, flag="--ready", target=args.path)
+    return readiness(Path(args.path), timeout=args.timeout)
 
 
 def readiness(
-    graph_file: Path, listed: Mapping[int, dict[str, Any]] | None = None
+    graph_file: Path,
+    listed: Mapping[int, dict[str, Any]] | None = None,
+    *,
+    timeout: float = DEFAULT_STDIN_TIMEOUT,
 ) -> Mapping[str, Any]:
     """Whether each ID of a graph file is ready, blocked, in impediment, taken
     or closed, from the issue states on stdin, or from `listed`. Each guard is
     a rule of references/state-machines.md, read from the live issue states."""
+    if listed is None:
+        require_piped_stdin(sys.stdin, flag="--ready", target=graph_file)
     if not graph_file.is_file():
         raise UsageError(
             f"{graph_file} is not a file; with --ready, give the graph file, such "
@@ -1560,7 +1646,11 @@ def readiness(
             f"{error}); write it again with `uv run {Path(__file__).resolve()} "
             f"{graph_file.with_suffix('').with_suffix('.md')}`"
         ) from error
-    issues = issues_on(sys.stdin) if listed is None else listed
+    issues = (
+        issues_on(sys.stdin, flag="--ready", target=graph_file, timeout=timeout)
+        if listed is None
+        else listed
+    )
 
     def issue_of(brief_id: str) -> tuple[str, dict[str, Any] | None]:
         """How to name an ID in a reason, and its issue when stdin has it."""
@@ -1758,8 +1848,9 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
     """The procedures that are due for the Product Owner, in the order to do
     them, from the wave files and the issue states on stdin. `Pick the
     procedure` of SKILL.md gives each condition."""
+    require_piped_stdin(sys.stdin, flag="--next", target=args.path)
     plan = hitl(args)
-    issues = issues_on(sys.stdin)
+    issues = issues_on(sys.stdin, flag="--next", target=args.path, timeout=args.timeout)
     waves = plan["waves"]
     due: list[dict[str, Any]] = []
     waits: list[dict[str, Any]] = []
@@ -1918,6 +2009,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--check",
         action="store_true",
         help="write nothing, and fail when the graph file does not match the briefs",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=duration,
+        default=DEFAULT_STDIN_TIMEOUT,
+        metavar="duration",
+        help="how long --ready and --next wait for stdin before failing, such as 30s or 5m (default: 30s)",
     )
 
     def work(args: argparse.Namespace) -> Mapping[str, Any]:
