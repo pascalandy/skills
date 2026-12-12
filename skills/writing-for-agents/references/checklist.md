@@ -19,8 +19,8 @@ Use the relevant practices for a focused review and all applicable practices for
 
 ## Skills
 
-- [ ] **BP_13 Name** — Match the folder. Use up to 64 lowercase letters, digits, and hyphens (validator checks format)
-- [ ] **BP_14 Description is a trigger** — Say when to load the skill in the caller's words (validator checks presence, 1,024-character limit, and XML tags)
+- [ ] **BP_13 Name** (validator checks format)
+- [ ] **BP_14 Description is a trigger** — Say when to load the skill in the caller's words (validator checks metadata)
 - [ ] **BP_15 SKILL.md under 500 lines** — Keep the main file short (validator checks the 500-line limit)
 - [ ] **BP_24 Navigation** — Add a contents list when it helps readers locate sections
 - [ ] **BP_25 Repeatable work** — Reuse an existing command when it gives the required result. Add a tested script when repeatability or complexity warrants one
