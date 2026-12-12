@@ -13,7 +13,7 @@ date_updated: 2026-12-12
 # Docs
 
 > Content catalog. Read this first to find relevant pages
-> **Total pages:** 45 | **Last updated:** 2026-12-12
+> **Total pages:** 46 | **Last updated:** 2026-12-12
 
 `AGENTS.md` holds what every session needs. These pages hold procedures that only some tasks need, and the guide teaches readers who never open a terminal
 
@@ -49,6 +49,7 @@ date_updated: 2026-12-12
 | `references/checks.md` | How `just check`, signoff, merge, commit hooks, and the manual CI workflow fit together, how a stack lands, and how to change them |
 | `references/install-skills.md` | Profiles, the private clone, ownership, syncing this machine, and cutover for `just install-skills` |
 | `references/pstack-sync.md` | Upstream pstack sync procedure, local adaptations, examined commits and integration history |
+| `references/pstack-update-prompt.md` | Copyable prompt for implementing the recommended upstream pstack updates, preserved as shared in the conversation |
 | `references/pstack-review-2026-12-12.md` | Review of upstream changes since the partial November sync, with integration priorities, evidence and coverage limits |
 | `references/release.md` | Steps to publish a tagged release |
 | `references/remote-skills-dev.md` | Generated list of the `dev` skills only |

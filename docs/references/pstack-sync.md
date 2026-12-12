@@ -4,6 +4,10 @@ poteto-mode et ses skills apparentés viennent de pstack, le plugin de Lauren Ta
 
 Les chemins du skill cités ci-dessous sont relatifs à [sa source](../../authoring/poteto/poteto-mode/).
 
+## Lancer une mise à jour
+
+Copier [le prompt d’intégration des skills PStack](pstack-update-prompt.md) dans une nouvelle session pour lancer les reprises et leur vérification.
+
 ## Adaptation
 
 - L'import du 1er septembre 2026, le commit `15c8f744` de dotfiles, copiait pstack v0.14.5 (`6fecddb`). La synchro du 9 septembre, le commit `91e26ad7` de dotfiles, l'a portée à v0.15.0 (`71ed0d1`)
