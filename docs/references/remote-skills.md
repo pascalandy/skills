@@ -14,7 +14,7 @@ A mode's routes run through that mode's SKILL.md.
 ### Modes
 
 - `andy-mode`: Use only when explicitly invoked as `andy-mode`, followed by `;` and a route name, where `andy` may be any voice-to-text spelling that sounds like it, such as `nd`, `indie`, or `endymode`.
-  - `cass`: Search past coding-agent sessions with CASS, a CLI that indexes local agent transcripts.
+  - `cass`: Search coding-agent session history or maintain CASS, its indexes, and remote sources.
   - `distill`: Apply a named distill prompt to a local text file and save the result in a timestamped folder beside it.
   - `distill-prompt`: List, choose, or add a reusable prompt for distilling long-form text, ready for the `distill` route.
   - `docs`: Document a change, decision, or artifact that already exists, as one bounded documentation job.

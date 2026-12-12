@@ -45,9 +45,11 @@ A path that starts with `playbooks/`, `scripts/`, or `references/<route>/` names
 | [`glossary`](playbooks/glossary.md) | | Create or revise a canonical glossary |
 | [`ontology`](playbooks/ontology.md) | | Generate the five-file ontology of a folder of text |
 | [`qmd`](playbooks/qmd.md) | | Search, retrieve from, or maintain local QMD collections |
-| [`cass`](playbooks/cass.md) | | Search local coding-agent session history |
+| [`cass`](playbooks/cass.md) | | Search coding-agent session history or maintain CASS, its indexes, and remote sources |
 | [`distill`](playbooks/distill.md) | | Apply a distill prompt to a local text file |
 | [`distill-prompt`](playbooks/distill-prompt.md) | | List, choose, or add a distill prompt |
+
+For CASS maintenance or recovery, read its [maintenance procedure](references/cass/maintenance.md). Read its [QA canaries](references/cass/canaries.md) only when the route's functional gate requires them
 
 ### Reasoning
 
