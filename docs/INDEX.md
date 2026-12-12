@@ -13,7 +13,7 @@ date_updated: 2026-12-12
 # Docs
 
 > Content catalog. Read this first to find relevant pages
-> **Total pages:** 46 | **Last updated:** 2026-12-12
+> **Total pages:** 51 | **Last updated:** 2026-12-12
 
 `AGENTS.md` holds what every session needs. These pages hold procedures that only some tasks need, and the guide teaches readers who never open a terminal
 
@@ -51,6 +51,11 @@ date_updated: 2026-12-12
 | `references/pstack-sync.md` | Upstream pstack sync procedure, local adaptations, examined commits and integration history |
 | `references/pstack-update-prompt.md` | Copyable prompt for implementing the recommended upstream pstack updates, preserved as shared in the conversation |
 | `references/pstack-review-2026-12-12.md` | Review of upstream changes since the partial November sync, with integration priorities, evidence and coverage limits |
+| `references/pstack-sync-2026-12-12/report.md` | Functional PStack integration, before and after evidence, behavior scenarios, retained adaptations and limits |
+| `references/pstack-sync-2026-12-12/protocol.md` | Preregistered order, scenarios, controls and delivery gate for the bounded PStack update |
+| `references/pstack-sync-2026-12-12/no-prose.md` | Claim inventory and verified metadata pruning in two named writing-for-agents references |
+| `references/pstack-sync-2026-12-12/pairs.md` | Anonymized outputs for the independent judgment of Eval and Reframe decisions |
+| `references/pstack-sync-2026-12-12/judgment.md` | Independent assessment of those outputs, with observable criteria and explicit evidence limits |
 | `references/release.md` | Steps to publish a tagged release |
 | `references/remote-skills-dev.md` | Generated list of the `dev` skills only |
 | `references/remote-skills-general.md` | Generated list of the `general` skills only, for someone who never writes code |

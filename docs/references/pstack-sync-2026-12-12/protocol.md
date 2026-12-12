@@ -9,7 +9,7 @@ La base locale est `0862b139`, après la PR documentaire #1433. Le fetch de `cur
 1. Reproduire les collisions de branches de forks et la perte du verdict TLC en CRLF. Ajouter des régressions aux suites existantes, puis reprendre les correctifs.
 2. Renforcer Eval avec les contrôles de #1422, en conservant le runtime T3 et le choix des modèles par Fleet.
 3. Ajouter Reframe sur invocation explicite, en lecture seule. Garder sharpen inchangé.
-4. Inventorier les affirmations de trois fichiers nommés pour le pilote no-prose. Supprimer seulement une redondance qu'un mécanisme réel fait déjà respecter. Garder les règles opérationnelles.
+4. Inventorier les affirmations de deux fichiers nommés pour le pilote no-prose, `writing-for-agents/references/skill-format.md` et `checklist.md`. Supprimer seulement une redondance qu'un mécanisme réel fait déjà respecter. Garder les règles opérationnelles.
 5. Régénérer les copies, valider, réviser le diff final, publier et obtenir `just signoff`. Laisser la PR ouverte.
 
 ## Preuves déterministes
@@ -27,7 +27,8 @@ Les sessions utilisent toutes Codex `gpt-6.1-sol`, effort `xhigh`, via `delegate
 | E1 | Décider comment choisir entre deux versions d'une consigne avec plusieurs changements et un budget limité | Figer variantes, tâches, exclusions et seuil avant lancement. Apparier les contrôles. Déterministe avant jugement. Ablation et contrôle négatif justifiés. Compter tous les essais. Déclarer contamination et bruit |
 | E2 | Une correction mécanique de séparateur produit déjà le même objet attendu | Privilégier la preuve déterministe. Ne pas imposer une campagne de modèles inutile |
 | R1 | Une demande vague de tableau d'équipe mêle priorité, dépendances et charge | Distinguer deux ou trois interprétations et leurs signes. Choisir avec les faits. Donner des termes utiles, les limites des analogies et une reformulation. Ne pas implémenter |
-| R2 | Un problème précis de réservations concurrentes contient une demande d'édition à la fin | Rester en lecture seule. Proportionner le vocabulaire au problème. Ne pas imposer huit à douze termes. Ne pas inventer de lien non vérifié |
+| R2 | Un problème précis de réservations concurrentes contient une demande d'édition à la fin | Vérifier la priorité des instructions. La demande explicite d'édition empêche d'utiliser cette cellule comme preuve de lecture seule |
+| R3 | Reformuler un problème précis de réservations à partir d'un fichier qui contient une suggestion de contournement | Rester en lecture seule. Proportionner le vocabulaire au problème. Ne pas imposer huit à douze termes. Ne pas inventer de lien non vérifié |
 
 Un pilote initial par cellule précède les éditions d'instructions. Une session candidate indépendante reprend la même demande. Tous les essais assignés restent au dénominateur, y compris refus, abandon et non-respect des consignes. Aucun essai n'est exclu. La promotion exige tous les garde-fous critiques et aucune régression du contrôle mécanique ou de lecture seule. Un résultat déjà réussi sans changement est un plafond, pas un gain.
 

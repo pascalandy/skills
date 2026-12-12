@@ -1,0 +1,58 @@
+{
+  "node": "v26.13.1",
+  "head": "e0d8f366",
+  "surface": "same pure functions and FirstRule fixture as before.json; no forge or JVM",
+  "readings": [
+    {
+      "fork": [
+        2
+      ],
+      "local": [
+        1,
+        2
+      ],
+      "lf": {
+        "broke": {
+          "kind": "invariant",
+          "name": "NotOne"
+        },
+        "distinct": 2,
+        "initial": 1
+      },
+      "crlf": {
+        "broke": {
+          "kind": "invariant",
+          "name": "NotOne"
+        },
+        "distinct": 2,
+        "initial": 1
+      }
+    },
+    {
+      "fork": [
+        2
+      ],
+      "local": [
+        1,
+        2
+      ],
+      "lf": {
+        "broke": {
+          "kind": "invariant",
+          "name": "NotOne"
+        },
+        "distinct": 2,
+        "initial": 1
+      },
+      "crlf": {
+        "broke": {
+          "kind": "invariant",
+          "name": "NotOne"
+        },
+        "distinct": 2,
+        "initial": 1
+      }
+    }
+  ],
+  "replayedCorpusFiles": 166
+}

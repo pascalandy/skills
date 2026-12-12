@@ -22,11 +22,17 @@ Copier [le prompt d’intégration des skills PStack](pstack-update-prompt.md) d
 - L'issue GitHub est le plan multi-PR, publié avant le go avec un tableau des étapes et un court prompt d'implémentation. Le fichier local reste une copie pour `check-plan.mjs`. Les cases d'exécution font citer l'étape dans chaque PR et noter l'état réel après fusion ou ajout à la pile, en nommant qui met l'issue à jour après les fusions suivant la livraison (#924)
 - Un déploiement de config, de texte ou un retrait d'outil sans PR qui change une interaction ou un chemin mesuré remplace le squelette et `check-plan.mjs` par une liste avec preuve par fichier nommé pour chaque machine ou dépôt. Elle garde les cases de suivi de l'issue et des étapes de PR. Dès qu'une PR touche ces comportements, toutes gardent le squelette complet (#911)
 
-## Examen du 12 décembre 2026
+## Reprises fonctionnelles du 12 décembre 2026
 
-Examen documentaire seulement. Les recommandations de [l’analyse datée](pstack-review-2026-12-12.md) ne sont pas intégrées par cette mise à jour du registre.
+La [livraison d'implémentation](pstack-sync-2026-12-12/report.md) reprend #801 sur toute la chaîne d'identité des forks, le parsing CRLF de #1292 pour les chaînes et itérables, les contrôles Eval de #1422 et Reframe de #1324 et #1326. Elle applique aussi un pilote no-prose de #1422 à deux références nommées de `writing-for-agents`. Les preuves, le protocole, l'inventaire et les décisions restent dans `docs/`.
 
-La borne précédente examinée est `7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9`. La tête examinée est `c6a1d764ee9eb0308ee099e17c04e566c76128b9`, dont le dernier apport pstack est `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, version `0.15.51`. Ces SHA bornent l’analyse, pas une intégration complète. La prochaine reprise recoupe les recommandations avec les sources locales avant d’avancer la borne d’intégration.
+Le fetch actuel confirme la même tête examinée `c6a1d764ee9eb0308ee099e17c04e566c76128b9` et le dernier apport PStack `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, version `0.15.51`. La borne d'intégration reste sélective. Elle n'annonce pas toute cette version intégrée. Les adaptations OEM, Fleet et T3 sont conservées. Lean 4, le contrat de sharpen, les autres correctifs TLA+ et la gestion des processus Windows restent séparés.
+
+## Examen documentaire du 12 décembre 2026
+
+La PR #1433 était un examen documentaire seulement. Elle consignait les recommandations de [l’analyse datée](pstack-review-2026-12-12.md) sans les intégrer. Les reprises fonctionnelles suivantes sont décrites dans la section précédente.
+
+La borne précédente examinée est `7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9`. La tête examinée est `c6a1d764ee9eb0308ee099e17c04e566c76128b9`, dont le dernier apport pstack est `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, version `0.15.51`. Ces SHA bornent l’analyse, pas une intégration complète. Chaque reprise se recoupe avec les sources locales avant de devenir une intégration déclarée.
 
 ## Synchro du 22 novembre 2026
 

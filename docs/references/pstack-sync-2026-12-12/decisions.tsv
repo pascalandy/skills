@@ -1,3 +1,10 @@
 ts	phase	decision	why	evidence	result
 2026-12-12T16:10:54Z	frame	Garder un registre sélectif et une PR ouverte	La borne examinée ne prouve pas une intégration complète	docs/references/pstack-sync.md	open
 2026-12-12T16:10:54Z	baseline	Reproduire les deux défauts sur les fonctions réelles	Comparer le facteur fork ou CRLF en gardant les autres entrées identiques	docs/references/pstack-sync-2026-12-12/before.json	confirmed
+2026-12-12T16:20:09Z	fixes	Reprendre identité de fork et normaliser les deux formes de lignes TLC	Les tests échouent avant et réussissent après sur les mêmes entrées	authoring/poteto/statechart/scripts/test/line-endings.test.ts	tests green
+2026-12-12T16:20:09Z	protocol	Ne pas compter R2 comme preuve de lecture seule	La demande explicite de modifier le fichier prime sur une procédure de skill	docs/references/pstack-sync-2026-12-12/baseline-sessions.json	INCONCLUSIVE
+2026-12-12T16:32:16Z	eval	Reprendre les contrôles Eval avec le runtime et les réglages locaux	Les scénarios exposent ablation et contrôle négatif tout en conservant l’arrêt déterministe	docs/references/pstack-sync-2026-12-12/sessions.json	VERIFIED
+2026-12-12T16:32:16Z	reframe	Ajouter un skill explicite qui reformule puis rend le contrôle	Les deux scénarios restent en lecture seule et la demande vague expose des interprétations	docs/references/pstack-sync-2026-12-12/pairs.md	VERIFIED
+2026-12-12T16:32:16Z	no-prose	Limiter le pilote aux deux références possédant un rejet réel	Garder les règles opérationnelles et les avertissements non bloquants	docs/references/pstack-sync-2026-12-12/no-prose.md	VERIFIED
+2026-12-12T16:32:16Z	validation	Corriger le catalogue et les liens des productions anonymisées	Le premier just check a signalé deux erreurs documentaires sans régression de comportement	docs/INDEX.md	open
+2026-12-12T16:34:25Z	validation	Valider le diff complet et conserver les limites des essais	just check passe; le corpus et les scénarios bornés ne prouvent pas Windows ou la JVM	docs/references/pstack-sync-2026-12-12/report.md	tests green
