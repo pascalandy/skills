@@ -26,4 +26,4 @@ flowchart LR
     W -->|"failed turn, end without report"| HC
 ```
 
-The chart does not show the tool workers. The Head Chef and each Cook delegate their tool calls to them. It does not show the wakes either: the Watchdog wakes any watched thread whose last turn failed.
+The chart omits optional tool workers for Head Chef and Cooks, and Watchdog wakes after failed turns.

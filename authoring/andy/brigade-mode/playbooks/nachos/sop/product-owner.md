@@ -39,16 +39,16 @@ Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoin
    - Do the writes to GitHub that step 1 left. An example is the sync of a wave review or of a triage
    - Commit to the plan PR the issue numbers and states that the sync writes in the plan files. This commit records the state of GitHub, so the approval stays valid
    - Post the required owner status with the recipe of the repository, such as `just signoff`. Use the gate lock of Shared rules
-   - When the gates pass, show 🔀 and merge with the merge procedure of the project
+   - When the gates pass, apply 🧰 file-pr's Check intended closures. Expect no closures. Then show 🔀 and use the project's merge procedure
 
    A plan review can end without APPROVE, or a check can stay unconfirmed. In each case, send the doubt to Head Chef as a question and show ⏸️. Done when the plan PR is `MERGED`, or Head Chef has the doubt
 6. Report and close:
-   - Write the `Implementer steps`, the `QA steps` and the `Demo steps` from rolling-wave-planning. An agent must be able to follow them without that skill. The implementer steps give the signals that the work must produce, and the action for work that the plan did not include. The QA steps give the QA task procedure. The demo steps give the procedure of the `WNN-DEMO` task, from `references/demo-task.md` and the `## Demo` section of `plan/qa.md`: the guided videos, the screenshots, the record and the index line. With these steps, a Cook runs the demo task without rolling-wave-planning
-   - Send `📋 Plan ready`. If no plan is ready, send `⏹️ Plan stopped` with the reason
-   - Show 🧹. If `[product-owner].retro` is true, do the [shared Retros](../nachos.md#retros). Unwatch the plan PR if you opened one. Remove your work folder as [Work folders](../nachos.md#work-folders) says
-   - Settle with 🧰 t3-runtime
+   - For a ready report, copy the self-contained steps from rolling-wave-planning. Include implementation signals and unplanned work, the QA procedure and the `WNN-DEMO` instructions from `references/demo-task.md` and `plan/qa.md` (videos, screenshots, record and index)
+   - For a wave to start, run the read-only `--hitl` check on the published plan. Include its revision, wave, result and exact command. For new blockers return to step 2. On a failed check report the failure, never readiness. Skip both bullets on Stop
+   - Show 🧹. If `[product-owner].retro` is true, follow [Retros](../nachos.md#retros). Unwatch any watched plan PR and remove your [work folder](../nachos.md#work-folders). Report any kept paths
+   - Send `📋 Plan ready` or `⏹️ Plan stopped` with the reason. Set your final title and settle with 🧰 t3-runtime in the same turn
 
-   Done when Head Chef has the message and your settle returns `settlesWhenTurnEnds: true`
+   Done when the final send succeeds and settle returns `settlesWhenTurnEnds: true`
 
 ```text
 📋 PM items · Product Owner <p> <id4>
@@ -59,12 +59,12 @@ Detail: <Product Owner threadId>
 
 ```text
 📋 Plan ready · Product Owner <p> <id4>
-Wave: <id and name>, agent_ready true · <for a wave review: the closed wave, and each exit criterion as met or not met>
+Wave: <ready wave ID and name, or none when the plan is complete> · <for a wave review: the closed wave and each exit criterion as met or not met>
 Epics: <each epic with its tasks in graph order and its QA tasks, by ID and issue>
 Demo: <WNN-DEMO ID and issue, or none>
 Changed: <each task added, changed, carried or dropped, with its reason, or none>
 Plan PR: <URL and merge commit, or none>
-Implementer steps: <numbered steps for a Cook of this plan>
+Implementer steps: <wave ID, plan commit, agent_ready: true, exact recheck command, then numbered steps for a Cook. If no wave remains, none>
 QA steps: <numbered steps for a QA agent of this plan>
 Demo steps: <numbered steps from rolling-wave-planning/references/demo-task.md covering videos, screenshots, record and index, or none>
 For Pascal: <the PM items that block only a later wave, numbered, or none>
@@ -96,8 +96,7 @@ On `⏹️ Stop`:
 
 1. If a merge runs, let it finish
 2. Cancel each running delegate with `task_cancel`
-3. Unwatch the plan PR
-4. Stop on a clean, pushed checkout
-5. Do step 6 of Task with `⏹️ Plan stopped`, and name your branch and its head
+3. Stop on a clean, pushed checkout
+4. Follow the cleanup and delivery in step 6 of Task with `⏹️ Plan stopped`. Name your branch and its head
 
-Done when Head Chef has the message and you are settled.
+Done when step 6 confirms send and settlement.

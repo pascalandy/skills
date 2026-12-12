@@ -16,7 +16,7 @@ retro = true # Product Owner: run its closing retros
 [cook]
 agent = { instance = "codex", model = "sol", reasoning-level = "high" } # Head Chef: Cook selection
 on-request-claude = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: Cook when Pascal asks for Claude or Opus
-on-request-dsf = { instance = "pi", model = "openrouter-hub/ds4p1-slow", reasoning-level = "max" } # Head Chef: Cook when Pascal asks for DSF
+on-request-dsf = { instance = "pi", model = "deepseek-slow", pi-route = "openrouter-hub", reasoning-level = "max" } # Head Chef: Cook when Pascal asks for DSF or DeepSeek Flash
 retro = true # Cook: run its closing retros
 
 [watchdog]
