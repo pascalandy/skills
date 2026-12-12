@@ -32,7 +32,7 @@ L'agent garde ta voix et ne pose que les questions qui bloquent. Dans un récit 
 concise
 ```
 
-Dans la conversation et les textes pour agents, le style est télégraphique : pas de remplissage, pas de politesses, des flèches pour les causes. Dans les documents pour des personnes, l'agent garde les articles et les phrases complètes. Pour travailler aussi la clarté d'un texte, tu peux choisir `andy-mode ; write-with-clarity`.
+L’agent raccourcit sa réponse ou ton texte en gardant le sens, le ton et toutes les informations. Par exemple, « Il est possible que je doive reporter l’appel » devient « Je devrai peut-être reporter l’appel ». Les commandes et les liens restent intacts. Pour obtenir un résumé, demande-le explicitement. Pour travailler aussi la clarté d’un texte, tu peux choisir `andy-mode ; write-with-clarity`.
 
 ## Vérifie avant d'envoyer avec `2nd-pass`
 
