@@ -1,19 +1,19 @@
 ---
 name: "asd-ste100"
-description: "Use when a request asks to write, rewrite, or review an English spec, GitHub issue, or idea in ASD-STE100 Simplified Technical English (STE), or cites an `STE_NN` checklist ID."
+description: "Use when the user requests ASD-STE100 Simplified Technical English (STE) for writing, rewriting, or review, or cites an `STE_NN` checklist ID."
 kind: "general"
 ---
 
 # ASD-STE100
 
-Make an English spec, GitHub issue, or idea readable in one pass by a person or an agent.
-When the user asks for this skill on a text in another language, apply the same checklist to that language and name the language in the Scope line.
+Make technical text clear enough for a person or an agent to understand in one reading.
+For text in a language other than English, apply the checklist in that language and name it in the result.
 Use the writing rules of Issue 9, adapted to software work.
 The checklist guides writing and sets the acceptance criteria for a review.
 
 ## Terms
 
-- **Target text**: the English spec, GitHub issue, or idea that you write or review
+- **Target text**: the text you write or review, such as a spec, GitHub issue, idea, or procedure
 - **Item**: one checklist entry with a fixed `STE_NN` identifier
 - **Issue 9**: the January 2025 edition of ASD-STE100 Simplified Technical English
 - **Project glossary**: the project's names and their plain meanings. See [words](references/words.md)
@@ -31,13 +31,15 @@ Keep every fact, number, actor, condition, scope limit, and open question.
 Keep the strength of each "must", "should", "may", and "not".
 If no source establishes an actor, a condition, or the meaning of a term, state an open question.
 
+**Write the shortest clear instruction that preserves every decision the agent must make.**
+
 ## Pick the branch
 
-Choose the branch that matches the request:
+Choose one branch. Then follow **Report** once for the final result.
 
 - Write or rewrite: follow **Write**
 - Review: follow **Review**
-- Fix named items, such as `fix STE_06`: apply those items to the specified lines. Then check the changed lines against every applicable item, and report through Review step 3
+- Fix named items, such as `fix STE_06`: apply those items to the specified lines. Follow **Review** on the changed lines and return the corrected text
 
 ## Write
 
@@ -47,13 +49,9 @@ Choose the branch that matches the request:
    Done when each block belongs to one of these four types.
 3. Draft or rewrite the target text against the checklist.
    Done when the draft preserves the source meaning and covers every applicable item.
-4. Run the Review branch on the draft.
-   Fix each finding and repeat the review.
-   Done when a pass finds nothing new and each kept finding has a reason stated in the reply.
-5. Reply with the target text, followed by `STE: Pass: <IDs>`.
-   Include each kept finding and its reason.
-   End with the fixed scope line shown in Review.
-   Done when the reply contains the text, the result, any kept findings, and the fixed scope line.
+4. Run **Review** on the draft. Fix findings without changing the meaning. Repeat the review after corrections.
+   Done when no new findings appear and each remaining finding has a recorded reason.
+5. Return the target text.
 
 ## Review
 
@@ -62,13 +60,30 @@ Choose the branch that matches the request:
 2. Check each applicable item, starting with STE_01, STE_07, STE_15, STE_02, STE_06, and STE_12.
    If an item's condition is unclear for a sentence, read that item's reference entry.
    Done when each item has findings, passes, or does not apply.
-3. Report findings by item, with a count for each item.
-   A finding that fits two items goes under the more specific one.
-   Give each finding's location and its proposed fix or open question.
-   For kept STE_11 overruns, give a count and a shared reason instead of individual locations and fixes.
-   Then give a `Pass:` line for checked items without findings, including items marked `n/a`.
-   End with the fixed scope line shown below.
-   Done when every checked item has a result and the report states its scope.
+3. Assign each finding to the most specific item.
+
+## Report
+
+Keep the result separate from the target text. Flag unresolved questions and risks immediately.
+
+When another workflow calls this skill, follow its format and skip the offer.
+Supply the parts it requires, such as the `STE: Pass:` line, kept findings with reasons, and scope line.
+
+For direct use, give one line with the number of applicable items checked and the number of remaining findings.
+Count each applicable item once.
+Unless the user already requested or declined the detailed report, offer it on that line.
+Deliver the work without waiting for an answer.
+For a review, also give the findings and proposed fixes or open questions.
+
+> STE · 13 items checked, 1 finding. Would you like the detailed report?
+
+### Detailed report
+
+When requested, give the full results for the text you checked.
+
+- Group findings by item with a count, location, and proposed fix or open question. Explain each kept finding. For kept STE_11 overruns, give a count and a shared reason
+- List items without findings on the `Pass:` line. Mark inapplicable items `n/a`. For new or rewritten text, use `STE: Pass: <IDs>`
+- End with the scope line below. For other languages, add the target language to that line
 
 Example report for descriptive text:
 
@@ -133,7 +148,7 @@ Read the file for an item's details when its condition is unclear:
 
 ## Limits and source
 
-This skill checks writing rules only. It ships no dictionary, so a review never declares a target text STE compliant. Use the fixed scope line in Review.
+This skill checks selected writing rules only. It ships no dictionary, so never claim STE compliance.
 
 The person who publishes the target text remains accountable for its facts and risk notes.
 
