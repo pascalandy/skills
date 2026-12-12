@@ -51,6 +51,7 @@ export interface PullRequestFacts {
   readonly isDraft: boolean;
 }
 export interface OpenPullRequest {
+  readonly isCrossRepository: boolean;
   readonly number: PrNumber;
   readonly headRefName: string;
   readonly baseRefName: string;
