@@ -19,6 +19,7 @@ interface FakeGhOptions {
   readonly mergeable?: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
   readonly mergeStateStatus?: "CLEAN" | "BLOCKED" | "UNKNOWN";
   readonly statusOnly?: boolean;
+  readonly stackRows?: readonly unknown[];
 }
 
 async function runCliWithFakeGh(options: FakeGhOptions = {}): Promise<{
@@ -53,6 +54,9 @@ if [ "\${FAKE_GH_AUTH_ERROR:-0}" = 1 ]; then
   exit 1
 fi
 case "$*" in
+  "pr list --repo owner/repo --state open --limit 300 --json number,headRefName,baseRefName,isCrossRepository")
+    printf '%s\\n' '${JSON.stringify(options.stackRows ?? [])}'
+    ;;
   "pr view 121 --repo owner/repo --json mergeable,mergeStateStatus,reviewDecision,headRefOid,headRefName,baseRefName,state,mergedAt,isDraft")
     printf '%s\\n' '${facts}'
     ;;
@@ -86,6 +90,7 @@ esac
     "repo",
     "--pr",
     "121",
+    ...(options.stackRows ? ["--stack"] : []),
     ...(options.statusOnly === false ? [] : ["--status-only"]),
     "--interval",
     "0.01",
@@ -111,6 +116,28 @@ esac
   await rm(directory, { recursive: true, force: true });
   return output;
 }
+
+describe("stack discovery through gh", () => {
+  it("reads fork identity and ignores a fork parent", async () => {
+    const result = await runCliWithFakeGh({ stackRows: [
+      { number: 120, headRefName: "main", baseRefName: "trunk", isCrossRepository: true },
+      { number: 121, headRefName: "feature", baseRefName: "main", isCrossRepository: false },
+    ] });
+    expect(result.code).toBe(0);
+    expect(lastLine(result.stdout)).toMatchObject({ ok: true });
+  });
+
+  for (const identity of [undefined, "false"]) {
+    it(`rejects a missing or invalid fork identity: ${identity}`, async () => {
+      const result = await runCliWithFakeGh({ stackRows: [
+        { number: 121, headRefName: "feature", baseRefName: "main", isCrossRepository: identity },
+      ] });
+      expect(result.code).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain("isCrossRepository");
+    });
+  }
+});
 
 function testRuntime(reader: GitHubReader): {
   readonly runtime: CliRuntime;
