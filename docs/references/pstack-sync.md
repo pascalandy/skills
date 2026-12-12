@@ -1,6 +1,8 @@
 # Synchro avec pstack
 
-poteto-mode et ses skills apparentés viennent de pstack, le plugin de Lauren Tan publié dans [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack) sous licence MIT, reproduite dans `LICENSE` de ce dossier. Cette note garde la base de chaque synchro, pour que la suivante parte d'un point connu.
+poteto-mode et ses skills apparentés viennent de pstack, le plugin de Lauren Tan publié dans [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack) sous licence MIT, reproduite dans [la licence conservée avec le skill](../../authoring/poteto/poteto-mode/references/LICENSE). Cette note de maintenance du dépôt garde la base de chaque synchro, pour que la suivante parte d'un point connu.
+
+Les chemins du skill cités ci-dessous sont relatifs à [sa source](../../authoring/poteto/poteto-mode/).
 
 ## Adaptation
 

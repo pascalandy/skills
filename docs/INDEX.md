@@ -7,13 +7,13 @@ tags:
   - kind/wiki
   - status/open
 date_created: 2026-09-26
-date_updated: 2026-12-09
+date_updated: 2026-12-12
 ---
 
 # Docs
 
 > Content catalog. Read this first to find relevant pages
-> **Total pages:** 43 | **Last updated:** 2026-12-09
+> **Total pages:** 45 | **Last updated:** 2026-12-12
 
 `AGENTS.md` holds what every session needs. These pages hold procedures that only some tasks need, and the guide teaches readers who never open a terminal
 
@@ -48,6 +48,8 @@ date_updated: 2026-12-09
 | `ontology/README.md` | The SDLC ontology in five rungs: the canonical terms, relations and actors that skills share for delegation, planning, delivery and verification, and the skill that defines each term. Read before naming a lifecycle concept in a skill |
 | `references/checks.md` | How `just check`, signoff, merge, commit hooks, and the manual CI workflow fit together, how a stack lands, and how to change them |
 | `references/install-skills.md` | Profiles, the private clone, ownership, syncing this machine, and cutover for `just install-skills` |
+| `references/pstack-sync.md` | Upstream pstack sync procedure, local adaptations, examined commits and integration history |
+| `references/pstack-review-2026-12-12.md` | Review of upstream changes since the partial November sync, with integration priorities, evidence and coverage limits |
 | `references/release.md` | Steps to publish a tagged release |
 | `references/remote-skills-dev.md` | Generated list of the `dev` skills only |
 | `references/remote-skills-general.md` | Generated list of the `general` skills only, for someone who never writes code |
