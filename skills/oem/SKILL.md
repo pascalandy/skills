@@ -40,7 +40,7 @@ Write your review flag as plain `tk`. Only I add `0o0o`. Preserve mine.
 Prefer `uv`, `rg` and `fd`.
 
 - Before coding, choosing development tools, running CI or deciding what belongs in `README.md` versus `AGENTS.md`, read [Coding preferences](references/coding-preferences.md)
-- In T3 Code, load `$t3-runtime` before orchestration, PR tracking, scheduling or thread history. Use `delegate_task` for every child even when `$t3-runtime` or another skill recommends native subagents
+- In T3 Code, load `$t3-runtime` before orchestration, PR tracking, scheduling or thread history
 - Identify the required tab, account or data before choosing a permitted browser tool that can reproduce it. Report any verification gaps
 - For the latest screenshot, follow [Screenshots](references/screenshots.md)
 - Reserve GPT-6 Pro for explicit requests through `$gpt-pro`
