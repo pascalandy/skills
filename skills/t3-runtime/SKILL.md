@@ -11,6 +11,8 @@ T3 Code adds its orchestration rules to every thread it runs, and each `t3-code`
 
 ## Pick the mechanism
 
+Before selecting a model for a requested Pi delegation, follow [Delegate through Pi](references/pi.md).
+
 | Word | Mechanism | Use for |
 |---|---|---|
 | Subagent | The harness's own tool, such as Claude Code's Agent tool or Codex subagents | Child work T3's rules give to the native tool |
