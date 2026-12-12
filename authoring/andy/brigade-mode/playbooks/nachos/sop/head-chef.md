@@ -79,8 +79,8 @@ Use [qa](qa.md) for the workflow and the evidence standard of the QA agent. Fill
    - After a Stop, release the GUI reservation once the cancellation is confirmed. Keep and relay the available evidence for Close, and stop here
    - Launch the batches that the QA item row of Decisions releases, only after a passing `🧪 QA done`
    - Send each finding to a Product Owner, as the `triage` row of [Product Owner](#product-owner) says. Do the same for a Cook's report of work that the plan did not include
-   - For a required record, send the assigned Cook one `🧪 QA findings` after its batch is delivered. Include `<q>`, relay path, destination and verification recipe, never finding URLs. Use its replacement if applicable
-   - If that batch stopped, reassign to another eligible Cook. If none remains, launch a record-only batch with the same inputs in `Plan`, `Release: no` and the [QA findings](cook-run.md#qa-findings) procedure instead of Implement. Update the owner in the QA slot
+   - For a required record, send the assigned Cook or its replacement one `🧪 QA findings` after its batch is delivered: `<q>`, relay path, destination and verification recipe, never finding URLs. Set `Release` for this record under [Decisions](../nachos.md#decisions), not from the original batch
+   - If that batch stopped, reassign to another eligible Cook. If none remains, launch a record-only batch with the same inputs and [QA findings](cook-run.md#qa-findings) instead of Implement. Update the owner in the QA slot
    - A returning Cook counts toward `max-parallel` and the file rule of Decisions; queue its message until both allow it. When it starts, remove its threadId from `settledThreads` in `watch.toml`, reselect the newest currently settled top-level thread and sync `group.name` if needed, record that Cook's phase as 🍳 and clear its final receipt in `watch.toml` with `watch.py set`
 
    Done when the incomplete run is recorded and kept queued, or when every finding is sent or listed for a Product Owner, the report is relayed, a required record has an owner, and the waiting batches are launched or queued

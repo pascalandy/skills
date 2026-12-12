@@ -98,7 +98,7 @@ Treat CI failure or conflict as a finding to fix. Judge external review as 🧰 
 On `🧪 QA findings` or a record-only launch, handle only the delivered record. Findings go to Product Owner. Never repeat the QA item.
 
 1. Show 🍳. A returning Cook recreates its work folder and branches `<branch>-qa<q>` from freshly fetched `origin/HEAD` in its kept clean worktree. A fresh Cook uses its assigned clean branch
-2. Copy the relay file unchanged to its assigned path as one chore layer. Run Process steps 1 to 5, replacing card implementation, labels and diagnosis with the supplied verification recipe. For Proof, check the diff contains only that path and compare its committed bytes with the relay. Skip unrelated docs, not required reviews or gates. On missing or mismatched evidence, pause and report the blocker. Keep the handoff pending until merge
+2. Copy the relay file unchanged to its assigned path as one chore layer. Run Process steps 1 to 5, replacing card implementation, labels and diagnosis with the supplied verification recipe. For Proof, check that only the assigned path changed in the record layer and compare its committed bytes with the relay. Skip unrelated docs, not required reviews or gates. On missing or mismatched evidence, pause and report the blocker. Keep the handoff pending until merge
 3. Follow [Closing](cook-closing.md#closing), skipping card and Epic labels. Include the merged record PR URL in one final report: `🧪 QA fixed` on a return, `⛳ Batch delivered` for a new batch. On Stop follow [Stop](#stop) and preserve the unfinished handoff
 
 ## Stop
