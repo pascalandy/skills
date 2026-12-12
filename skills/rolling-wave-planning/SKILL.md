@@ -233,7 +233,7 @@ The dependency graph of a wave is in two places:
   | `issues`, `unread` | The issue number of each ID of the wave, and of each blocker in a different wave file. `unread` has each heading whose issue is not written as `→ #57` |
   | `nodes` | Each graph block, with its `kind` (`task` or `qa`), its `state` and, for a task, its `executor` |
   | `edges` | Each blocker as `{"from": "E03-T02", "to": "E04-T01", "why": "…"}`. The `why` of a `verifies` edge is `verifies` |
-  | `batches` | The IDs that can run at the same time, in execution order |
+  | `batches` | Graph batches in execution order. Each groups the IDs that can run at the same time |
   | `gates` | For each blocking QA task, the tasks that it blocks |
 
 The graph script needs `uv` ([install](https://docs.astral.sh/uv/getting-started/installation/)); confirm it with `uv --version`. Run it after each change to a brief, and commit the graph file with the wave file:
@@ -374,7 +374,7 @@ W05 admin-console (proposed, `tbd`) · 🙋 item 2
 - **List:** only what waits for the PM: each `unresolved` item of `--hitl` that the PM must do or decide, unless it has an issue and that issue is closed, each open question of `01-project.md` that the PM must answer, and each PM checkpoint to come
 - **Second tree:** each later wave. A `planned` wave shows its epics. A `proposed` wave is one line
 - **🙋:** put it, with its item number, only on the wave, epic or task that waits for that item. A QA task and a `needs` never get it
-- The report contains no task state, no dependency, no batch and no implementation instruction. The issues and the graph file give them
+- The report contains no task state, no dependency, no graph batch and no implementation instruction. The issues and the graph file give them
 
 ## Procedure C: triage during a wave
 
@@ -416,10 +416,10 @@ QA is not UAT: see [Actors](#actors).
 
 - **For each epic (default):** a final QA task tests all the tasks of the epic against the `Traces` of the epic. The final QA task starts when the last task of the epic is finished
   - At least one QA scenario of the final QA task goes through more than one task. The acceptance items of one task alone do not cover that scenario
-- **Intermediate:** when an epic has more than 5 tasks or more than 2 batches, add a QA task after its first slice that a user can see
+- **Intermediate:** when an epic has more than 5 tasks or more than 2 graph batches, add a QA task after its first slice that a user can see
 - **For one task (exception):** only for high risk, add a QA task with `"verifies": ["E04-T03"]` and the title `QA: <task title>`
   - High risk is a shared contract, security, a data migration, money or a change that cannot be reversed
-- Do not let all the epics end in the last batch, so that the QA tasks do not all start at the end of the wave
+- Do not let all the epics end in the last graph batch, so that the QA tasks do not all start at the end of the wave
 - For an enabler epic (infrastructure or tooling), the user is the next developer or agent that uses its result
 - For a spike epic, the QA task checks that the answer resolves the open question
 
@@ -433,7 +433,7 @@ QA is not UAT: see [Actors](#actors).
 ### Blocking
 
 - A QA task is `blocked by` the tasks that it tests. It starts as soon as each of them is merged
-- By default, no task names a QA task in its `blocked_by`. Later tasks, epics and batches continue while the QA agent tests
+- By default, no task names a QA task in its `blocked_by`. Later tasks, epics and graph batches continue while the QA agent tests
 - A QA task is blocking when a task names it in `blocked_by`. Add it only to the tasks for which work without a passing verdict is expensive to reverse, never to a full wave, and give the reason in `why`. Name only a QA task that is open or that has a passing verdict. The permitted reasons are:
   - A later task uses a contract or schema that the QA task tests
   - The work includes security, possible data loss, money or a migration that cannot be reversed

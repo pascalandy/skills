@@ -7,7 +7,7 @@ configuration-is-needed: true
 
 # Tool call delegation
 
-Batch independent calls and limit output to what you need next. Run dependent or conflicting calls in order.
+Group independent calls into call batches and limit output to what you need next. Run dependent or conflicting calls in order.
 
 As lead, make implementation decisions, edit files with the harness's file tools, manage your worktree, commits and branch changes, and verify the result yourself. Route public web research, external searches and page fetches to `$search-online`.
 

@@ -8,11 +8,15 @@
   - Def: the message that starts a worker: a bounded task, input paths, permitted writes, the evidence to return and a completion criterion
   - Is not: a wave-plan Brief, the full definition of one task; the brief of an implementer contains it
   - Note: `poteto-mode`, `references/agent-runtime.md`, section Delegate
+- Call batch
+  - Def: a group of related tool calls that one worker runs for one result
+  - Avoid: batch, for delegated calls
+  - Is not: a Cook’s batch of cards or a graph batch of task IDs
+  - Note: `tool-call-delegation`, `references/worker.md`, section Run a worker
 - Delegate
   - Def: a child agent that T3 Code starts with `delegate_task` and shows under its parent thread
   - Is not: a subagent, which the harness starts with its own tool
   - Note: `t3-runtime`, section Pick the mechanism
-  - tk The nachos route of `brigade-mode` calls a delegate that runs tool calls for its lead a "tool worker". I recommend: tool-call delegate
 - Subagent
   - Def: a child agent that the harness starts with its own tool, such as the Agent tool of Claude Code
   - Note: `t3-runtime`, section Pick the mechanism
@@ -20,6 +24,10 @@
   - Def: a conversation in the T3 Code sidebar; a launched thread hears only its first message
   - Is not: a review thread, the discussion that one comment opens on a pull request
   - Note: `t3-runtime`
+- Tool-call delegate
+  - Def: a delegate that runs tool calls or related work for the Head Chef or a Cook
+  - Avoid: tool worker
+  - Note: `brigade-mode`, nachos route, section Roles
 - Worker
   - Def: any agent that another agent starts: a subagent, a delegate or a thread
   - Note: `poteto-mode`, `references/agent-runtime.md`
@@ -77,6 +85,11 @@
   - Def: a block of work in a wave that gives one outcome, named by that outcome
   - Is not: a grooming Epic, which groups Stories toward one outcome, possibly across repositories
   - Note: `rolling-wave-planning`, section Levels, which sets its size
+- Graph batch
+  - Def: a group of task IDs that can run in parallel in a wave’s dependency graph
+  - Avoid: batch, for one entry of `batches`
+  - Is not: a gate or the set of cards assigned to one Cook
+  - Note: `rolling-wave-planning`, `references/wave-file.md`, section Graph block
 - QA task
   - Def: a test of the work of one epic by the QA agent
   - Note: `rolling-wave-planning`, `references/qa-task.md`
@@ -106,10 +119,9 @@
   - Def: a delegated review that checks a stack from one angle, named `manic-<n>`
   - Note: `brigade-mode`, `references/glossary.md`, section Barrages; in the nachos route, a barrage is an angle of a review loop
 - Batch
-  - Def: the work of one Cook in one repository, grouped by plan
-  - Is not: a group of tool calls that one worker runs, which `tool-call-delegation` also calls a batch; a group of task IDs that can run at the same time in the graph file of `rolling-wave-planning`, which that skill also calls a batch
+  - Def: the cards assigned to one Cook in one repository
+  - Is not: a call batch or a graph batch
   - Note: `brigade-mode`, nachos route
-  - tk `tool-call-delegation` names its groups of tool calls batches. I recommend: call batch
 - Blocker
   - Def: a reason a card waits for another card
   - Is not: a blocker in `rolling-wave-planning`, the task in `blocked_by` that must finish first

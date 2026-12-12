@@ -4,6 +4,8 @@
 
 - A **Worker** is a **Subagent**, a **Delegate** or a **Thread**
 - A **Brief** starts each **Worker**
+- One **Worker** runs each **Call batch**
+- A **Tool-call delegate** is a **Delegate**
 - A **Stack** holds one **PR** per branch
 - The **Delivery mode** decides whether the agent merges a **Merge-ready** **PR**
 - A **PR** merges into `main` only with a green **Signoff**, in a repository that requires one
@@ -18,12 +20,13 @@
 - A **Subtask** is a step inside the **PR** of its **Task**
 - A **QA task** tests the work of one **Epic**
 - Each **Wave** has one **Demo task**
+- The dependency graph of a **Wave** groups task IDs into **Graph batch** entries
 - Only a **Ready** **Task** can start
 
 ## Brigade (kitchen:)
 
-- A **Batch** holds several **Card**, and one **PR** delivers each **Card**
-- In a wave plan, a **Batch** holds the **Task** of one **Epic**
+- A **Batch** that opens pull requests has one **PR** per **Card**
+- A **Batch** covers one **Epic** or part of it when a blocker or shared file requires a split
 - A **Blocker** makes one **Card** wait for another
 - A **Barrage** reviews the **Stack** of a **Batch**
 
