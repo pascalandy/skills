@@ -10,6 +10,8 @@ Read [agent runtime](references/agent-runtime.md) before delegating, resuming, r
 
 Before syncing with upstream pstack, read [pstack sync](references/pstack-sync.md): the base of the last sync, and what it took or left.
 
+The [12 December 2026 review](references/pstack-review-2026-12-12.md) records upstream recommendations without integrating them.
+
 ## Non-negotiables
 
 The Principles section below grounds every trigger. Before a decision, read each principle whose entry matches it. In your reply, name each principle that shaped a decision and the specific choice it changed, unless another invoked skill such as `teach` owns the reply format. Cite only principles you read this session.
