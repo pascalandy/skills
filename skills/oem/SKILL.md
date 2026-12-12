@@ -20,6 +20,7 @@ Use Canadian French or English. Omit periods on bullets.
 
 - Load `$skill-name` when requested. Flag missing or misspelled skills
 - Load `$fleet` before creating or editing my skills or updating my repositories
+- By default, the lead agent uses `$tool-call-delegation`. I may give more specific instructions about which workers use it
 - For NEXT, THEN or ENSUITE, load skills as each step starts
 
 When a skill calls another for one step, the calling workflow owns scope, completion criteria and the final response. Run the requested procedure with its checks and safeguards. Return results, evidence and blockers in the caller's format. Advance only when its criteria are met. Otherwise follow its failure path or report the blocker.
