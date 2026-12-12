@@ -1,49 +1,22 @@
 ---
 name: "file-pr"
-description: "Use when asked to file, open, or create a PR."
+description: "Use when asked to file, open, create or update a pull request, or write its title or description."
 kind: "dev"
 ---
 
-# File PR
+# File a pull request
 
-Before filing, check whether a PR for this branch already exists. Review the
-diff locally against the base branch (usually `origin/main`) to make sure its
-contents match the goal.
+For text alone, use [Write the PR](#write-the-pr) and return the requested text without changing Git or GitHub. For a metadata-only update, confirm the target PR, use the same writing checks, change only the requested fields and verify them. Stop there.
 
-PR titles usually become commit messages, so follow the repository's title
-conventions. Look at recently merged PRs and Git history for examples. Prefer a
-concise, human-readable title that explains why the change matters:
+## Publish a change
 
-BAD
+1. Look for an open PR matching the target repository and base branch plus the head repository and branch. Resolve any conflicting target before proceeding
+2. Use `$commit` for remaining in-scope changes. Follow `$oem`’s `references/pull-requests.md` for identity and base preparation. Review the complete local diff against the intended base (`git diff <base>...HEAD`), even when individual commits passed checks. Resolve scope or privacy issues before pushing
+3. Push only if the remote head needs updating. Use [Write the PR](#write-the-pr). Update the matching PR, preserving unrelated edits, or open one if absent
+4. If creation is uncertain, check again for the matching PR before retrying. If `gh pr create` exhausted GraphQL and no PR exists, use REST with `gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`
 
-> ❌ perf(server): negotiate permessage-deflate on the websocket
+Run any required signoff at the step the repository specifies. Verify the PR URL, base, head SHA and requested edits. Return them with any blockers. Continue with `$babysit-pr` only when requested. Filing alone ends before merge. Use `$leaving-pr-comments` only for a follow-up the request needs.
 
-GOOD
+## Write the PR
 
-> ✅ perf(server): cut websocket frame size by 70%+ with gzipping
-
-Open the description with a simple explanation of the problem based on the
-user's original prompt, then briefly explain the solution. Do not lead with an
-implementation inventory:
-
-BAD
-
-> ❌ Removed implicit workspace carry-over from every "new thread" entry point (cmd+n / cmd+shift+o, sidebar v1/v2 buttons, command palette). New threads inherit only the project from context; branch, worktree, and env mode always come from the configured defaults. Deleted buildContextualThreadOptions, startNewThreadInProjectFromContext, and the v1 sidebar's seed-context machinery.
-
-GOOD
-
-> ✅ My "new worktree" default was ignored when starting new threads on existing worktrees. Super unintuitive. Now your preferences always apply.
-
-End the description with the `oem` skill's Signature line,
-`by [model]-[version] via [harness]`.
-
-Before submission, check the title, description, quotes, and attachments for
-secrets and private details.
-
-Open a real PR rather than a draft so review bots run. If `gh pr create` fails
-because the GraphQL rate limit is used up, open it through REST with
-`gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`. If the user also asked
-to babysit it, continue with the `babysit-pr` skill.
-
-Do not post a follow-up PR comment unless it serves the user's request. When a
-comment is needed, use the `leaving-pr-comments` skill.
+Use `$oem`’s `references/pull-requests.md` for title and body, and its Signature rule. Use recent merged PRs if conventions are unclear. Name the effect in the title. Quantify it only with evidence. Check the text, quotes and attachments for secrets and private details before sharing.

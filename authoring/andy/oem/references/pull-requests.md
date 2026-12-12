@@ -9,7 +9,7 @@
 - Follow the repository's title conventions. Use simple titles and Conventional Commits when the project does, as in `fix(web): new threads no longer spike CPU`
 - In the description, state the problem, then explain the solution
 - Open a regular PR so review bots run
-- Rebase onto the latest `main` before opening the PR
+- Rebase onto the latest target base before opening the PR. Use the repository default branch unless the request or workflow names another base, such as the preceding stack layer
 
 ## Monitoring and the no-checks rule
 
