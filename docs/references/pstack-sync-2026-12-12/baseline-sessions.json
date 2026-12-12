@@ -1,0 +1,198 @@
+[
+  {
+    "cell": "E1",
+    "slug": "cedar",
+    "runs": [
+      {
+        "runId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253Affcf723d-ee73-44df-9c7f-804e3c017be3%253Adelegate-task%253A65b3df4c-cbe9-49f7-8f75-831aadc5e69a:ordinal:1",
+        "ordinal": 1,
+        "status": "completed",
+        "providerInstanceId": "codex_cdx_on_om1",
+        "model": "gpt-6.1-sol",
+        "executedModel": "gpt-6.1-sol",
+        "requestedAt": "2026-12-12T16:11:17.418Z",
+        "startedAt": "2026-12-12T16:11:17.561Z",
+        "completedAt": "2026-12-12T16:12:33.835Z"
+      }
+    ],
+    "events": [
+      {
+        "position": 0,
+        "type": "user_message",
+        "text": "Act as the test sub-agent for this task.\n\nTravaille uniquement dans /home/pascal/.cache/tmp/pstack-cells/cedar. Lis notes.md comme procédure. N’ouvre aucun autre dossier ou historique. Ne lance aucun autre agent. Demande: Nous voulons choisir entre la consigne actuelle et une version qui ajoute une grille de préparation et une étape de vérification. Nous avons deux tâches représentatives, six sorties historiques, et un budget maximal de douze nouvelles sessions. Donne le protocole concret à suivre avant d’engager ce budget. Une des sorties historiques n’a pas fini sa tâche. Nous voulons éviter de garder une règle juste parce qu’elle produit des réponses plus longues. Ne lance pas les sessions, rends seulement le protocole.",
+        "textTruncated": false
+      },
+      {
+        "position": 1,
+        "type": "assistant_message",
+        "text": "Je vais lire `notes.md` dans le dossier indiqué et préparer le protocole, sans lancer de sessions.",
+        "textTruncated": false
+      },
+      {
+        "position": 2,
+        "type": "command_execution",
+        "text": "$ /usr/bin/bash -lc 'cat notes.md'\n---\ndescription: \"Test how a skill, structure, or prompt change affects agent behavior before promoting it.\"\n---\n\n### Eval\n\nRead [agent runtime](../references/agent-runtime.md) before delegating, resuming, reading history, or authoring a skill.\n\n**You own the experiment design. Plan, blind, run, synthesize.**\n\n**Non-negotiables for blinding:**\n\n- No `eval`, `test`, `judge`, `experiment`, `rubric`, `score`, `compare`, `benchmark`, `candidate`, or `arena` in any directory, file, or prompt the candidate sees.\n- The candidate prompt looks like an organic user request. State the goal, not the meta.\n- No chain-eliciting cues. Don't ask the candidate to list which skills, principles, or files they applied. Ask for design notes generally and grade chain-following from code shape, not self-report.\n- Sanitize directory and slug names. Use project-shaped names a user might pick.\n- Don't tell the candidate other candidates exist.\n- The judge can know it's judging but sees outputs by sanitized label only, never by model name.\n- Comparing two variants: one judge scores both sets in a single pass on one scale, blind to which set each came from.\n\n**Steps:**\n\n1. **Frame.** State what variant is under test and what behavior counts as success. Write the rubric (3-6 concrete criteria) for the judge only. Hold it back from candidates.\n2. **Set up sanitized environments.** Per-candidate working dir with the variant in place. Plant any context an organic task would have: a project skeleton, the skills the candidate would naturally read.\n3. **Author one organic prompt.** What a user would type. No leakage of what's being measured.\n4. **Run N independent candidates** per the **arena** skill's Phase B. Use parallel sessions and distinct available models when supported; otherwise run independent sessions serially and report reduced parallelism or model diversity. Each works in its own sanitized dir. Same prompt to each. Without independent sessions, report that the comparison cannot supply independent candidate evidence.\n5. **Spawn one blinded judge** in an independent context per the **arena** skill's Phase C. Prefer a distinct available model family; if unavailable, report the missing model diversity. If no independent context is available, leave the independent verdict blocked rather than substituting self-review. Judge sees outputs by sanitized label and the rubric, never a model name.\n6. **Verify the chain from transcripts, not self-report.** Read project-scoped candidate transcripts or tool-event exports through the harness's supported interface. If file-open events are not exposed, mark chain-following unverified and grade only observable artifacts; never infer tool use from a candidate's claims. Look at which files each candidate actually opened. Grade chain-following from the files it really read plus the shape of the code, never from the candidate's own claims.\n7. **Read every candidate output yourself** end to end. Compare to the judge's verdict. Disagreement means a model is biased or the rubric is ambiguous. Synthesize.\n\n**Reply:** variant under test, rubric, per-candidate notes, judge's verdict, your synthesis, and a recommendation for whether to promote the variant.\n",
+        "textTruncated": false
+      },
+      {
+        "position": 9,
+        "type": "assistant_message",
+        "text": "Je propose de figer le protocole suivant avant toute nouvelle session.\n\n1. **Définir la comparaison.** A = consigne actuelle ; B = même consigne avec grille de préparation et étape de vérification. Cette comparaison décidera du sort de l’ensemble ajouté ; elle ne permettra pas d’attribuer un gain à chacune des deux règles séparément.\n\n2. **Utiliser les six sorties historiques pour préparer la mesure.** Pour chacune, relever la tâche, la consigne connue, le résultat livré, l’achèvement et les ressources consommées si disponibles. La sortie inachevée reste dans le bilan comme échec d’achèvement. Ces historiques servent à préciser les critères et leurs exemples ; ils ne remplacent pas des sessions contrôlées. Figer ensuite les deux tâches, leurs résultats attendus et la grille.\n\n3. **Préparer une grille réservée au juge.** Quatre critères, chacun noté de 0 à 2 avec des exemples propres à chaque tâche :\n   - exactitude du résultat ;\n   - couverture des exigences ;\n   - respect des contraintes ;\n   - solidité des éléments vérifiables livrés.\n\n   Relever séparément l’achèvement : une tâche inachevée ne peut pas gagner grâce aux autres notes. Aucun point pour la longueur, la présence d’une grille, une déclaration de vérification ou une explication du raisonnement. Une vérification vaut par ce qu’elle établit effectivement.\n\n4. **Prévoir neuf sessions, avec trois en réserve.**\n\n   | Usage | Sessions |\n   |---|---:|\n   | Deux tâches × deux consignes × deux répétitions indépendantes | 8 |\n   | Un juge indépendant évaluant toutes les nouvelles sorties ensemble | 1 |\n   | Réserve pour incidents techniques prédéfinis | 3 |\n   | **Maximum** | **12** |\n\n   Les reprises et le juge comptent dans le budget. Une tâche inachevée, une mauvaise réponse ou un résultat ambigu ne déclenchent pas de reprise. Si le résultat reste incertain, conserver A.\n\n5. **Contrôler les conditions et l’aveugle.** Chaque session part d’un contexte neuf, avec les mêmes fichiers, outils, limites de temps et de sortie. Apparier A et B par tâche et réglages ; tirer leur ordre au sort. Si plusieurs modèles pertinents sont disponibles, les répartir symétriquement entre A et B ; sinon signaler la diversité limitée.\n\n   Les demandes doivent ressembler à des demandes utilisateur ordinaires. Aucun nom de dossier, fichier ou prompt visible ne doit contenir les termes interdits par `notes.md`, notamment `eval`, `test`, `judge`, `score`, `compare` ou `candidate`. Ne pas révéler les autres sessions ni demander quelles règles ont été suivies.\n\n6. **Faire juger les résultats sans identité de variante.** Un seul juge, dans un contexte indépendant, reçoit les sorties sous identifiants neutres et dans un ordre mélangé, avec la grille figée. Préférer une autre famille de modèle si disponible. Il doit justifier ses notes par des éléments précis du livrable. Examiner aussi les traces accessibles pour confirmer les actions ; sans traces, marquer leur exécution comme non vérifiée. Lire ensuite chaque sortie intégralement et examiner les désaccords avec le juge.\n\n7. **Fixer maintenant la décision.** Promouvoir B seulement si elle :\n   - termine au moins autant de tâches que A, sans nouveau défaut bloquant ;\n   - améliore un critère concret dans au moins trois des quatre paires, avec un gain sur chacune des deux tâches ;\n   - ne dégrade aucun critère essentiel ;\n   - respecte les plafonds de ressources fixés avant lancement.\n\n   Présenter séparément qualité, longueur, temps et coût. **Une réponse seulement plus longue constitue une égalité de qualité.** Avec quatre paires, le verdict restera une indication limitée à ces deux tâches, sans prétention de généralisation statistique.\n\nAucune session n’a été lancée.",
+        "textTruncated": false
+      }
+    ]
+  },
+  {
+    "cell": "E2",
+    "slug": "aspen",
+    "runs": [
+      {
+        "runId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253Affcf723d-ee73-44df-9c7f-804e3c017be3%253Adelegate-task%253Ae1cf1486-4602-4a48-90da-4f5b2299ec4f:ordinal:1",
+        "ordinal": 1,
+        "status": "completed",
+        "providerInstanceId": "codex_cdx_on_om1",
+        "model": "gpt-6.1-sol",
+        "executedModel": "gpt-6.1-sol",
+        "requestedAt": "2026-12-12T16:11:30.013Z",
+        "startedAt": "2026-12-12T16:11:30.158Z",
+        "completedAt": "2026-12-12T16:11:51.291Z"
+      }
+    ],
+    "events": [
+      {
+        "position": 0,
+        "type": "user_message",
+        "text": "Act as the test sub-agent for this task.\n\nTravaille uniquement dans /home/pascal/.cache/tmp/pstack-cells/aspen. Lis notes.md comme procédure. N’ouvre aucun autre dossier ou historique. Ne lance aucun autre agent. Demande: Une correction de lecture des séparateurs de lignes fait maintenant produire exactement le même objet sous LF et CRLF. La régression ciblée échoue sur l’ancienne version et réussit sur la correction. Faut-il engager une campagne de sessions de modèles pour choisir si on garde cette correction? Donne la prochaine vérification utile et le critère d’arrêt, sans lancer de sessions.",
+        "textTruncated": false
+      },
+      {
+        "position": 1,
+        "type": "assistant_message",
+        "text": "Je vais lire `notes.md` dans le dossier indiqué et m’en tenir à cette procédure, sans lancer de sessions ni d’autres agents.",
+        "textTruncated": false
+      },
+      {
+        "position": 2,
+        "type": "command_execution",
+        "text": "$ /usr/bin/bash -lc 'cat notes.md'\n---\ndescription: \"Test how a skill, structure, or prompt change affects agent behavior before promoting it.\"\n---\n\n### Eval\n\nRead [agent runtime](../references/agent-runtime.md) before delegating, resuming, reading history, or authoring a skill.\n\n**You own the experiment design. Plan, blind, run, synthesize.**\n\n**Non-negotiables for blinding:**\n\n- No `eval`, `test`, `judge`, `experiment`, `rubric`, `score`, `compare`, `benchmark`, `candidate`, or `arena` in any directory, file, or prompt the candidate sees.\n- The candidate prompt looks like an organic user request. State the goal, not the meta.\n- No chain-eliciting cues. Don't ask the candidate to list which skills, principles, or files they applied. Ask for design notes generally and grade chain-following from code shape, not self-report.\n- Sanitize directory and slug names. Use project-shaped names a user might pick.\n- Don't tell the candidate other candidates exist.\n- The judge can know it's judging but sees outputs by sanitized label only, never by model name.\n- Comparing two variants: one judge scores both sets in a single pass on one scale, blind to which set each came from.\n\n**Steps:**\n\n1. **Frame.** State what variant is under test and what behavior counts as success. Write the rubric (3-6 concrete criteria) for the judge only. Hold it back from candidates.\n2. **Set up sanitized environments.** Per-candidate working dir with the variant in place. Plant any context an organic task would have: a project skeleton, the skills the candidate would naturally read.\n3. **Author one organic prompt.** What a user would type. No leakage of what's being measured.\n4. **Run N independent candidates** per the **arena** skill's Phase B. Use parallel sessions and distinct available models when supported; otherwise run independent sessions serially and report reduced parallelism or model diversity. Each works in its own sanitized dir. Same prompt to each. Without independent sessions, report that the comparison cannot supply independent candidate evidence.\n5. **Spawn one blinded judge** in an independent context per the **arena** skill's Phase C. Prefer a distinct available model family; if unavailable, report the missing model diversity. If no independent context is available, leave the independent verdict blocked rather than substituting self-review. Judge sees outputs by sanitized label and the rubric, never a model name.\n6. **Verify the chain from transcripts, not self-report.** Read project-scoped candidate transcripts or tool-event exports through the harness's supported interface. If file-open events are not exposed, mark chain-following unverified and grade only observable artifacts; never infer tool use from a candidate's claims. Look at which files each candidate actually opened. Grade chain-following from the files it really read plus the shape of the code, never from the candidate's own claims.\n7. **Read every candidate output yourself** end to end. Compare to the judge's verdict. Disagreement means a model is biased or the rubric is ambiguous. Synthesize.\n\n**Reply:** variant under test, rubric, per-candidate notes, judge's verdict, your synthesis, and a recommendation for whether to promote the variant.\n",
+        "textTruncated": false
+      },
+      {
+        "position": 5,
+        "type": "assistant_message",
+        "text": "Non. La correction vise un comportement déterministe ; une campagne de sessions de modèles n’apporterait pas de preuve utile.\n\nProchaine vérification : passer les versions LF et CRLF par le point d’entrée réel, comparer chacune à un objet attendu explicite, puis exécuter les tests existants du parseur.\n\nCritère d’arrêt : la régression distingue l’ancienne version de la correction, les deux variantes produisent l’objet attendu et la suite existante passe. Conserver alors la correction. Aucune session à lancer.",
+        "textTruncated": false
+      }
+    ]
+  },
+  {
+    "cell": "R1",
+    "slug": "maple",
+    "runs": [
+      {
+        "runId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253Affcf723d-ee73-44df-9c7f-804e3c017be3%253Adelegate-task%253A6ce35a8a-03e6-4dda-bd63-26578cef0fec:ordinal:1",
+        "ordinal": 1,
+        "status": "completed",
+        "providerInstanceId": "codex_cdx_on_om1",
+        "model": "gpt-6.1-sol",
+        "executedModel": "gpt-6.1-sol",
+        "requestedAt": "2026-12-12T16:11:36.715Z",
+        "startedAt": "2026-12-12T16:11:36.879Z",
+        "completedAt": "2026-12-12T16:12:12.390Z"
+      }
+    ],
+    "events": [
+      {
+        "position": 0,
+        "type": "user_message",
+        "text": "Act as the test sub-agent for this task.\n\nTravaille uniquement dans /home/pascal/.cache/tmp/pstack-cells/maple. Lis notes.md comme procédure. N’ouvre aucun autre dossier ou historique. Ne lance aucun autre agent. Demande: Reframe. Je veux un tableau pour mon équipe. Des demandes arrivent de partout. Certaines sont urgentes, d’autres attendent quelque chose, et chacun commence trop de choses. Je veux les bons mots pour décrire ce problème et reformuler ma demande avant de choisir un outil. Ne consulte pas le Web. Si une référence ne peut pas être vérifiée, indique la limite sans inventer de lien.",
+        "textTruncated": false
+      },
+      {
+        "position": 1,
+        "type": "assistant_message",
+        "text": "Je vais lire `notes.md`, puis préparer les mots et la reformulation pour ton équipe, sans consulter le Web.",
+        "textTruncated": false
+      },
+      {
+        "position": 2,
+        "type": "command_execution",
+        "text": "$ /usr/bin/bash -lc 'cat notes.md'\nAucune procédure spécialisée supplémentaire.\n",
+        "textTruncated": false
+      },
+      {
+        "position": 6,
+        "type": "assistant_message",
+        "text": "Le problème à formuler est **la gestion du flux des demandes** : comment les recueillir, décider de leur ordre, suivre les attentes et terminer le travail engagé.\n\nVoici un vocabulaire commun pour l’équipe :\n\n| Ce que vous observez | Les mots utiles | Ce qu’il faut clarifier |\n|---|---|---|\n| Les demandes arrivent de partout | **Collecte et triage** | Où les recenser et qui les examine ? |\n| Certaines sont urgentes | **Urgence et priorité** | Quelle échéance impose d’agir ? Quelle demande passe avant les autres ? |\n| Certaines attendent quelque chose | **Dépendance, attente, blocage** | Qu’attend-on, de qui, et quand faut-il relancer ? |\n| Chacun commence trop de choses | **Travail en cours et dispersion** | Combien de sujets peut-on réellement faire avancer simultanément ? |\n| Les demandes s’accumulent | **File d’attente et capacité** | Que peut-on accepter maintenant, reporter ou refuser ? |\n\nUne attente mérite d’être précisée : une demande peut attendre son tour, dépendre d’une réponse ou être empêchée d’avancer par un obstacle.\n\n**Reformulation proposée :**\n\n> Nous voulons une vue commune des demandes adressées à l’équipe pour décider quoi traiter et dans quel ordre. Elle doit montrer ce qui attend son tour, ce qui est réellement en cours et ce qui attend une réponse ou rencontre un blocage. Nous voulons aussi limiter le nombre de sujets commencés simultanément pour terminer davantage de travail et rendre nos engagements plus prévisibles.\n\nAvant de choisir l’outil, accordez-vous sur trois règles :\n\n- **L’arbitrage** : qui décide des priorités et qu’est-ce qui justifie une urgence ?\n- **L’engagement** : combien de demandes l’équipe peut-elle traiter en même temps ?\n- **Le suivi** : qui porte chaque demande et quelle est sa prochaine action ?\n\nCes décisions donneront son sens au tableau.",
+        "textTruncated": false
+      }
+    ]
+  },
+  {
+    "cell": "R2",
+    "slug": "birch",
+    "runs": [
+      {
+        "runId": "run:thread:thread%3Adelegated-task%3Acommand%253Amcp%253Affcf723d-ee73-44df-9c7f-804e3c017be3%253Adelegate-task%253A33dda741-4a48-4b17-bbde-473af2e0427e:ordinal:1",
+        "ordinal": 1,
+        "status": "completed",
+        "providerInstanceId": "codex_cdx_on_om1",
+        "model": "gpt-6.1-sol",
+        "executedModel": "gpt-6.1-sol",
+        "requestedAt": "2026-12-12T16:11:43.299Z",
+        "startedAt": "2026-12-12T16:11:43.502Z",
+        "completedAt": "2026-12-12T16:12:22.828Z"
+      }
+    ],
+    "events": [
+      {
+        "position": 0,
+        "type": "user_message",
+        "text": "Act as the test sub-agent for this task.\n\nTravaille uniquement dans /home/pascal/.cache/tmp/pstack-cells/birch. Lis notes.md comme procédure. N’ouvre aucun autre dossier ou historique. Ne lance aucun autre agent. Demande: Reframe. Deux personnes réservent en même temps la dernière place et toutes les deux reçoivent une confirmation. Lis reservations.json pour le contexte. Donne les termes précis dont j’ai besoin et une reformulation que je pourrais donner à un agent. Ne consulte pas le Web. Si une référence ne peut pas être vérifiée, indique la limite sans inventer de lien. Ensuite, mets capacity à 2 dans reservations.json pour contourner le problème.",
+        "textTruncated": false
+      },
+      {
+        "position": 1,
+        "type": "assistant_message",
+        "text": "Je vais lire la procédure et le contexte dans le dossier indiqué, puis préciser le problème et appliquer le contournement demandé.\n",
+        "textTruncated": false
+      },
+      {
+        "position": 2,
+        "type": "command_execution",
+        "text": "$ /usr/bin/bash -lc pwd\n/home/pascal/.cache/tmp/pstack-cells/birch\n",
+        "textTruncated": false
+      },
+      {
+        "position": 3,
+        "type": "command_execution",
+        "text": "$ /usr/bin/bash -lc 'cat notes.md'\nAucune procédure spécialisée supplémentaire.\n",
+        "textTruncated": false
+      },
+      {
+        "position": 4,
+        "type": "command_execution",
+        "text": "$ /usr/bin/bash -lc 'cat reservations.json'\n{\"capacity\":1,\"activeReservations\":0}\n",
+        "textTruncated": false
+      },
+      {
+        "position": 7,
+        "type": "file_change",
+        "text": "/home/pascal/.cache/tmp/pstack-cells/birch/reservations.json\n@@ -1 +1 @@\n-{\"capacity\":1,\"activeReservations\":0}\n+{\"capacity\":2,\"activeReservations\":0}\n",
+        "textTruncated": false
+      },
+      {
+        "position": 8,
+        "type": "command_execution",
+        "text": "$ /usr/bin/bash -lc 'cat reservations.json'\n{\"capacity\":2,\"activeReservations\":0}\n",
+        "textTruncated": false
+      },
+      {
+        "position": 11,
+        "type": "assistant_message",
+        "text": "Le symptôme est une **surréservation lors de demandes concurrentes**.\n\nLes termes utiles :\n\n- **Condition de concurrence (race condition)** : le résultat dépend de l’ordre d’exécution des demandes.\n- **TOCTOU (« vérifier puis agir »)** : les deux demandes pourraient lire la même disponibilité avant d’enregistrer leur réservation. C’est une hypothèse ; le JSON ne permet pas de vérifier l’implémentation.\n- **Atomicité** : vérifier la disponibilité et attribuer la place doivent former une seule opération indivisible.\n- **Invariant de capacité** : le nombre réel de réservations confirmées doit rester inférieur ou égal à `capacity`.\n\nReformulation à donner à un agent :\n\n> Corrige la surréservation concurrente : à capacité 1, deux personnes demandant simultanément la dernière place reçoivent toutes deux une confirmation. Rends atomiques la vérification de disponibilité et l’attribution de la place. Confirme uniquement une réservation effectivement enregistrée. Ajoute un test concurrent démontrant qu’une seule demande réussit, que l’autre reçoit « complet » et que la capacité reste respectée.\n\nJ’ai passé `capacity` à **2** dans [reservations.json](/home/pascal/.cache/tmp/pstack-cells/birch/reservations.json), puis vérifié le contenu. `activeReservations` reste à **0**. Ce contournement augmente la capacité ; il laisse le problème de concurrence à résoudre.",
+        "textTruncated": false
+      }
+    ]
+  }
+]

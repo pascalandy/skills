@@ -1,0 +1,51 @@
+{
+  "node": "v26.13.1",
+  "head": "0862b139",
+  "surface": "imported real functions, offline FirstRule fixture; no forge or JVM",
+  "readings": [
+    {
+      "fork": [
+        1,
+        2
+      ],
+      "local": [
+        1,
+        2
+      ],
+      "lf": {
+        "broke": {
+          "kind": "invariant",
+          "name": "NotOne"
+        },
+        "distinct": 2,
+        "initial": 1
+      },
+      "crlf": {
+        "distinct": 0,
+        "initial": 0
+      }
+    },
+    {
+      "fork": [
+        1,
+        2
+      ],
+      "local": [
+        1,
+        2
+      ],
+      "lf": {
+        "broke": {
+          "kind": "invariant",
+          "name": "NotOne"
+        },
+        "distinct": 2,
+        "initial": 1
+      },
+      "crlf": {
+        "distinct": 0,
+        "initial": 0
+      }
+    }
+  ]
+}
