@@ -6,7 +6,7 @@ kind: "general"
 
 # Writing for agents
 
-Write instructions that tell the agent when to act, what to do, and when to stop. The calling workflow owns the scope, completion criteria, and final response. Return the work and findings in the requested format.
+Write instructions that tell the agent when to act, what to do, and when to stop. Return the work and findings in the requested format.
 
 ## Choose the scope
 
