@@ -14,7 +14,7 @@
 - Reviewer
   - Role: an agent that reads work it did not write and reports findings
   - Limit: never reviews its own work; a second pass by the same agent is self-review
-  - Note: `review-loop` starts one per round; on GitHub, a requested reviewer or a review bot has this role
+  - Note: `review-loop` starts a reviewer per round for a verdict on its subject. In `show-me-your-work`, a reviewer flags gaps and risks in the decision log. On GitHub, a requested reviewer or review bot has this role
 
 ## Wave plan (plan:)
 

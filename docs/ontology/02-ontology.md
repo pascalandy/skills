@@ -12,6 +12,7 @@
 - The **Delivery mode** decides whether the agent merges a **Merge-ready** **PR**
 - A **PR** merges into `main` only with a green **Signoff**, in a repository that requires one
 - An **Issue** can track a **Finding**
+- A **Log review** checks a **Decision log** without issuing a **Review verdict** on a **PR**
 - A **Verification skill** proves the behavior that a **PR** changes
 - Each **Verification run** uses one **Verification skill**
 

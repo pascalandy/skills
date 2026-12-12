@@ -73,11 +73,24 @@
 
 ### Verification
 
+- Decision log
+  - Def: a record of the decisions in one run with a pointer to the evidence for each
+  - Avoid: trail, audit trail (`show-me-your-work`)
+  - Note: `show-me-your-work`, section The format
 - Finding
   - Def: one problem that a review or a QA round reports, with its evidence
   - Avoid: issue, for a defect
   - Is not: a GitHub issue, the record that can track a finding
   - Note: a QA finding cites a scenario and its evidence, and a review finding cites `file:line` (`qa-loop` glossary)
+- Log review
+  - Def: an independent check of the decisions and supporting evidence in a decision log against the run’s transcript
+  - Avoid: independent review of the trail (`show-me-your-work`)
+  - Is not: a verdict on the change or on the running app
+  - Note: `show-me-your-work`, section Independent review of the trail
+- Review verdict
+  - Def: a reviewer’s answer for one round on a specific subject, such as a diff or a plan
+  - Is not: a QA verdict on a running build, the author’s proof or the outcome of the full review loop
+  - Note: `review-loop`, section Start the reviewer, uses `APPROVE` or `CHANGES`
 - Verification run
   - Def: one execution of a project’s verification skill
   - Avoid: verify-loop run
