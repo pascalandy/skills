@@ -1,6 +1,6 @@
 # Patterns
 
-Patterns for documents with steps, examples, templates, or a validation step. Each `BP_` section explains one best practice listed in `SKILL.md`.
+Patterns for documents with steps, examples, templates, or a validation step.
 
 ## BP_07 No dated text
 
@@ -41,55 +41,20 @@ Match a template's strictness to the output:
 - **Strict**, for API responses or data formats: "ALWAYS use this exact template structure", followed by the exact skeleton
 - **Flexible**, when adapting helps: "Here is a sensible default format, but use your best judgment", followed by a skeleton whose sections say what to adapt
 
-## BP_09 Workflows
+## BP_22 Workflows
 
-Break a complex operation into numbered steps. For a long one, give a checklist the agent copies into its reply and checks off. The checklist also shows the human who designs the workflow the whole sequence at a glance:
+Number steps when order matters. A checklist helps an agent resume interrupted work or track independent items. A simple decision needs only the conditions and actions.
 
-````markdown
-Copy this checklist and track your progress:
+For example, a request to review an existing document leaves the file unchanged. A request to fix the findings permits edits within the requested scope.
 
-```
-Task progress:
-- [ ] Step 1: Analyze the form (run scripts/analyze_form.py)
-- [ ] Step 2: Create the field mapping (edit fields.json)
-- [ ] Step 3: Validate the mapping (run scripts/validate_fields.py)
-- [ ] Step 4: Fill the form (run scripts/fill_form.py)
-- [ ] Step 5: Verify the output (run scripts/verify_output.py)
-```
+## BP_23 Completion criteria
 
-**Step 3: Validate the mapping.** Run `uv run scripts/validate_fields.py fields.json`. Fix every error before continuing.
-````
+Give the agent an observable stopping condition. Add an intermediate check where an incorrect assumption would change the next action.
 
-The same shape works without code: a research synthesis reads every source, finds the themes, cross-references each claim, writes the summary, then verifies the citations, returning to the cross-reference step when one is missing.
-
-At a decision point, name the cases and send each to its own branch:
-
-```markdown
-1. Determine the modification type:
-   **Creating new content?** Follow "Creation workflow" below
-   **Editing existing content?** Follow "Editing workflow" below
-```
-
-## BP_10 Completion criteria
-
-Every step ends on a **completion criterion**, the condition that tells the agent the step is done. Two properties make it a lever:
-
-- **Clarity**: can the agent tell done from not done? A vague bound, such as "understanding reached", invites **premature completion**: the visible steps ahead pull attention toward being done. Sharpen the bound first. Only if it stays fuzzy and you observe the rush, hide the later steps by splitting the sequence across a real context boundary, a hand-off or a subagent; an inline call leaves the later steps in context
-- **Demand**: how much the criterion requires. "Every modified model accounted for" forces thorough work where "produce a change list" does not. Demand drives the legwork within a step, and it binds reference too: "every rule applied" sets an exhaustiveness bar on a flat list
-
-The strongest criteria are both checkable and exhaustive. Split a sequence only where the later steps tempt the agent to rush the current one; merging sequences exposes each step to the steps after it.
+For example, before reporting a pull request as signed off, verify that the passing status belongs to the current commit. Reading a short file needs no separate completion statement.
 
 ## BP_11 Feedback loops
 
-Run the validator, fix the errors, repeat. A script makes the strongest validator, because passing is a fact the agent cannot argue with:
+Run the check that can detect the failure. After a fix, repeat that check and any others the fix affects. For example, if a validator reports a broken link, check the corrected link and confirm that the destination answers the question.
 
-```markdown
-1. Make your edits to `word/document.xml`
-2. Validate immediately: `uv run scripts/validate.py unpacked_dir/`
-3. If validation fails, read the error, fix the XML, and run validation again
-4. Only proceed when validation passes
-```
-
-Without code, a reference document is the validator: draft against `STYLE_GUIDE.md`, review against its checklist, note each issue with its section, revise, and review again until every item passes.
-
-Give the loop a rule for when to stop: rerun only the checks a fix invalidated, and stop when each finding is fixed, accepted, or reported. A second-pass review skill, such as `2nd-pass`, follows this shape.
+When reviewing without edit permission, report the finding and stop. When editing, stop once the checks pass or a specific blocker prevents further work.

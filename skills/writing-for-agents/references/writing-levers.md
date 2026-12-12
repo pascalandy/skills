@@ -1,6 +1,6 @@
 # Writing levers
 
-Levers that make any document an agent reads predictable. Each `BP_` section explains one best practice listed in `SKILL.md`.
+Levers that make any document an agent reads predictable.
 
 ## Context pointers and the two loads
 
@@ -29,9 +29,9 @@ A document holds **steps**, the ordered actions the agent performs, and **refere
 
 Push too little down and the top bloats; push too much and the agent misses material it needs. Test by branch: inline what every branch needs, and disclose what only some branches reach. Reference that stays inline buries the steps and turns attending to them into a coin flip.
 
-Keep disclosure one level deep: the top file links each reference file directly. A reference file that links to another hides the second behind two pointers.
+Link each reference from the main file. A reference can also link to a sibling that the main file already lists. For example, troubleshooting can point directly to a shared setup guide.
 
-**Sprawl** is a document simply too long, even when every line is live and unique. Attention thins across the excess. The cure is the ladder: disclose by branch, or split a sequence (BP_10).
+If the main file still feels long, keep only what each branch needs to start. Split a sequence where the next step depends on a result (BP_23).
 
 ## BP_02 One place per meaning
 

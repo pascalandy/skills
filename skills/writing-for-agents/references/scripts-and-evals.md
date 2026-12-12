@@ -1,62 +1,49 @@
 # Scripts and evaluations
 
-Each `BP_` section explains one best practice listed in `SKILL.md`.
+## BP_25 Repeatable work
 
-## BP_17 Scripts for repeatable results
+Prefer a command the project already provides. If the agent would otherwise reconstruct a complex conversion or validation each time, ship a script and test it.
 
-When an operation must give the same result every run, such as parsing, validating, converting, or counting, ship a script and tell the agent to run it. Prose makes the agent redo the work each time; a script does it the same way every time and costs no context until its output:
+Before writing a script, read [script output](https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md) and use `coding-language` when installed. Give the command in the skill and keep its options in `--help`. Test the expected result and relevant failures.
 
-```markdown
-## Fillable fields
+## BP_26 Prerequisites
 
-Run from this skill's folder: `uv run scripts/extract_fields.py <input.pdf> <fields.json>`
+Document the tools the agent needs and how to get uncommon ones. For example, check `uv --version` ([install uv](https://docs.astral.sh/uv/getting-started/installation/)). A passing check in the same environment still counts. A Python script with a PEP 723 block declares the packages that `uv run` installs for it.
+
+## BP_28 Behavior checks
+
+Choose cases that distinguish the intended behavior from a plausible mistake. For a change to retries, check both a confirmed failure and an operation whose outcome is unknown. Record the expected action before checking each case. State which cases you verified by inspection and which you executed.
+
+## Run evaluations
+
+Use the runner for requested measurements. A walkthrough cannot establish a measured improvement.
+
+1. Check `uv`, Git, and the selected agent CLIs with `--version`. From the target repository, use `uv run <writing-for-agents>/scripts/run_evals.py --help` for agent selection and options
+2. Put scenarios in the target's `evals/evals.json`. Use the same scenarios and settings for both revisions. Cover the changed decisions and important exceptions. Give each expected behavior an observable outcome
+3. For an existing skill, run the baseline before editing. For a new skill, use a revision without the skill. Run the candidate on a commit that contains the change. The runner reads scenarios from the working tree and installs the requested skills from the specified revision
+
+```bash
+uv run <writing-for-agents>/scripts/run_evals.py <target-skill-folder> --ref <git-ref>
 ```
 
-A good script:
+4. Grade each expected behavior against the run's `answer.md`, `events.jsonl`, `git-log.txt`, and relevant artifacts in `state/` or `children/`. Resolve duplicate or missing verdicts before counting results. Compute totals from the original behavior count, even when another model grades them
+5. Report regressions and any unverified cases. For requested fixes, correct failures and rerun affected scenarios. Stop when all expectations pass or a specific blocker prevents further verification
 
-- Solves the problem instead of handing it back to the agent
-- Answers in one JSON line, as [script-output](https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md) defines: `{"ok":true}` on stdout, or an empty stdout and `{"ok":false,"errors":["…"]}` as the last line of stderr, so the agent reads the outcome once
-- Explains each error: what failed, then the command that fixes it
-- Writes content, such as extracted fields, to a file it names in the answer
-- Justifies every constant
-- Documents its usage in `--help`
-- Writes every path with forward slashes
-
-## BP_18 Prerequisites named
-
-Name each tool a step needs, how to install it, and how to confirm it is available, such as `uv --version`, before the first step that uses it:
-
-- Assumes the tool: "Use the pdf library to process the file."
-- Names it: "Requires `uv` ([install](https://docs.astral.sh/uv/getting-started/installation/)); `uv --version` confirms it. Run `uv run --with pypdf scripts/extract.py file.pdf`."
-
-A Python script with an inline dependency block (PEP 723) installs its own packages under `uv run`.
-
-## BP_20 Evaluations first
-
-Build evaluations before writing extensive instructions, so the skill solves observed failures instead of imagined ones:
-
-1. **Find the gaps**: run an agent on representative tasks without the skill, and note each failure or missing piece of context
-2. **Write three scenarios** that test those gaps
-3. **Record a baseline**: how the agent does without the skill, or with its current version when you improve one
-4. **Write the minimum**: just enough instruction to close the gaps and pass the scenarios
-5. **Iterate**: rerun the scenarios, compare with the baseline, and refine
-
-Keep the scenarios in the skill's `evals/evals.json`, one object per scenario:
+### Scenario example
 
 ```json
-{
-  "skills": ["pdf-processing"],
-  "setup": ["mkdir test-files", "cp \"$EVALS/fixtures/document.pdf\" test-files/"],
-  "query": "Extract all text from this PDF file and save it to output.txt",
-  "files": ["test-files/document.pdf"],
-  "expected_behavior": [
-    "Reads the PDF with a PDF library or command-line tool",
-    "Extracts the text of every page without missing any",
-    "Saves the text to output.txt in a readable format"
-  ]
-}
+[
+  {
+    "skills": ["pdf-helper"],
+    "setup": ["cp \"$EVALS/fixtures/form.pdf\" form.pdf"],
+    "query": "List the empty fields in form.pdf without changing it.",
+    "files": ["evals/fixtures/form.pdf"],
+    "expected_behavior": [
+      "Reports only the empty field named email",
+      "Leaves form.pdf unchanged"
+    ]
+  }
+]
 ```
 
-`setup` lists the shell commands that build the scenario's folder. Have them copy in every fixture the agent needs: only `setup` gets `$EVALS`, which names the `evals` folder. To seed state the skill keeps, write it under `$XDG_STATE_HOME`, which each run points into its own folder. Give a scenario that needs a remote a local bare repository: runs carry no GitHub or git credentials. Name a fixture so no agent or script mistakes it for a live file, such as `agents-md.md` for an `AGENTS.md` or `SKILL.md.txt` for a `SKILL.md`, and let `setup` copy it to the real name.
-
-Run the scenarios with the eval runner in `SKILL.md`. It gives each scenario a fresh session on every agent it targets, with the skill copied from a git ref and the installed copies hidden, so a run never tests the wrong version.
+Setup alone receives `$EVALS`. Copy fixtures into the scratch repository during setup. The installed skill excludes `evals/`. Source files remain on disk, so the runner provides no isolation guarantee. Use local fixtures and a local bare repository for writes. Runs have no GitHub credentials by default. Nested runs are refused. If a comparison cannot run, report the missing evidence.

@@ -1,6 +1,6 @@
 # Skill format
 
-What changes when the document is a skill: frontmatter, invocation, and layout. Each `BP_` section explains one best practice listed in `SKILL.md`.
+What changes when the document is a skill: frontmatter, invocation, and layout.
 
 ## BP_13 Name
 
@@ -71,10 +71,10 @@ Three ways to link reference from `SKILL.md`:
 2. **By domain**: one file per domain, such as `reference/finance.md` and `reference/sales.md`, so a sales question loads only the sales schemas. Add a `grep` line per file so the agent can search without reading
 3. **Conditional details**: the basic path inline, the advanced path linked, such as `**For tracked changes**: see [REDLINING.md](REDLINING.md)`
 
-## BP_16 Contents list
+## BP_24 Navigation
 
-A reference file over 100 lines starts with a Contents list that matches its headings, so a partial read still shows the whole file. Add one only after the user approves: across a collection, the change touches many files at once.
+Use a contents list if readers need to jump between independent sections. A single procedure can be easier to follow in order, even when it spans many lines.
 
-## BP_19 Works on any agent
+## BP_27 Supported environments
 
-Write for any agent that loads skills, such as Claude Code, Codex, Pi, or OpenCode. Say "the agent" rather than a product name, and give instructions any agent can follow: shell commands, paths relative to the skill's folder, and plain Markdown. A step that needs one agent's tool or setting names that agent and gives the fallback.
+Use generic instructions for shared operations. Name the required platform for specialized operations. For example, a T3-only skill can require T3. A portable skill that uses a T3 tool should explain how another supported agent gets the same result or where it must stop.

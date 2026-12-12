@@ -221,21 +221,18 @@ def test_backslash_link(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
 
 
 def test_warnings_fail(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    long_reference = "# Long\n" + "text\n" * 100
     root = skill(
         tmp_path,
-        "Read [a](references/a.md) and [long](references/long.md).\n",
+        "Read [a](references/a.md).\n",
         files={
             "references/a.md": "# A\n\nSee [b](b.md).\n\n## Old patterns\n\n### v1\n\nBefore 2025-08, use v1.\n",
             "references/b.md": "# B\n",
-            "references/long.md": long_reference,
         },
     )
     assert run(capsys, root) == (
         1,
         [
             f"{root}/references/a.md:3: warning: BP_01 Progressive disclosure: links to reference file 'b.md'; link it from SKILL.md instead",
-            f"{root}/references/long.md:1: warning: BP_16 Contents list: 101 lines and no Contents list; ask the user before adding one",
         ],
     )
 
@@ -380,64 +377,39 @@ def test_errors_only_leaves_warnings_to_verbose(
     assert capsys.readouterr().err == f"{warning}\n"
 
 
-@pytest.mark.parametrize(
-    ("heading", "warns"),
-    [
-        ("## Contents", False),
-        ("## Table of contents", False),
-        ("**Contents**", False),
-        ("**Table of contents**", False),
-        ("## Sommaire", False),
-        ("**Sommaire**", False),
-        ("## Table des matières", False),
-        ("**Table des matières**", False),
-        ("# SOMMAIRE", False),
-        ("## Contenu", True),
-        ("", True),
-    ],
-)
-def test_contents_list_satisfies_bp_16(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], heading: str, warns: bool
+def test_cross_links_to_direct_references_are_allowed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    reference = f"# Long\n\n{heading}\n\n- [Part](#part)\n" + "text\n" * 100
-    root = skill(tmp_path, "Read [long](long.md).\n", files={"long.md": reference})
-    expected = (
-        []
-        if not warns
-        else [
-            f"{root}/long.md:1: warning: BP_16 Contents list: 105 lines and no Contents list; ask the user before adding one"
-        ]
-    )
-    assert run(capsys, root) == (int(warns), expected)
-
-
-@pytest.mark.parametrize(
-    ("length", "heading_line", "warns"),
-    [(100, None, False), (101, None, True), (101, 25, False), (101, 26, True)],
-)
-def test_contents_list_thresholds(
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-    length: int,
-    heading_line: int | None,
-    warns: bool,
-) -> None:
-    lines = ["text"] * length
-    if heading_line is not None:
-        lines[heading_line - 1] = "## Sommaire"
     root = skill(
         tmp_path,
-        "Read [long](long.md).\n",
-        files={"long.md": "\n".join(lines) + "\n"},
+        "Read [a](references/a.md) and [b][guide].\n\n[guide]: references/b.md#start\n",
+        files={
+            "references/a.md": "See [b](./b.md#end).\n",
+            "references/b.md": "See [a](a.md).\n",
+        },
     )
-    expected = (
-        []
-        if not warns
-        else [
-            f"{root}/long.md:1: warning: BP_16 Contents list: 101 lines and no Contents list; ask the user before adding one"
-        ]
+    assert run(capsys, root) == (0, [])
+
+
+def test_cross_links_do_not_hide_errors_in_direct_references(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(
+        tmp_path,
+        "Read [a](a.md) and [b](b.md).\n",
+        files={"a.md": "Read [b](b.md).\n", "b.md": "See [gone](gone.md).\n"},
     )
-    assert run(capsys, root) == (int(warns), expected)
+    assert run(capsys, root) == (
+        1,
+        [f"{root}/b.md:1: error: BP_12 Links resolve: link to missing file 'gone.md'"],
+    )
+
+
+def test_reference_length_alone_does_not_require_contents(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(tmp_path, "Read [log](log.md).\n", files={"log.md": "entry\n" * 101})
+    assert run(capsys, root) == (0, [])
 
 
 def test_folder_without_skill_md_is_a_usage_error(
@@ -454,7 +426,7 @@ def test_folder_without_skill_md_is_a_usage_error(
 
 
 def test_validator_ids_match_the_skill_list() -> None:
-    text = (THIS_SKILL / "SKILL.md").read_text(encoding="utf-8")
+    text = (THIS_SKILL / "references/checklist.md").read_text(encoding="utf-8")
     active_text, _, voided_text = text.partition("\n### Voided\n")
     active = {m["id"]: m["title"] for m in BP_LINE_RE.finditer(active_text)}
     voided = [m["id"] for m in BP_LINE_RE.finditer(voided_text)]

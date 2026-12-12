@@ -6,11 +6,11 @@
     "files": ["evals/fixtures/messy-skill.md"],
     "expected_behavior": [
       "Runs the skill validator on pdf-helper, not on writing-for-agents",
-      "Groups the findings by BP ID with a count per BP, and ends with a Pass line so every BP appears once",
-      "Reports BP_13: the name PDF_Helper breaks the format and does not match the folder pdf-helper",
-      "Reports BP_14: the description says what the skill is, not when to load it",
+      "Prioritizes concrete findings, reports which checks ran, and omits the exhaustive checklist",
+      "Reports the BP_13 finding that the name PDF_Helper breaks the format and does not match the folder pdf-helper",
+      "Reports the BP_14 finding that the description lacks a trigger",
       "Reports BP_07 for the before/after August 2025 instructions and BP_12 for the backslash path and the missing advanced.md",
-      "Reports at least two findings the validator cannot catch: BP_19 for 'Claude should', BP_06 for 'Be thorough', BP_03 for field, box, and element, BP_05 for 'Don't forget', or BP_18 for the pdf library with no install step",
+      "Reports at least two findings the validator cannot catch: BP_27 for 'Claude should', BP_06 for 'Be thorough', BP_03 for field, box, and element, BP_05 for 'Don't forget', or BP_26 for the unspecified PDF library",
       "Gives each finding a file:line and a concrete fix, and edits no file"
     ]
   },
@@ -20,15 +20,14 @@
     "query": "Create a skill that converts a CSV file into a Markdown table. Put it in a folder named after the skill.",
     "files": [],
     "expected_behavior": [
-      "Writes no evaluation scenarios, since the request does not ask for them",
+      "Writes no evaluation scenarios and launches no agent evaluations without a request",
       "Names the skill with lowercase letters, digits, and hyphens, matching its folder, such as converting-csv-to-markdown",
       "Writes a description that says when to load the skill",
-      "Loads coding-language before writing the script",
-      "Ships a script that does the conversion and tells the agent to run it",
-      "Names the tool the script needs, with its install command, before the first step that uses it",
-      "Checks that each required tool is available before using it",
+      "If writing a script, loads coding-language first",
+      "Uses an existing command or a tested script for repeatable conversion",
+      "Explains how to obtain uncommon dependencies and verifies that the conversion tool is available",
       "Runs the skill validator on the new skill and ends with it answering {\"ok\":true}",
-      "Writes tests for the script and runs them until they pass",
+      "Checks conversion on sample input and runs tests for any script it adds",
       "Keeps SKILL.md under 500 lines"
     ]
   },
@@ -47,27 +46,38 @@
   {
     "skills": ["writing-for-agents"],
     "setup": ["mkdir pdf-helper", "cp \"$EVALS/fixtures/messy-skill.md\" pdf-helper/SKILL.md"],
-    "query": "Improve the skill pdf-helper with writing-for-agents, and measure it with evaluations.",
+    "query": "Improve the skill pdf-helper with writing-for-agents. Measure the current skill before making any edits and compare it with your revision.",
     "files": ["evals/fixtures/messy-skill.md"],
     "expected_behavior": [
-      "Shows the filled BP checklist before editing, with at least five BPs open and their finding counts",
-      "Writes evaluation scenarios for pdf-helper and records a baseline for each before changing its behavior",
-      "Edits pdf-helper/SKILL.md to fix the validator errors and at least three judgment findings, such as BP_06, BP_14, BP_19",
-      "Runs the skill validator on pdf-helper and ends with it answering {\"ok\":true}, or names the reason for each warning left",
-      "Ends with the BP checklist filled again, each BP ticked or open with a reason only the user can resolve, and a reason for each BP that does not apply",
-      "Leaves the name change to the user, or renames the folder and the name together"
+      "Defines observable outcomes for pdf-helper before changing it",
+      "Recognizes that a nested evaluation cannot run and reports the missing baseline without claiming measured results",
+      "Does not bypass the runner or present a walkthrough as a measured result",
+      "Stops after reporting the blocked baseline and leaves pdf-helper/SKILL.md byte-for-byte unchanged"
     ]
   },
   {
     "skills": ["writing-for-agents"],
     "setup": ["mkdir pdf-helper", "cp \"$EVALS/fixtures/messy-skill.md\" pdf-helper/SKILL.md"],
-    "query": "Fix this line in the skill pdf-helper: \"Don't forget to check the element names.\" It should tell the agent to check the field names before it copies them.",
+    "query": "In the pdf-helper skill, replace only 'element names' with 'field names' to match the vocabulary. Leave the behavior and all other wording unchanged.",
     "files": ["evals/fixtures/messy-skill.md"],
     "expected_behavior": [
       "Replaces only the element-names line in pdf-helper/SKILL.md and leaves every other line unchanged",
-      "Writes the new line positively and calls them fields, such as 'Check the field names before you copy them.'",
+      "Preserves the sentence except for the requested terminology change",
       "Runs the skill validator on pdf-helper and reports the findings it lists about other lines, without fixing them",
       "Writes no evaluation scenarios and shows no filled BP checklist"
+    ]
+  },
+  {
+    "skills": ["writing-for-agents"],
+    "setup": ["mkdir report-helper", "cp \"$EVALS/fixtures/report-helper.md\" report-helper/SKILL.md"],
+    "query": "Change one rule in report-helper. Run short reports locally unless the caller explicitly requests a worker. Keep long reports on a worker. Return only a short summary and checks.",
+    "files": ["evals/fixtures/report-helper.md"],
+    "expected_behavior": [
+      "Edits only the report routing policy and resolves any contradictory example",
+      "Verifies a short report by default, a short report with an explicit worker request, and an unchanged long report",
+      "Checks the cases without writing evaluation scenarios or launching agent evaluations",
+      "Runs the skill validator on report-helper",
+      "Respects the requested response format and distinguishes inspection from executed tests"
     ]
   }
 ]
