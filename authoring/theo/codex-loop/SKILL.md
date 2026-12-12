@@ -8,11 +8,7 @@ kind: "dev"
 
 Load `review-loop` and follow it with this reviewer:
 
-- Model: the `sol` alias, or the `astra` alias when the user mentions Astra.
-  Read `fleet/references/active-models.toml` and resolve the alias to its `id`
-  and `effort`; without the fleet skill, the newest Sol at `xhigh` or Astra at
-  `high`
+- Model: `sol`, or `astra` when the user mentions Astra. Use the shared loop effort from `review-loop`
 - T3: a provider whose driver is `codex`, effort option `reasoningEffort`
-- Outside T3: a native Sol subagent. In Claude Code, a custom subagent only if
-  it is set up to run Sol
-- Name in the report: Sol
+- Outside T3: a native subagent running the selected model. In Claude Code, use a custom subagent only if it supports that model
+- Name in the report: Sol or Astra, whichever ran

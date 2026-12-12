@@ -16,8 +16,11 @@ scope creep and don't be scared to push back.
 
 ## Reviewer
 
-A loader skill, such as `codex-loop` or `cc-loop`, gives the model, its
-effort, its T3 provider and effort option, its native route, and its name.
+A loader skill gives the reviewer, T3 driver, effort option and native route.
+For `cc-loop`, `ag-loop` and `codex-loop`, use the ID and effort from
+`uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias> --loop`.
+Without fleet, use the newest version of the selected model at `high`.
+Other loaders supply their own effort.
 Without a loader, take the reviewer of the other family than the author of
 the subject: `codex-loop` for an author on Claude, `cc-loop` for an author on
 GPT. Other author, or unknown: ask.
