@@ -113,6 +113,7 @@ A mode's routes run through that mode's SKILL.md.
 - `mermaid`: Use when choosing, creating, editing, or validating Mermaid diagrams to explain concepts, systems, processes, or data.
 - `oem`: Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead.
 - `pele`: Use when a request names pele or pele.run, or a project depends on the `pele` npm package: writing, rendering, or theming its diagrams, or calling its API.
+- `reframe`: Use only when explicitly invoked as `reframe`. Find the terms for a problem and rewrite the request before implementation.
 - `search-online`: Use for any web research or scout, including X or Twitter, or a request naming Tavily, Firecrawl, or Exa, even dictated as « ta vidéo », « Tavilly », « fire crawl » or « exact ». Not for local files or the codebase.
 - `sharpen`: Use only when explicitly invoked as `sharpen`.
 - `tavily`: Use when a request names Tavily, or when `search-online` reaches level 2.
