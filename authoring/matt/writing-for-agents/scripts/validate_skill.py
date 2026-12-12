@@ -351,6 +351,7 @@ def answer_failure(
 
 # <<< cli-block
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -359,7 +360,7 @@ from urllib.parse import unquote
 PROG = "validate_skill.py"
 
 EPILOG = """\
-Checks the best practices marked (validator) in writing-for-agents/SKILL.md:
+Checks the mechanical rules in writing-for-agents/references/checklist.md:
 SKILL.md and the Markdown files it links directly inside the skill folder.
 A clean skill answers {"ok":true} on stdout. Otherwise the {"ok":false,...}
 line that ends stderr lists each finding under errors, as
@@ -371,7 +372,7 @@ examples:
   uv run path/to/writing-for-agents/scripts/validate_skill.py --errors-only ~/.agents/skills/*
   uv run path/to/writing-for-agents/scripts/validate_skill.py --exclude vendor/playbooks vendor"""
 
-# Titles match the BP lines in SKILL.md; a test keeps them in sync
+# Titles match the BP lines in references/checklist.md; a test keeps them in sync
 BP_TITLES = {
     "BP_01": "Progressive disclosure",
     "BP_07": "No dated text",
@@ -379,7 +380,6 @@ BP_TITLES = {
     "BP_13": "Name",
     "BP_14": "Description is a trigger",
     "BP_15": "SKILL.md under 500 lines",
-    "BP_16": "Contents list",
     "BP_21": "Invoke by a word",
 }
 
@@ -388,8 +388,6 @@ NAME_MAX = 64
 DESCRIPTION_MAX = 1024
 SKILL_MAX = 500
 RESERVED_WORDS = ("anthropic", "claude")
-CONTENTS_THRESHOLD = 100
-CONTENTS_SEARCH_LINES = 25
 
 NAME_CHARS_RE = re.compile(r"[a-z0-9-]+")
 XML_TAG_RE = re.compile(r"</?[A-Za-z][^<>]*>")
@@ -440,10 +438,6 @@ DATED_RE = re.compile(
     re.IGNORECASE,
 )
 HEADING_RE = re.compile(r"^(?P<hashes>#{1,6})\s+(?P<text>.*)")
-CONTENTS_RE = re.compile(
-    r"^\s*(?:#{1,6}\s*|\*\*)?(?:(?:table of )?contents|sommaire|table des matières)\b",
-    re.IGNORECASE,
-)
 
 Level = Literal["error", "warning"]
 
@@ -690,7 +684,10 @@ def resolve_local(skill: Path, source: Path, target: str) -> Path | None:
 
 
 def check_document(
-    skill: Path, path: Path, prose: list[Prose], is_skill_md: bool
+    skill: Path,
+    path: Path,
+    prose: list[Prose],
+    direct_references: Collection[Path] | None = None,
 ) -> list[Finding]:
     findings: list[Finding] = []
     relative = path.relative_to(skill).parts
@@ -725,7 +722,8 @@ def check_document(
                 )
             )
         elif (
-            not is_skill_md
+            direct_references is not None
+            and resolved not in direct_references
             and resolved.suffix == ".md"
             and resolved.name != "SKILL.md"
             and not (is_route_entry and resolved.is_relative_to(path.parent.resolve()))
@@ -766,15 +764,6 @@ def check_document(
     return findings
 
 
-def check_contents(path: Path, lines: list[str]) -> list[Finding]:
-    if len(lines) <= CONTENTS_THRESHOLD or any(
-        CONTENTS_RE.match(line) for line in lines[:CONTENTS_SEARCH_LINES]
-    ):
-        return []
-    message = f"{len(lines)} lines and no Contents list; ask the user before adding one"
-    return [Finding(path, 1, "warning", "BP_16", message)]
-
-
 def validate(skill: Path) -> list[Finding]:
     skill_md = skill / "SKILL.md"
     if not skill_md.is_file():
@@ -793,7 +782,7 @@ def validate(skill: Path) -> list[Finding]:
             )
         )
     prose = prose_lines(lines, body_start)
-    findings += check_document(skill, skill_md, prose, is_skill_md=True)
+    findings += check_document(skill, skill_md, prose)
     references: dict[Path, Path] = {}
     for _, target in link_targets(prose):
         resolved = resolve_local(skill, skill_md, target)
@@ -809,9 +798,8 @@ def validate(skill: Path) -> list[Finding]:
     for path in references.values():
         reference_lines = path.read_text(encoding="utf-8").splitlines()
         findings += check_document(
-            skill, path, prose_lines(reference_lines, 0), is_skill_md=False
+            skill, path, prose_lines(reference_lines, 0), references.keys()
         )
-        findings += check_contents(path, reference_lines)
     return sorted(findings, key=lambda f: (str(f.path), f.line, f.bp, f.message))
 
 
