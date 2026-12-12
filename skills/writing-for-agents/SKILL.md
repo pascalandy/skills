@@ -21,6 +21,8 @@ Write evaluation scenarios or run agent evaluations only on request. For compari
 
 ## Write and verify
 
+**Keep dependencies directional.** Global instructions route agents to specialized skills. Each specialized skill owns its procedure and should be usable independently. Keep cross-cutting preferences in the global instructions.
+
 1. When editing or drafting, state what the agent should do. Pair necessary prohibitions with a safe alternative. Write each rule once. Keep common steps in the main file and link optional detail where needed
 2. Read the affected instructions together. Check who acts, which rule takes precedence, and what happens on failure. For changed decisions, run relevant project tests. Walk through cases the tests miss. Distinguish walkthroughs from test runs
 3. For each skill, validate its folder. For other documents, check the affected links and instructions directly

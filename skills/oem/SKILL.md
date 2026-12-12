@@ -50,9 +50,13 @@ Deliver short reports and plans in chat, an issue or a tracked file. Link existi
 
 Before non-trivial UI, layout or copy changes, Impeccable decisions, visual or HTML delivery, standalone reports or exports, follow [Artifacts and links](references/artifacts-and-links.md).
 
-## Pull requests
+## GitHub
 
-Default to full stop unless I ask for full send or a brigade-mode route sets delivery. Before GitHub pushes, opening a PR or deciding whether to monitor one, read [Pull requests and the no-checks rule](references/pull-requests.md). Use the project’s signoff recipe. Bare `gh signoff` posts green without checks.
+Default to full stop unless I ask for full send or a brigade-mode route sets delivery. Use the project’s signoff recipe. Bare `gh signoff` posts green without checks.
+
+- Use `$commit` for local commits and `$file-pr` to write, open or update a PR
+- Before any GitHub push outside `$file-pr`, apply only its GitHub push identity section
+- Use `$babysit-pr` to decide whether to watch a PR and to monitor it
 
 ## Signature
 

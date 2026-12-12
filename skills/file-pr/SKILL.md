@@ -1,49 +1,30 @@
 ---
 name: "file-pr"
-description: "Use when asked to file, open, or create a PR."
+description: "Use to file, open, create or update a PR, write its title or description, or check identity before a GitHub push."
 kind: "dev"
 ---
 
-# File PR
+# File a pull request
 
-Before filing, check whether a PR for this branch already exists. Review the
-diff locally against the base branch (usually `origin/main`) to make sure its
-contents match the goal.
+- **Identity check only** — Apply [GitHub push identity](#github-push-identity) only. Return to the authorized push
+- **Text only** — [Write the PR](#write-the-pr) and return the requested text without changing Git or GitHub
+- **Metadata only** — Confirm the target PR, apply the [writing rules](#write-the-pr), update only the requested fields and verify them
+- **Publish a change** — Follow the steps below. Filing alone ends before merge
 
-PR titles usually become commit messages, so follow the repository's title
-conventions. Look at recently merged PRs and Git history for examples. Prefer a
-concise, human-readable title that explains why the change matters:
+## Publish a change
 
-BAD
+1. Use the requested or workflow base, such as the preceding stack layer. Otherwise use the repository’s default branch. Look for an open PR matching both repositories and both branches. Resolve conflicting targets before proceeding
+2. Use `$commit` for remaining in-scope changes. Before opening a new PR, rebase onto the latest target base. Review `git diff <base>...HEAD` even when individual commits passed checks. Resolve scope and privacy issues before pushing
+3. If the remote head needs updating, check [GitHub push identity](#github-push-identity) and push. Run any required signoff at the step the repository specifies
+4. [Write the PR](#write-the-pr). Update the matching PR, preserving unrelated edits, or open a regular PR so review bots run. After an uncertain result, check for the PR before retrying. If `gh pr create` exhausted GraphQL and no PR exists, use REST with `gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`
+5. Verify and return the PR URL, base, head SHA and requested edits with any blockers. Continue with `$babysit-pr` only when requested. Use `$leaving-pr-comments` only for a follow-up the request needs
 
-> ❌ perf(server): negotiate permessage-deflate on the websocket
+## Write the PR
 
-GOOD
+Follow repository title conventions, including Conventional Commits where used. Check recent merged PRs if unclear. Name the effect in the title. Quantify it only with evidence.
 
-> ✅ perf(server): cut websocket frame size by 70%+ with gzipping
+Describe the problem first, then the solution. Apply the standing signature, if any. Check text, quotes and attachments for secrets and private details before sharing.
 
-Open the description with a simple explanation of the problem based on the
-user's original prompt, then briefly explain the solution. Do not lead with an
-implementation inventory:
+## GitHub push identity
 
-BAD
-
-> ❌ Removed implicit workspace carry-over from every "new thread" entry point (cmd+n / cmd+shift+o, sidebar v1/v2 buttons, command palette). New threads inherit only the project from context; branch, worktree, and env mode always come from the configured defaults. Deleted buildContextualThreadOptions, startNewThreadInProjectFromContext, and the v1 sidebar's seed-context machinery.
-
-GOOD
-
-> ✅ My "new worktree" default was ignored when starting new threads on existing worktrees. Super unintuitive. Now your preferences always apply.
-
-End the description with the `oem` skill's Signature line,
-`by [model]-[version] via [harness]`.
-
-Before submission, check the title, description, quotes, and attachments for
-secrets and private details.
-
-Open a real PR rather than a draft so review bots run. If `gh pr create` fails
-because the GraphQL rate limit is used up, open it through REST with
-`gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`. If the user also asked
-to babysit it, continue with the `babysit-pr` skill.
-
-Do not post a follow-up PR comment unless it serves the user's request. When a
-comment is needed, use the `leaving-pr-comments` skill.
+Check `git config --get user.email` in the repository. Use the account’s GitHub noreply address for both author and committer. Get it from GitHub email settings if needed. Verify `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` before pushing.

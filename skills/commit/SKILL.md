@@ -6,71 +6,32 @@ kind: "dev"
 
 # Commit
 
-Create atomic commits: one logical change per commit. If a commit cannot be described in one sentence without "and", split it.
+For wording alone, return text in the [message format](#message-format). A commit request ends locally. Push only when separately authorized, such as by a request to publish a PR. Otherwise finish without prompting.
 
-## Split when
+## Group the changes
 
-- Changes serve different purposes or features
-- Changes use different commit types
-- Changes would not revert together
-- Docs, config, or tooling changes are unrelated to the code change
+Read `git status`, `git diff`, `git diff --cached` and relevant untracked files. Identify the requested changes. Preserve everything else, including unrelated staging.
 
-## Workflow
+Group changes that should revert together. Split distinct purposes or types, even in one file. Commit an empty-list fix separately from a new `maximum()` function. Keep a skill and its generated copy together.
 
-1. Run `git status`, then read `git diff` and `git diff --cached`. Review untracked files too. Done when every staged, unstaged, and untracked change is accounted for
-2. Group the changes by the rules in Split when. Done when each path, or each hunk of a file that mixes groups, belongs to one group
-3. Run the checks the repository provides for the current group, sized to the change. Run a full suite such as `just ci` only when the user requests it, repository policy requires it, or the change affects shared validation or broad behavior. Done when applicable checks pass or only unrelated pre-existing failures remain; report those failures separately
-4. Stage only the current group by path with `git add <paths>`, never `git add .` or `git add -A`. If the index already holds changes outside this group, unstage them with `git restore --staged <paths>`, which keeps them in the working tree. For a file that mixes groups, `git apply --cached` a patch holding only this group's hunks
-5. Run `git diff --cached --check` and read `git diff --cached`. Done when the check passes and the staged diff holds only this group
-6. Commit in the format below and let the configured hooks run. Pass `--no-verify` only when the user explicitly authorizes it. If a hook fails, review its changes and return to step 3. Done when the commit succeeds and `git show HEAD` contains only the validated group
-7. Repeat steps 3 to 6 for each group, in order
-8. Run `git log -n <count> --oneline` and report each commit's hash and subject exactly as `git log` prints them. Done when every group is committed
+For staging alone, treat the request as one group. Run steps 2 and 3 on that selection and stop.
 
-## Push authorization
+**Work staged outside the request** — Leave it staged. If that would require isolating partial files or you cannot safely separate the work, stop before staging and report the overlap. Otherwise stage the requested whole files, including new ones, and limit step 3 to their paths. In step 4 verify `git diff --quiet -- <paths>` succeeds, then use `git commit --only -- <paths>` because it commits working copies.
 
-A commit request authorizes local commits only. The workflow is complete after local verification and reporting.
+## For each group
 
-Run `git push` as a separate action only when the user requests it or an existing authorization in the conversation covers that push. Reuse applicable authorization without asking again. Without it, finish locally without prompting for a push.
+1. Run checks sized to the change. Reuse passing results that still cover it. Run the full suite when requested, required or warranted by broad changes or shared validation. Report unrelated pre-existing failures separately. Resolve relevant failures and unmet gates before committing
+2. If several requested groups are staged, unstage later groups with `git restore --staged -- <paths>` only when fully preserved in the working tree. Stage whole files by name with `git add -- <paths>` or selected hunks with `git apply --cached`. Never use `git add .` or `git add -A`
+3. Run `git diff --cached --check` and inspect `git diff --cached`. Proceed only if the check passes and the selection contains exactly this group
+4. Commit using the format below. Run hooks unless the user explicitly authorizes `--no-verify`. On failure, inspect the result, fix the cause and repeat affected checks and staging. Verify `git show HEAD` contains exactly the intended group
 
-## Commit types
+Check `git status` for omissions and preserved work. Return each new hash and subject exactly as `git log -n <count> --oneline` prints them.
 
-- `✨ feat`
-- `🚑 fix`
-- `♻️ refactor`
-- `📚 docs`
-- `🧰 skill`
-- `🧪 test`
-- `🎨 style`
-- `⚡️ perf`
-- `🧑‍💻 chore`
-- `🧹 remove`
-- `🔒 security`
-- `🚧 wip`
+## Message format
 
-Use `🧰 skill` for changes to skill packages, such as `authoring/**` in `pascalandy/skills`: instructions, references, examples, metadata, or helper scripts. Use `♻️ refactor` when a skill change is mostly structural, such as moving or renaming skill bundles, and `📚 docs` for documentation outside skill behavior, such as wiki pages and READMEs.
+Use the repository’s format if its instructions or recent history specify another one. Otherwise use `<emoji> <type>: <scope>: <imperative summary>` under 72 characters. Name the concrete change, as in `🧰 skill: commit: preserve unrelated staging`.
 
-## Format
+- `🧰 skill` for skill behavior and package files, `♻️ refactor` for structural moves, `📚 docs` for documentation outside skill packages, such as READMEs and guides
+- `✨ feat`, `🚑 fix`, `🧪 test`, `🎨 style`, `⚡️ perf`, `🧑‍💻 chore`, `🧹 remove`, `🔒 security`, `🚧 wip`
 
-```text
-<emoji> <type>: <scope>: <imperative summary>
-
-- Purpose: <why change exists>
-- Impact: <effect on users, system, or future work>
-```
-
-Examples:
-
-- `🧰 skill: commit: classify skill edits explicitly`
-- `♻️ refactor: toolbox: move commit skill`
-
-Write the body for non-trivial commits. Optional fields, when useful: `File(s) changed:` for multi-file or non-obvious commits, and `Nature of changes:` when the type needs clarification.
-
-When the repository's `AGENTS.md` or its recent `git log` uses another format, such as Conventional Commits, follow that format instead.
-
-## Style
-
-- Subject in the imperative mood, under 72 characters, naming what changed
-- Body says why the change matters
-- Name the concrete change instead of `improve`, `enhance`, `streamline`, or `optimize`
-- No periods at body line ends
-- No body line starts with `#`: git's default cleanup drops it as a comment when an amend or a rebase opens the editor. Wrap so an issue or PR number sits inside the line, as in `The stack #201 ran checks`
+For non-trivial commits, add `- Purpose:` and `- Impact:` lines explaining why the change matters and what it affects. Add `File(s) changed:` or `Nature of changes:` when useful. Omit final periods. Keep `#` inside a line so Git preserves issue numbers.
