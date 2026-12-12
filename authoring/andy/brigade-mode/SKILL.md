@@ -6,6 +6,8 @@ kind: "dev"
 
 # Brigade mode
 
+**Creating or archiving a route?** Follow [Brigade lifecycle](references/brigade-lifecycle.md) instead of launching a run.
+
 ## Pick the route
 
 - Load 🧰 t3-runtime before following the route. A nachos Head Chef, Cook or Product Owner also loads 🧰 oem first. The route's chain replaces oem's When You Need Me for Cooks and Product Owners; Head Chef follows oem's When You Need Me (🧰 feel-me) under [Asking Pascal](playbooks/nachos/nachos.md#asking-pascal)
@@ -26,10 +28,10 @@ Use the time zone the user states for clock times in messages and Details. If th
 
 ## Routes
 
-`nachos` is the only route. The earlier routes of CU1, arancini to minestrone, are archived in the skills repository, in [docs/ideas/references/2026-12-09-brigade-archive](https://github.com/pascalandy/skills/tree/main/docs/ideas/references/2026-12-09-brigade-archive), and no longer run.
+[Earlier brigades](https://github.com/pascalandy/skills/tree/main/docs/ideas/references/2026-12-09-brigade-archive) are for reference only. Run only routes listed below.
 
 ### Appetizers
 
 | Route | Aliases | Use when |
 |---|---|---|
-| [`nachos`](playbooks/nachos/nachos.md) | | CU1: a Product Owner writes each wave of the plan, a Head Chef runs it in batches, one Cook per batch, and each Cook merges under full-send |
+| [`nachos`](playbooks/nachos/nachos.md) | | Deliver a wave plan in batches under one Head Chef. Cooks merge under the route's gates |
