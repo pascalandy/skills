@@ -4,13 +4,6 @@ What changes when the document is a skill: frontmatter, invocation, and layout.
 
 ## BP_13 Name
 
-The open Agent Skills specification and the strictest agent platforms require:
-
-- 1 to 64 characters: lowercase letters, digits, and hyphens
-- No hyphen at the start or end, and no `--`
-- The same name as the skill's folder
-- No reserved word: `anthropic`, `claude`
-
 Prefer the gerund form: `processing-pdfs`, `analyzing-spreadsheets`, `writing-documentation`. Noun phrases such as `pdf-processing` and actions such as `process-pdfs` also work. Avoid vague names such as `helper` or `utils`, generic ones such as `documents` or `data`, and a mix of patterns within one collection.
 
 In a review, report a weak name on an existing skill and leave the rename to the user: renaming breaks every trigger and link that uses the old name.
@@ -22,8 +15,6 @@ The description is the skill's top-level context pointer (see context pointers i
 ```yaml
 description: "Use when extracting text or tables from PDFs, filling PDF forms, or merging PDFs."
 ```
-
-Limits: 1 to 1,024 characters and no XML tags. A placeholder such as `<route>` counts as a tag, so name a real value instead.
 
 Agents list each installed skill's name and description, but a large catalog can drop descriptions to fit its budget. A skill that must load every session also needs a line in the always-loaded `AGENTS.md`, or the agent's equivalent.
 
