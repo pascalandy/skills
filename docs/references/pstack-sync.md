@@ -22,6 +22,22 @@ Copier [le prompt d’intégration des skills PStack](pstack-update-prompt.md) d
 - L'issue GitHub est le plan multi-PR, publié avant le go avec un tableau des étapes et un court prompt d'implémentation. Le fichier local reste une copie pour `check-plan.mjs`. Les cases d'exécution font citer l'étape dans chaque PR et noter l'état réel après fusion ou ajout à la pile, en nommant qui met l'issue à jour après les fusions suivant la livraison (#924)
 - Un déploiement de config, de texte ou un retrait d'outil sans PR qui change une interaction ou un chemin mesuré remplace le squelette et `check-plan.mjs` par une liste avec preuve par fichier nommé pour chaque machine ou dépôt. Elle garde les cases de suivi de l'issue et des étapes de PR. Dès qu'une PR touche ces comportements, toutes gardent le squelette complet (#911)
 
+## Propositions séparées du 12 décembre 2026
+
+Les reprises de la PR globale [#1435](https://github.com/pascalandy/skills/pull/1435) sont proposées dans cinq PR indépendantes sur `main`. Chaque PR porte un seul effet et inclut ses sources et copies générées.
+
+| PR | Skill | Effet à relire |
+|---|---|---|
+| [#1436](https://github.com/pascalandy/skills/pull/1436) | poteto-mode | Empêcher un nom de branche de fork de servir de parent local de pile |
+| [#1437](https://github.com/pascalandy/skills/pull/1437) | statechart | Préserver les violations et comptes TLC avec des lignes CRLF |
+| [#1438](https://github.com/pascalandy/skills/pull/1438) | poteto-mode | Contrôler les décisions Eval avant de promouvoir une consigne |
+| [#1439](https://github.com/pascalandy/skills/pull/1439) | reframe | Préciser puis reformuler une demande sur invocation explicite, en lecture seule |
+| [#1440](https://github.com/pascalandy/skills/pull/1440) | writing-for-agents | Retirer les contraintes de métadonnées répétées dans deux références et déjà imposées par le validateur |
+
+Les 23 fichiers fonctionnels de ces PR correspondent exactement à la proposition initiale. Le [rapport détaillé et ses preuves](https://github.com/pascalandy/skills/blob/ef9047fa2c3f9088fc81919158ef0af1bfbd52bf/docs/references/pstack-sync-2026-12-12/report.md) restent conservés à la tête archivée de #1435. Les exports volumineux ne sont pas recopiés dans les nouveaux diffs.
+
+La tête amont examinée reste celle de l'examen ci-dessous. Ces reprises sélectives ne signifient pas une intégration complète de cette version. Les adaptations OEM, Fleet et T3 sont conservées. Lean 4, le contrat de sharpen et les changements Windows de gestion des processus restent reportés.
+
 ## Examen du 12 décembre 2026
 
 Examen documentaire seulement. Les recommandations de [l’analyse datée](pstack-review-2026-12-12.md) ne sont pas intégrées par cette mise à jour du registre.
