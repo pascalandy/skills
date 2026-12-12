@@ -45,5 +45,6 @@
 ## GitHub (gh:)
 
 - A **Sub-issue** belongs to one parent **Issue**
+- A **PR** can be **Ready for review** before it is **Merge-ready**
 - A **Review thread** belongs to one **PR**
 - A **Label** marks an **Issue** or a **PR**

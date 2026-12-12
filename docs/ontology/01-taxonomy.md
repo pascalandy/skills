@@ -56,10 +56,10 @@
   - Note: `full-send` and `full-stop` define each value, `oem` makes full stop the default, and a `brigade-mode` route can set its own default
 - Merge-ready
   - Def: a pull request that passes the merge gate that applies to it, so only the merge remains
-  - Avoid: ready, for a pull request
+  - Avoid: ready, for a PR that has passed its merge gate
   - Is not: a wave-plan Ready task, which can start; a grooming Ready issue, which is specified and checked; the `ready` mode of `babysit-pr`, which watches only part of the gate
   - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check; a `brigade-mode` route applies its own, such as `playbooks/nachos/nachos.md`, section Merge gates
-  - tk The `brigade-mode` routes write "ready PR". I recommend: merge-ready PR
+  - Why: The `🍽️ Batch ready` message in `brigade-mode` asks the Head Chef for a decision. It does not establish merge readiness
 - Signoff
   - Def: the green `signoff` status that a project's recipe, such as `just signoff`, posts after it runs the checks
   - Is not: an approval that the user gives in the conversation
@@ -192,6 +192,11 @@
   - Note: `label-for-issues` owns the label set
 - PR: pull request
   - Def: a proposed change from one branch into another, which GitHub reviews and merges
+- Ready for review
+  - Def: an open pull request that is out of draft and can receive reviews
+  - Avoid: ready PR (`poteto-mode`, `autopilot-full` and `autopilot-stack`), regular PR (`file-pr`)
+  - Is not: confirmation that a PR is merge-ready
+  - Note: `poteto-mode` opens a PR for review before the author supplies proof
 - Review thread
   - Def: the discussion that one review comment opens on a pull request
   - Note: `babysit-pr` waits until no review thread is unresolved
