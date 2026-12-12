@@ -1,5 +1,5 @@
 ---
-description: "Search past coding-agent sessions with CASS, a CLI that indexes local agent transcripts."
+description: "Search coding-agent session history or maintain CASS, its indexes, and remote sources."
 ---
 
 # CASS
@@ -7,6 +7,12 @@ description: "Search past coding-agent sessions with CASS, a CLI that indexes lo
 CASS indexes coding-agent sessions and exposes them through a CLI and TUI
 
 This skill is verified against cass 0.10.0. The project changes frequently, so the installed binary remains the authority for commands and schemas
+
+## Choose the task
+
+- For a history search, follow the mandatory pre-use gate below, then the search workflow
+- For an installation, update, index refresh, or remote-source sync, read [maintenance and recovery](../references/cass/maintenance.md) first. Its maintenance workflow owns the order of operations and calls back to the checks below
+- For a status or configuration question, use read-only probes and report the observed state without starting maintenance
 
 ## Non-negotiable rules
 
