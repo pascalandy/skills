@@ -31,7 +31,7 @@ Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoin
 3. If the task changed no file, go to step 6. If it changed a file:
    - Commit as rolling-wave-planning says, and push
    - Open one plan PR with 🧰 file-pr, and assign it to `pr-assignee`
-   - Link it with `link_pull_request`. Watch it with `watch_pull_request`, unless the no-checks rule of oem applies
+   - Link it with `link_pull_request`. Watch it with `watch_pull_request`, unless the No-checks rule in 🧰 babysit-pr applies
 
    Done when the plan PR holds every change
 4. Run [Plan review](#plan-review) on the plan PR. Done when plan review 1 and plan review 2 have ended

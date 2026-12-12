@@ -72,7 +72,7 @@ A mode's routes run through that mode's SKILL.md.
 - `create-verification-skill`: Use only when explicitly invoked as `create-verification-skill`.
 - `diagnose`: Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a verify-loop run fails, or to check a claimed cause, repro, or fix.
 - `dsf-loop`: Use when the user says 'dsf loop', 'deepseek loop', or 'better call deepseek'.
-- `file-pr`: Use when asked to file, open, create or update a pull request, or write its title or description.
+- `file-pr`: Use to file, open, create or update a PR, write its title or description, or check identity before a GitHub push.
 - `full-send`: Use only when explicitly invoked as `full send`.
 - `full-stop`: Use only when explicitly invoked as `full stop`.
 - `gh-stack`: Use for stacked or dependent PRs, splitting work into reviewable branches, any `gh stack` command, or when a stack is checked out.

@@ -6,8 +6,11 @@ kind: "dev"
 
 # Babysit PR
 
-Many repos have AI review bots. They're helpful, even if they are not always
-right.
+## No-checks rule
+
+Before starting or renewing a watch, check the latest head. If `gh pr checks` reports `no checks reported`, confirm it once a minute later on the same head. If both checks are empty and no external reviewer or review bot is expected, there is nothing to monitor. Report the current status and stop, even for a babysitting request or a T3 Code watch prompt. In T3 Code remove any active watch in this thread with `unwatch_pull_request`. Missing checks do not count as passing checks.
+
+Otherwise handle current checks and reviews before waiting. Stop waiting for review bots when they are green on the latest head. Keep any other required checks and approvals in force.
 
 ## Waiting
 
@@ -102,7 +105,7 @@ narrows code.
 
 ## Base branch and merging
 
-Keep an eye on changes to `main` and rebase when needed. `pr-wait` reports when
+Keep an eye on changes to the PR’s target base and rebase when needed. `pr-wait` reports when
 new base commits touch this PR's files, and when the PR becomes BEHIND or DIRTY.
 `watch_pull_request` reports conflicts only, so check for BEHIND yourself
 before you call the PR ready.

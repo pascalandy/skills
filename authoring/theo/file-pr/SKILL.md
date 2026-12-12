@@ -1,22 +1,30 @@
 ---
 name: "file-pr"
-description: "Use when asked to file, open, create or update a pull request, or write its title or description."
+description: "Use to file, open, create or update a PR, write its title or description, or check identity before a GitHub push."
 kind: "dev"
 ---
 
 # File a pull request
 
-For text alone, use [Write the PR](#write-the-pr) and return the requested text without changing Git or GitHub. For a metadata-only update, confirm the target PR, use the same writing checks, change only the requested fields and verify them. Stop there.
+- **Identity check only** — Apply [GitHub push identity](#github-push-identity) only. Return to the authorized push
+- **Text only** — [Write the PR](#write-the-pr) and return the requested text without changing Git or GitHub
+- **Metadata only** — Confirm the target PR, apply the [writing rules](#write-the-pr), update only the requested fields and verify them
+- **Publish a change** — Follow the steps below. Filing alone ends before merge
 
 ## Publish a change
 
-1. Look for an open PR matching the target repository and base branch plus the head repository and branch. Resolve any conflicting target before proceeding
-2. Use `$commit` for remaining in-scope changes. Follow `$oem`’s `references/pull-requests.md` for identity and base preparation. Review the complete local diff against the intended base (`git diff <base>...HEAD`), even when individual commits passed checks. Resolve scope or privacy issues before pushing
-3. Push only if the remote head needs updating. Use [Write the PR](#write-the-pr). Update the matching PR, preserving unrelated edits, or open one if absent
-4. If creation is uncertain, check again for the matching PR before retrying. If `gh pr create` exhausted GraphQL and no PR exists, use REST with `gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`
-
-Run any required signoff at the step the repository specifies. Verify the PR URL, base, head SHA and requested edits. Return them with any blockers. Continue with `$babysit-pr` only when requested. Filing alone ends before merge. Use `$leaving-pr-comments` only for a follow-up the request needs.
+1. Use the requested or workflow base, such as the preceding stack layer. Otherwise use the repository’s default branch. Look for an open PR matching both repositories and both branches. Resolve conflicting targets before proceeding
+2. Use `$commit` for remaining in-scope changes. Before opening a new PR, rebase onto the latest target base. Review `git diff <base>...HEAD` even when individual commits passed checks. Resolve scope and privacy issues before pushing
+3. If the remote head needs updating, check [GitHub push identity](#github-push-identity) and push. Run any required signoff at the step the repository specifies
+4. [Write the PR](#write-the-pr). Update the matching PR, preserving unrelated edits, or open a regular PR so review bots run. After an uncertain result, check for the PR before retrying. If `gh pr create` exhausted GraphQL and no PR exists, use REST with `gh api repos/<owner>/<repo>/pulls -f title=... -f head=... -f base=... -F body=@<file>`
+5. Verify and return the PR URL, base, head SHA and requested edits with any blockers. Continue with `$babysit-pr` only when requested. Use `$leaving-pr-comments` only for a follow-up the request needs
 
 ## Write the PR
 
-Use `$oem`’s `references/pull-requests.md` for title and body, and its Signature rule. Use recent merged PRs if conventions are unclear. Name the effect in the title. Quantify it only with evidence. Check the text, quotes and attachments for secrets and private details before sharing.
+Follow repository title conventions, including Conventional Commits where used. Check recent merged PRs if unclear. Name the effect in the title. Quantify it only with evidence.
+
+Describe the problem first, then the solution. Apply the standing signature, if any. Check text, quotes and attachments for secrets and private details before sharing.
+
+## GitHub push identity
+
+Check `git config --get user.email` in the repository. Use the account’s GitHub noreply address for both author and committer. Get it from GitHub email settings if needed. Verify `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` before pushing.

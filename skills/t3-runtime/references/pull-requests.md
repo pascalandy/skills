@@ -1,6 +1,6 @@
 # Pull requests
 
-Link PRs with `link_pull_request` or `link_pull_requests` as T3 directs. Apply `$oem`'s no-checks rule when deciding whether anything needs monitoring.
+Link PRs with `link_pull_request` or `link_pull_requests` as T3 directs. Before watching, apply the No-checks rule in `$babysit-pr`.
 
 One top-level thread owns each watch. Use the thread the route names, otherwise the thread responsible for the merge. If a delegate executes the merge, its parent keeps the watch.
 
