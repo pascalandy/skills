@@ -8,8 +8,6 @@ kind: "dev"
 
 Read [agent runtime](references/agent-runtime.md) before delegating, resuming, reading history, or authoring a skill. It splits the runtime rules with the **t3-runtime** skill. Repository rules and user authorization govern which playbook actions apply.
 
-Before syncing with upstream pstack, read [pstack sync](references/pstack-sync.md): the base of the last sync, and what it took or left.
-
 ## Non-negotiables
 
 The Principles section below grounds every trigger. Before a decision, read each principle whose entry matches it. In your reply, name each principle that shaped a decision and the specific choice it changed, unless another invoked skill such as `teach` owns the reply format. Cite only principles you read this session.
