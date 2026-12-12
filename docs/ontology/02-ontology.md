@@ -2,6 +2,8 @@
 
 ## Shared lifecycle (core:)
 
+- A **Skill call** can request one **Procedure** from another skill
+- A **Reference** alone requests no **Procedure**
 - A **Worker** is a **Subagent**, a **Delegate** or a **Thread**
 - A **Brief** starts each **Worker**
 - One **Worker** runs each **Call batch**

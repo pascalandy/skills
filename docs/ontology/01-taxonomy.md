@@ -2,6 +2,20 @@
 
 ## Shared lifecycle (core:)
 
+### Skill use
+
+- Procedure
+  - Def: the part of a skill that carries out a specific step, with its own checks and safeguards
+  - Note: `oem`, section Skills. In `file-pr`, publishing a change includes the procedure for writing PR text
+- Reference
+  - Def: a mention of a convention or a pointer to data that asks for no procedure to run
+  - Is not: a skill call, even when the reference names the skill that owns the data
+  - Note: `oem`, section Skills. Citing the `tk` convention in another skill only identifies its source
+- Skill call
+  - Def: an instruction to use another skill for a procedure or a whole task
+  - Is not: a reference or proof that the condition for a call was met
+  - Note: `oem`, section Skills
+
 ### Delegation
 
 - Brief
