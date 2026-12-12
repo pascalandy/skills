@@ -270,20 +270,50 @@ describe("context and stack discovery", () => {
     const ordered = orderStack(context, [
       {
         number: parsePrNumber(41),
+        isCrossRepository: false,
         headRefName: "base-feature",
         baseRefName: "main",
       },
       {
         number: context.number,
+        isCrossRepository: false,
         headRefName: "feature",
         baseRefName: "base-feature",
       },
       {
         number: parsePrNumber(43),
+        isCrossRepository: false,
         headRefName: "upstack",
         baseRefName: "feature",
       },
     ]);
     expect(ordered.map((item) => Number(item.number))).toEqual([41, 42, 43]);
+  });
+
+  it("does not mistake a fork head for a local parent", () => {
+    const ordered = orderStack(context, [
+      { number: parsePrNumber(41), headRefName: "base-feature", baseRefName: "main", isCrossRepository: true },
+      { number: context.number, headRefName: "feature", baseRefName: "base-feature", isCrossRepository: false },
+    ]);
+    expect(ordered.map((item) => Number(item.number))).toEqual([42]);
+  });
+
+  it("keeps the local parent when a fork has the same head name", () => {
+    const ordered = orderStack(context, [
+      { number: parsePrNumber(40), headRefName: "base-feature", baseRefName: "main", isCrossRepository: false },
+      { number: parsePrNumber(41), headRefName: "base-feature", baseRefName: "main", isCrossRepository: true },
+      { number: context.number, headRefName: "feature", baseRefName: "base-feature", isCrossRepository: false },
+    ]);
+    expect(ordered.map((item) => Number(item.number))).toEqual([40, 42]);
+  });
+
+  it("keeps a fork leaf without following its head into local children", () => {
+    const open = [
+      { number: context.number, headRefName: "feature", baseRefName: "main", isCrossRepository: false },
+      { number: parsePrNumber(43), headRefName: "fork-topic", baseRefName: "feature", isCrossRepository: true },
+      { number: parsePrNumber(44), headRefName: "unrelated", baseRefName: "fork-topic", isCrossRepository: false },
+    ];
+    expect(orderStack(context, open).map((item) => Number(item.number))).toEqual([42, 43]);
+    expect(orderStack({ ...context, number: parsePrNumber(43) }, open).map((item) => Number(item.number))).toEqual([42, 43]);
   });
 });
