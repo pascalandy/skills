@@ -4,20 +4,22 @@ Follow Implement, Docs, loop 2 under Loops and Proof in process order, then [coo
 
 ## Solo recipe
 
-Each step runs the solo skill it names. Brigade rules below override those skills:
+Use each named skill for its assigned step only. Keep this SOP's order, stop conditions and report:
 
 - Ask Head Chef with `t3_thread_send`; show ⏸️ until it answers. Never use a question tool, e.g. AskUserQuestion
 - Run each write outside your machine yourself, never through a tool worker, as [Shared rules](../nachos.md#shared-rules) say, and record each such command in the PR body
-- The merge rule in [Decisions](../nachos.md#decisions) replaces 🧰 full-send's merge gate; [cook-closing](cook-closing.md) replaces its Merge step. From full-send, use only Proof and its babysit step; loops replace its codex-loop step, [Report](../nachos.md#report) replaces its report
+- Use only Proof and babysitting from 🧰 full-send. [Loops](#loops) owns reviews and [cook-closing](cook-closing.md) owns the merge
 - Between rounds, follow [Fix](#fix) instead of review-loop's local-only restriction
 - [Shared rules](../nachos.md#shared-rules) set one PR per card, layer ownership and repository's `AGENTS.md` first
 
 ## Implement
 
+For wave cards, use `agent_ready: true` for this wave and published plan revision in `Wave plan`. If the plan changed, rerun the supplied command against the current plan. On failure, missing, stale or false readiness, pause and request a refreshed brief from Head Chef. Still check each card's dependencies.
+
 1. Show 🍳. For each card, in Plan's order:
    - For each card, do the `Wave plan` steps of your launch message. When a step makes you open or label an issue, send that issue to Head Chef immediately. These steps replace the gap filing of step 2
    - Demo card (`WNN-DEMO`): do the `Demo steps` of your launch message. They replace the `Wave plan` steps for this card. Its PR holds the demo record and the index line. After it merges, add the `Demo` line of [Report](../nachos.md#report) to `⛳ Batch delivered`
-   - Bug card: run 🧰 diagnose before reading source code. Send its one question for Pascal to Head Chef; show ⏸️ until answer comes
+   - Bug card: run 🧰 diagnose before reading source code. Proceed with its in-scope repair. Ask Head Chef only when a decision remains
    - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
    - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../nachos.md#decisions) tells. Apply shared Model selection for delegated side work. Copy tool worker's title from Roles word for word
    - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Pass each PR body through a structured argument or a body file. Helpers treat backticks literally and never evaluate body text as shell. Include the fixture constraints and the stable element keys that downstream QA journeys need. Link it with `link_pull_request` and own its `watch_pull_request`, unless the No-checks rule in 🧰 babysit-pr applies. Renew an ended watch or reconcile PR state when registration fails
@@ -56,7 +58,7 @@ Work folder: <absolute path>
 ```
 
 4. Save each reviewer's reply verbatim in your work folder as `loop-<n>-<k>.md`, with the reviewed head SHA on its first line, then answer each round's findings as review-loop says, via [Fix](#fix). "The user" in review-loop is Head Chef: send a dispute with both sides and apply its decision under [Decisions](../nachos.md#decisions). Done when every reply is saved and every finding has a ledger outcome
-5. Loop 2 ends APPROVE on a round in which each seat has no open `blocker` or `should` and gives a score of `pass-score` or more. Write the score of each seat for each round in the description of the top PR, in the table of 🧰 council. Record each loop's rounds, reviewer, ledger and end in Detail. Any end other than APPROVE: continue to Proof and merge gate with Head Chef's decision or remaining doubt. Done when loop's end is recorded
+5. Loop 2 ends APPROVE on a round in which each seat has no open `blocker` or `should` and gives a score of `pass-score` or more. Write the score of each seat for each round in the description of the top PR, using only the score table from 🧰 council. Record each loop's rounds, reviewer, ledger and end in Detail. Any end other than APPROVE: continue to Proof and merge gate with Head Chef's decision or remaining doubt. Done when loop's end is recorded
 
 Each round reads its recorded SHAs → both loops can run at once. Apply fixes after their active rounds return. Failed or interrupted round is not approval: read its thread with `t3_thread_read` using its `childThreadId`, cancel it, confirm it stopped, start a fresh round with the ledger. Isolation failure goes to Head Chef for repair.
 
@@ -93,14 +95,14 @@ Treat CI failure or conflict as a finding to fix. Judge external review as 🧰 
 
 ## QA findings
 
-On `🧪 QA findings` after your batch is delivered, a record step with no finding issue URLs:
+On `🧪 QA findings` or a record-only launch, handle only the delivered record. Findings go to Product Owner. Never repeat the QA item.
 
-1. Show 🍳. Recreate your work folder. In your kept worktree, fetch `origin` and create branch `<branch>-qa<q>` from `origin/HEAD`. Done when the worktree is clean on that branch
-2. Copy the delivered run record from the durable relay folder into its repository path, and commit it as one chore layer. Run steps 1 to 5 of the Process on it, without bug diagnosis. The QA item does not run again; Pascal reads its report. The record step stays assigned and pending until its PR merges. Report its blocker to Head Chef, and keep your worktree and the relay evidence. Done when the record PR is merged
-3. Follow [cook-closing Closing](cook-closing.md#closing) on the record stack only after step 2 is complete. In its step 4, send `🧪 QA fixed` as your only final message, never a second batch outcome, with the merged record PR URL. Do not finalize a record return without that merged URL. On a Stop, follow [Stop](#stop) and keep the unfinished record handoff for the report. Done when Head Chef received the completed outcome and your settle returns `settlesWhenTurnEnds: true`
+1. Show 🍳. A returning Cook recreates its work folder and branches `<branch>-qa<q>` from freshly fetched `origin/HEAD` in its kept clean worktree. A fresh Cook uses its assigned clean branch
+2. Copy the relay file unchanged to its assigned path as one chore layer. Run Process steps 1 to 5, replacing card implementation, labels and diagnosis with the supplied verification recipe. For Proof, check the diff contains only that path and compare its committed bytes with the relay. Skip unrelated docs, not required reviews or gates. On missing or mismatched evidence, pause and report the blocker. Keep the handoff pending until merge
+3. Follow [Closing](cook-closing.md#closing), skipping card and Epic labels. Include the merged record PR URL in one final report: `🧪 QA fixed` on a return, `⛳ Batch delivered` for a new batch. On Stop follow [Stop](#stop) and preserve the unfinished handoff
 
 ## Stop
 
 1. Finish a merge command or release already running, and land the rest of a stack whose first PR landed, unless a merge fails; record the result. A merge announced with `🔀 Batch merging` whose first merge command has not run does not run. Done when no merge or release runs
 2. Show 🧹. Cancel running delegates with `task_cancel`, wait for cancellation to complete; unwatch every PR with `unwatch_pull_request`. Once each cancelled delegate has stopped, clean up its worktree, any T3 branch and temp folders as [Work folders](../nachos.md#work-folders) says. Done when no delegate can still access them and no watch remains
-3. Stop on a clean, pushed checkout; record your branches and heads in your Detail. Follow [cook-closing Closing](cook-closing.md#closing). Done when Head Chef received the preserved work and you are settled
+3. Stop on a clean, pushed checkout; record your branches and heads in your Detail. Follow [cook-closing Closing](cook-closing.md#closing).
