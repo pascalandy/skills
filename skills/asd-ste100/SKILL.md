@@ -67,7 +67,7 @@ Choose one branch. Then follow **Report** once for the final result.
 Keep the result separate from the target text. Flag unresolved questions and risks immediately.
 
 When another workflow calls this skill, follow its format and skip the offer.
-Supply the parts it requires, such as the `STE: Pass:` line, kept findings with reasons, and scope line.
+Use the formats in **Detailed report** for the parts the workflow requires.
 
 For direct use, give one line with the number of applicable items checked and the number of remaining findings.
 Count each applicable item once.
@@ -81,8 +81,8 @@ For a review, also give the findings and proposed fixes or open questions.
 
 When requested, give the full results for the text you checked.
 
-- Group findings by item with a count, location, and proposed fix or open question. Explain each kept finding. For kept STE_11 overruns, give a count and a shared reason
-- List items without findings on the `Pass:` line. Mark inapplicable items `n/a`. For new or rewritten text, use `STE: Pass: <IDs>`
+- Group findings by item with a count, location, and proposed fix or open question. Explain each kept finding. For kept STE_11 overruns, give a count and a shared reason. Omit word counts for sentences within the limit
+- List passed items and items marked `n/a` together on one `Pass:` line. For new or rewritten text, use `STE: Pass: <IDs>`
 - End with the scope line below. For other languages, add the target language to that line
 
 Example report for descriptive text:
@@ -105,7 +105,7 @@ Use each item for the text types in this table:
 | STE_16 | Notes |
 | STE_17 | An instruction that can cause harm |
 
-In the Pass line, mark an item that does not apply as `n/a`.
+Mark items that do not apply as `n/a`.
 
 ## Checklist
 
