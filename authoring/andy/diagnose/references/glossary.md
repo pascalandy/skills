@@ -6,7 +6,7 @@ One term per concept. Use these words and no synonyms for them.
 |---|---|
 | case | One investigation of one reported failure, recorded in one case file |
 | variable | The failing case, scoped: which hosts, users, versions, and time window |
-| control | A case compared with the variable. Types: `happy` (works), `sad` (fails differently and louder), `baseline` (the last good version, or the verify loop's last good run) |
+| control | A case compared with the variable. Types: `happy` (works), `sad` (fails differently and louder), `baseline` (the last good version, or the verification skill's last good run) |
 | noise floor | The spread between two readings of the same control |
 | fact | An observation with its source and a saved artifact. Append-only for the agent |
 | field, lab | Where a fact came from: the real failing environment, or a repro or harness. A lab fact never outranks a field fact |
@@ -14,12 +14,13 @@ One term per concept. Use these words and no synonyms for them.
 | coverage | For an absence, what the probe could have seen. An absence without coverage cannot contradict a hypothesis |
 | layer, ladder | One level of a stack, and the ordered list of levels from the cheapest (the report, logs) to the deepest (kernel tables) |
 | probe | A command that reads one layer and saves its output as an artifact |
-| reading | A named, countable value read from the system. A feature's readings are the ones it records on every verify-loop run |
+| reading | A named, countable value read from the system. A feature's readings are the ones it records on every verification run |
 | normal value | The value a reading has on a working build, taken from config where possible, otherwise from the last good run |
 | invariant | A reading whose normal value is zero violations, enforced loudly in code |
 | detector | An outcome such as success rate or latency. It shows that something failed, not where |
-| verify loop | A project's `verify-<app>` skill. It drives the real app, records each feature's readings, and compares them with the last good run |
-| last good run | The last passing verify-loop run of the base branch on the same machine, pinned. A failed, incomplete, or planted run never becomes the baseline |
+| verification skill | A project's `verify-<app>` skill. It drives the real app, records each feature's readings, and compares them with the last good run |
+| verification run | One execution of the verification skill |
+| last good run | The last passing verification run of the base branch on the same machine, pinned. A failed, incomplete, or planted run never becomes the baseline |
 | planted bug | The bug a check must catch, put in on purpose. For a fix, it is the unfixed code |
 | hypothesis | A derived claim of cause: mechanism, starting facts, and the prediction that would kill it. Status `live` or `replaced`; elimination is derived from judgments |
 | `H0` | The "none of these" reservation. Never marked, never counted, never a candidate. It limits every claim to the hypotheses listed |
@@ -31,7 +32,7 @@ One term per concept. Use these words and no synonyms for them.
 | repair tactic | One of the five moves when no candidate exists: reverify, split, merge, combine, new from facts |
 | descend | Gather facts one layer down, paired with the same control |
 | repro | A hypothesis of the form "this setup produces the reported failure" |
-| parity | Two readings agree under a stated rule. Repro parity, fix parity, and the verify loop's comparison with the last good run use the same rules |
+| parity | Two readings agree under a stated rule. Repro parity, fix parity, and the verification skill's comparison with the last good run use the same rules |
 | reviewer | An independent read-only agent that `interrogate` launches. It may only propose an elimination or flag a defect in the facts |
 | fact packet | What a reviewer gets in place of a diff: facts and their artifacts, such as a case file, without the author's story |
 | requested outcome | Set at intake: `diagnosis` (read-only questions, audits of a claim) or `fix` |

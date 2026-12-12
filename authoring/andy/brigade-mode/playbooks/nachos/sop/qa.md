@@ -21,7 +21,22 @@ Copy and check off this workflow:
 
 ## Report and handoff
 
-Post the report in your own thread. Then send it to Head Chef as `🧪 QA done · QA <q> <id4>`. If T3 refuses that send, e.g. from a QA machine whose T3 does not know Head Chef's machine, end your turn with the report as your final message: the result of your delegated task carries it to Head Chef. Derive the verdict with the rule of step 7 of `qa-agent.md`. It replaces the verdict definition of the QA card, which keeps only its label and issue state. `ACCEPTED` with open `nit` findings is accepted with findings. `BLOCKED` ends the run with `🧪 QA end`, as below. Start with exactly these three PM summary lines, filled with observed facts:
+Use step 7 of `qa-agent.md` to derive the verdict. This rule replaces the QA card’s verdict definition. The card still specifies the label and issue state. For `ACCEPTED` with open `nit` findings, report acceptance with findings.
+
+**Blocked or cancelled run**
+
+For `BLOCKED`, or if a blocker or cancellation ends the run before the report, send Head Chef `🧪 QA end · QA <q> <id4>`. Include the status and available evidence. The QA item stays incomplete.
+
+If cancellation prevents the notice, Head Chef confirms the cancellation and records available evidence for Close. Before releasing the GUI reservation, Head Chef confirms that you stopped acting on the environment. Stop here.
+
+**Accepted or rejected run**
+
+Before reporting completion, deliver the final `qa.json` and display copies to the durable relay folder in your brief. Keep the originals on the QA disk. Use the transfer method your brief authorizes.
+
+- If you transfer the files, run the authorized recipe. Verify the copies by reading them back on Head Chef’s machine
+- If another actor transfers the files, send Head Chef `🧪 QA evidence ready` with the source paths. Head Chef starts the named transfer actor. Wait for `🧪 QA evidence received` to confirm readback on the coordination host
+
+After confirmation, start your report with exactly these three PM summary lines. Use observed facts.
 
 ```text
 Scope: <outcome, journeys and tested SHA>
@@ -29,10 +44,13 @@ Verdict: <accepted, accepted with findings or rejected; failed steps>
 Next: <findings and next action, or none>
 ```
 
-Then give one line per scenario, the commands and their output, and the finding URLs. For visual QA, include up to 6 key captures inline, a `What each picture shows` table and each video, as the demo paragraph of step 5 of `qa-loop` describes them, with the link to the gallery.
+Include the results and evidence in the report.
 
-Before `🧪 QA done`, deliver the final `qa.json` and the display copies to the durable relay folder of your brief, on the machine of Head Chef. The originals stay on the QA disk. Use the authorized transfer recipe yourself and verify the readback on the receiver side. Or send Head Chef `🧪 QA evidence ready` with the source paths, so that it starts the named transfer actor. When another actor transfers them, wait for `🧪 QA evidence received`, which confirms the readback on the receiver side.
+- Give one line per scenario, the commands and their output, and the finding URLs
+- For visual QA, include up to 6 key captures inline and a `What each picture shows` table. Include each video as step 5 of `qa-loop` describes. Link to the gallery
+- For wholly nonvisual QA, include the reason from Test step 3 with the summary and the record
+- If Head Chef assigned a record Cook, include the relay path, repository destination and verification recipe
 
-The report releases the GUI slot after Test step 5. If a blocker or a cancellation ends the run before the report, send Head Chef `🧪 QA end · QA <q> <id4>` with the status and the available evidence. Head Chef confirms that you stopped acting on the environment before it releases the reservation. The QA item stays incomplete. If a cancellation prevents the end notice, Head Chef confirms the cancellation and records the available evidence for Close. For QA that is wholly nonvisual, give the reason of Test step 3 with the summary and the record.
+Post the report in your own thread. Then send it to Head Chef as `🧪 QA done · QA <q> <id4>`. T3 can refuse the message if the QA machine does not recognize Head Chef’s machine. If T3 refuses the message, end your turn with the report as your final message. The delegated task result carries the report to Head Chef.
 
-When assigned a record Cook, include the relay path, repository destination and verification recipe in the report. Keep staging until Head Chef secures the evidence, inline report and handoff. Account for kept paths. Head Chef routes findings to Product Owner and the delivered record to the Cook.
+The report releases the GUI slot after Test step 5. Head Chef routes findings to Product Owner and the delivered record to the Cook. Account for retained paths. Keep staging until Head Chef secures the evidence, inline report and handoff.

@@ -7,7 +7,7 @@ Follow Implement, Docs, loop 2 under Loops and Proof in process order, then [coo
 Use each named skill for its assigned step only. Keep this SOP's order, stop conditions and report:
 
 - Ask Head Chef with `t3_thread_send`; show ⏸️ until it answers. Never use a question tool, e.g. AskUserQuestion
-- Run each write outside your machine yourself, never through a tool worker, as [Shared rules](../nachos.md#shared-rules) say, and record each such command in the PR body
+- Run each write outside your machine yourself, never through a tool-call delegate, as [Shared rules](../nachos.md#shared-rules) say, and record each such command in the PR body
 - Use only Proof and babysitting from 🧰 full-send. [Loops](#loops) owns reviews and [cook-closing](cook-closing.md) owns the merge
 - Between rounds, follow [Fix](#fix) instead of review-loop's local-only restriction
 - [Shared rules](../nachos.md#shared-rules) set one PR per card, layer ownership and repository's `AGENTS.md` first
@@ -21,7 +21,7 @@ For wave cards, use `agent_ready: true` for this wave and published plan revisio
    - Demo card (`WNN-DEMO`): do the `Demo steps` of your launch message. They replace the `Wave plan` steps for this card. Its PR holds the demo record and the index line. After it merges, add the `Demo` line of [Report](../nachos.md#report) to `⛳ Batch delivered`
    - Bug card: run 🧰 diagnose before reading source code. Proceed with its in-scope repair. Ask Head Chef only when a decision remains
    - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
-   - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../nachos.md#decisions) tells. Apply shared Model selection for delegated side work. Copy tool worker's title from Roles word for word
+   - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../nachos.md#decisions) tells. Apply shared Model selection for delegated side work. Copy tool-call delegate's title from Roles word for word
    - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Pass each PR body through a structured argument or a body file. Helpers treat backticks literally and never evaluate body text as shell. Include the fixture constraints and the stable element keys that downstream QA journeys need. Link it with `link_pull_request` and own its `watch_pull_request`, unless the No-checks rule in 🧰 babysit-pr applies. Renew an ended watch or reconcile PR state when registration fails
    - Rate the PR's [review tier](../nachos.md#vocabulary) and record it with the files that decide it in Detail. On a high PR, run loop 1 as [Loops](#loops) says, until it ends. Only then start next card
 
@@ -52,7 +52,7 @@ Score: for loop 2 only, end your reply with a score out of 10 for the subject.
 Loop 1 ledgers: <each PR's loop 1 ledger; loop 2 only>
 Angles: read <absolute playbook path>/sop/manic-1.md and sop/manic-2.md for loop 1, or sop/manic-3.md and sop/manic-5.md for loop 2, and review through each.
 Probes: follow the package-copy rule in Rules.
-Tools: run your own tool calls. Start no delegate: no reviewer, tool worker or subagent.
+Tools: run your own tool calls. Start no delegate: no reviewer, tool-call delegate or subagent.
 Rules: <rules.md path, plus additions>. Read and follow it.
 Work folder: <absolute path>
 ```
@@ -85,7 +85,7 @@ Treat CI failure or conflict as a finding to fix. Judge external review as 🧰 
 ## Fix
 
 1. Show 🍳. If you sent `🍽️ Batch ready` or `🔀 Batch merging` for the current freeze, send `Readiness withdrawn` for it. Apply accepted findings using shared layer ownership. Finding on a PR description: edit that PR without a commit. Run 🧰 2nd-pass, commit fixes in their layers, then restack and push with 🧰 gh-stack. Done when each accepted finding is pushed or its PR edit is verified, or reported blocked to Head Chef
-2. Rerun affected checks once per set of accepted findings: push every fix of the set first, then run checks on stack's top head, which holds every layer. Keep any check the repository requires on each head or at an intermediate step. Run independent checks in parallel worktrees unless repository forbids it. When a fix changes code or another input the repository's Verify runs or reads, e.g. a prompt, output, exit code, assertion, fixture or the command, rerun that Verify at new heads, even when you expect same end states. Rerun it too when you cannot tell. Copy tool worker's title from Roles word for word. A fix outside those inputs, e.g. docs or comments, keeps existing evidence: name in Detail the tested heads and the changes the evidence does not cover. If Docs already ran, refresh any newly stale docs. Done when checks cover the new stack
+2. Rerun affected checks once per set of accepted findings: push every fix of the set first, then run checks on stack's top head, which holds every layer. Keep any check the repository requires on each head or at an intermediate step. Run independent checks in parallel worktrees unless repository forbids it. When a fix changes code or another input the repository's Verify runs or reads, e.g. a prompt, output, exit code, assertion, fixture or the command, rerun that Verify at new heads, even when you expect same end states. Rerun it too when you cannot tell. Copy tool-call delegate's title from Roles word for word. A fix outside those inputs, e.g. docs or comments, keeps existing evidence: name in Detail the tested heads and the changes the evidence does not cover. If Docs already ran, refresh any newly stale docs. Done when checks cover the new stack
 3. Apply [Approval](../nachos.md#approval) to new heads, including after a failed merge or `⏳ Rework`: when it sends a change back, start at once the rounds it requires: loop 1 on each changed high PR, except for a fix to a loop 2 finding that did not make a low PR high or a fix to a loop 1 finding made after loop 1 ended that the loop 2 brief names with its SHA and asks an explicit verdict on, and, once loop 2 has started, its next round. Fast track keeps its recorded skip. Then return to Proof. Done when each loop has the coverage or recorded end the merge gate needs
 
 ## Changed scope and reporting

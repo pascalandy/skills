@@ -10,7 +10,7 @@ One Markdown file holds the whole state of a case, so an agent resuming after co
 - Requested outcome: diagnosis | fix
 - Variable: <hosts, users, versions, time window>
 - Report: <where the report and its attachments live>
-- Verify loop: <verify-<app> path, or none named>
+- Verification skill: <verify-<app> path, or none named>
 - Ladder: <cli | service | desktop | web | mobile>
 - Current layer: <n>
 

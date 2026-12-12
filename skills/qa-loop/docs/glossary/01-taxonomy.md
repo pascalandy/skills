@@ -11,32 +11,47 @@
 - Code review
   - Def: a reviewer reads the diff from a base commit and cites `file:line`; it never uses the app as its evidence
   - Is not: QA, which uses the app and reads no diff before every scenario has run
+  - Note: The code reviewer gives a review verdict on the diff. A review of the decision log covers the decisions and their supporting evidence
 - Demo
   - Def: what the PM can watch to see what a user can do now, made from the evidence of the accepted round
   - Is not: UAT, which is the PM's own acceptance
   - Note: in a wave plan, the wave's demo task owns the demo
 - Proof
   - Def: what the author observed in its own session before any review, from checks and a real run of the app
-  - Is not: a review, since proof comes before code review and QA and replaces neither; QA, even when the author runs the app
+  - Avoid: self-proof (`poteto-mode`)
+  - Is not: a review or QA, even when the author runs the app
+  - Note: Reusing the author’s observations does not create an independent verdict
 - QA: quality assurance
   - Def: a QA agent uses the running app as its end user and gives a verdict; neither the author nor the PM does QA
   - Is not: UAT
-  - Note: the contract with code review calls it functional review, to set it beside code review
+  - Avoid: functional QA (`review-loop`)
+  - Note: The contract with code review calls QA functional review
 - UAT: user acceptance test
   - Def: the PM's own acceptance of the product, with the tests the PM chooses; an agent never does it, and it is never a step of a round
   - Is not: the `ACCEPTED` verdict of a round, which is the answer of a QA agent
 
 ### Rounds
 
+- Coordination host
+  - Def: the machine from which the coordinator launches the QA agent and receives the report
+  - Note: In the nachos route, the Head Chef coordinates the round
 - Evidence
   - Def: the files a QA agent captures in the run folder to show what it saw: captures, videos and terminal transcripts
   - Is not: proof, which the author observed in its own session
   - Note: a file that does not open is not evidence
+- Evidence transfer
+  - Def: delivery of copies of a round’s evidence to the receiver
+  - Is not: acceptance of the tested build
+  - Note: In the nachos route, `🧪 QA evidence received` confirms readback on the receiving machine
 - Finding
   - Def: one failure the QA agent saw, with the steps that reproduce it, the expected and observed results, its evidence and a severity
   - Is not: a code review finding, which cites `file:line` instead of a scenario and an evidence path
+- GUI session
+  - Def: the desktop session in which the QA agent can operate and capture a visible surface
+  - Is not: an SSH connection to the QA machine
 - QA machine
   - Def: the machine where the QA agent runs and the app is tested
+  - Note: The default QA role names a candidate. It establishes neither the presence of a project clone nor access to a GUI session. The coordination host can be a different machine
 - Round
   - Def: one QA agent's pass over the scenarios at one commit, from its brief to its report
   - Avoid: QA pass

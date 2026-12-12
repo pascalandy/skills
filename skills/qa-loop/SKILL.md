@@ -142,6 +142,6 @@ Done when the PM has the report and, when this skill owns the demo, the demo.
 | A finding cites | `file:line` | A scenario, its steps and an evidence path |
 | It is silent on | Whether a user can do the task | Structure, naming and tests |
 
-The author's own proof, from checks and a real run, comes before both and replaces neither.
+The author’s proof comes from checks and a real run before both reviews. Reusing that proof supplies neither the code reviewer’s verdict on the diff nor the QA agent’s verdict on the running build.
 
 Outside a plan, a change is ready to merge when both reviews approve the same commit. A fix after either review restarts both on the new commit. The commit of the promotion restarts neither, because it only moves the accepted rows of the QA map and fills `Accepted at`. Prove it with `git diff <accepted commit> HEAD`, which must show those rows alone. Any other change to the QA map, such as a `Setup` step, restarts QA.

@@ -3,7 +3,7 @@
 - Requested outcome: diagnosis
 - Variable: the website's daily summary (summary-latest.json via the CDN), since 2026-10-09
 - Report: artifacts/report.md
-- Verify loop: none named
+- Verification skill: none named
 - Ladder: service
 - Current layer: 1
 

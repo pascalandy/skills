@@ -1,6 +1,6 @@
 # Parity
 
-Two readings are at parity when they agree under a stated rule. Repro parity, fix parity, and the verify loop's comparison with the last good run all use the rules below. Write the rule you applied in the Log row of each comparison.
+Two readings are at parity when they agree under a stated rule. Repro parity, fix parity, and the verification skill's comparison with the last good run all use the rules below. Write the rule you applied in the Log row of each comparison.
 
 ## Before any comparison
 
@@ -32,6 +32,6 @@ A repro passes when it shows the report's strongest signal, not only its symptom
 
 A fix passes when the reading that exposed the bug, read on the same surface the same way and in the failing launcher's environment, moves from the variable's value to the control's value, while every other reading stays at parity. Passing tests are necessary, not sufficient. Before the merge, read it on the unfixed code and on the fix, on the agreed test surface. After the merge, read it where the bug was seen: only that field re-read earns `fixed`.
 
-## The verify loop
+## Verification run
 
 Each reading in a feature's file is compared with the last good run. A run fails when a reading is missing, a detector fails, or a reading leaves parity. A change meant to move a reading updates that reading's normal value in the feature's file, so parity still covers every other reading.

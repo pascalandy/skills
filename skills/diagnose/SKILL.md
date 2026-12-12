@@ -1,6 +1,6 @@
 ---
 name: "diagnose"
-description: "Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a verify-loop run fails, or to check a claimed cause, repro, or fix."
+description: "Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a project’s verification run fails, or to check a claimed cause, repro, or fix."
 kind: "dev"
 ---
 
@@ -55,11 +55,20 @@ Diagnosis progress:
 - [ ] Step 9: Close with the field re-read
 ```
 
-**Step 0: Open the case.** Cases live in the folder that `echo "${XDG_STATE_HOME:-$HOME/.local/state}/diagnose-cases"` prints; run it and use that path, even when another path looks more usual. Create `<repo>/<YYYY-MM-DD>-<slug>/case.md` there from the template in [case-file.md](references/case-file.md), with raw artifacts in `artifacts/` beside it. `<repo>` is the name of the repository under diagnosis. The case stays out of git. Write the variable precisely: which hosts, users, versions, and time window fail. Read the project's verify loop, the `verify-<app>` skill its `AGENTS.md` names, for the touched features' readings and the last good run, and read past cases under `diagnose-cases/<repo>/`. Open no source file yet. Done when the header is filled.
+**Step 0: Open the case.** Keep the case out of Git. Do not open source files yet.
+
+- Run `echo "${XDG_STATE_HOME:-$HOME/.local/state}/diagnose-cases"`. Use the path it prints, even if another path looks more familiar
+- In that folder, create `<repo>/<YYYY-MM-DD>-<slug>/case.md` from [case-file.md](references/case-file.md). Use the repository name for `<repo>`
+- Store raw artifacts in `artifacts/` beside `case.md`
+- Record the affected hosts, users, versions and time window as the variable
+- If `AGENTS.md` names a verification skill, read the project's verification skill (`verify-<app>`). Check the affected features’ readings and the last good run. Otherwise, record `none named`
+- Read past cases under `diagnose-cases/<repo>/`
+
+Done when the case header is complete.
 
 **Step 1: Gather layer 1.** Append every fact the report carries. Run the cheap exclusions first: the deployed build is the one you think, flags and config match between variable and control, the time windows line up, no resource is exhausted, no upstream dependency changed. Then read raw telemetry, config, flags, and the list of changes between the last good and first bad version, such as `git log --stat`; their code waits for step 3. Fan out across sources and across failing instances. Read Pascal's machines through the `fleet` skill with read-only probes; they need no approval. When the report gives repro steps, record the failing launcher's environment as [parity.md](references/parity.md) says and run them in it now: the repro becomes a hypothesis, and its readings are `lab` facts. Done when every source the report names is read or recorded as unavailable.
 
-**Step 2: Choose the control and pair.** Prefer a standing control, such as the verify loop's last good run. Otherwise take the case that differs by the suspected factor only: the flag off, the last good version, an unaffected cohort. A louder failure that fails differently, already in the data, is often the cheapest good control. When both a last good version and an unaffected input exist, read the variable against each: one separates a change in the code, the other a change in the input. Fill the three control columns, including why the control is not broken the same way. Read the same quantities on the control, as counts rather than presence, on every control instance you named, and count differences in both directions: a reply the control gets and the variable never gets is a signal. Read a second control when readings vary, to measure the noise floor. When failing instances disagree, cluster them and run one matrix per cluster. Then call `interrogate` on the control. Done when every fact has a kind and at least one signal exists, or the next step is a descent.
+**Step 2: Choose the control and pair.** Prefer a standing control, such as the verification skill's last good run. Otherwise take the case that differs by the suspected factor only: the flag off, the last good version, an unaffected cohort. A louder failure that fails differently, already in the data, is often the cheapest good control. When both a last good version and an unaffected input exist, read the variable against each: one separates a change in the code, the other a change in the input. Fill the three control columns, including why the control is not broken the same way. Read the same quantities on the control, as counts rather than presence, on every control instance you named, and count differences in both directions: a reply the control gets and the variable never gets is a signal. Read a second control when readings vary, to measure the noise floor. When failing instances disagree, cluster them and run one matrix per cluster. Then call `interrogate` on the control. Done when every fact has a kind and at least one signal exists, or the next step is a descent.
 
 **Step 3: Hypothesize from signals.** Each hypothesis cites the facts it starts from and the prediction that would kill it. Now read code, scoped to a signal: "which paths at the deployed version could produce F6", not "how does the client work". Keep three to seven live hypotheses, plus the `H0` reservation. Put the tempting suspects on the slate so a fact eliminates each one: every change in the diff between last good and first bad, the cause a past postmortem or the report itself names, and one cause outside the component you suspect. Done when every signal and symptom is explained by a hypothesis or marked unexplained.
 
@@ -71,9 +80,9 @@ Diagnosis progress:
 
 **Step 7: Decide.** List the fix options with their tradeoffs and a recommended default. When the repair stays inside the agreed work, take the recommended option and say why. Otherwise ask Pascal one question; in a brigade round, it goes through the Chef. Rollback, escalation, and dropping support stay Pascal's calls. When the cause sits in a component Pascal does not own, draft the owner's bug report, every claim citing a fact and its artifact, and send nothing. A `diagnosis` request stops here, with the decision as a recommendation. Done when a Decisions row exists.
 
-**Step 8: Hand the fix to the lane.** For a `fix` request only. The confirmed cause enters the lane carrying the reading that exposed it and its normal value. When the project's `AGENTS.md` names a verify loop, start the lane at `maintain-verification-skill`, which records the reading. Otherwise make the fix, run the project's checks, read the exposing reading on the unfixed code and on the fix, on the same test surface, and read each control again on the fix: those readings are the fix's pre-merge proof. Sweep the code for other instances of the same pattern. Done when the pre-merge proof is in the case file.
+**Step 8: Hand the fix to the lane.** For a `fix` request only. The confirmed cause enters the lane carrying the reading that exposed it and its normal value. When the project's `AGENTS.md` names a verification skill, start the lane at `maintain-verification-skill`, which records the reading. Otherwise make the fix, run the project's checks, read the exposing reading on the unfixed code and on the fix, on the same test surface, and read each control again on the fix: those readings are the fix's pre-merge proof. Sweep the code for other instances of the same pattern. Done when the pre-merge proof is in the case file.
 
-**Step 9: Close with the field re-read.** After the merge and the deploy, read the reading that exposed the bug where the bug was seen; for a failure the verify loop caught, that place is the verify loop on the same machine. Claim `fixed` only when that reading matches the control, the reported symptom is gone, and a residual check finds no other failing instance. Before the merge, say what this re-read must show and leave the claim below `fixed`. Then hand the case to the retros with its Interventions. Done when the Close section holds the re-read or the reason the case stays open.
+**Step 9: Close with the field re-read.** After the merge and the deploy, read the reading that exposed the bug where the bug was seen. If a verification run caught the failure, take that reading from a verification run on the same machine. Claim `fixed` only when that reading matches the control, the reported symptom is gone, and a residual check finds no other failing instance. Before the merge, say what this re-read must show and leave the claim below `fixed`. Then hand the case to the retros with its Interventions. Done when the Close section holds the re-read or the reason the case stays open.
 
 ## Quick path
 
@@ -81,6 +90,16 @@ It keeps the method and drops the bookkeeping: no case file and no slate of hypo
 
 ## Reply
 
-Lead with the cause and its claim level. Then give the control and why it is fair, the signal with both readings and their sources, each eliminated hypothesis with the fact that killed it, the reading that exposed the bug and its normal value, as the check every future verify-loop run keeps, the fix options with their tradeoffs and the one you took or recommend, what the field re-read must show, and the case file path. For an `open` case, name the observation that would move it. The reply carries each of these itself: a pointer to the case file does not replace one.
+Lead with the cause and its claim level. Include these details in the reply itself.
+
+- The control and why it is fair
+- The signal, both readings and their sources
+- Each eliminated hypothesis and the fact that ruled it out
+- The reading that exposed the bug and its normal value for every future verification run
+- The fix options, their tradeoffs and the option you chose or recommend
+- What the field re-read must show
+- The case file path if you created or resumed a case
+
+For an `open` case, name the observation that would change the claim level. A link to the case file cannot replace these details.
 
 Every reading in the reply names where it came from: the probe or command, each host, bundle, or file it was read on, and the line when there is one. A reading stated for several hosts or bundles was read on each of them; otherwise name the ones it was read on. Take a line number from a read of that one file, such as `grep -n` or `nl <file>`, never from a listing of several files. A number you computed, from readings, code, or config, such as a projection or a share, is labeled as derived and shows its inputs. A number nobody measured stays out, and so does a count you did not see printed, such as a test total that `tail` or a quiet flag cut off.

@@ -14,6 +14,8 @@
 ### Rounds
 
 - A **Round** tests one **Subject** on one **QA machine**
+- A visible **Scenario** uses a **GUI session** on the **QA machine**
+- An **Evidence transfer** to the **Coordination host** leaves the **Verdict** unchanged
 - A **Round** takes its scenarios from the **Current graph**, and a regression round from the **Regression graph**
 - A **Round** gives one **Scenario result** to each **Scenario** it runs
 - A **Round** keeps its **Evidence** in one **Run folder** on the **QA machine**

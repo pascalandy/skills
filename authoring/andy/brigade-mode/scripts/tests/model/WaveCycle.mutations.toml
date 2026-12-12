@@ -407,4 +407,4 @@ text = "A QA agent whose task result ends with its QA report sent `🧪 QA done`
 [[anchor]]
 rule = "RQaFinalReport"
 file = "playbooks/nachos/sop/qa.md"
-text = "If T3 refuses that send, e.g. from a QA machine whose T3 does not know Head Chef's machine, end your turn with the report as your final message"
+text = "T3 can refuse the message if the QA machine does not recognize Head Chef’s machine. If T3 refuses the message, end your turn with the report as your final message. The delegated task result carries the report to Head Chef."
