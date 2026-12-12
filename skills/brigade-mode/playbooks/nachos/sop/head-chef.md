@@ -69,7 +69,12 @@ Use [qa](qa.md) for the workflow and the evidence standard of the QA agent. Fill
    - When the repository requires a committed QA record, choose the record Cook: a Cook that owns a tested card in the repository of the record. Record it in the slot. Resolve a missing owner before launch
    - Prepare the transfer recipe and a durable relay folder under the project's evidence root or `~/projects/.qa-evidence/`
    - Pick the QA machine that the QA item or the QA role of fleet names, under the Another machine row of Decisions. Use the machine of the run only for work that is wholly nonvisual
-   - For each GUI pass, use the coordination host the project requires. Verify the target project and a `reachable` agent link to the QA machine with `t3_environment_links`. Reserve one GUI slot on the QA machine through shutdown. If placement or access fails, keep the draft, continue independent work and seek access under fleet. SSH is not a GUI session
+   - For each GUI pass, use the coordination host the project requires
+     1. Verify that `t3_environment_links` reports a `reachable` link to the QA machine
+     2. Use the link’s `environmentId` with `t3_project_list` to verify the target project
+     3. Reserve one GUI slot on the QA machine through shutdown
+
+     SSH cannot provide the GUI session. If placement or access fails, keep the draft. Continue independent work and seek access under fleet.
    - On the selected machine, fetch `origin` and create each detached QA worktree at trunk with `git -C <clone> worktree add --detach <path> <trunk SHA>`, under the worktree root of the QA machine. Record each worktree with its machine in the slot
 
    For GUI work, the QA agent is the sole GUI executor. Select the QA agent under Model selection. Delegate with `delegate_task`, `mode: "async"`, title from Roles and the brief below, on that machine. Before a retry, check whether a launch already created the QA agent. A wait for `🧪 QA evidence received` is not a stopped QA attempt. A QA agent whose task result ends with its QA report sent `🧪 QA done`: take that report as `🧪 QA done`, and start no fresh agent. Count the report once even if both copies arrive. A `🧪 QA end` is a blocker, not a missing report. If the QA agent fails or stops without `🧪 QA done`, and no Stop came, confirm that it stopped acting on the environment, then start a fresh one once. If the fresh agent also ends without `🧪 QA done`, confirm the same, release the GUI reservation and raise a fault under Asking Pascal. Relaunch once the blocker is cleared. Done when the slot holds its taskId, any required record Cook and a readable relay destination
