@@ -42,10 +42,7 @@ Prefer `uv`, `rg` and `fd`.
 - In T3 Code, load `$t3-runtime` before orchestration, PR tracking, scheduling or thread history. Use `delegate_task` for every child even when `$t3-runtime` or another skill recommends native subagents
 - Identify the required tab, account or data before choosing a permitted browser tool that can reproduce it. Report any verification gaps
 - For the latest screenshot, follow [Screenshots](references/screenshots.md)
-
-## Oracle
-
-[Consult the oracle](references/oracle.md) after two failed attempts, before a hard-to-reverse decision or before finishing non-trivial work. Limit calls to two per task.
+- Reserve GPT-6 Pro for explicit requests through `$gpt-pro`
 
 ## Delivery
 
