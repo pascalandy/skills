@@ -1,0 +1,15 @@
+{
+  "surface": "T3 activity export, exact item continuation via textOffset=20000",
+  "model": "gpt-6.1-sol",
+  "effort": "xhigh",
+  "requestComplete": true,
+  "observedCommands": [
+    "$ /usr/bin/bash -lc 'cat $REPO/docs/references/pstack-sync-2026-12-12/pairs.md'"
+  ],
+  "commandResultComplete": true,
+  "commandResultCharacters": 25577,
+  "packetMatch": "exact complete pairs.md content, before the later replacement of two temporary links with reservation-input.json",
+  "otherToolEvents": 0,
+  "finalJudgmentComplete": true,
+  "scope": "No internal reasoning exported. The visible request, command result and final judgment are complete; only the stated file was read in the exposed tool events."
+}

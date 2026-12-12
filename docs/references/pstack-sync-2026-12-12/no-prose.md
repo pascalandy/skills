@@ -25,7 +25,7 @@ Le périmètre comprend exactement [skill-format.md](../../../authoring/matt/wri
 | skill-format, Invocation, regrouper les commandes difficiles à retenir | Jugement | Garder |
 | skill-format, Invocation, placer le choix de route avant ses détails | Jugement | Garder |
 | skill-format, BP_21, phrase d'invocation, mot entre backticks, absence d'acteur | Le validateur émet des avertissements, ignorés par le check global en mode `--errors-only` | Garder la règle et ses raisons |
-| skill-format, BP_15, fichier principal court et détails dans des liens | Jugement. La limite de lignes est un avertissement | Garder |
+| skill-format, BP_15, fichier principal court et détails dans des liens | Mécanisme pour le plafond de 500 lignes, avec erreur bloquante. Jugement pour la concision et le choix des détails | Garder les conseils de concision et de chargement progressif. Le pilote retire les doublons de BP_13 et BP_14 |
 | skill-format, Layout, rôles des dossiers | Convention et jugement | Garder |
 | skill-format, Layout, trois formes de navigation vers les références | Jugement et exemples | Garder |
 | skill-format, BP_24, sommaire seulement s'il aide | Jugement | Garder |
@@ -43,7 +43,7 @@ Le périmètre comprend exactement [skill-format.md](../../../authoring/matt/wri
 | checklist, BP_13, correspondance du dossier et format du nom | Mécanisme, `check_name` | Retirer les contraintes répétées. Garder l'ID et le nom de pratique |
 | checklist, BP_14, déclencheur dans les mots de la demande | Jugement | Garder |
 | checklist, BP_14, présence, longueur et XML de la description | Mécanisme, `check_description` | Remplacer l'énumération par le nom du contrôle de métadonnées |
-| checklist, BP_15, limite du fichier principal | Avertissement seulement | Garder |
+| checklist, BP_15, limite du fichier principal et conseil de concision | Mécanisme pour le plafond de 500 lignes, avec erreur bloquante. Jugement pour la concision | Garder le titre de pratique stable et le conseil de concision |
 | checklist, BP_24 et BP_25, navigation et outil rejouable seulement si utile | Jugement | Garder |
 | checklist, BP_26 et BP_27, prérequis, plateforme et repli | Garde-fous d'exécution | Garder |
 | checklist, BP_28, décisions changées et baseline avant édition | Garde-fou expérimental | Garder |

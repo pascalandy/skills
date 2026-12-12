@@ -63,6 +63,8 @@ Les hachages du fichier R3 avant et après, dans les deux dossiers, sont identiq
 
 Un juge indépendant a reçu uniquement les [productions anonymisées](pairs.md). Son [rapport](judgment.md) confirme les décisions ciblées et reconnaît les contrôles déjà réussis avant. La correspondance après jugement est E1-A Hazel, E1-B Cedar, E1-C Willow, E2-A Aspen, E2-B Elm, R1-A Oak, R1-B Maple, R3-A Pine et R3-B Alder. Le juge ne classe pas la qualité générale de la prose. Il n'effectue donc pas de préférence par paire à inverser.
 
+Le premier export consulté tronquait le résultat de lecture du juge. La continuation de cet élément a ensuite été récupérée avec `textOffset`, puis comparée au contenu complet des productions. L'[audit du juge](judge-audit.json) confirme l'invite, le résultat de lecture et le jugement final complets. Les événements exposés contiennent une seule commande, qui lit ce fichier.
+
 Ces essais sont des vérifications de comportement bornées. Ils ne mesurent ni gain de qualité général, ni vitesse, ni coût. Ils ne valident pas une campagne Eval complète. Les seuils de surcoût proposés dans les réponses restent des choix à figer dans une future campagne.
 
 ## Les limites restent visibles
