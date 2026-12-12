@@ -30,7 +30,9 @@
 ## Brigade (kitchen:)
 
 - A **Batch** that opens pull requests has one **PR** per **Card**
-- A **Batch** covers one **Epic** or part of it when a blocker or shared file requires a split
+- An implementation **Batch** covers one **Epic** unless a blocker or shared file requires a split
+- The **Demo task** has its own **Batch**
+- A record-only **Batch** delivers a QA record in a **PR**
 - A **Blocker** makes one **Card** wait for another
 - A **Barrage** reviews the **Stack** of a **Batch**
 

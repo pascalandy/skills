@@ -149,7 +149,7 @@
   - Def: a delegated review that checks a stack from one angle, named `manic-<n>`
   - Note: `brigade-mode`, `references/glossary.md`, section Barrages; in the nachos route, a barrage is an angle of a review loop
 - Batch
-  - Def: the cards assigned to one Cook in one repository
+  - Def: the work assigned to one Cook in one repository for implementation, a demo or a QA record
   - Is not: a call batch or a graph batch
   - Note: `brigade-mode`, nachos route
 - Blocker

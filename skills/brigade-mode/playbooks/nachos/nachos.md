@@ -7,7 +7,7 @@ description: "Run a wave plan under one Head Chef. The Product Owner prepares th
 ## Vocabulary
 
 - **SOP**: a role's procedure in `sop/`
-- **Batch**: one Cook's internal execution unit in one repository, tracked in `watch.toml`: the tasks of one epic (or a split slice when a blocker or shared file requires it). Never call a batch a "lot" in messages to Pascal; address Pascal in wave-plan terms (Wave, Epic, Task, QA, Demo)
+- **Batch**: one Cook's work in one repository, tracked in `watch.toml`. For implementation, group cards by epic under [Decisions](#decisions). The wave demo has its own batch. Head Chef can also assign a record-only batch. In messages to Pascal, use wave-plan terms (Wave, Epic, Task, QA, Demo). Never call a batch a "lot"
 - **Card**: unit of work within a batch
 - **Blocker**: a reason a card waits for another card. Four reasons count: the card uses the other card's contract or output; its acceptance needs the other card; both cards change the same file; the plan orders their groups, e.g. waves or phases, and does not mark them independent
 - **Wave map**: Head Chef's Align view of the active wave's epics, Cook execution batches, blockers with their reasons, parallel work and critical path length in cards
@@ -269,7 +269,11 @@ Head Chef chooses one absolute `<run-root>` per machine at `${TMPDIR:-$HOME/.cac
 
 **Evidence before cleanup**
 
-- Tool-call delegate: follow repository Verify, cleanup and quote steps in their required order. Copy evidence (command, tested head, exit code and ready-to-paste quote output) into `<Cook work folder>/evidence/<task>/` and read it back before removing any worktree or work folder. Only then remove separate temporary run folders you or your tools created. Keep shared caches and Cook's copy. Keep and report paths the repository protects. On any failure, stop cleanup and report all remaining paths and the error
+- Tool-call delegate: follow the repository’s Verify, cleanup and quote steps in the required order. On any failure, stop cleanup and report all remaining paths and the error
+  1. Copy the command, tested head, exit code and ready-to-paste quote output to `<lead work folder>/evidence/<task>/`
+  2. **Data loss:** Before removing any worktree or work folder, read back the lead’s copy. Otherwise, cleanup can erase the only evidence
+  3. Keep the lead’s copy and shared caches. Keep and report paths the repository protects
+  4. Remove only the separate temporary run folders you or your tools created
 - Cook: paste the evidence untruncated into the PR and read it back. On failure, keep and report the folder. Never cite a cache or an untracked worktree file. First copy it to a durable location chosen by the repository or Head Chef and check the copy before citing it in a PR, issue or merged file
 - QA: in the [durable run folder](sop/qa.md#test), list SHA-256 hashes of evidence cited in the verdict. Cite the list there and relay it with the copies
 
