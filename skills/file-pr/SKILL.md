@@ -13,6 +13,8 @@ kind: "dev"
 
 ## Publish a change
 
+By default, split work into PRs of one logical change each, understandable and reviewable on its own. Keep bulky reports and logs that belong in the repository in separate PRs from functional changes. Update a matching open PR only with work inside its logical change; open a separate PR for anything else, using `$gh-stack` for dependent PRs. Follow the steps below for each PR.
+
 1. Use the requested or workflow base, such as the preceding stack layer. Otherwise use the repository’s default branch. Look for an open PR matching both repositories and both branches. Resolve conflicting targets before proceeding
 2. Use `$commit` for remaining in-scope changes. Before opening a new PR, rebase onto the latest target base. Review `git diff <base>...HEAD` even when individual commits passed checks. Resolve scope and privacy issues before pushing
 3. If the remote head needs updating, check [GitHub push identity](#github-push-identity) and push. Run any required signoff at the step the repository specifies
