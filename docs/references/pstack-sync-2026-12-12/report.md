@@ -6,6 +6,8 @@ Cette livraison met à jour les skills retenus dans l'ordre demandé. Les source
 
 La base locale est `0862b13903611b1b631b79f80e2e79a0ade92cb7`, après la PR documentaire #1433. Un fetch de `cursor/plugins/main` confirme `c6a1d764ee9eb0308ee099e17c04e566c76128b9`. Son dernier apport PStack est `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`, version `0.15.51`. La tête est confirmée par Git. Les alias web `main` et `HEAD` ont servi des réponses incohérentes et ne prouvent pas cette borne.
 
+La branche a ensuite été rebasée sur `bbf8c7d47c9bd9ea6d8ba682cd7932c5dd16104b`, la PR documentaire #1434 qui conserve le prompt de cette tâche. Le seul conflit concernait le compte de pages du catalogue. Les deux ensembles de pages sont conservés, avec 51 pages au total. La comparaison des arbres `authoring/` et `skills/` avant et après ce rebase est vide. Les SHA dans les captures avant et après désignent les révisions observées avant le rebase.
+
 La [synchro de novembre](../pstack-sync.md#synchro-du-22-novembre-2026) reste partielle. La borne `7a58391` décrit la plage examinée, pas tous les comportements intégrés. La [revue documentaire](../pstack-review-2026-12-12.md) n'avait intégré aucun des changements ci-dessous.
 
 | Apport amont | Reprise réelle | Limite conservée |
