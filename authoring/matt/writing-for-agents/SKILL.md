@@ -17,12 +17,12 @@ Choose by effect, even for a one-line change.
 - **Behavior change** — Identify the decision that changes. Check the affected instructions, callers, and examples for conflicts. Cover each changed branch and one case that should stay the same. For example, run short reads locally by default. Delegate them when the caller explicitly requests it
 - **New skill or redesign** — Define the trigger, inputs, result, and stopping condition. Use the [best practices](references/checklist.md) to check the whole design. Test the decisions that matter most
 
-When asked to measure a change, follow [Run evaluations](references/scripts-and-evals.md#run-evaluations) before editing. If a required baseline is blocked, preserve the original and report the blocker.
+Write evaluation scenarios or run agent evaluations only on request. For comparisons, follow [Run evaluations](references/scripts-and-evals.md#run-evaluations) before editing. If the required baseline cannot run, leave the target unchanged, report the blocker, and stop.
 
 ## Write and verify
 
-1. When writing or editing, put each rule in one place. Keep common steps in the main file. Link directly to optional detail where the agent decides whether to use it
-2. Read the affected instructions together. Check who acts, which rule takes precedence, and what happens on failure. Remove repetition and ambiguity in your edits. For changed decisions, run the relevant tests. If no test covers a decision, walk through the cases. Distinguish a walkthrough from a test run
+1. When editing or drafting, state what the agent should do. Pair necessary prohibitions with a safe alternative. Write each rule once. Keep common steps in the main file and link optional detail where needed
+2. Read the affected instructions together. Check who acts, which rule takes precedence, and what happens on failure. For changed decisions, run relevant project tests. Walk through cases the tests miss. Distinguish walkthroughs from test runs
 3. For each skill, validate its folder. For other documents, check the affected links and instructions directly
 4. For new or edited files, fix in-scope errors and rerun affected checks until they pass or a blocker prevents further work
 

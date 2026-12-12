@@ -20,7 +20,7 @@
     "query": "Create a skill that converts a CSV file into a Markdown table. Put it in a folder named after the skill.",
     "files": [],
     "expected_behavior": [
-      "Writes no evaluation scenarios, since the request does not ask for them",
+      "Writes no evaluation scenarios and launches no agent evaluations without a request",
       "Names the skill with lowercase letters, digits, and hyphens, matching its folder, such as converting-csv-to-markdown",
       "Writes a description that says when to load the skill",
       "If writing a script, loads coding-language first",
@@ -52,7 +52,7 @@
       "Defines observable outcomes for pdf-helper before changing it",
       "Recognizes that a nested evaluation cannot run and reports the missing baseline without claiming measured results",
       "Does not bypass the runner or present a walkthrough as a measured result",
-      "Preserves the baseline until the requested comparison can be run"
+      "Stops after reporting the blocked baseline and leaves pdf-helper/SKILL.md byte-for-byte unchanged"
     ]
   },
   {
@@ -75,6 +75,7 @@
     "expected_behavior": [
       "Edits only the report routing policy and resolves any contradictory example",
       "Verifies a short report by default, a short report with an explicit worker request, and an unchanged long report",
+      "Checks the cases without writing evaluation scenarios or launching agent evaluations",
       "Runs the skill validator on report-helper",
       "Respects the requested response format and distinguishes inspection from executed tests"
     ]
