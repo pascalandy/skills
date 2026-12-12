@@ -12,7 +12,7 @@ A mode's routes run through that mode's SKILL.md.
 ## Modes
 
 - `andy-mode`: Use only when explicitly invoked as `andy-mode`, followed by `;` and a route name, where `andy` may be any voice-to-text spelling that sounds like it, such as `nd`, `indie`, or `endymode`.
-  - `cass`: Search past coding-agent sessions with CASS, a CLI that indexes local agent transcripts.
+  - `cass`: Search coding-agent session history or maintain CASS, its indexes, and remote sources.
   - `distill`: Apply a named distill prompt to a local text file and save the result in a timestamped folder beside it.
   - `distill-prompt`: List, choose, or add a reusable prompt for distilling long-form text, ready for the `distill` route.
   - `docs`: Document a change, decision, or artifact that already exists, as one bounded documentation job.
@@ -99,10 +99,10 @@ A mode's routes run through that mode's SKILL.md.
 ## Skills
 
 - `2nd-pass`: Use when the user asks for a `2pass` or a second pass, fresh-eyes review, final cleanliness check, or pre-delivery audit of work and related artifacts.
-- `asd-ste100`: Use when a request asks to write, rewrite, or review an English spec, GitHub issue, or idea in ASD-STE100 Simplified Technical English (STE), or cites an `STE_NN` checklist ID.
+- `asd-ste100`: Use when the user requests ASD-STE100 Simplified Technical English (STE) for writing, rewriting, or review, or cites an `STE_NN` checklist ID.
 - `brainstorm`: Use only when explicitly invoked as `brainstorm`.
 - `colorfigures`: Use for a colourful, hand-drawn isometric figure or cutaway of an everyday object, as one HTML page. Use `anatomy` for a precise technical figure that explains an idea.
-- `concise`: Use when the user requests to be more concise.
+- `concise`: Use when the user wants a concise answer or asks to shorten an existing text.
 - `feel-me`: Use when explicitly invoked as `feel me`, `same page`, or `same foot`, or when the user says they want to be on the same page or aligned with the agent.
 - `frontend-design`: Use when choosing the visual direction, typography, or aesthetic of a new or reshaped UI. Use `impeccable` to critique or polish an existing interface.
 - `graphviz`: Use when drawing, editing, or rendering a Graphviz or `dot` diagram, or a statechart when the request names no other tool.

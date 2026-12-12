@@ -2,15 +2,70 @@
 
 The installed binary remains authoritative. Recheck the relevant command in `cass capabilities --json` and `cass robot-docs` before acting
 
-## Installation and upgrades
+## Maintenance workflow
 
-Compare the installed version with the latest release first
+Use this workflow when asked to maintain or update CASS. For a narrower request, run only the requested operation and its prerequisites and verification. An index-refresh request does not authorize a CLI upgrade
+
+### 1. Set scope and capture the baseline
+
+Default to the current machine. Record its hostname and the expected providers and sources. A local maintenance run does not maintain other machines. For a fleet request, name the included machines, preserve explicit exclusions, and follow the active machine-access rules before connecting
+
+A CASS maintenance request authorizes a stable CLI upgrade and incremental indexing on the included machine. Reuse existing approval; otherwise obtain approval before editing this skill's source or CASS configuration, cleanup, a full rebuild, a model change, or remote synchronization. Permission to sync names the source machines and remains subject to their access rules
+
+Create an absolute log directory in the configured temporary location and save each long command's output there. Keep this work in the current thread. For an existing indexing, sync, or watch process, observe its progress and errors instead of starting another. Wait for it to finish or report that it blocks maintenance; replace the binary only when no CASS process is active. Follow every process you start through completion and keep the user informed
+
+Capture the pre-use gate's [version](../../playbooks/cass.md#1-check-the-version) and [structural evidence](../../playbooks/cass.md#2-pass-the-structural-gate) without following its refresh or repair recommendations yet. Resolve the executable with `command -v cass` and record active processes, including `cass index --watch`. Also read
 
 ```bash
-cass upgrade --check --json
+cass sources list --json
+cass stats --json --by-source
 ```
 
-When `is_newer` is true, `cass upgrade --yes` runs the checksum-verified installer without a prompt. When the upgrade command is unavailable, use the verified installer
+Record conversation counts before and after indexing, with provider and source breakdowns where available. A failed or timed-out count is a verification gap, not zero. Require evidence in command output; exit code zero alone does not prove a step succeeded
+
+### 2. Update the CLI when authorized
+
+Follow [installation and upgrades](#installation-and-upgrades), then verify the version and executable actually used. Check command compatibility as the pre-use gate requires. Preserve this baseline before indexing
+
+### 3. Check source coverage and handle approved synchronization
+
+Check that the expected local provider paths exist and that configured remote sources cover the requested machines. Use `cass sources list --json`, the `remote_source_sync` section of `cass status --json`, and local mirror evidence. A healthy local index does not prove that remote sources were synchronized or that recent sessions were ingested
+
+For approved remote synchronization, select each included source by the name returned by `sources list`. Keep indexing separate so transfer failures can be assessed first
+
+```bash
+cass sources sync --source SOURCE_NAME --no-index --json
+```
+
+Check each sync result for transferred files, failures, and source or mirror gaps. A configured source, an existing directory, or a `last_sync` timestamp alone does not prove a successful transfer. Use `--all` only when every configured source is authorized and included. Do not add sources or broaden paths as an implicit repair
+
+If an expected source is missing, inaccessible, or partially synchronized, skip step 4 for that data directory and report indexing as blocked. Continue only work on separate data directories whose source checks passed. Preserve the archive and provider logs. If remote sync is outside the request, report its state without running it
+
+### 4. Refresh incrementally
+
+For a data directory whose source checks passed, use the incremental command in [Refresh when needed](../../playbooks/cass.md#3-refresh-when-needed). For requested maintenance or refresh, run it even when the structural gate passes: that gate does not prove recent sessions are ingested. Follow its bounded retry and diagnosis rules
+
+Compare the captured counts, explain every decrease, and report errors or quarantined conversations. A missing initial index or a proposed full rebuild follows [initial indexing](#initial-indexing) only after the approval required above; a routine refresh stays incremental
+
+### 5. Prove the result and report
+
+Run `cass health --json`, then require the structural gate to pass in `cass status --json`. Complete the [functional gate](../../playbooks/cass.md#4-pass-the-functional-gate-after-a-setup-change) when a setup change or version drift requires it
+
+Once the pre-use gate passes, search for a known recent session from each required source or provider and expand an exact hit using the search workflow's coordinates. Verify its date and provenance as well as its content. Counts and a healthy status do not replace this search-and-read proof
+
+Report one row per machine: status, version before and after, conversation counts, local and remote coverage, search-and-read evidence, active processes, unresolved findings, and absolute log paths. Mark each machine as completed, completed with reservations, or blocked; the overall verdict is the least successful included result. Name omitted or excluded machines so the report does not imply they were maintained
+
+Maintenance is complete when the checked stable version is running, expected sources are accounted for, incremental indexing and the required checks pass, recent retrieval is proven, no maintenance process remains active, and every warning is resolved or explicitly accepted. For a narrower request, apply only the relevant completion criteria and name the steps not performed. Report a blocked step with its evidence instead of claiming completion
+
+## Installation and upgrades
+
+Under the [route's install and upgrade rule](../../playbooks/cass.md#non-negotiable-rules), compare the installed version with the latest stable release. Force a fresh check instead of relying on the update-check cache
+
+```bash
+cass upgrade --check --force --json
+```
+
+An update-available exit code is not a failed check; read the reported versions. When `is_newer` is true and the upgrade is authorized, `cass upgrade --yes` runs the checksum-verified installer without a prompt. When the upgrade command is unavailable, use the verified installer under the same authorization
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/coding_agent_session_search/main/install.sh \

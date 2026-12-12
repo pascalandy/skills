@@ -2,6 +2,7 @@
 name: "full-send"
 description: "Use only when explicitly invoked as `full send`."
 kind: "dev"
+configuration-is-needed: true
 ---
 
 # Full Send
@@ -19,6 +20,27 @@ The user grants you permission to:
 - Merge the PR once the merge gate passes.
 - Force-push the PR's own branch with `--force-with-lease` after a rebase.
 - Use the test methods that Proof needs, without asking first.
+
+## Execution agent
+
+The parent delegates execution to a worker. Load `fleet` and run
+`uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile full-send`.
+Take the profile's driver, model and effort together; the fleet registry owns
+these defaults. An explicit user choice wins. If the registry or the selected
+model is unavailable, report the blocker instead of choosing another model.
+
+In T3 Code, load `t3-runtime` and use `delegate_task` with the resolved model
+and effort on a compatible provider. Elsewhere use a native subagent that
+supports both. Include the goal, scope, repository, base and head, permitted
+writes, full-send authorization, proof required and merge gate in the brief.
+Follow the harness's worktree rules.
+
+The worker follows the steps below without delegating full-send again. The
+parent arranges the independent code review and QA, owns PR watches in T3,
+and checks the merge gate before assigning the merge. A worker returns its
+evidence and blockers when it needs one of those steps; it never watches a
+PR. The parent continues the remaining work through the selected execution
+model until the merge and required deployment are verified.
 
 ## Testing permission
 
