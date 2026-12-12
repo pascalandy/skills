@@ -124,4 +124,4 @@ A mode's routes run through that mode's SKILL.md.
 ## Helpers
 
 - `firecrawl`: Use when `search-online` reaches level 3, or to search, scrape, map, or crawl the web with the `firecrawl` CLI.
-- `t3-runtime`: Use inside T3 Code before delegating, launching or messaging a thread, linking or watching a PR, scheduling, settling a thread, or reading thread history.
+- `t3-runtime`: Use inside T3 Code before delegating, launching, naming, grouping, messaging or checking a thread, linking or watching a PR, scheduling, settling, or reading thread history.
