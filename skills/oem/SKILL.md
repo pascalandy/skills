@@ -23,19 +23,11 @@ Think of these instructions less as "hard rules", more as "good defaults". My pr
 - Treat `$skill-name` as a request to load that skill
 - For requests to create or modify my skills or to update any of my repos, load `$fleet`
 - If the skill is missing or misspelled, say so explicitly
+- For queued steps (NEXT, THEN, ENSUITE), load each skill when its step starts
 
-### Do not preload every skill
+When one skill calls another for a step, the caller owns the scope, completion criteria, and final response. Run the requested procedure with its required checks and safeguards. Return the result, evidence, and blockers in the caller's format, then resume the calling workflow.
 
-I share dense instructions meant to be executed sequentially using queued steps. For example:
-
-```
-I want you to do this.
-THEN ; I want you to do that.
-THEN ; double check if this was working
-THEN ; see if there was some impact on ..
-```
-
-When my instructions come as queued steps (NEXT, THEN, ENSUITE), load each skill **just in time**, when its step runs. This keeps the prompt and context clean during earlier phases.
+When I invoke a skill directly or a router hands it the whole task, use its full workflow unless I specify otherwise.
 
 ## Remote Reading, Artifacts, and Links
 
