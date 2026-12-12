@@ -25,6 +25,12 @@ Follow repository title conventions, including Conventional Commits where used. 
 
 Describe the problem first, then the solution. Apply the standing signature, if any. Check text, quotes and attachments for secrets and private details before sharing.
 
+Keep closing keywords (`close`, `fix`, `resolve` and their variants) away from issue references in prose and quotes. Use `Refs #N` for context or future work. Reserve a separate `Closes #N` line for an issue this PR delivers.
+
+## Check intended closures
+
+Before an authorized merge, compare GitHub’s `closingIssuesReferences` (e.g. `gh pr view <PR> --json closingIssuesReferences`) with the intended closures by repository and number. Expect none for plans, triage and records unless explicitly intended. Inspect the body and commits too. For a non-default base, GitHub may omit links: check intent in the text and follow the stack’s landing rules. Hold on any unexplained mismatch or incomplete read. Recheck after corrections or changes to head, base or description.
+
 ## GitHub push identity
 
 Check `git config --get user.email` in the repository. Use the account’s GitHub noreply address for both author and committer. Get it from GitHub email settings if needed. Verify `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` before pushing.

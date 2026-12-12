@@ -29,6 +29,8 @@ Check `git status` for omissions and preserved work. Return each new hash and su
 
 ## Message format
 
+Use `Refs #N` for issue references. Leave automatic closure to the PR description so a commit about future work cannot close the issue.
+
 Use the repository’s format if its instructions or recent history specify another one. Otherwise use `<emoji> <type>: <scope>: <imperative summary>` under 72 characters. Name the concrete change, as in `🧰 skill: commit: preserve unrelated staging`.
 
 - `🧰 skill` for skill behavior and package files, `♻️ refactor` for structural moves, `📚 docs` for documentation outside skill packages, such as READMEs and guides
