@@ -39,11 +39,11 @@ cass sources sync --source SOURCE_NAME --no-index --json
 
 Check each sync result for transferred files, failures, and source or mirror gaps. A configured source, an existing directory, or a `last_sync` timestamp alone does not prove a successful transfer. Use `--all` only when every configured source is authorized and included. Do not add sources or broaden paths as an implicit repair
 
-If an expected source is missing, inaccessible, or partially synchronized, defer indexing the archive that covers it, report the gap, and continue only independent work. Preserve the archive and provider logs. If remote sync is outside the request, report its state without running it
+If an expected source is missing, inaccessible, or partially synchronized, skip step 4 for that data directory and report indexing as blocked. Continue only work on separate data directories whose source checks passed. Preserve the archive and provider logs. If remote sync is outside the request, report its state without running it
 
 ### 4. Refresh incrementally
 
-Use the incremental command in [Refresh when needed](../../playbooks/cass.md#3-refresh-when-needed). For requested maintenance or refresh, run it even when the structural gate passes: that gate does not prove recent sessions are ingested. Follow its bounded retry and diagnosis rules
+For a data directory whose source checks passed, use the incremental command in [Refresh when needed](../../playbooks/cass.md#3-refresh-when-needed). For requested maintenance or refresh, run it even when the structural gate passes: that gate does not prove recent sessions are ingested. Follow its bounded retry and diagnosis rules
 
 Compare the captured counts, explain every decrease, and report errors or quarantined conversations. A missing initial index or a proposed full rebuild follows [initial indexing](#initial-indexing) only after the approval required above; a routine refresh stays incremental
 
