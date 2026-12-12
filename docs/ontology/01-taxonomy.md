@@ -64,11 +64,14 @@
   - Avoid: issue, for a defect
   - Is not: a GitHub issue, the record that can track a finding
   - Note: a QA finding cites a scenario and its evidence, and a review finding cites `file:line` (`qa-loop` glossary)
+- Verification run
+  - Def: one execution of a project’s verification skill
+  - Avoid: verify-loop run
+  - Note: `diagnose`, `references/parity.md`, section Verification run
 - Verification skill
   - Def: the `verify-<app>` skill of a project, which launches the real app and proves the behavior of each feature
   - Avoid: verify loop
   - Note: `create-verification-skill` and `maintain-verification-skill`
-  - tk `diagnose` and the `authoring/verify-loops/` folder say "verify loop". I recommend: verification skill for the skill, and verification run for one execution of it
 
 ## Wave plan (plan:)
 

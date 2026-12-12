@@ -70,7 +70,7 @@ A mode's routes run through that mode's SKILL.md.
 - `council`: Use only when explicitly invoked as `council`.
 - `create-formal-verification-skill`: Use only when explicitly invoked as `create-formal-verification-skill`.
 - `create-verification-skill`: Use only when explicitly invoked as `create-verification-skill`.
-- `diagnose`: Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a verify-loop run fails, or to check a claimed cause, repro, or fix.
+- `diagnose`: Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a project’s verification run fails, or to check a claimed cause, repro, or fix.
 - `dsf-loop`: Use when the user says 'dsf loop', 'deepseek loop', or 'better call deepseek'.
 - `file-pr`: Use to file, open, create or update a PR, write its title or description, or check identity before a GitHub push.
 - `full-send`: Use only when explicitly invoked as `full send`.

@@ -41,7 +41,7 @@ The rules the steps come from. Read them when a step does not fit the case, and 
 23. After a retraction, generate the next hypotheses in a fresh context from the case file alone *(survey)*
 24. State the claim level: consistent, confirmed, or fixed. Confirmed needs a test that no other live hypothesis passes. Fixed needs, after merge and where the bug was seen, the reading that exposed it back at the control's value, the reported symptom gone, and no residual failure
 
-## The verify loop and accretion
+## The verification skill and accretion
 
 25. Choose a feature's readings and their normal values before writing its code, and record them by default at the shallowest layer
 26. A check that never failed proves nothing. The planted bug must fail a new check's first run

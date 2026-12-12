@@ -11,6 +11,7 @@
 - A **PR** merges into `main` only with a green **Signoff**, in a repository that requires one
 - An **Issue** can track a **Finding**
 - A **Verification skill** proves the behavior that a **PR** changes
+- Each **Verification run** uses one **Verification skill**
 
 ## Wave plan (plan:)
 
