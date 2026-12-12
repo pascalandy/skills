@@ -18,10 +18,10 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 
 ## QA agent
 
-- Model: the `sol` alias at `medium`. Read `fleet/references/active-models.toml` and resolve the alias to its `id`. `medium` is this skill's own effort, an intended exception to the alias's default. Without the fleet skill, the newest Sol at `medium`. A model or effort the user names wins
+- Model: use the ID and effort from `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve sol --loop`. Without fleet, use the newest Sol at `high`. A model or effort the user names wins
 - Machine: the one the user names, else the QA map's environment, else the `qa` role of the fleet skill. With none of these, the current machine, and only for scenarios with no visible part
 - T3: find the QA machine with `t3_environment_links` and a project on it with `t3_project_list`. Call `orchestrator_capabilities` with that `environmentId` and `search` set to the model name. Start each round with `delegate_task` (`role: "test"`, `mode: "async"`, a new `clientRequestId`), passing `target.environmentId`, `target.projectId`, a `codex` provider, and the effort in `reasoningEffort`. Read the child thread and record the model it executed
-- Outside T3: a fresh Sol session started on the QA machine with the `headless` skill, with the model and `medium` passed explicitly, because that skill has its own default effort. A scenario with a visible part needs a session that can capture the screen, which a plain SSH session cannot
+- Outside T3: start a fresh session on the QA machine with the `headless` skill. Pass the chosen model and effort explicitly because that skill has its own defaults. A scenario with a visible part needs a session that can capture the screen, which a plain SSH session cannot
 - No route to the model or to the machine: report the obstacle. Do not substitute a model, and do not run the scenarios yourself
 
 ## Budget
