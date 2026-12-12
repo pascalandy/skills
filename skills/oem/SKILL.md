@@ -25,7 +25,7 @@ Think of these instructions less as "hard rules", more as "good defaults". My pr
 - If the skill is missing or misspelled, say so explicitly
 - For queued steps (NEXT, THEN, ENSUITE), load each skill when its step starts
 
-When one skill calls another for a step, the caller owns the scope, completion criteria, and final response. Run the requested procedure with its required checks and safeguards. Return the result, evidence, and blockers in the caller's format, then resume the calling workflow.
+When one skill calls another for a step, the caller owns the scope, completion criteria, and final response. Run the requested procedure with its required checks and safeguards. Return the result, evidence, and blockers in the caller's format. Advance only when the caller's completion criteria are met. Otherwise follow its failure path or report the blocker.
 
 When I invoke a skill directly or a router hands it the whole task, use its full workflow unless I specify otherwise.
 

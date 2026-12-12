@@ -22,7 +22,7 @@ Stop when the deliverable and its direct effects have been checked and each find
 
 ## Return the review
 
-When another workflow requests a review step, return the checks performed, findings, and unresolved decisions in its format. Continue with the caller's next step. For example, after checking issue drafts, return any unclear wording to the drafting step.
+For a review step, return the checks performed, findings, and unresolved decisions to the caller. For example, send unclear issue drafts back for revision before publication.
 
 For a standalone review, including one routed through `andy-mode`, use the following report unless the user specifies a format.
 
