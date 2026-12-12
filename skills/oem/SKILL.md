@@ -20,6 +20,7 @@ Use Canadian French or English. Omit periods on bullets.
 
 - Load `$skill-name` when requested. Flag missing or misspelled skills
 - Load `$fleet` before creating or editing my skills or updating my repositories
+- By default, the lead agent uses `$tool-call-delegation`. I may give more specific instructions about which workers use it
 - For NEXT, THEN or ENSUITE, load skills as each step starts
 
 When a skill calls another for one step, the calling workflow owns scope, completion criteria and the final response. Run the requested procedure with its checks and safeguards. Return results, evidence and blockers in the caller's format. Advance only when its criteria are met. Otherwise follow its failure path or report the blocker.
@@ -39,7 +40,7 @@ Write your review flag as plain `tk`. Only I add `0o0o`. Preserve mine.
 Prefer `uv`, `rg` and `fd`.
 
 - Before coding, choosing development tools, running CI or deciding what belongs in `README.md` versus `AGENTS.md`, read [Coding preferences](references/coding-preferences.md)
-- In T3 Code, load `$t3-runtime` before orchestration, PR tracking, scheduling or thread history. Use `delegate_task` for every child even when `$t3-runtime` or another skill recommends native subagents
+- In T3 Code, load `$t3-runtime` before orchestration, PR tracking, scheduling or thread history
 - Identify the required tab, account or data before choosing a permitted browser tool that can reproduce it. Report any verification gaps
 - For the latest screenshot, follow [Screenshots](references/screenshots.md)
 - Reserve GPT-6 Pro for explicit requests through `$gpt-pro`
