@@ -55,7 +55,16 @@ Diagnosis progress:
 - [ ] Step 9: Close with the field re-read
 ```
 
-**Step 0: Open the case.** Cases live in the folder that `echo "${XDG_STATE_HOME:-$HOME/.local/state}/diagnose-cases"` prints; run it and use that path, even when another path looks more usual. Create `<repo>/<YYYY-MM-DD>-<slug>/case.md` there from the template in [case-file.md](references/case-file.md), with raw artifacts in `artifacts/` beside it. `<repo>` is the name of the repository under diagnosis. The case stays out of git. Write the variable precisely: which hosts, users, versions, and time window fail. Read the project's verification skill (`verify-<app>`) named in its `AGENTS.md`, for the touched features' readings and the last good run, and read past cases under `diagnose-cases/<repo>/`. Open no source file yet. Done when the header is filled.
+**Step 0: Open the case.** Keep the case out of Git. Do not open source files yet.
+
+- Run `echo "${XDG_STATE_HOME:-$HOME/.local/state}/diagnose-cases"`. Use the path it prints, even if another path looks more familiar
+- In that folder, create `<repo>/<YYYY-MM-DD>-<slug>/case.md` from [case-file.md](references/case-file.md). Use the repository name for `<repo>`
+- Store raw artifacts in `artifacts/` beside `case.md`
+- Record the affected hosts, users, versions and time window as the variable
+- If `AGENTS.md` names a verification skill, read the project's verification skill (`verify-<app>`). Check the affected features’ readings and the last good run. Otherwise, record `none named`
+- Read past cases under `diagnose-cases/<repo>/`
+
+Done when the case header is complete.
 
 **Step 1: Gather layer 1.** Append every fact the report carries. Run the cheap exclusions first: the deployed build is the one you think, flags and config match between variable and control, the time windows line up, no resource is exhausted, no upstream dependency changed. Then read raw telemetry, config, flags, and the list of changes between the last good and first bad version, such as `git log --stat`; their code waits for step 3. Fan out across sources and across failing instances. Read Pascal's machines through the `fleet` skill with read-only probes; they need no approval. When the report gives repro steps, record the failing launcher's environment as [parity.md](references/parity.md) says and run them in it now: the repro becomes a hypothesis, and its readings are `lab` facts. Done when every source the report names is read or recorded as unavailable.
 
@@ -81,6 +90,16 @@ It keeps the method and drops the bookkeeping: no case file and no slate of hypo
 
 ## Reply
 
-Lead with the cause and its claim level. Then give the control and why it is fair, the signal with both readings and their sources, each eliminated hypothesis with the fact that killed it, the reading that exposed the bug and its normal value, as the check every future verification run keeps, the fix options with their tradeoffs and the one you took or recommend, what the field re-read must show, and the case file path. For an `open` case, name the observation that would move it. The reply carries each of these itself: a pointer to the case file does not replace one.
+Lead with the cause and its claim level. Include these details in the reply itself.
+
+- The control and why it is fair
+- The signal, both readings and their sources
+- Each eliminated hypothesis and the fact that ruled it out
+- The reading that exposed the bug and its normal value for every future verification run
+- The fix options, their tradeoffs and the option you chose or recommend
+- What the field re-read must show
+- The case file path if you created or resumed a case
+
+For an `open` case, name the observation that would change the claim level. A link to the case file cannot replace these details.
 
 Every reading in the reply names where it came from: the probe or command, each host, bundle, or file it was read on, and the line when there is one. A reading stated for several hosts or bundles was read on each of them; otherwise name the ones it was read on. Take a line number from a read of that one file, such as `grep -n` or `nl <file>`, never from a listing of several files. A number you computed, from readings, code, or config, such as a projection or a share, is labeled as derived and shows its inputs. A number nobody measured stays out, and so does a count you did not see printed, such as a test total that `tail` or a quiet flag cut off.
