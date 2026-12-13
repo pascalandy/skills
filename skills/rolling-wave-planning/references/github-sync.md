@@ -9,10 +9,10 @@ Read this file before you write the plan to GitHub or read issue states from Git
 
 ## Ownership
 
-- The markdown owns the definition: scope, briefs, order and decisions. Only the Product Owner changes it
+- The markdown owns the definition: scope, briefs, order and decisions. Only the Coordinator changes it
 - GitHub owns the execution state in the active wave: open or closed, assignee, labels of the executors, verdicts, comments and PR links
-- Only the Product Owner writes the body of an issue of the plan. An executor reports its progress in its PR or in a comment, so a sync never removes it
-- The Product Owner reads the GitHub states into the markdown at the wave review
+- Only the Coordinator writes the body of an issue of the plan. An executor reports its progress in its PR or in a comment, so a sync never removes it
+- The Coordinator reads the GitHub states into the markdown at the wave review. Reconcile [E2 and E5](state-machines.md#epic) before syncing. A plan PR or task PR must never auto-close an epic
 - If the two disagree on a definition, the wave file is correct. Correct the markdown first, then write the issue body again
 
 ## Mapping
@@ -33,7 +33,7 @@ Read this file before you write the plan to GitHub or read issue states from Git
 | Each `blocked_by` and `verifies` of a graph block | Native `blocked by`. Remove a native `blocked by` that the graph block does not have |
 | `needs` check that failed | Label `0-impediment` and a comment from the executor |
 | Discovery in a wave | Label `discovery` |
-| Task, epic or finding that waits for a change to the plan | Label `needs-replan`, until the Product Owner resolves it |
+| Task, epic or finding that waits for a change to the plan | Label `needs-replan`, until the Coordinator resolves it |
 | Finding that the wave review found Fixed or Gone | Label `qa-recheck` and an evidence comment |
 
 ## Rules

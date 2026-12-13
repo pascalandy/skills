@@ -23,6 +23,6 @@
 - Code reviewer
   - Role: reads the diff from a base commit, in `review-loop`, and cites `file:line`
   - Limit: never uses the app as its evidence
-- Product Owner
-  - Role: in a wave plan, the agent session that owns the plan; it promotes the accepted scenarios at the wave review
-  - Note: the `rolling-wave-planning` skill defines this actor; this entry gives only its part in QA
+- Coordinator
+  - Role: in a wave plan, the session that maintains the plan and promotes accepted scenarios at wave review
+  - Note: `rolling-wave-planning` defines this actor. Head Chef performs this work in Nachos

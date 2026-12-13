@@ -1,6 +1,6 @@
 # QA task
 
-Read this file when you are the QA agent and you do a QA task.
+Read this file when you run a QA task.
 If the PM starts you only to check `qa-recheck` findings again, use [QA task execution](#qa-task-execution). Do steps 1 and 5, then step 11. Do step 10 for those findings and their evidence, then steps 12 and 13 for cleanup, the PM report and run-record handoff. Keep the original QA issue's verdict and state.
 
 For any interruption after the GUI reservation and before the QA issue has its verdict label and its final state (step 15), including transfer or readback failure, notify the coordinator with the blocker and available evidence, then stop this workflow. Keep a normal QA issue open and incomplete; a recheck-only run preserves its original verdict and state. The coordinator confirms the agent has stopped acting on the environment before releasing the slot, including when the agent died without a notice. It assigns resumption after the blocker clears and clears a stale assignee before a fresh agent takes the issue.
@@ -20,7 +20,7 @@ The Coordinator requests independent QA after the required reviews, when one pin
 
 Compare the actual integration with the tested revision. Require matching trees on an unchanged base. For a permitted advance on unrelated paths, verify the predicted integration tree, identical change set, unchanged tested inputs, scenarios and environment. On uncertainty, hold closure and obtain fresh evidence for changed or unverified work. Keep any required post-merge testing. Do not claim that publishing a report satisfies such a test.
 
-After the match, an independent QA agent rechecks [Ready](state-machines.md#ready) with current issue states and claims the issue only when ready. Record both revisions, file remaining findings and publish the saved report, verdict and issue state under steps 9 and 13–15. Only a published passing verdict on a completed issue releases a declared QA dependency. Read back the result. Pure publication repeats no GUI reservation, test or transfer. On interruption reconcile existing writes before retrying. Never overwrite a published verdict. Use a separate run for required finding reproductions on the default branch under step 11 and F5.
+After the match, QA independently rechecks [Ready](state-machines.md#ready) with current issue states and claims the issue only when ready. Record both revisions, file remaining findings and publish the saved report, verdict and issue state under steps 9 and 13–15. Only a published passing verdict on a completed issue releases a declared QA dependency. Read back the result. Pure publication repeats no GUI reservation, test or transfer. On interruption reconcile existing writes before retrying. Never overwrite a published verdict. Use a separate run for required finding reproductions on the default branch under step 11 and F5.
 
 ## QA task execution
 
@@ -28,7 +28,7 @@ For final epic QA, follow the sequence above. For intermediate or single-task QA
 
 1. Confirm that this session runs on the QA machine that `01-project.md` names. If it does not, stop and tell the PM. For any visible behavior, confirm the GUI agent link is reachable before launch, with `t3_environment_links` in T3; SSH access is insufficient. Use the GUI agent session and serialize GUI QA on that machine. If unreachable, keep a draft and tell the coordinator to continue independent work while access is restored
 2. Recheck [Ready](state-machines.md#ready) with the current graph and issue states immediately before claiming a `qa` issue. If blocked, notify the Coordinator and stop
-   - If this session wrote or reviewed code for a task that the issue tests, stop and tell the Product Owner
+   - If this session wrote or reviewed code for a task that the issue tests, stop and tell the Coordinator
 3. Assign the issue to yourself. When the agents share one GitHub login, an assignee is not a claim: take only the QA task that the coordinator gave you
 4. Read the QA brief, the briefs of the tasks that it tests, the linked sections of the business case, the agent file and `plan/qa.md`
    - Run each `check` of the `needs` in the QA brief. If one fails, stop, comment the command and its output on the issue, and add the label `0-impediment`

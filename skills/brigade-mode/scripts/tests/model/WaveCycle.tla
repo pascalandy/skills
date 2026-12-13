@@ -1,14 +1,14 @@
 ----------------------------- MODULE WaveCycle -----------------------------
 (***************************************************************************)
 (* The wave cycle of the nachos route at the Head Chef: which batch,       *)
-(* QA item, demo batch and Product Owner task may start, from which        *)
+(* QA item, demo batch and plan operation may start, from which        *)
 (* registry state, and when a wave ends.                                   *)
 (*                                                                         *)
 (* The spec models the route as its prose is written after phase C.        *)
 (* Citations use these prefixes:                                           *)
 (*   NA/  authoring/andy/brigade-mode/playbooks/nachos/                    *)
 (*   HC/  NA/sop/head-chef.md                                              *)
-(*   PO/  NA/sop/product-owner.md                                          *)
+(*   PL/  NA/sop/planning.md                                          *)
 (*   CC/  NA/sop/cook-closing.md                                           *)
 (*   SM/  authoring/andy/rolling-wave-planning/references/state-machines.md*)
 (*                                                                         *)
@@ -22,7 +22,7 @@
 (* can add the fix task c to the active wave. Wave 2 holds the task e when *)
 (* WithE, plus what a wave review carries or adds. The QA task q verifies  *)
 (* a. One card per batch: the batch of task t in wave w is <<t, w>>.       *)
-(* After a rejected verdict, the Product Owner task that takes its         *)
+(* After a rejected verdict, the plan operation that takes its         *)
 (* finding, a triage or a due wave review (HC/:118), adds the re-QA        *)
 (* task r, which verifies c; b then waits on r (NA/nachos.md:138).         *)
 (* The plan-level rules of rolling-wave-planning are assumptions of the    *)
@@ -44,13 +44,13 @@ CONSTANTS
   Refused,    \* T3 can refuse the QA agent's send, so its report is its task result
   \* --- Rules the prose states (TRUE in every scenario) -----------------
   RReadyWave,        \* HC/:8, NA/nachos.md:130
-  ROnePo,            \* HC/:112
+  ROnePlan,            \* HC/:112
   RRetryCheck,       \* HC/:133
   RDemoStop,         \* HC/:8, HC/:117, HC/:124 (fix 9a09581a)
   RTrimRelaunch,     \* HC/:139
   RQaOnMerge,        \* HC/:68 (fix 53a5feca)
   RQaPassGate,       \* HC/:80, NA/nachos.md:138
-  RPoClosesEpic,     \* CC/:33 (fix 37fc2011)
+  RVerifiedClosure,     \* CC/:33 (fix 37fc2011)
   RDeferCut,         \* HC/:122
   RDeferNoQa,        \* HC/:123
   RDeferStopWaiters, \* HC/:124
@@ -59,12 +59,12 @@ CONSTANTS
   RStopMarks,        \* HC/:182
   \* --- Rules phase C added (FALSE gives the route at 37fc2011) ---------
   RDemoFromPlan,       \* C1, HC/:8, HC/:15: the demo batch asks plan_graph.py --ready
-  RDemoNoPo,           \* C1, HC/:15: the demo check runs while no PO task runs, launch before the next one
+  RDemoNoPlanChange,           \* C1, HC/:15: the demo check runs while no plan operation runs, launch before the next one
   ROneQaSlot,          \* C2, C3, HC/:68: one qa-<q> slot for each QA task, kept when carried
   RQaRetryCheck,       \* C4, HC/:75: before a QA retry, check for an earlier launch
   RQaConfirmStop,      \* C6, HC/:75: before a fresh QA agent, confirm the old one stopped
-  RKeepFindings,       \* C5, HC/:3, HC/:46: [[forProductOwner]] survives a rebuild
-  RFindingJoinsReview, \* Q-W1 (b), HC/:118, HC/:158, PO/:22: the work joins the review inputs
+  RKeepFindings,       \* C5, HC/:3, HC/:46: [[planInputs]] survives a rebuild
+  RFindingJoinsReview, \* Q-W1 (b), HC/:118, HC/:158, PL/:22: the work joins the review inputs
   \* --- Rule of the nachos route ------------------------------------------
   RQaFinalReport       \* #1254, HC/:75, NA/sop/qa.md:24: a task result that ends with the report is `🧪 QA done`
 
@@ -78,7 +78,7 @@ Launched == {"run", "merged", "delivered"}
 FinalB   == {"none", "delivered", "stopped"}
 
 VARIABLES
-  ready,     \* the latest wave a `📋 Plan ready` named, 0 = none (HC/:145)
+  ready,     \* the latest published wave verified by Head Chef, 0 = none
   active,    \* the active wave of the plan; 3 = no wave left (SM/:134)
   aligned,   \* the last wave the Head Chef aligned (HC/:148)
   rv,        \* the last wave whose wave review started
@@ -97,12 +97,12 @@ VARIABLES
   qAgents,   \* QA agents acting for each slot
   qPend,     \* QA launched, taskId not yet written in the slot
   qLost,     \* the Head Chef lost the write of a QA launch
-  findings,  \* findings and discoveries waiting for a Product Owner (HC/:3 with RKeepFindings)
+  findings,  \* findings and discoveries waiting for planning (HC/:3 with RKeepFindings)
   lost,      \* findings lost by a registry rebuild
-  po,        \* running Product Owner tasks of each kind
-  poPend,    \* kind of a PO task launched whose threadId is not yet written, or "none"
-  poLost,    \* the Head Chef lost the threadId write of that PO launch
-  poIn,      \* findings handed to the running Product Owner task
+  plan,        \* running plan operations of each kind
+  planPend,    \* plan operation whose registry entry is not yet confirmed
+  planLost,    \* Head Chef lost the registry write for a plan operation
+  planIn,      \* findings handed to the running plan operation
   epic,      \* "open" or "closed"
   reopened,  \* the epic opened again after it closed (SM/:216)
   trim,      \* trimmed demo batch: "none", "asked", "run", "done", "stopped"
@@ -115,12 +115,12 @@ VARIABLES
   badStop    \* something started after Stop
 
 vars == <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps, qw,
-          verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
-          poLost, poIn, epic, reopened, trim, stopped, closed, crashes, fails,
+          verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan, planPend,
+          planLost, planIn, epic, reopened, trim, stopped, closed, crashes, fails,
           downs, linkUp, discovered, qaFound, early, badCode, badReview,
           badStop>>
 
-PoRunning == po["handoff"] + po["review"] + po["triage"]
+PlanRunning == plan["handoff"] + plan["review"] + plan["triage"]
 Delivered(x) == \E v \in W : bs[<<x, v>>] = "delivered"
 OtherFinal(w) == \A t \in Tasks \ {"d"} : bs[<<t, w>>] \in FinalB
 AllFinal(w) == OtherFinal(w) /\ bs[<<"d", w>>] \in FinalB
@@ -140,11 +140,11 @@ Blockers(k) == IF RDemoFromPlan /\ k[1] = "d" THEN PlanBlockers(k[2]) ELSE deps[
 DepsDone(k) == IF RDemoFromPlan /\ k[1] = "d"
                THEN \A x \in PlanBlockers(k[2]) : ts[x] = "merged"
                ELSE \A x \in deps[k] : Delivered(x)
-\* "launch no further batch or Product Owner task" after Stop (HC/:182)
+\* "launch no further batch or plan operation" after Stop (HC/:182)
 CanLaunch == ~closed /\ (RStopNoLaunch => ~stopped)
-\* "Run one Product Owner task at a time for each repository" (HC/:112).
-\* HC/:15 a checked demo batch launches before the Head Chef starts a PO task.
-CanStartPo == CanLaunch /\ (ROnePo => PoRunning = 0)
+\* "Run one plan operation at a time for each repository" (HC/:112).
+\* HC/:15 a checked demo batch launches before the Head Chef starts a plan operation.
+CanStartPlan == CanLaunch /\ (ROnePlan => PlanRunning = 0)
               /\ \A k \in Keys : bs[k] # "checked"
 \* "Each batch of the active wave is final ... and no QA item of that wave runs" (HC/:117)
 ReviewDue == active <= 2 /\ aligned = active /\ rv < active
@@ -170,7 +170,7 @@ Init ==
   /\ qs = [s \in W |-> "none"] /\ qAgents = [s \in W |-> 0]
   /\ qPend = [s \in W |-> FALSE] /\ qLost = [s \in W |-> FALSE]
   /\ findings = 0 /\ lost = 0
-  /\ po = [k \in Kinds |-> 0] /\ poPend = "none" /\ poLost = FALSE /\ poIn = 0
+  /\ plan = [k \in Kinds |-> 0] /\ planPend = "none" /\ planLost = FALSE /\ planIn = 0
   /\ epic = "open" /\ reopened = FALSE /\ trim = "none"
   /\ stopped = FALSE /\ closed = FALSE
   /\ crashes = 0 /\ fails = 0 /\ downs = 0 /\ linkUp = TRUE
@@ -178,76 +178,75 @@ Init ==
   /\ early = FALSE /\ badCode = FALSE /\ badReview = FALSE /\ badStop = FALSE
 
 (***************************************************************************)
-(* Product Owner tasks at the Head Chef                                    *)
+(* plan operations at the Head Chef                                    *)
 (***************************************************************************)
 
-\* Register po-<p> (HC/:132), launch (HC/:134); the threadId write follows (HC/:136)
-StartPo(kind) ==
-  /\ po' = [po EXCEPT ![kind] = @ + 1]
-  /\ poPend' = kind
+\* Reserve the plan operation before recording it in the registry.
+StartPlan(kind) ==
+  /\ plan' = [plan EXCEPT ![kind] = @ + 1]
+  /\ planPend' = kind
   /\ badStop' = (badStop \/ stopped)
 
-\* HC/:8 "If no `📋 Plan ready` names a wave that agents can start, run a hand-off"
+\* Align requires a verified, published plan.
 \* HC/:116 hand-off: "Align needs a wave that agents can start"
 StartHandoff ==
-  /\ ready = 0 /\ aligned = 0 /\ po["handoff"] = 0 /\ CanStartPo
-  /\ StartPo("handoff")
+  /\ ready = 0 /\ aligned = 0 /\ plan["handoff"] = 0 /\ CanStartPlan
+  /\ StartPlan("handoff")
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, poLost,
-                 poIn, epic, reopened, trim, stopped, closed, crashes, fails,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, planLost,
+                 planIn, epic, reopened, trim, stopped, closed, crashes, fails,
                  downs, linkUp, discovered, qaFound, early, badCode, badReview>>
 
-\* HC/:136 "Done when ... the slot holds its threadId"
-WritePo ==
-  /\ poPend # "none" /\ ~poLost
-  /\ poPend' = "none"
+\* Confirm the plan operation in the registry.
+WritePlan ==
+  /\ planPend # "none" /\ ~planLost
+  /\ planPend' = "none"
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* Environment: the Head Chef turn ends between t3_thread_launch and the
-\* threadId write; the slot shows threadId "" (NA/sop/watchdog.md:25)
-LosePoWrite ==
-  /\ Crash /\ crashes = 0 /\ poPend # "none" /\ ~poLost
-  /\ poLost' = TRUE /\ crashes' = 1
+\* Environment: Head Chef loses its turn after starting plan work but before recording it.
+LosePlanWrite ==
+  /\ Crash /\ crashes = 0 /\ planPend # "none" /\ ~planLost
+  /\ planLost' = TRUE /\ crashes' = 1
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poPend, poIn, epic, reopened, trim, stopped, closed, fails,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planIn, epic, reopened, trim, stopped, closed, fails,
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
-\* HC/:133 "Before a retry, check whether a launch already created the thread"
-RetryPo ==
-  /\ poLost /\ ~closed
-  /\ po' = IF RRetryCheck \/ stopped THEN po
-           ELSE [po EXCEPT ![poPend] = @ + 1]
-  /\ poLost' = FALSE /\ poPend' = "none"
+\* Reconcile an interrupted plan change before retrying.
+RetryPlan ==
+  /\ planLost /\ ~closed
+  /\ plan' = IF RRetryCheck \/ stopped THEN plan
+           ELSE [plan EXCEPT ![planPend] = @ + 1]
+  /\ planLost' = FALSE /\ planPend' = "none"
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, poIn,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, planIn,
                  epic, reopened, trim, stopped, closed, crashes, fails, downs,
                  linkUp, discovered, qaFound, early, badCode, badReview, badStop>>
 
-\* PO/:47 `📋 Plan ready`; HC/:145 "Record the wave"
-PoHandoffDone ==
-  /\ po["handoff"] > 0 /\ ~stopped
-  /\ po' = [po EXCEPT !["handoff"] = @ - 1]
+\* Head Chef records the published revision after verifying readiness.
+PlanHandoffDone ==
+  /\ plan["handoff"] > 0 /\ ~stopped
+  /\ plan' = [plan EXCEPT !["handoff"] = @ - 1]
   /\ ready' = IF ready < 1 THEN 1 ELSE ready
   /\ UNCHANGED <<active, aligned, rv, wv, ts, deferred, cutPend, bs, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* PO/Stop step 5: `⏹️ Plan stopped`
-PoStopped(kind) ==
-  /\ stopped /\ po[kind] > 0
-  /\ po' = [po EXCEPT ![kind] = @ - 1]
-  /\ poIn' = 0
+\* Stop the active plan change.
+PlanStopped(kind) ==
+  /\ stopped /\ plan[kind] > 0
+  /\ plan' = [plan EXCEPT ![kind] = @ - 1]
+  /\ planIn' = 0
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, poPend,
-                 poLost, epic, reopened, trim, stopped, closed, crashes, fails,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, planPend,
+                 planLost, epic, reopened, trim, stopped, closed, crashes, fails,
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
@@ -257,11 +256,11 @@ PoStopped(kind) ==
 TriagePolicy == RFindingJoinsReview => ~ReviewDue
 
 StartTriage ==
-  /\ findings > 0 /\ CanStartPo /\ TriagePolicy
-  /\ StartPo("triage")
-  /\ poIn' = findings /\ findings' = 0
+  /\ findings > 0 /\ CanStartPlan /\ TriagePolicy
+  /\ StartPlan("triage")
+  /\ planIn' = findings /\ findings' = 0
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, lost, poLost, epic,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, lost, planLost, epic,
                  reopened, trim, stopped, closed, crashes, fails, downs, linkUp,
                  discovered, qaFound, early, badCode, badReview>>
 
@@ -295,19 +294,19 @@ TriageDefers(x) ==
              ELSE bs[k]]
   /\ UNCHANGED <<wv, deps, epic, reopened>>
 
-PoTriageDone ==
-  /\ po["triage"] > 0 /\ ~stopped
-  /\ po' = [po EXCEPT !["triage"] = @ - 1]
-  /\ poIn' = 0
+PlanTriageDone ==
+  /\ plan["triage"] > 0 /\ ~stopped
+  /\ plan' = [plan EXCEPT !["triage"] = @ - 1]
+  /\ planIn' = 0
   /\ \/ TriageAddsFix
      \/ \E x \in {"a", "b"} : TriageDefers(x)
      \/ (wv["c"] # 0 \/ active > 2) /\ UNCHANGED <<wv, bs, deps, epic, reopened, deferred, cutPend>>
-  \* NA/nachos.md:138 "After `rejected`, that task also adds the re-QA task".
+  \* NA/nachos.md:138 "After `rejected`, Head Chef also adds the re-QA task".
   \* A rejection that came while this task ran still waits in findings. When
   \* any finding waits at its end, the next triage adds r; b stays queued
   /\ rq' = IF verdict = "fail" /\ rq = "none" /\ findings = 0 THEN "todo" ELSE rq
   /\ UNCHANGED <<ready, active, aligned, rv, ts, qw, verdict, qs, qAgents, qPend,
-                 qLost, findings, lost, poPend, poLost, trim, stopped, closed,
+                 qLost, findings, lost, planPend, planLost, trim, stopped, closed,
                  crashes, fails, downs, linkUp, discovered, qaFound, early,
                  badCode, badReview, badStop>>
 
@@ -315,26 +314,26 @@ PoTriageDone ==
 \* the PRs of each batch, and the verdict ... of each QA item". Q-W1 (b): the
 \* pending findings join the inputs.
 StartReview ==
-  /\ active <= 2 /\ aligned = active /\ rv < active /\ CanStartPo
+  /\ active <= 2 /\ aligned = active /\ rv < active /\ CanStartPlan
   /\ RReviewGate => (AllFinal(active) /\ ~QaRuns(active))
-  /\ StartPo("review")
+  /\ StartPlan("review")
   /\ rv' = active
   /\ badReview' = (badReview \/ ~(AllFinal(active) /\ ~QaRuns(active)))
-  /\ poIn' = IF RFindingJoinsReview THEN findings ELSE 0
+  /\ planIn' = IF RFindingJoinsReview THEN findings ELSE 0
   /\ findings' = IF RFindingJoinsReview THEN 0 ELSE findings
   /\ UNCHANGED <<ready, active, aligned, wv, ts, deferred, cutPend, bs, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, lost, poLost, epic,
+                 verdict, rq, qs, qAgents, qPend, qLost, lost, planLost, epic,
                  reopened, trim, stopped, closed, crashes, fails, downs, linkUp,
                  discovered, qaFound, early, badCode>>
 
-\* PO/:12 the PO asks Head Chef for the trimmed WNN-DEMO run.
-PoAskTrim ==
-  /\ po["review"] > 0 /\ active = 1 /\ trim = "none"
+\* Head Chef requests a trimmed demo from a Cook.
+PlanAskTrim ==
+  /\ plan["review"] > 0 /\ active = 1 /\ trim = "none"
   /\ bs[<<"d", 1>>] = "stopped" /\ ~stopped
   /\ trim' = "asked"
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poPend, poLost, poIn, epic, reopened, stopped, closed, crashes,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planLost, planIn, epic, reopened, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
@@ -344,8 +343,8 @@ LaunchTrim ==
   /\ trim' = "run"
   /\ badStop' = (badStop \/ stopped)
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poPend, poLost, poIn, epic, reopened, stopped, closed, crashes,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planLost, planIn, epic, reopened, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview>>
 
@@ -354,50 +353,46 @@ TrimEnds ==
   /\ trim = "run"
   /\ trim' = IF stopped THEN "stopped" ELSE "done"
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poPend, poLost, poIn, epic, reopened, stopped, closed, crashes,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planLost, planIn, epic, reopened, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* The PO ends the wave review with `📋 Plan ready` (PO/:47). Plan-level
+\* Head Chef completes the wave review. Plan-level
 \* assumptions: unfinished tasks are carried (SM/:156 T8), a QA task without
 \* verdict is carried (SM/:174 Q7), the demo is never carried (SM/:226 D3),
-\* findings in the inputs get a fix task (SM/:189 F2), the PO closes the epic
-\* only under the closure rule (SM/:201-213), the next wave becomes active
+\* findings in the inputs get a fix task (SM/:189 F2), Epic Check handles closure separately.
+\* The next wave becomes active
 \* (SM/:134 W3), and with no work left the project is complete (SM/:139).
-\* The PO waits for the trimmed demo (PO/:12 "Show ⏸️ until Head Chef sends
-\* back the merged `Demo` line or reports that batch stopped").
-PoReviewDone ==
-  /\ po["review"] > 0 /\ ~stopped
+\* Head Chef waits for delivery or a stopped trimmed demo.
+PlanReviewDone ==
+  /\ plan["review"] > 0 /\ ~stopped
   /\ ~(active = 1 /\ bs[<<"d", 1>>] = "stopped"
        /\ trim \notin {"done", "stopped"})
   /\ LET w == active
          carried == {x \in Impl : wv[x] = w /\ ts[x] # "merged"}
          qCarry == qw = w /\ verdict = "none"
-         fixIn == poIn > 0 /\ wv["c"] = 0
+         fixIn == planIn > 0 /\ wv["c"] = 0
          wv2 == [x \in Tasks |-> IF w = 1 /\ x \in carried THEN 2
                                  ELSE IF w = 1 /\ x = "c" /\ fixIn THEN 2
                                  ELSE wv[x]]
          qw2 == IF w = 1 /\ qCarry THEN 2 ELSE qw
          more == w = 1 /\ ((\E x \in Tasks : wv2[x] = 2) \/ qw2 = 2)
-         clean == GatePass
-                  /\ \A x \in Epic : wv2[x] # 0 => ts[x] = "merged"
-                  /\ (qaFound => ts["c"] = "merged")
      IN /\ wv' = wv2
         /\ qw' = qw2
         /\ active' = IF more THEN 2 ELSE 3
         /\ ready' = IF more THEN 2 ELSE ready
-        /\ epic' = IF clean THEN "closed" ELSE IF fixIn THEN "open" ELSE epic
+        /\ epic' = IF fixIn THEN "open" ELSE epic
         /\ reopened' = (reopened \/ (fixIn /\ epic = "closed"))
-  /\ po' = [po EXCEPT !["review"] = @ - 1]
-  /\ poIn' = 0
+  /\ plan' = [plan EXCEPT !["review"] = @ - 1]
+  /\ planIn' = 0
   /\ deferred' = {}
-  \* NA/nachos.md:138 "After `rejected`, that task also adds the re-QA task":
+  \* NA/nachos.md:138 "After `rejected`, Head Chef also adds the re-QA task":
   \* a rejection that came while the review was due is in its Inputs (HC/:118)
-  /\ rq' = IF verdict = "fail" /\ rq = "none" /\ poIn > 0 /\ findings = 0
+  /\ rq' = IF verdict = "fail" /\ rq = "none" /\ planIn > 0 /\ findings = 0
            THEN "todo" ELSE rq
   /\ UNCHANGED <<aligned, rv, ts, cutPend, bs, deps, verdict, qs, qAgents, qPend,
-                 qLost, findings, lost, poPend, poLost, trim, stopped,
+                 qLost, findings, lost, planPend, planLost, trim, stopped,
                  closed, crashes, fails, downs, linkUp, discovered, qaFound,
                  early, badCode, badReview, badStop>>
 
@@ -408,7 +403,7 @@ PoReviewDone ==
 \* HC/:148 "After a hand-off or a wave review, do Align steps 2 to 5 on the
 \* ready wave". HC/:8: the tasks of the wave are the cards; WNN-DEMO goes in
 \* its own batch "with no stored dependencies". NA/nachos.md:130
-\* "Head Chef maps and launches only a wave that a Product Owner reported ready".
+\* "Head Chef launches only a verified ready wave".
 Align(w) ==
   /\ aligned = w - 1 /\ CanLaunch
   /\ IF RReadyWave THEN ready >= w ELSE \E t \in Tasks : wv[t] = w
@@ -420,7 +415,7 @@ Align(w) ==
   /\ deps' = [k \in Keys |-> IF ~RDemoFromPlan /\ k = <<"d", w>> /\ wv["d"] = w
                             THEN PlanBlockers(w) ELSE deps[k]]
   /\ UNCHANGED <<ready, active, rv, wv, ts, deferred, cutPend, qw, verdict, rq, qs,
-                 qAgents, qPend, qLost, findings, lost, po, poPend, poLost, poIn,
+                 qAgents, qPend, qLost, findings, lost, plan, planPend, planLost, planIn,
                  epic, reopened, trim, stopped, closed, crashes, fails, downs,
                  linkUp, discovered, qaFound, early, badCode, badReview, badStop>>
 
@@ -442,21 +437,21 @@ Launch(k) ==
                  \/ (t = "b" /\ Gate /\ ts["a"] # "merged"))
   /\ badStop' = (badStop \/ stopped)
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, badReview>>
 
-\* HC/:15 "Run that check while no Product Owner task runs, and launch the
-\* batch before you start one". The check and the launch are two steps: without RDemoNoPo, a
+\* HC/:15 "Run that check while no plan operation runs, and launch the
+\* batch before you start one". The check and the launch are two steps: without RDemoNoPlanChange, a
 \* triage that runs during the check can add a blocker before the launch.
 CheckDemo(k) ==
   /\ RDemoFromPlan /\ k[1] = "d" /\ bs[k] = "queued" /\ CanLaunch
   /\ DepsDone(k)
-  /\ RDemoNoPo => PoRunning = 0
+  /\ RDemoNoPlanChange => PlanRunning = 0
   /\ bs' = [bs EXCEPT ![k] = "checked"]
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
@@ -467,8 +462,8 @@ DemoStop(w) ==
   /\ ~DepsDone(<<"d", w>>)
   /\ bs' = [bs EXCEPT ![<<"d", w>>] = "stopped"]
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
@@ -487,23 +482,37 @@ CookMerge(k) ==
   /\ bs' = [bs EXCEPT ![k] = "merged"]
   /\ qs' = IF RQaOnMerge /\ k[1] = "a" THEN RegAll ELSE qs
   /\ UNCHANGED <<ready, active, aligned, rv, wv, deferred, cutPend, deps, qw,
-                 verdict, rq, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 verdict, rq, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
-\* CC/:33 Closing, then `⛳ Batch delivered` (CC/:36). Without RPoClosesEpic
-\* the Cook closes the epic once each child task is closed (parent e9a87b5b).
+\* E2 is independent of batch delivery. GatePass represents a published verdict.
+\* This model abstracts Full, record PR evidence and finding rechecks as
+\* prerequisites of delivery, publication and the completed fix respectively.
+Eligible == GatePass
+            /\ \A x \in Epic : wv[x] # 0 => ts[x] = "merged"
+            /\ (qaFound => ts["c"] = "merged")
+
+EpicCheck ==
+  /\ ~closed /\ ~stopped /\ epic = "open"
+  /\ \A x \in Epic : wv[x] # 0 => Delivered(x)
+  /\ RVerifiedClosure => Eligible
+  /\ epic' = "closed"
+  /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planLost, planIn, reopened, trim, stopped, closed, crashes,
+                 fails, downs, linkUp, discovered, qaFound, early, badCode,
+                 badReview, badStop>>
+
 CookDeliver(k) ==
   /\ bs[k] = "merged"
   /\ bs' = [bs EXCEPT ![k] = "delivered"]
-  /\ epic' = IF ~RPoClosesEpic /\ k[1] \in Epic
-                /\ \A x \in Epic : wv[x] # 0 => ts[x] = "merged"
-             THEN "closed" ELSE epic
+  /\ UNCHANGED epic
   /\ qs' = IF ~RQaOnMerge /\ k[1] = "a" THEN RegAll ELSE qs
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
-                 verdict, rq, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, reopened, trim, stopped, closed, crashes, fails,
+                 verdict, rq, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, reopened, trim, stopped, closed, crashes, fails,
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
@@ -514,8 +523,8 @@ CookCut(k) ==
   /\ bs' = [bs EXCEPT ![k] = "stopped"]
   /\ cutPend' = cutPend \ {k[1]}
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, deps, qw, verdict, rq,
-                 qs, qAgents, qPend, qLost, findings, lost, po, poPend, poLost,
-                 poIn, epic, reopened, trim, stopped, closed, crashes, fails,
+                 qs, qAgents, qPend, qLost, findings, lost, plan, planPend, planLost,
+                 planIn, epic, reopened, trim, stopped, closed, crashes, fails,
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
@@ -524,8 +533,8 @@ CutLate(x) ==
   /\ x \in cutPend /\ \A v \in W : bs[<<x, v>>] # "run"
   /\ cutPend' = cutPend \ {x}
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, bs, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
@@ -535,8 +544,8 @@ CookStop(k) ==
   /\ stopped /\ bs[k] = "run"
   /\ bs' = [bs EXCEPT ![k] = "stopped"]
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
-                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
@@ -545,8 +554,8 @@ Discover ==
   /\ Findings /\ ~discovered /\ \E k \in Keys : bs[k] = "run"
   /\ discovered' = TRUE /\ findings' = findings + 1
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, lost, po, poPend, poLost,
-                 poIn, epic, reopened, trim, stopped, closed, crashes, fails,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, lost, plan, planPend, planLost,
+                 planIn, epic, reopened, trim, stopped, closed, crashes, fails,
                  downs, linkUp, qaFound, early, badCode, badReview, badStop>>
 
 (***************************************************************************)
@@ -561,14 +570,13 @@ Register(s) ==
   /\ QaOpen(s) /\ CanLaunch /\ CardsOk
   /\ qs' = [qs EXCEPT ![s] = "queued"]
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 qw, verdict, rq, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
 \* HC/:72 GUI QA needs the agent link `reachable`; HC/:75 delegate_task.
-\* RQaRetryCheck: "Before a retry, check whether a launch already created the
-\* QA agent", as HC/:20 and HC/:133 say for a Cook and a Product Owner.
+\* RQaRetryCheck: reconcile the previous QA launch before retrying.
 \* Without it, the retry after a lost taskId write starts a second agent.
 LaunchQa(s) ==
   /\ qs[s] = "queued" /\ CanLaunch /\ (Flaky => linkUp)
@@ -581,7 +589,7 @@ LaunchQa(s) ==
   /\ badCode' = (badCode \/ ts["a"] # "merged")
   /\ badStop' = (badStop \/ stopped)
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, findings, lost, po, poPend, poLost, poIn, epic,
+                 qw, verdict, rq, findings, lost, plan, planPend, planLost, planIn, epic,
                  reopened, trim, stopped, closed, crashes, fails, downs, linkUp,
                  discovered, qaFound, early, badReview>>
 
@@ -590,8 +598,8 @@ WriteQa(s) ==
   /\ qPend[s]
   /\ qPend' = [qPend EXCEPT ![s] = FALSE]
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 qw, verdict, rq, qs, qAgents, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
@@ -604,13 +612,13 @@ LoseQaWrite(s) ==
   /\ qPend' = [qPend EXCEPT ![s] = FALSE]
   /\ crashes' = 1
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qAgents, findings, lost, po, poPend, poLost, poIn,
+                 qw, verdict, rq, qAgents, findings, lost, plan, planPend, planLost, planIn,
                  epic, reopened, trim, stopped, closed, fails, downs, linkUp,
                  discovered, qaFound, early, badCode, badReview, badStop>>
 
 \* The Head Chef records a QA report as `🧪 QA done`. A verdict never changes
 \* (SM/:178). A `rejected` verdict has a finding (SM/:53 S12). In a wave plan,
-\* each finding goes to a Product Owner triage (HC/:81).
+\* each finding goes to triage (HC/:81).
 QaAccept(s) ==
   /\ qAgents[s] > 0
   /\ qAgents' = [qAgents EXCEPT ![s] = @ - 1]
@@ -622,7 +630,7 @@ QaAccept(s) ==
             /\ qaFound' = (qaFound \/ f)
             /\ findings' = IF f THEN findings + 1 ELSE findings
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, qLost, lost, po, poPend, poLost, poIn, epic, reopened, trim,
+                 qw, qLost, lost, plan, planPend, planLost, planIn, epic, reopened, trim,
                  stopped, closed, crashes, fails, downs, linkUp, discovered,
                  early, badCode, badReview, badStop, rq>>
 
@@ -645,12 +653,12 @@ QaReportOnly(s) ==
             /\ fails' = 1
             /\ verdict' \in (IF verdict = "none" THEN Verdicts ELSE {verdict})
             /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs,
-                           deps, qw, rq, qLost, findings, lost, po, poPend, poLost,
-                           poIn, epic, reopened, trim, stopped, closed, crashes,
+                           deps, qw, rq, qLost, findings, lost, plan, planPend, planLost,
+                           planIn, epic, reopened, trim, stopped, closed, crashes,
                            downs, linkUp, discovered, qaFound, early, badCode,
                            badReview, badStop>>
 
-\* HC/:75 "If the QA agent fails or stops without `🧪 QA done`, and no Stop
+\* HC/:75 "If QA fails or stops without `🧪 QA done`, and no Stop
 \* came, start a fresh one once"
 QaFail(s) ==
   /\ fails = 0 /\ qAgents[s] > 0 /\ qs[s] = "run" /\ ~stopped
@@ -659,7 +667,7 @@ QaFail(s) ==
   /\ qs' = [qs EXCEPT ![s] = "queued"]
   /\ fails' = 1
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qLost, findings, lost, po, poPend, poLost, poIn,
+                 qw, verdict, rq, qLost, findings, lost, plan, planPend, planLost, planIn,
                  epic, reopened, trim, stopped, closed, crashes, downs, linkUp,
                  discovered, qaFound, early, badCode, badReview, badStop>>
 
@@ -673,8 +681,8 @@ QaFalseFail(s) ==
   /\ qs' = [qs EXCEPT ![s] = "queued"]
   /\ fails' = 1
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qAgents, qPend, qLost, findings, lost, po, poPend,
-                 poLost, poIn, epic, reopened, trim, stopped, closed, crashes,
+                 qw, verdict, rq, qAgents, qPend, qLost, findings, lost, plan, planPend,
+                 planLost, planIn, epic, reopened, trim, stopped, closed, crashes,
                  downs, linkUp, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
@@ -686,8 +694,8 @@ ReQaDone ==
   /\ rq' = "pass"
   /\ badStop' = (badStop \/ stopped)
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poPend, poLost, poIn, epic, reopened, trim, stopped, closed,
+                 qw, verdict, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planLost, planIn, epic, reopened, trim, stopped, closed,
                  crashes, fails, downs, linkUp, discovered, qaFound, early,
                  badCode, badReview>>
 
@@ -695,8 +703,8 @@ LinkDown ==
   /\ Flaky /\ downs = 0 /\ linkUp
   /\ linkUp' = FALSE /\ downs' = 1
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poPend, poLost, poIn, epic, reopened, trim, stopped, closed,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planLost, planIn, epic, reopened, trim, stopped, closed,
                  crashes, fails, discovered, qaFound, early, badCode, badReview,
                  badStop>>
 
@@ -705,8 +713,8 @@ LinkUp ==
   /\ ~linkUp
   /\ linkUp' = TRUE
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poPend, poLost, poIn, epic, reopened, trim, stopped, closed,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planLost, planIn, epic, reopened, trim, stopped, closed,
                  crashes, fails, downs, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
@@ -724,12 +732,11 @@ Rebuild ==
   /\ lost' = lost + (findings - findings')
   /\ crashes' = 1
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, po, poPend, poLost, poIn,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, plan, planPend, planLost, planIn,
                  epic, reopened, trim, stopped, closed, fails, downs, linkUp,
                  discovered, qaFound, early, badCode, badReview, badStop>>
 
-\* HC/:182 On Pascal's Stop: "Cancel each active QA agent with task_cancel.
-\* Mark unlaunched batches, queued QA items and queued QA fixes stopped"
+\* On Stop, cancel active QA sessions and mark queued work stopped.
 Stop ==
   /\ StopEv /\ ~stopped /\ ~closed
   /\ stopped' = TRUE
@@ -741,15 +748,15 @@ Stop ==
   /\ qPend' = [s \in W |-> FALSE]
   /\ trim' = IF trim = "asked" THEN "stopped" ELSE trim
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, deps, qw,
-                 verdict, rq, qLost, findings, lost, po, poPend, poLost, poIn, epic,
+                 verdict, rq, qLost, findings, lost, plan, planPend, planLost, planIn, epic,
                  reopened, closed, crashes, fails, downs, linkUp, discovered,
                  qaFound, early, badCode, badReview, badStop>>
 
-\* HC/:186 Close "once each launched Cook and Product Owner is final and
+\* HC/:186 Close "once each launched Cook is final and
 \* settled, every queued batch ran, was cut or stopped, and every QA item and
 \* QA fix reported or was stopped".
 Quiet ==
-  /\ PoRunning = 0 /\ ~poLost /\ poPend = "none"
+  /\ PlanRunning = 0 /\ ~planLost /\ planPend = "none"
   /\ \A k \in Keys : bs[k] \in FinalB
   /\ \A s \in W : qAgents[s] = 0 /\ ~qPend[s] /\ qs[s] \in {"none", "done", "stopped"}
   \* Without Stop, a QA item whose card is delivered is registered, so it
@@ -762,20 +769,21 @@ Close ==
   /\ ~closed /\ Quiet /\ (stopped \/ findings = 0)
   /\ \/ stopped
      \/ active = 3
+  /\ ~stopped /\ Eligible /\ (\A x \in Epic : wv[x] # 0 => Delivered(x)) => epic = "closed"
   /\ closed' = TRUE
   /\ UNCHANGED <<ready, active, aligned, rv, wv, ts, deferred, cutPend, bs, deps,
-                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, po,
-                 poPend, poLost, poIn, epic, reopened, trim, stopped, crashes,
+                 qw, verdict, rq, qs, qAgents, qPend, qLost, findings, lost, plan,
+                 planPend, planLost, planIn, epic, reopened, trim, stopped, crashes,
                  fails, downs, linkUp, discovered, qaFound, early, badCode,
                  badReview, badStop>>
 
 Done == closed /\ UNCHANGED vars
 
 Next ==
-  \/ StartHandoff \/ WritePo \/ LosePoWrite \/ RetryPo \/ PoHandoffDone
-  \/ \E x \in Kinds : PoStopped(x)
-  \/ StartTriage \/ PoTriageDone \/ StartReview \/ PoAskTrim \/ LaunchTrim
-  \/ TrimEnds \/ PoReviewDone
+  \/ StartHandoff \/ WritePlan \/ LosePlanWrite \/ RetryPlan \/ PlanHandoffDone
+  \/ \E x \in Kinds : PlanStopped(x)
+  \/ StartTriage \/ PlanTriageDone \/ StartReview \/ PlanAskTrim \/ LaunchTrim
+  \/ TrimEnds \/ PlanReviewDone \/ EpicCheck
   \/ \E w \in W : Align(w) \/ DemoStop(w)
   \/ \E k \in Keys : CheckDemo(k) \/ Launch(k) \/ CookMerge(k) \/ CookDeliver(k) \/ CookCut(k) \/ CookStop(k)
   \/ \E x \in Tasks : CutLate(x)
@@ -789,11 +797,11 @@ Next ==
 \* environment choice. No fairness on Discover, LinkDown, the lost writes,
 \* Rebuild, QaFail, QaFalseFail and Stop.
 Fairness ==
-  /\ WF_vars(StartHandoff) /\ WF_vars(WritePo) /\ WF_vars(RetryPo)
-  /\ WF_vars(PoHandoffDone) /\ \A x \in Kinds : WF_vars(PoStopped(x))
-  /\ WF_vars(StartTriage) /\ WF_vars(PoTriageDone) /\ WF_vars(StartReview)
-  /\ WF_vars(PoAskTrim) /\ WF_vars(LaunchTrim) /\ WF_vars(TrimEnds)
-  /\ WF_vars(PoReviewDone)
+  /\ WF_vars(StartHandoff) /\ WF_vars(WritePlan) /\ WF_vars(RetryPlan)
+  /\ WF_vars(PlanHandoffDone) /\ \A x \in Kinds : WF_vars(PlanStopped(x))
+  /\ WF_vars(StartTriage) /\ WF_vars(PlanTriageDone) /\ WF_vars(StartReview)
+  /\ WF_vars(PlanAskTrim) /\ WF_vars(LaunchTrim) /\ WF_vars(TrimEnds)
+  /\ WF_vars(PlanReviewDone) /\ WF_vars(EpicCheck)
   /\ \A w \in W : WF_vars(Align(w)) /\ WF_vars(DemoStop(w))
   /\ \A k \in Keys : /\ WF_vars(CheckDemo(k)) /\ WF_vars(Launch(k))
                      /\ WF_vars(CookMerge(k)) /\ WF_vars(CookDeliver(k))
@@ -811,10 +819,10 @@ Spec == Init /\ [][Next]_vars /\ Fairness
 (* Intended rules (report section "Intended rules")                        *)
 (***************************************************************************)
 
-\* Rule 1: no Cook starts a task of a wave before a PO reported that wave ready
+\* Rule 1: no Cook starts a task of a wave before Head Chef verified readiness
 StartsInReadyWave == \A k \in Keys : bs[k] \in Launched => ready >= k[2]
-\* Rule 2: two Product Owner tasks never change one repository's plan at once
-OnePoAtATime == PoRunning <= 1
+\* Rule 2: two plan operations never change one repository's plan at once
+OnePlanAtATime == PlanRunning <= 1
 \* Rule 3: the demo batch never starts before each task of its wave's committed plan merged
 DemoAfterWave == ~early
 \* Rule 4: one QA task has at most one QA agent at a time
@@ -854,19 +862,19 @@ OneCookPerTask ==
   \A x \in Impl : Cardinality({v \in W : bs[<<x, v>>] \in Launched}) <= 1
 \* Added rule C: after Pascal's Stop, nothing new starts (HC/:182)
 NothingStartsAfterStop == ~badStop
-\* Added rule D: once a Product Owner task took the finding of a rejected
+\* Added rule D: once a plan operation took the finding of a rejected
 \* verdict, a triage or a due wave review, the plan holds the re-QA task,
 \* unless Stop came first (NA/nachos.md:138, HC/:118)
 RejectionGetsReQa ==
-  (verdict = "fail" /\ qaFound /\ findings = 0 /\ PoRunning = 0 /\ ~stopped)
+  (verdict = "fail" /\ qaFound /\ findings = 0 /\ PlanRunning = 0 /\ ~stopped)
     => rq # "none"
 \* Rule 9: each wave review starts once every batch of the wave is final,
 \* whatever happened to the demo
 ReviewStarts == <>(rv >= 1 \/ stopped)
-\* Rule 11 (liveness half): every pending finding reaches a Product Owner
-\* After Stop, no Product Owner task starts (HC/:182): a pending finding then
+\* Rule 11 (liveness half): every pending finding reaches planning
+\* After Stop, no plan operation starts (HC/:182): a pending finding then
 \* goes to the final report, and its finding issue stays on GitHub (HC/:83)
-FindingsReachPo == [](findings > 0 => <>(findings = 0 \/ stopped))
+FindingsReachPlan == [](findings > 0 => <>(findings = 0 \/ stopped))
 \* Rule 13: the run ends with the Head Chef's final report
 Ends == <>closed
 
@@ -889,11 +897,11 @@ NotQaRun          == ~(qs[1] = "run")
 NotQaDone         == ~(qs[1] = "done")
 NotQaStopped      == ~(\E s \in W : qs[s] = "stopped")
 NotQa2Run         == ~(qs[2] = "run")
-NotHandoffRuns    == ~(po["handoff"] > 0)
-NotTriageRuns     == ~(po["triage"] > 0)
-NotReviewRuns     == ~(po["review"] > 0)
-NotPoPending      == ~(poPend # "none")
-NotPoLost         == ~poLost
+NotHandoffRuns    == ~(plan["handoff"] > 0)
+NotTriageRuns     == ~(plan["triage"] > 0)
+NotReviewRuns     == ~(plan["review"] > 0)
+NotPlanPending      == ~(planPend # "none")
+NotPlanLost         == ~planLost
 NotQaLost         == ~(\E s \in W : qLost[s])
 NotDeferred       == deferred = {}
 NotCutPending     == cutPend = {}

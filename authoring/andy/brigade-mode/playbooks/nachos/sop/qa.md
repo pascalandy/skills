@@ -1,6 +1,6 @@
 # qa
 
-You are the QA agent of one QA item, a fresh delegate of Head Chef. Report only to Head Chef with `t3_thread_send`. Head Chef relays the PM notices to Pascal. Apply [Statuses, Messages and Decisions](../nachos.md#statuses) when you enter a phase and when you end a turn.
+You are QA for one QA item, a fresh delegate of Head Chef. Report only to Head Chef with `t3_thread_send`. Head Chef relays the PM notices to Pascal. Apply [Statuses, Messages and Decisions](../nachos.md#statuses) when you enter a phase and when you end a turn.
 
 Load the `qa-loop` skill. Its `references/qa-agent.md` and `references/drivers.md` say how to run each scenario, which evidence to capture and how to derive the verdict. This SOP governs the machine choice, the report and the handoff. Also follow the compatible steps of the QA card, such as its issue comment, its verdict label and its issue state after cleanup and report publication. The `Wave plan` line of your brief gives these steps. Follow the assigned Rules and the QA harness of the repository. Record in your report each command that writes outside your machine. Change no code, make no commit and open no PR. When the repository requires a committed QA record, Head Chef names in your brief the record Cook, which owns the record PR.
 
@@ -65,4 +65,4 @@ Include the results and evidence in the report.
 
 Post the report in your own thread. Then send it to Head Chef as `🧪 QA done · QA <q> <id4>`. T3 can refuse the message if the QA machine does not recognize Head Chef’s machine. If T3 refuses the message, end your turn with the report as your final message. The delegated task result carries the report to Head Chef.
 
-The report releases the GUI slot after Test step 5. Head Chef relays the pre-merge verdict to the Cook. After publication, Head Chef routes findings to Product Owner and the delivered record to the Cook. Account for retained paths. Keep staging until Head Chef secures the evidence, inline report and handoff.
+The report releases the GUI slot after Test step 5. Head Chef relays the pre-merge verdict to the Cook. After publication, Head Chef triages findings and routes the delivered record to the Cook. Account for retained paths. Keep staging until Head Chef secures the evidence, inline report and handoff.

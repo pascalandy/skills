@@ -1,17 +1,15 @@
 service-tier = "standard" # Launching role: default for thread and delegate selections
 runtime-mode = "inherit" # All threads: retain inherited modes throughout the run
-pr-assignee = "pascalandy" # Cook and Product Owner: assign every PR
-retro-max-issues = 2 # Head Chef, Cook and Product Owner: issue limit per thread per retro
+pr-assignee = "pascalandy" # Cook and Head Chef: assign every PR
+retro-max-issues = 2 # Head Chef and Cook: issue limit per thread per retro
 
 [head-chef]
 max-parallel = 4 # Head Chef: simultaneous Cooks when Decisions allow parallel
 retro = true # Head Chef: run its closing retros
 
-[product-owner]
-agent = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: Product Owner selection
-review-1 = { instance = "codex", model = "sol" } # Product Owner: first reviewer of a plan PR
-review-2 = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Product Owner: second reviewer, once review 1 has ended
-retro = true # Product Owner: run its closing retros
+[plan-review]
+review-1 = { instance = "codex", model = "sol" } # Head Chef: first reviewer of a plan PR
+review-2 = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: second reviewer, once review 1 has ended
 
 [cook]
 agent = { instance = "codex", model = "sol", reasoning-level = "high" } # Head Chef: Cook selection
@@ -25,7 +23,7 @@ watch-on-codex = { instance = "codex", model = "terra" } # Head Chef on Codex: s
 watch-minutes = 15 # Watchdog: schedule interval
 
 [qa]
-agent = { instance = "codex", model = "sol", reasoning-level = "medium" } # Head Chef: QA agent selection
+agent = { instance = "codex", model = "sol", reasoning-level = "medium" } # Head Chef: QA selection
 
 [loop-1] # Cook: reviewer of loop 1, on each high PR; review-loop owns the round budget
 reviewer = { instance = "codex", model = "sol" }

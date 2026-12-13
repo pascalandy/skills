@@ -137,7 +137,7 @@ breaks = "StartsAfterVerdict"
 
 [[mutation]]
 scenario = "Wave.gate"
-off = ["RPoCloses"]
+off = ["RCloseRejected"]
 breaks = "Ends"
 
 [[mutation]]
@@ -215,11 +215,11 @@ breaks = "EpicClosesClean"
 scenario = "Wave.gate"
 off = ["RReplace"]
 breaks = "nothing"
-why = "RPoCloses closes the rejected QA issue after the re-QA task passes, so the old blocker opens the gate at the correct time"
+why = "RCloseRejected closes the rejected QA issue after the re-QA task passes, so the old blocker opens the gate at the correct time"
 
 [[mutation]]
 scenario = "Wave.gate"
-off = ["RReplace", "RPoCloses"]
+off = ["RReplace", "RCloseRejected"]
 breaks = "Ends"
 
 [[mutation]]

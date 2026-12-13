@@ -35,6 +35,9 @@
 - A record-only **Batch** delivers a QA record in a **PR**
 - A **Blocker** makes one **Card** wait for another
 - A **Barrage** reviews the **Stack** of a **Batch**
+- A **Primary role** coordinates the **Wave** or owns a **Batch** at a time
+- A **Supporting role** can verify a **Batch** without taking ownership of it
+- The closing **Stack** of an **Epic** changes hands within the same **Batch**
 
 ## Grooming (groom:)
 
@@ -51,3 +54,4 @@
 - A **PR** can be **Ready for review** before it is **Merge-ready**
 - A **Review thread** belongs to one **PR**
 - A **Label** marks an **Issue** or a **PR**
+

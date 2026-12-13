@@ -21,13 +21,11 @@
 - PM
   - Role: the user in a wave plan, who approves each checkpoint, watches the demo of each wave and does the UAT
   - Note: `rolling-wave-planning`, section Actors, defines each actor of a plan
-- Product Owner
-  - Role: the agent session that writes and revises the plan, and the only actor that edits `plan/`
-  - Note: the nachos route of `brigade-mode` gives this role the same duties
 - Implementer
-  - Role: the agent session that executes one task from its brief
+  - Role: the agent session that executes assigned tasks from their briefs
 - Coordinator
-  - Role: the session that starts the implementer and QA sessions; the PM when no agent has this role
+  - Role: the single session that maintains the wave plan and coordinates execution when requested
+  - Note: Head Chef in Nachos. The separate Product Owner role is retired. Outside a brigade, the session running `rolling-wave-planning` works on behalf of the PM
 
 ## Brigade (kitchen:)
 
@@ -37,8 +35,20 @@
 - Product Manager
   - Role: the user managing one project, who decides what to build and has the last word
 - Head Chef
-  - Role: the thread the user talks to; it splits the plan into batches and guides the Cooks, and never edits code
+  - Role: primary role that coordinates delivery, maintains the plan and handles plan PRs
+  - Limit: leaves implementation and its PRs to Cooks
 - Cook
-  - Role: owns its worktree and stack, and implements each card of its batch
+  - Role: primary role that owns a batch, its worktree and its stack until delivery or transfer
+- Epic Check Cook
+  - Role: the Cook who takes over the closing stack and closes the Epic issue when every closure condition holds
+  - Note: a specialization of Cook, with one owner at a time
+- QA
+  - Role: supporting role that independently tests acceptance, supplies evidence and publishes its verdict
+  - Note: the QA agent of the QA glossary. It can block a merge
+- Reviewer
+  - Role: supporting role that examines a proposed change and returns a review verdict
+  - Note: the shared lifecycle Reviewer
+- Tool-call delegate
+  - Role: supporting role that executes a bounded assignment for its lead
 - Watchdog
-  - Role: a hidden delegate, scheduled in its own thread, that wakes or reports stalled and failed work
+  - Role: supporting role that wakes or reports stalled and failed work

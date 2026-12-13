@@ -410,7 +410,7 @@ changes nothing. Writers that bypass this command do not take the lock.
 examples:
   uv run scripts/watch.py set watch.toml qa-7 lastReceivedPhase=done
   uv run scripts/watch.py set watch.toml cook-2.1 reportReceived=true hold=false
-  uv run scripts/watch.py set watch.toml po-1 'outcome="merged #12"'
+  uv run scripts/watch.py set watch.toml head-chef 'planRevision="abc123"'
   uv run scripts/watch.py set --dry-run watch.toml cook-2.1 'progressSince="2026-12-07T10:00:00Z"'
   uv run scripts/watch.py set --timeout 30s watch.toml head-chef reportReceived=true"""
 

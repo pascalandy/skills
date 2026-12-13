@@ -4,9 +4,9 @@
 (* is not finished.                                                        *)
 (*                                                                         *)
 (* The waves are the rows 1..Rows of the wave table, in table order. A row *)
-(* that is `absent` is a wave that the Product Owner can still create: a   *)
+(* that is `absent` is a wave that the Coordinator can still create: a   *)
 (* row of Insertable is an inserted wave such as W01B, and the last row is *)
-(* a wave added at the end. The Product Owner can plan ahead at any time. *)
+(* a wave added at the end. The Coordinator can plan ahead at any time. *)
 (*                                                                         *)
 (* Each constant that starts with R is one rule of the skill. A mutation   *)
 (* sets one rule to FALSE, and an invariant or a property must then break. *)
@@ -29,7 +29,7 @@ VARIABLES
   loc,      \* the row whose wave file has the task as `todo`, or 0
   ended,    \* the task is done or dropped
   carries,
-  review    \* TRUE while the Product Owner does a wave review
+  review    \* TRUE while the Coordinator does a wave review
 
 vars == <<status, current, loc, ended, carries, review>>
 
@@ -62,7 +62,7 @@ StartReview ==
   /\ review' = TRUE
   /\ UNCHANGED <<status, current, loc, ended, carries>>
 
-\* An implementer finishes the task, or the Product Owner drops it
+\* An implementer finishes the task, or the Coordinator drops it
 Finish ==
   /\ ~ended
   /\ loc \in Active

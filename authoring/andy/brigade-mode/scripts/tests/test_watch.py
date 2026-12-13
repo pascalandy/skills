@@ -58,7 +58,7 @@ lastReceivedPhase = "🧪"
 hold = false
 reportReceived = false
 
-[[forProductOwner]]
+[[planInputs]]
 url = "https://github.com/example/widget/issues/7"
 """
 
@@ -300,8 +300,8 @@ def test_an_unknown_slot_exits_2_and_leaves_the_file_byte_identical(
         (WATCH.replace('\nreplacedBy = "thread-7b"', ""), "2 records"),
         (
             WATCH.replace(
-                "reportReceived = false\n\n[[forP",
-                'reportReceived = false\nreplacedBy = "split"\n\n[[forP',
+                "reportReceived = false\n\n[[planInputs]]",
+                'reportReceived = false\nreplacedBy = "split"\n\n[[planInputs]]',
             ),
             "replacedBy",
         ),
@@ -352,10 +352,10 @@ def test_a_field_of_the_wrong_type_answers_one_error_naming_it(
 
 
 def test_a_record_field_that_is_a_table_is_refused(watch: Path) -> None:
-    text = f'{WATCH}\n[[slots]]\nslot = "po-1"\nthreadId = ""\n[slots.meta]\nwave = 3\n'
+    text = f'{WATCH}\n[[slots]]\nslot = "cook-8.1"\nthreadId = ""\n[slots.meta]\nwave = 3\n'
     watch.write_text(text, encoding="utf-8")
 
-    result = run("set", str(watch), "po-1", "meta=1")
+    result = run("set", str(watch), "cook-8.1", "meta=1")
 
     assert result.returncode == 1
     assert "is a table" in answer(result)["errors"][0]

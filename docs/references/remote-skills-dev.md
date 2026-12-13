@@ -89,7 +89,7 @@ A mode's routes run through that mode's SKILL.md.
 - `modernize`: Use when asked to rebase or modernize an old PR.
 - `qa-loop`: Use when the user says 'qa loop', asks for QA or a functional review of a running app, or when another skill hands over a change or a wave for QA.
 - `right-sized-architecture`: Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size.
-- `rolling-wave-planning`: Use as the Product Owner of a rolling-wave plan: breaking a project into waves, capturing an idea, preparing any wave for implementation, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead.
+- `rolling-wave-planning`: Use to create and maintain a rolling-wave plan, capture ideas, prepare waves, triage findings, report progress and sync plan/ to GitHub. In Nachos, Head Chef coordinates the plan. An agent working one task follows its brief instead.
 - `rust`: Use when writing, fixing, or reviewing Rust code, setting up a new Cargo crate or workspace, adding lints or a check recipe to an existing Rust project, or when a Clippy lint, a failing test, or a borrow-checker error tempts a shortcut.
 - `statechart`: Use only when explicitly invoked as `statechart`.
 - `takeover`: Use when asked to take over a PR, branch, or agent thread.

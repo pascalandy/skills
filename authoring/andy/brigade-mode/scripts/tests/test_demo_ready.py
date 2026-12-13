@@ -73,7 +73,7 @@ class Plan:
         self.closed[brief_id] = list(labels)
 
     def commit(self) -> None:
-        """The Product Owner's plan PR: the wave file and its graph file."""
+        """Head Chef's plan PR: the wave file and its graph file."""
         head = (
             "---\nid: W01\nproject: ACME\nstatus: active\nlabel: wave:W01\n"
             'skill_version: "4.2.0"\nexecutor: agent\n---\n\n# W01: x\n\n## Epics\n\n'

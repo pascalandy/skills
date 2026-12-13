@@ -56,7 +56,7 @@ What the change in progress adds or modifies. `qa-loop` tests it.
 When QA accepts a change, move its rows from `Current` to `Regression`. Fill `Accepted at` with the accepted commit. A row that replaces an older regression scenario takes its place.
 
 - Outside a plan, the author does the promotion in the same pull request
-- In a wave plan, the Product Owner does the promotion at the wave review
+- In a wave plan, the Coordinator promotes accepted scenarios at the wave review
 
 ## Regression at the end of a wave
 

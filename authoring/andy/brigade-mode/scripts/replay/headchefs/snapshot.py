@@ -151,7 +151,7 @@ def _role(title: str) -> Role:
         batch, number = cook.groups()
         paint = COOK_STYLES.get(batch, ("cook2-1", "cook3-1")[int(number) % 2])
         return "production", paint, f"Cook {batch}.{number}", "cooks"
-    # Runs from before rolling-wave-planning 3.3.0 name this role Planner (#1314)
+    # Historical runs retain retired planning titles in the production lane.
     owner = re.match(r"(Product Owner|Planner)\b", role_title)
     if owner:
         return "production", "plan", owner[1], None
