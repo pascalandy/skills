@@ -25,7 +25,7 @@ Choose what to emphasize by what the reader needs to do. Adapt the language and 
 
 Keep the essentials together. Give each rule one home. Link to optional details where they matter and say when to read them.
 
-When agents rely on the document for instructions or reference, use `$writing-for-agents` for the requested review or edit. Apply skill-specific checks only to skills.
+When creating, editing, or reviewing instructions or references for agents, use `$writing-for-agents` for wording and validation. Apply skill-specific checks only to skills. Follow the active `docs` mode and this playbook for workflow, checkpoints, exports, Wiki Map checks, and reporting.
 
 ## Capture a change, decision, or artifact
 
@@ -37,7 +37,7 @@ For `ChangeCapture`, `RationaleCapture`, or `ArtifactDocumenter`, gather evidenc
 ### Documentation update loop
 
 1. Draft the smallest durable update the evidence supports. Keep guesses about intent and future plans out of the facts.
-2. Reload and use `write-with-clarity` to tighten the prose while preserving facts, rationale, scope, and placement.
+2. For prose people will read, reload and use `write-with-clarity` to tighten the wording while preserving facts, rationale, scope, and placement.
 3. Apply, propose, or export the update as requested. Check accuracy, canonical placement, duplication, and cross-references against the evidence and documentation map before running the Wiki Map prefilter.
 
 ### Wiki Map prefilter after capture
