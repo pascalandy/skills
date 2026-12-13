@@ -155,15 +155,15 @@ set -Eeuo pipefail
 export LC_ALL=C GIT_NO_REPLACE_OBJECTS=1
 base=$1 head=$2 trunk=$3 pr=$4 metadata=$5
 shift 5
-(($# > 0 && $# % 3 == 0))
+(($# > 0 && $# % 3 == 0)) || exit 1
 remote="refs/remotes/origin/$trunk"
-[[ $(git symbolic-ref refs/remotes/origin/HEAD) == "$remote" ]]
+[[ $(git symbolic-ref refs/remotes/origin/HEAD) == "$remote" ]] || exit 1
 tip=$(git rev-parse --verify --end-of-options "$remote^{commit}")
 default=$(git ls-remote --symref origin HEAD)
-[[ $default == "ref: refs/heads/$trunk"$'\tHEAD\n'"$tip"$'\tHEAD' ]]
-[[ $(git rev-parse --verify --end-of-options "$head^{commit}") == "$head" ]]
+[[ $default == "ref: refs/heads/$trunk"$'\tHEAD\n'"$tip"$'\tHEAD' ]] || exit 1
+[[ $(git rev-parse --verify --end-of-options "$head^{commit}") == "$head" ]] || exit 1
 fork=$(git merge-base --all "$tip" "$head")
-[[ $fork == "$base" ]]
+[[ $fork == "$base" ]] || exit 1
 actual=$(git -c core.quotePath=false diff-tree -r --raw --no-abbrev --no-renames --ignore-submodules=none "$base" "$head" | sort)
 expected=$(
   while (($#)); do
@@ -174,7 +174,7 @@ expected=$(
     shift 3
   done | sort
 )
-[[ $actual == "$expected" ]]
+[[ $actual == "$expected" ]] || exit 1
 jq -es --arg pr "$pr" --arg head "$head" --arg trunk "$trunk" '
   length == 1 and (.[0] | .url == $pr and .headRefOid == $head
     and .baseRefName == $trunk and .closingIssuesReferences == [])
