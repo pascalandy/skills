@@ -10,7 +10,8 @@ This glossary is for Pascal designing a brigade. It describes the live route, na
 | Product Manager | The user managing one project. Decides what to build and why, and has the last word | Not renamed. The user, USER in the CU diagrams |
 | Product Owner | Writes and revises the wave plan for the Head Chef: hands off a wave, reviews a finished wave and writes the next wave's tasks, triages work the plan did not include and lists what waits on the Product Manager. The only role that edits `plan/` | New. The planner of rolling-wave-planning before 3.3.0 |
 | Head Chef | Bridges needs and requirements, splits batches, creates each Cook's worktree and launches its Cook. Settles a gate doubt itself; only a hard stop goes to the Product Manager, never a merge permission | New |
-| Cook<n> | Owns its worktree and stack, and implements every card of its batch. Writes docs, watches PRs, delegates reviews, triages findings, then merges, releases and closes its batch | COD<n> |
+| Cook<n> | Owns one worktree and stack, implements each card, writes docs and runs the first review loop. For a closing stack it hands over to Epic Check | COD<n> |
+| Epic Check Cook | Fresh successor in the same slot. Owns the Epic council, requests independent QA, runs Full, fixes issues, merges and certifies delivery. The Product Owner closes the Epic at wave review | New |
 | Watchdog | The Head Chef's hidden delegate, scheduled in its own thread. Wakes a thread whose last turn failed, and reports a failure that persists or a thread that ends without its report | New |
 | QA agent | The Head Chef’s independent delegate. Tests the closing revision against acceptance criteria and scenarios. The Cook receives the verdict through the Head Chef. Published findings go to a Product Owner | New |
 
