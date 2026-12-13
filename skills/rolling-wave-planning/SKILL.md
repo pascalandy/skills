@@ -175,7 +175,7 @@ Before you write the plan to GitHub or read issue states from GitHub, read [GitH
 9. Write W01 at `active` detail: epics with `Traces` and `Executor`, a full brief with its graph block for each task, and QA tasks
    - Plan the QA tasks as [Quality assurance](#quality-assurance) says
    - Add the [demo task](#demo)
-   - Add every triggered mandatory project gate before discretionary Epic Checks, plus the scope bullets of the [maturity checkpoints](#maturity-checkpoints). Preserve repository-required pre-PR or pre-QA checks
+   - Add the tasks and the scope bullets of the [maturity checkpoints](#maturity-checkpoints)
 10. Write W02 at `planned` detail
 11. Keep each later wave `proposed`
 12. Log `D001`: the initial waves and the reason for them
@@ -407,7 +407,7 @@ For each open `discovery` or `qa-finding` issue that has no task, the Product Ow
 
 ## Quality assurance
 
-The implementer owns fast checks, proof evidence and the Full check. Independent final QA verifies the closing candidate before a discretionary Full check; mandatory repository gates keep their required order. The QA agent returns proof and evidence through the Coordinator. The QA issue remains untouched until publication readiness after merge. CI and author checks cannot supply an independent QA verdict.
+The implementer owns the fast checks and Full. Independent QA verifies each acceptance criterion before discretionary Full and returns its verdict through the Coordinator. Mandatory repository gates keep their required order. The QA issue stays untouched until it is ready for publication.
 QA is a test by the QA agent, on the QA machine, with no implementation context.
 QA is not UAT: see [Actors](#actors).
 
@@ -474,7 +474,7 @@ QA proves the work to the agents. The demo task tells the PM what to watch: what
 
 ## Maturity checkpoints
 
-Do these checkpoints in Procedure A and at each wave review, before launching discretionary Epic Checks. A mandatory checkpoint whose trigger is true adds its task, unless the PM waives it. An optional checkpoint adds its task only when the PM chooses it. Log each waiver as a decision. Keep repository-required early gates in their required order.
+Do these checkpoints in Procedure A and at each wave review. A mandatory checkpoint whose trigger is true adds its task, unless the PM waives it. An optional checkpoint adds its task only when the PM chooses it. Log each waiver as a decision.
 
 - **CI baseline** (always, the first task of W01): a chore task writes the agent file, a `justfile` and a lefthook pre-commit configuration.
   - Document how to run [fast and full checks](references/wave-file.md#verification-scope). A new project can start with one complete `just check` for both. `just signoff` refuses a dirty tree, runs the required checks on the pushed HEAD, and posts a green status with `gh signoff`

@@ -171,14 +171,14 @@ States as a task. A `done` QA task has one verdict: `accepted`, `accepted-with-f
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|
 | Q1 | none → `todo` | PO | [Which QA tasks to plan](../SKILL.md#which-qa-tasks-to-plan), or a re-QA task after `rejected` | Sub-issue with the label `qa` | actor | `RReQa` |
-| Q2 | `todo` → in work | QA agent | For final epic QA, the proof run may start when the full candidate is ready, without claiming or writing the issue. Publication requires this QA task to be [ready](#ready), with no implementation context. For other QA, readiness precedes testing | Assignee only for a claimed publication or ordinary QA session | `--ready` for issue publication | `RQaBlocked` |
-| Q3 | in work → `done` with a verdict | QA agent | The matching report and findings are published only after the QA task is ready. A `rejected` verdict has one finding or more | One verdict label. The issue closes, unless Q4 applies | graph | `RRejectedFinding` |
+| Q2 | `todo` → in work | QA agent | The QA issue is [ready](#ready). The independent agent claims it for publication of final QA or for ordinary testing | Assignee | `--ready` | `RQaBlocked` |
+| Q3 | in work → `done` with a verdict | QA agent | The report and findings are on the claimed issue. A `rejected` verdict has one finding or more | One verdict label. The issue closes, unless Q4 applies | graph | `RRejectedFinding` |
 | Q4 | `done` with `rejected` → its issue stays open | QA agent | A task names the QA task in `blocked_by` | The issue stays open, with `qa:rejected` | `--ready` | `RKeepOpen` |
 | Q5 | Q4 → issue closed | PO | The last QA task of its chain of re-QA tasks has a passing verdict, or the PM waived it | The issue closes | actor | `RPoCloses` |
 | Q6 | `todo` → `dropped` | PO | The PM waives the QA task, or its epic is dropped. The same commit removes it from each `blocked_by` | The issue closes as not planned | graph | `RDropCleans`, `RWaivedCounts` |
 | Q7 | `todo` → `carried→WNN` | PO, in a wave review | It has no verdict | The wave label changes | graph | `RCarry` |
 
-- Proof attempts do not change QA task state. A publication session in work that has no verdict goes back to `todo` as a task does: the Coordinator releases it (row T10 of [Task](#task))
+- Proof attempts do not change QA task state. A QA task in work that has no verdict goes back to `todo` as a task does: the Coordinator releases it (row T10 of [Task](#task))
 - The re-QA task of a `rejected` QA task is a later QA task of its epic, and its `verifies` names the fix tasks. It replaces the rejected QA task in each `blocked_by` that names it (`RReplace`)
 - A triage adds a task to the `verifies` of a QA task only while that QA task is `todo` and no QA agent has it. A verdict covers the tasks that the QA agent tested
 - A verdict never changes. A second test of the same work is a new QA task
@@ -204,7 +204,7 @@ When the PM waives the finding of a `rejected` QA task that has no re-QA task, t
 
 States of the epic issue: open, open with `needs-replan`, and closed.
 
-**Epic closure rule:** only the Product Owner closes or reopens an Epic, at wave review. Closure requires all these conditions:
+**Epic closure rule:** the Product Owner closes an Epic at wave review and reopens it whenever E5 applies. Closure requires all these conditions:
 
 1. Each task is `done` or `dropped`
 2. Each QA task that is not `dropped` has a verdict
