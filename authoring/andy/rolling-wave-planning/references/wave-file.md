@@ -4,16 +4,18 @@ Read this file before you write a file in `plan/waves/`, a task brief, a QA brie
 
 ## Verification scope
 
-When writing or revising an active wave, read the repository's agent file and check recipes. Record the commands it supports. Use the same rule for carried tasks and fixes.
+When writing or revising a wave, read the repository's agent file and check recipes. Record the commands it supports. Use the same rule for carried tasks and fixes.
 
 - **Fast check**. Put the affected checks in the task's `Verify` line. Run them after each subtask and on the finished task. Keep task-specific acceptance tests. A fast pass is partial evidence
-- **Full check**. Put the complete suite and the required evidence in the epic entry. Identify the work that completes the epic. Its implementer runs the full check on the final revision, at the point the repository requires, and records the command, result, revision and any required CI evidence. Include earlier work when the epic spans several PRs or waves
+- **Full check**. Put the complete suite and required evidence in the epic entry. Identify the work that completes the epic. The closing implementer runs it on the final candidate and records command, result, revision and required CI evidence. Include earlier work when an epic spans several PRs or waves. A discretionary full check waits until independent final QA passes. Run it earlier only when repository policy makes it mandatory before QA or before the closing PR can open; record that constraint and retain the post-QA run if policy requires it
 
 If the repository has only one complete suite, use it at both levels. A changed-files command counts as full only when it runs the entire suite. If no complete suite exists, plan it in the CI baseline or a prerequisite task. Keep any stricter repository checks and signoff requirements.
 
-Plan [final epic QA](qa-task.md#final-epic-qa) on that same revision. Keep the tested tasks in `verifies`. Name the implementer who receives the QA result via the Coordinator. Give the QA agent the expected behavior without implementation context.
+Apply repository ordering before this default: Mixtape requires Full before the closing PR opens and formal QA after merge; this sequence does not replace that post-merge task. Nicely uses affected checks during development, then after QA runs `epic-close` when permitted and requires local Full plus full CI on the exact closing PR head. Mandatory earlier CI selection remains outside this schedule. Do not silently move a repository gate; record the exception in the epic entry. A strict QA-first rollout for a repository whose policy requires Full before QA needs that repository's policy changed first.
 
-During wave review, verify the evidence against the [epic closure rule](state-machines.md#epic). Keep the epic open if proof is missing, failed or stale. Record what the implementer must rerun before the next closure attempt. Reviews and QA remain separate.
+Plan [final epic QA](qa-task.md#final-epic-qa) for the combined closing candidate. Keep the tested tasks in `verifies`. Name the closing implementer who receives the result through the Coordinator. Give QA expected behavior without implementation context. The plan keeps its existing Task and QA issues; Epic Check is an operational assignment in Nachos, not a plan item or graph edge.
+
+During wave review, verify proof and publication against the [epic closure rule](state-machines.md#epic). Keep the epic open if evidence is missing, failed or stale. Record what the implementer must rerun before another QA pass. Proof is the unclaimed pre-merge QA run and its evidence; publication is the later issue update once its dependencies are closed. Publication repeats no tests. An F5 finding recheck is a separate run on the default branch.
 
 The example uses a repository with separate fast and full recipes. Substitute the commands and CI requirements of the target repository.
 
@@ -86,7 +88,7 @@ One sentence.
   - [ ] FR-03: A wrong password shows an error and does not create a session
 - Final epic QA: test the combined E04 revision before merge. Check each task's Acceptance and Verify. Send the verdict and evidence to the closing implementer via the Coordinator. Repeat after a fix. Publish once the issue is ready and the tested tree matches.
 - Traps: Want: each scenario run once with its evidence. Not: a full audit of the screens.
-- Output: QA report comment, verdict label and one issue per finding; PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs in the PM conversation, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each new or changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
+- Output after the QA issue is ready: QA report comment, verdict label and one issue per finding; PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs in the PM conversation, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each new or changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
 - Record owner: <local worker or implementer when this run proves its own task>; record PR implementer: <owner of required checks and merge under the project's delivery instructions>. Name the durable run root, evidence/import recipes and repository record path, such as `docs/qa/<run>.json`. The QA session makes no commit or PR; the local owner commits the delivered run record for the small record PR
 - Evidence handoff: <authorized transfer actor, durable inline-PNG relay folder on the coordinator's machine outside worktrees/caches, recipient machine and transfer recipe>; confirm copies and delivered run record are readable there
 - Ready review: Product Owner, YYYY-MM-DD, plan checks pass
