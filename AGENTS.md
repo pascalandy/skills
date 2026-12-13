@@ -4,7 +4,9 @@
 
 ## Change a skill
 
-Load `writing-great-skills` before creating, changing, or refactoring a skill. It decides how a skill is written, including its trigger; this file decides where the skill lives and how it ships
+Before creating, editing, renaming, or removing a skill or its supporting files, follow [writing-great-skills](authoring/matt/writing-great-skills/SKILL.md) using the local [writing-for-agents](authoring/matt/writing-for-agents/SKILL.md). This file decides where the skill lives and how it ships
+
+If `skill-impact` is available, run it once for the change, starting before the first edit. Otherwise assess impact here. Read the [SDLC ontology](docs/ontology/README.md) for the relevant terms, relations, actors, and defining skills. Search `AGENTS.md` and `authoring/` for the names and terms before and after the change. Trace direct callers and relevant indirect paths in the source. A reference points to data or a convention. A skill call asks for work. Check which conditions actually apply
 
 Never set `disable-model-invocation: true` in skill frontmatter or `policy.allow_implicit_invocation: false` in Codex metadata. Agents may invoke skills when relevant
 
