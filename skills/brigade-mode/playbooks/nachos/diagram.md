@@ -1,146 +1,75 @@
-# CU1. How Nachos delivers a wave
+# Nachos · One wave under the Head Chef
 
-Pascal owns the scope. The Head Chef reads the wave plan and assigns work to Cooks. Only the Product Owner edits `plan/`. If `Plan ready` already names a wave that agents can start, the Head Chef can skip a new Product Owner hand-off.
-
-Follow two independent Epics in W01 from top to bottom. The numbering here includes preparation before the [Nachos process](nachos.md#process) begins.
-
-## 0. Pascal prepares the wave
-
-Before starting Nachos, Pascal uses `rolling-wave-planning` to prepare the wave and chooses the scope to run.
-
-## 1. The Head Chef launches two Cooks
+Pascal prepares W123 with `rolling-wave-planning`. The Head Chef coordinates the wave. The example follows Cook 1 in detail while Cook N works on an independent Epic.
 
 ```mermaid
 sequenceDiagram
-    accTitle: From a prepared wave to two parallel Cooks
-    accDescr: Pascal selects W01. The Head Chef reads the plan, arms the Watchdog and prepares a brief for each Cook. Cook 1 and Cook 2 take independent epics.
+    accTitle: W123 from planning to Epic closure
+    accDescr: Pascal prepares W123. The Head Chef checks readiness and launches independent Cooks. Each Cook runs fast checks on Subtasks and Tasks. Loop 1 reviews one high PR at a time. Loop 2 reviews the whole stack. Closing an Epic requires a full check and the QA and finding conditions.
     participant P as Pascal
     participant H as Head Chef
-    participant O as Product Owner
-    participant A as Cook 1
-    participant B as Cook 2
-    Note over P: 0. Prepare W01 with<br/>rolling-wave-planning
-    P->>H: Run W01
-    H->>H: Read the plan and W01
-    H->>H: Arm the Watchdog
-    H->>H: Check Plan ready for W01
-    opt W01 needs a hand-off
-        H->>O: Check W01
-        O->>O: Verify the published plan
-        O-->>H: Plan ready for W01
-    end
-    Note over H,B: Launch only with agent_ready = true for W01
-    H->>H: Map dependencies and files<br/>Prepare each Cook's brief
-    par Epic E01
-        H->>A: Assign E01 and its Tasks
-        A->>A: Implement E01
-    and Epic E02
-        H->>B: Assign E02 and its Tasks
-        B->>B: Implement E02
-    end
-```
-
-If the latest `Plan ready` report identifies no wave that agents can start, the Head Chef requests a [hand-off](sop/product-owner.md#task) from the Product Owner and waits. The Product Owner checks the published plan and sends blocking PM items through the Head Chef to Pascal.
-
-The Head Chef normally assigns one Epic to one Cook. A blocker or a shared file can require splitting an Epic. Cooks can [work in parallel](nachos.md#decisions) within `max-parallel` when their Tasks share no changed file and no blocker connects them in either direction. When in doubt, the Head Chef runs them in sequence.
-
-## 2. Each Cook implements Tasks and checks the Epic outcome
-
-Follow Cook 1 through E01. Cook 2 follows the same steps for E02. Each Task adds one PR to the stack. Optional Subtasks such as `E01-T01-S1` are steps inside the PR for `E01-T01`.
-
-```mermaid
-sequenceDiagram
-    accTitle: Two review scopes for one Epic
-    accDescr: The Cook implements each Task and its Subtasks. Loop 1 reviews a high PR before the next Task. In Loop 2 two reviewers check the whole stack against the Epic outcome.
     participant C as Cook 1
-    participant R as Loop 1 reviewer
-    participant A as Loop 2 seat 1
-    participant B as Loop 2 seat 2
+    participant N as Cook N
+    participant R as Reviewers
+    participant Q as QA agent
+
+    Note over P: 0. Prepare W123 with<br/>rolling-wave-planning
+    P->>H: Run W123
+    H->>H: Read the plan and W123
+    H->>H: Plan ready · agent_ready = true
+    H->>H: Prepare the hand-off<br/>Map dependencies and files
+    H->>H: Arm the Watchdog
+
+    Note over P,Q: 1. Assign independent Epics in parallel
+    par Epic E01
+        H->>C: Assign E01 and its Tasks
+    and Epic E02
+        H->>N: Assign E02 and its Tasks
+    end
+
+    Note over P,Q: 2. Implement one Task at a time
     loop Each Task in plan order
-        C->>C: Implement the Task<br/>and its Subtasks
-        C->>C: Open one PR<br/>Set its review tier
-        opt Review tier is high
-            C->>R: Loop 1 on this PR
-            R-->>C: Findings
-            C->>C: Resolve findings<br/>Finish Loop 1
+        loop Subtasks
+            C->>C: Implement one step<br/>Run the fast check
+        end
+        C->>C: Finish the Task<br/>Run the fast check
+        C->>C: Open one PR for the Task<br/>Determine its review tier
+        opt High PR only
+            loop Loop 1 · Single PR
+                C->>R: Review this change
+                R-->>C: Findings or approval
+                C->>C: Fix and rerun checks<br/>when needed
+            end
         end
     end
-    C->>C: Update docs and release content<br/>Run Loop 1 on any new high PR
-    Note over C,B: Loop 2 · Epic council<br/>Does the stack deliver the Epic outcome?
-    par First seat
-        C->>A: Review the whole stack
-        A-->>C: Findings and score out of 10
-    and Second seat
-        C->>B: Review the same stack
-        B-->>C: Findings and score out of 10
+
+    Note over P,Q: 3. Check the Epic outcome
+    C->>C: Update docs and release content
+    loop Loop 2 · Epic council
+        C->>R: Review the whole stack<br/>in two parallel seats
+        R-->>C: Findings and scores
+        C->>C: Fix and rerun checks<br/>when needed
     end
-    C->>C: Resolve findings<br/>Repeat as needed
-```
+    C->>C: Prove acceptance criteria
+    C->>C: Run the full check<br/>on the final Epic revision
+    C-->>H: Full result and SHA
 
-[Loop 1](sop/cook-run.md#loops) reviews the changes in one `high` PR. A `low` PR skips Loop 1. **Loop 2**, the epic council, covers everything that will merge together, even a single PR. Both reviewers check whether that work and any earlier merged PRs for the Epic deliver its **Outcome**. The example shows one round of each loop and omits [fast track](nachos.md#vocabulary).
-
-## 3. The Cook delivers and the Product Owner reviews the wave
-
-```mermaid
-sequenceDiagram
-    accTitle: From proof to the next wave
-    accDescr: The Cook proves acceptance criteria and merges when permitted. The Head Chef starts independent QA on merged work. The Product Owner triages new work and reviews the wave after delivery and QA.
-    participant C as Cook 1
-    participant H as Head Chef
-    participant Q as QA agent
-    participant O as Product Owner
-    C->>C: Prove acceptance criteria<br/>Check the merge gates
-    opt Doubt or hard stop
-        C->>H: Batch ready
-        H-->>C: Merge, Rework or Hold
-    end
-    Note over C,H: Continue when<br/>the merge is allowed
-    C->>H: Batch merging
-    C->>C: Merge the stack
+    Note over P,Q: 4. Deliver and verify closure
+    C->>C: Merge when all gates pass
     C-->>H: Cards merged
-    par Delivery
-        C->>C: Deploy and release<br/>if required
-        C-->>H: Batch delivered
-    and QA on merged Tasks
-        H->>Q: Test the merged work
-        Q-->>H: Verdict, evidence and findings
+    H->>Q: Test the merged Tasks
+    Q-->>H: Verdict, evidence and findings
+    C-->>H: Batch delivered
+    H->>H: Review the wave<br/>when all work is final
+    alt Full check and closure rules pass
+        H-->>P: Report the closed Epic
+    else Missing proof or open work
+        H-->>P: Report blockers
     end
-    opt New work before wave review
-        H->>O: Triage findings or unplanned work
-        O-->>H: Report plan changes
-    end
-    Note over H,O: All work is final and no QA task is running
-    H->>O: Request wave review
-    O->>O: Check exit criteria<br/>Plan the next wave if any
-    O-->>H: Plan ready with next wave or none
 ```
 
-The Cook [merges](sop/cook-closing.md#merge-gate-and-merge) when the gates pass. The Head Chef resolves doubts and takes hard stops to Pascal. The diagram follows the path that reaches delivery. It uses the [message names](nachos.md#messages) the threads exchange.
+The Head Chef column groups coordination and plan hand-offs. The [role assignments](nachos.md#roles) still govern who edits the plan and closes issues. The [launch rules](sop/head-chef.md#align) require a ready wave. Two Cooks can run in parallel within `max-parallel` when no blocker connects their Tasks and they change no common file.
 
-The [Product Owner](sop/head-chef.md#product-owner) handles new work during the wave or includes it in the wave review when due. The Head Chef sends Pascal the QA report, the wave demo and the wave review summary. The separate Demo task and its Cook are omitted here.
+**Checks** come from the plan and repository. A fast check covers a Task or Subtask. Subtasks share their Task's PR. The full check covers the final combined work of the Epic. Run it earlier if the repository requires it before the closing PR opens. A new head needs fresh proof. Closure also requires completed or dropped Tasks, the required QA verdicts or waivers, and closed findings.
 
-## Roles
-
-The [glossary](../../references/glossary.md#roles) defines each role. This chart shows who talks to whom. Agents executing SOPs do not read this file.
-
-```mermaid
-flowchart LR
-    accTitle: Who talks to whom
-    accDescr: Pascal talks only to the Head Chef. The Head Chef launches the Product Owner, the Cooks, the QA agents and the Watchdog. A reviewer answers the Cook or the Product Owner that delegated it. The Watchdog wakes a thread whose last turn failed and alerts the Head Chef.
-    PM["Product Manager<br>Pascal, human in the loop"] <-->|"$feel-me questions, answers"| HC[Head Chef]
-    subgraph Roles
-        PO[Product Owner]
-        C[Cook]
-        R[Reviewer]
-        Q[QA agent]
-        W[Watchdog]
-    end
-    HC <-->|"plan tasks, PM items"| PO
-    HC <-->|"Epic assignments"| C
-    HC <-->|"QA items"| Q
-    C <-->|"loop 1, loop 2"| R
-    PO <-->|"plan reviews"| R
-    W -->|"failed turn, end without report"| HC
-```
-
-The chart omits optional tool-call delegates for Head Chef and Cooks, and Watchdog wakes after failed turns.
+**Reviews** follow [Loop 1 and Loop 2](sop/cook-run.md#loops). A low PR skips Loop 1. A new high PR for docs or release content also goes through Loop 1. Loop 2 covers the entire stack, even a single PR, and checks the Epic outcome against earlier merged work. The example shows the standard path and omits the separate Demo task.

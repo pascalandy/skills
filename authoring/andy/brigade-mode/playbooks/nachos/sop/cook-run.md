@@ -22,6 +22,7 @@ For wave cards, use `agent_ready: true` for this wave and published plan revisio
    - Bug card: run 🧰 diagnose before reading source code. Proceed with its in-scope repair. Ask Head Chef only when a decision remains
    - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
    - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../nachos.md#decisions) tells. Apply shared Model selection for delegated side work. Copy tool-call delegate's title from Roles word for word
+   - Run the planned fast check after each subtask and on the finished task. Record the selection and result in the task PR. Follow stricter repository rules, including full checks due before opening a closing PR
    - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Pass each PR body through a structured argument or a body file. Helpers treat backticks literally and never evaluate body text as shell. Include the fixture constraints and the stable element keys that downstream QA journeys need. Link it with `link_pull_request` and own its `watch_pull_request`, unless the No-checks rule in 🧰 babysit-pr applies. Renew an ended watch or reconcile PR state when registration fails
    - Rate the PR's [review tier](../nachos.md#vocabulary) and record it with the files that decide it in Detail. On a high PR, run loop 1 as [Loops](#loops) says, until it ends. Only then start next card
 
@@ -72,6 +73,8 @@ Each round reads its recorded SHAs → both loops can run at once. Apply fixes a
 For `Release: yes`, add repository's required release content, e.g. `CHANGELOG.md`, as final stack layer. Done when assigned release content is pushed or `Release: no` applies.
 
 ## Proof
+
+The Cook completing an epic verifies the full check on the combined revision, including earlier merged work. Follow the repository's timing, CI and signoff rules. Reuse matching proof when allowed. Record the command, result and tested SHA in the closing PR and Detail. Repeat on a changed head. A fast pass or a review approval cannot replace full evidence. Apply both check scopes even in fast track.
 
 For a known baseline failure, reproduce that exact test on clean main from `git archive`, with a separate target and no patch. If the repository procedure permits a waiver, record one signed comment with the baseline SHA, the failing command and output, the exact waived test and the linked fix. Waive only that test through the supported gate procedure, with no manually posted status and no bypass. The waiver expires when the fix merges. If no supported procedure exists, send the doubt to Head Chef. During a storage fault, run gates as [Storage fault](head-chef.md#storage-fault) says.
 

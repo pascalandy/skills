@@ -25,6 +25,7 @@ Role: Cook <b>.1 <id4>. Report only to Head Chef, threadId <full threadId>, with
 Batch: <b>, <name>, repository <absolute clone path>
 Worktree: <absolute path>, branch <branch>, base <trunk>
 Plan: <goal, every card of the batch in order with acceptance criteria, batch threat model and dependencies, the brief path and the issue of each card, and the Outcome line of its epic>
+Checks: <for implementation, each task's Verify command and the epic's Full check. Name the Cook responsible for the final combined revision. For older plans, read the repository's verification rules. For other work, give its required checks>
 Wave plan: <the `Implementer steps` of the latest `📋 Plan ready`, word for word>
 Demo steps: <only when the batch holds `WNN-DEMO`: the `Demo steps` of the latest `📋 Plan ready`, word for word. Otherwise none>
 Advance authorization: <hard-stop action, scope and conditions Pascal approved at Align, or none>
