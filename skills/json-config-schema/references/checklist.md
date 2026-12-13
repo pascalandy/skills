@@ -11,16 +11,16 @@ Each practice has a stable ID. If the meaning changes, retire the old ID. Give t
 - [ ] **JSON_05 Identity** — References survive renames and changes in order. Prefer stable domain IDs. If none exist, generate each ID once. A map key can serve as the ID
 - [ ] **JSON_06 Relationships** — Store each shared record once. Refer to the record by ID. Define what happens to references after deletion
 - [ ] **JSON_07 Names** — Each name has one meaning. Keys follow project conventions. Without a convention, prefer `snake_case`
-- [ ] **JSON_08 Values** — Specify types, units, and precision. All readers must preserve exact quantities. For money, consider integer cents and a currency code. For IDs with leading zeros, use strings
-- [ ] **JSON_09 Time** — Use `date` for calendar dates and RFC 3339 `date-time` with an offset for instants. For local times, state how readers interpret them
+- [ ] **JSON_08 Values** — Specify types, units, and precision. For money, consider integer minor units and a currency code. For leading zeros or integers outside a reader's safe range, use strings. JavaScript's `Number` rounds `9007199254740993` to `9007199254740992`
+- [ ] **JSON_09 Time** — Use `YYYY-MM-DD` for calendar dates and RFC 3339 timestamps with an offset for instants. For local times, state how readers interpret them
 - [ ] **JSON_10 Presence** — Define what absence, `null`, and empty collections mean. Specify who applies defaults
 - [ ] **JSON_11 Variants** — Each variant has explicit requirements. A field such as `kind` can identify the variant
 - [ ] **JSON_12 One source** — Each fact has one source, including enum values. Programs derive totals and indexes or check stored copies against their source
-- [ ] **JSON_13 Duplicate keys** — The parser rejects duplicate object keys before it loses a value
+- [ ] **JSON_13 Duplicate keys** — Writers emit each object key once. Where duplicate keys could hide a change, reject them during parsing. Some parsers keep only the last value
 
 ## Files, graphs, and databases
 
-- [ ] **JSON_14 Configuration** — When several sources set one field, the reader follows a defined order of precedence
+- [ ] **JSON_14 Configuration** — For fixed settings, report or reject unknown keys to catch typos. When several sources set one field, define which source wins
 - [ ] **JSON_15 Graphs** — The graph defines edge direction and whether it permits cycles, self-links, and parallel edges
 - [ ] **JSON_16 Traversal** — Neighbor IDs suit simple traversal. Edge lists can store relationship data. Readers derive reverse links or check the reverse index
 - [ ] **JSON_17 Updates** — Where practical, keep records that must change together in one file. Writers validate new snapshots before atomic replacement. Concurrent writers coordinate to prevent lost updates
@@ -30,10 +30,13 @@ Each practice has a stable ID. If the meaning changes, retire the old ID. Give t
 ## API messages and CLI output
 
 - [ ] **JSON_20 Boundaries** — Readers know whether to expect one value or a stream. For streams, the contract defines where each record ends
-- [ ] **JSON_21 Outcomes** — Programs recognize success, empty results, and failure without parsing human messages. Error codes stay stable across languages
+- [ ] **JSON_21 Outcomes** — Programs recognize success, empty results, and failure without parsing human messages. Error codes stay stable when messages are translated
 - [ ] **JSON_22 API** — Check requests and responses against the contract for each operation. For HTTP, test the status, content type, and body together. Where the contract requires an empty body, test that case
 - [ ] **JSON_23 Pagination** — For paginated results, clients can request the next page and detect the last page
-- [ ] **JSON_24 CLI** — The exit code agrees with the result. Test standard output and standard error separately. The reader can parse the promised JSON without removing progress messages or color codes
+- [ ] **JSON_24 CLI** — Test the exit code, standard output, and standard error together. The reader can parse the promised JSON without removing progress messages or color codes. Distinguish a report of failed checks from a command that could not produce the report
+- [ ] **JSON_36 Published schemas** — If an interface publishes a result schema, validate actual responses against it. Include success and failure for each mode the schema covers
+- [ ] **JSON_37 Batches** — For partial results, distinguish the overall outcome from each item's outcome. Readers can match results to inputs and identify completed work
+- [ ] **JSON_38 Retries** — A temporary error alone does not make a retry safe. Before recommending a retry, check whether repeating the whole operation could duplicate work. Include completed items and requests whose responses never arrived
 
 ## JSON Schema
 
@@ -50,7 +53,7 @@ For shared validation, generated types, editor support, or an explicit request, 
 
 - [ ] **JSON_31 Meaning** — Code checks references, uniqueness by field, comparisons between values, and graph rules. Errors identify the record and field path
 - [ ] **JSON_32 Compatibility** — Test old data with new readers. Where required, test new data with old readers. Check unknown fields, new enum values, and changes in meaning. For example, milliseconds and seconds can pass the same numeric check
-- [ ] **JSON_33 Versions** — If readers must distinguish incompatible versions, follow the existing convention or use `schema_version` with `const`. Writers reject unsupported versions
+- [ ] **JSON_33 Versions** — If readers must distinguish incompatible versions, follow the existing convention or use `schema_version` with `const`. Readers reject unsupported versions. Writers emit only supported versions
 
 **Data loss risk** — Test migrations on copies first. A faulty migration can erase historical values.
 

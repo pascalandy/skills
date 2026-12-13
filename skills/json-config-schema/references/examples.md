@@ -1,9 +1,10 @@
 # JSON examples
 
-## A small order database (JSON_06, JSON_12)
+## A small order database (JSON_06, JSON_12, JSON_31)
 
 ```json
 {
+  "currency": "CAD",
   "products": {"p1": {"name": "Tea", "price_cents": 550}},
   "orders": {
     "o1": {
@@ -15,7 +16,7 @@
 
 Prices are in Canadian cents. Tea now costs 550 cents. Order `o1` still totals 900 cents because each line records the price at purchase.
 
-The product ID stays stable. While orders reference a discontinued product, the database keeps the product in its archive.
+The product ID stays stable. While orders reference a discontinued product, the database keeps the product record.
 The reader rejects a line that names an unknown product.
 
 ## A directed transit graph (JSON_16, JSON_31)
@@ -68,16 +69,15 @@ The reader checks both endpoints. If the destination changes to `s3`, the reader
 
 ## An API response and CLI output (JSON_21, JSON_22, JSON_24)
 
-An API promises an array of orders. A command promises one object with an `orders` field.
+An API promises an array of orders. A command promises one object with `ok` and `orders` on success.
 Both readers must recognize a successful search that found no orders.
 
 | Case | Expected result |
 |---|---|
 | The API finds no orders | HTTP status `200` and `[]` |
-| The command finds no orders | Exit code `0` and `{"orders":[]}` on standard output |
+| The command finds no orders | Exit code `0` and `{"ok":true,"orders":[]}` on standard output |
 | The command prints progress before the object on standard output | The reader cannot parse the promised JSON value |
 
 Both successful results represent the same empty collection. Adding an `orders` field to wrap the API result would break the API client.
 
-**JSON_24** — When progress appears on standard output, the reader rejects the result.
-If the contract permits diagnostics on standard error, send progress there. The JSON fields stay unchanged.
+If the contract permits diagnostics on standard error, send progress there.

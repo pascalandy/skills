@@ -26,11 +26,12 @@ Use the [JSON checklist](references/checklist.md) for the requested task.
 For a focused task, select the relevant items. For a full review, check every applicable item.
 
 Follow the contract first. Where the contract leaves a choice, use project conventions and the checklist.
+For scripts and CLIs, use `coding-standard` for the output contract. Use this checklist for the JSON inside that contract.
 If a practice conflicts with the contract, explain the constraint.
 Report preferences and proposed contract changes separately from defects.
 On request, include the full checklist.
 
-The [examples](references/examples.md) cover a database, a graph, and different API and CLI contracts.
+To compare designs, read the [examples](references/examples.md) for a database, a graph, and different API and CLI contracts.
 
 ## Verify the result
 
