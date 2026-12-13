@@ -2,6 +2,21 @@
 
 Read this file before you write a file in `plan/waves/`, a task brief, a QA brief or a demo brief.
 
+## Verification scope
+
+When writing or revising an active wave, read the repository's agent file and check recipes. Record the commands it supports. Use the same rule for carried tasks and fixes.
+
+- **Fast check**. Put the affected checks in the task's `Verify` line. Run them after each subtask and on the finished task. Keep task-specific acceptance tests. A fast pass is partial evidence
+- **Full check**. Put the complete suite and the required evidence in the epic entry. Identify the work that completes the epic. Its implementer runs the full check on the final revision, at the point the repository requires, and records the command, result, revision and any required CI evidence. Include earlier work when the epic spans several PRs or waves
+
+If the repository has only one complete suite, use it at both levels. A changed-files command counts as full only when it runs the entire suite. If no complete suite exists, plan it in the CI baseline or a prerequisite task. Keep any stricter repository checks and signoff requirements.
+
+Plan [final epic QA](qa-task.md#final-epic-qa) on that same revision. Keep the tested tasks in `verifies`. Name the implementer who receives the QA result via the Coordinator. Give the QA agent the expected behavior without implementation context.
+
+During wave review, verify the evidence against the [epic closure rule](state-machines.md#epic). Keep the epic open if proof is missing, failed or stale. Record what the implementer must rerun before the next closure attempt. Reviews and QA remain separate.
+
+The example uses a repository with separate fast and full recipes. Substitute the commands and CI requirements of the target repository.
+
 ## `waves/WNN-<slug>.md`
 
 ````markdown
@@ -10,7 +25,7 @@ id: W02
 project: ACME
 status: active   # proposed | planned | active | done | dropped
 label: wave:W02
-skill_version: "4.5.1"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.6.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -29,6 +44,7 @@ One sentence.
 - Executor: agent | human | tbd
 - Problem (CMO): what is wrong or absent today, with its cost.
 - Outcome (FMO): what is true when the epic is closed.
+- Full check: `just check-full --keep-going` on the closing PR for E04. Require a local pass and full CI on the same head SHA.
 
 #### E04-T01: <imperative title> → #57
 - Kind: feature | spike | chore | fix · Executor: agent | human · State: todo
@@ -39,7 +55,7 @@ One sentence.
 - Acceptance:
   - [ ] `pnpm test tests/auth/login.test.ts` passes (valid login, wrong password, unknown user)
   - [ ] `curl -s -XPOST localhost:3000/login -d @fixtures/ok.json` returns 200 with `token`
-- Verify: `just check`
+- Verify: `just check-fast`
 - Out of scope: password reset, rate limiting (E04-T03)
 - Traps: Want: one error message for each failure. Not: a new error framework
 - Fixes finding: #71 (fix tasks only; #71 stays open until the QA agent closes it)
@@ -68,7 +84,7 @@ One sentence.
 - QA scenarios (≤ 8):
   - [ ] FR-03: A new user signs up, logs in and lands on the dashboard (`<exact steps or command>` → `<observable result>`)
   - [ ] FR-03: A wrong password shows an error and does not create a session
-- Also check: every verified task's Acceptance still passes on the default branch; `just check` passes.
+- Final epic QA: test the combined E04 revision before merge. Check each task's Acceptance and Verify. Send the verdict and evidence to the closing implementer via the Coordinator. Repeat after a fix. Publish once the issue is ready and the tested tree matches.
 - Traps: Want: each scenario run once with its evidence. Not: a full audit of the screens.
 - Output: QA report comment, verdict label and one issue per finding; PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs in the PM conversation, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each new or changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
 - Record owner: <local worker or implementer when this run proves its own task>; record PR implementer: <owner of required checks and merge under the project's delivery instructions>. Name the durable run root, evidence/import recipes and repository record path, such as `docs/qa/<run>.json`. The QA session makes no commit or PR; the local owner commits the delivered run record for the small record PR

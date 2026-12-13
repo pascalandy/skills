@@ -1,9 +1,22 @@
 # QA task
 
 Read this file when you are the QA agent and you do a QA task.
-If the PM starts you only to check `qa-recheck` findings again, do steps 1 and 5, then step 11. Do step 10 for those findings and their evidence, then steps 12 and 13 for cleanup, the PM report and run-record handoff. Keep the original QA issue's verdict and state.
+If the PM starts you only to check `qa-recheck` findings again, use [QA task execution](#qa-task-execution). Do steps 1 and 5, then step 11. Do step 10 for those findings and their evidence, then steps 12 and 13 for cleanup, the PM report and run-record handoff. Keep the original QA issue's verdict and state.
 
 For any interruption after the GUI reservation and before the QA issue has its verdict label and its final state (step 15), including transfer or readback failure, notify the coordinator with the blocker and available evidence, then stop this workflow. Keep a normal QA issue open and incomplete; a recheck-only run preserves its original verdict and state. The coordinator confirms the agent has stopped acting on the environment before releasing the slot, including when the agent died without a notice. It assigns resumption after the blocker clears and clears a stale assignee before a fresh agent takes the issue.
+
+## Final epic QA
+
+The Coordinator requests this pass when the closing revision contains all in-scope tasks, including earlier merged work. The implementer runs the full check on the same revision. A PM waiver follows the existing waiver rules. Keep repository requirements for a deployed environment or separate checks.
+
+1. Before merge, use a fresh QA session with the brief, pinned revision, tree ID and test environment. Check independence, all `needs`, access, and coverage of each task in `verifies`. Work on a detached checkout of that revision. Leave the QA issue unclaimed and its verdict unset until [Ready](state-machines.md#ready) holds
+2. Use steps 1 and 4–8 of [QA task execution](#qa-task-execution) on this revision in place of the default branch. Verify every acceptance item and the cross-task scenarios. Capture the report and durable evidence as in step 10. Clean up, confirm evidence transfer and release the reservation as in steps 12–13. Defer issue writes. Report any blocker without a pass
+3. Send the verdict, tested SHA, tree ID, evidence and any reproductions through the Coordinator to the implementer. On failure, hold the merge. The implementer fixes the work, refreshes the full check and requests independent QA on the new revision. Keep each attempt. Escalate a scope change or two consecutive rejections to the PM. Never overwrite a published verdict
+4. Require a passing full check and a passing verdict on the same final revision before the closing merge. A recorded PM waiver can replace only the QA verdict. Keep all other gates. A change to the candidate invalidates both. Once the QA issue is ready, an independent QA agent performs steps 1–3, compares the landed tree with the tested tree and verifies that the scenarios, environment and evidence still match. For a match, publish the saved report and finish steps 9–15 without repeating tests, cleanup or transfers already completed. Include both SHAs. Keep required finding rechecks. If the result cannot be matched, hold closure and run steps 4–15 on the landed revision for the changed or unverified scope
+
+## QA task execution
+
+For final epic QA, follow the sequence above. For intermediate or single-task QA, follow these steps on the default branch.
 
 1. Confirm that this session runs on the QA machine that `01-project.md` names. If it does not, stop and tell the PM. For any visible behavior, confirm the GUI agent link is reachable before launch, with `t3_environment_links` in T3; SSH access is insufficient. Use the GUI agent session and serialize GUI QA on that machine. If unreachable, keep a draft and tell the coordinator to continue independent work while access is restored
 2. Take a ready issue with the label `qa`: each of its blockers is closed as completed, and it has no assignee and no stop label

@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use as the Product Owner of a rolling-wave plan: breaking a plan into waves, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead."
 kind: "dev"
-version: "4.5.1"
+version: "4.6.0"
 ---
 
 # Rolling Wave Planning
@@ -187,7 +187,7 @@ Before you write the plan to GitHub or read issue states from GitHub, read [GitH
 ### Plan checks
 
 Check each item that applies to the change. Correct each failure, then check again.
-Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01–RWP_17 · n/a: RWP_18`. Add `Fail:` with each ID that still fails. Never report a voided ID.
+Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01–RWP_05 · n/a: RWP_07`. Add `Fail:` with each ID that still fails. Never report a voided ID.
 
 - [ ] **RWP_01 PM boundaries** (§Actors, §Rules): No plan file, brief or agent file has an implementation instruction or a UAT scenario. The word "milestone" is not in the plan. Each epic entry and each brief is in English, written with `asd-ste100`
 - [ ] **RWP_02 Task limits** (§Levels): Each task is in the task limits of `01-project.md`
@@ -205,7 +205,6 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_15 Independence** (§Independence): The executor of each QA brief is the QA agent on the QA machine
 - [ ] **RWP_16 Blocking QA** (§Blocking): Each QA task in a `blocked_by` has a permitted reason in `why`, and no QA task blocks a full wave
 - [ ] **RWP_17 Findings** (§Findings and verdicts): Each open finding has a fix task with `Fixes finding`. Each `rejected` QA task has a re-QA task
-- [ ] **RWP_18 CI baseline** (§Maturity checkpoints): The first task of W01 is the CI baseline, or a decision logs the waiver of the PM. Each agent task after it is `blocked_by` it and has `just check` in `Verify`
 - [ ] **RWP_19 Maturity review** (§Maturity checkpoints): Each mandatory checkpoint whose trigger is true, and each optional checkpoint that the PM chose, has its task, or a decision logs the waiver of the PM. Until its trigger is true, the verification loop is a scope bullet of a `proposed` wave
 - [ ] **RWP_20 QA playbook** (§Maturity checkpoints): For each `FR-NN` and `NFR-NN` that an epic of the active wave traces, a QA scenario cites the ID, or a decision logs the waiver of the PM
 - [ ] **RWP_21 Traps** (§Traps): Each `Traps` line has the form `Want: … Not: …` and names an effort sink inside the deliverable
@@ -213,11 +212,15 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_23 Demo** (§Demo): The active wave has one demo task `WNN-DEMO` with `Executor: agent`. Its `blocked_by` names each task of the wave and no QA task. Its `After` lists each change that a user can see, or says why the wave changed nothing that a user can see. `qa.md` has a `## Demo` section
 - [ ] **RWP_24 States** (§Statuses): Each state that the change wrote is a permitted change of [State machines](references/state-machines.md). `plan_graph.py --hitl plan/waves` answers `{"ok":true,…}`
 - [ ] **RWP_25 Detail by status** (§Statuses): Each wave has the detail of its status. Only the active wave has open tasks. One wave is `active`, or the project is complete. At most one wave is `planned`
+- [ ] **RWP_26 CI baseline** (§Maturity checkpoints): W01 starts with the CI baseline unless the PM waived it in a decision. Each later agent task is `blocked_by` that baseline when present
+- [ ] **RWP_27 Fast and full checks** ([Verification scope](references/wave-file.md#verification-scope)): Each agent implementation task other than the baseline names the fast check in `Verify` for the task and its subtasks. Each active epic names its full check and the evidence required for closure. The commands match the repository
+- [ ] **RWP_28 Epic QA** ([Final epic QA](references/qa-task.md#final-epic-qa)): The final QA brief covers the combined revision, acceptance criteria, verdict recipient and correction loop. Closure uses the matching results
 
 IDs never change and are never used again. To change the meaning of an item, move its line under `#### Voided` with `void <date>, replaced by RWP_NN`. Give the new item the next free ID.
 
 #### Voided
 
+- **RWP_18 CI baseline** (§Maturity checkpoints): The first task of W01 is the CI baseline, or a decision logs the waiver of the PM. Each agent task after it is `blocked_by` it and has `just check` in `Verify`. Void 2026-12-12, replaced by RWP_26 and RWP_27
 - **RWP_06 Detail by status** (§Statuses): Each wave has the detail of its status. Only the active wave has tasks. One wave is `active`, and at most one wave is `planned`. Void 2026-12-05, replaced by RWP_25
 
 ### Dependency graph
@@ -271,10 +274,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 3. Give each task one state: `done`, `dropped` with a reason, or `carried→WNN`
    - Carry each QA task that has no verdict, together with its epic (ID rule 5)
    - Never carry the demo task. If it is not done, remove each unfinished task from its `blocked_by` and its `After` (write "No demo" when no visible change remains). Run the graph script, commit the two files, such as `plan: trim W01-DEMO`, and sync its issue. Then wait until it is done. The demo shows the work that merged
-4. Ask the PM to start a QA agent session on the QA machine, with the path of the wave file
-   - The QA agent has no implementation context from this wave
-   - The QA agent checks each exit criterion and reports it as met or not met, with evidence
-   - The PM gives the report to the Product Owner. The Product Owner writes the results below `## Exit criteria`
+4. Map each exit criterion to the existing QA reports. Ask the PM for independent QA on the QA machine only for criteria that still lack current evidence. Record each result and its evidence under `## Exit criteria`. Do not rerun a passed epic suite at wave review
 5. Set the wave to `done`, including when a criterion is not met
    - Each criterion that is not met becomes a carried task or a discovery
 6. Write `## Learnings` in the closed wave file
@@ -315,7 +315,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 16. Set the task limits and the QA limits again from the PR sizes and the rejection rate of the closed wave
 17. Update the wave table and `Next IDs` in `01-project.md`
 18. **Checkpoint:** show the PM the demo record of the closed wave first. Then show the QA verdicts, the open findings, the criteria that are not met, the verdicts of step 7 and the changes to the plan structure. Continue only when the PM approves. If the PM refuses, revise the plan and show the checkpoint again
-19. Sync the plan to GitHub. Close each epic issue that meets the [epic closure rule](references/state-machines.md#epic), and do the actions of step 7
+19. Sync the plan to GitHub. Check [verification scope](references/wave-file.md#verification-scope) and the other [epic closure conditions](references/state-machines.md#epic) before closing each epic issue. Do the actions of step 7
 20. Commit, for example `plan: review W01, insert W01B, amend W02`
 21. [Hand off](#hand-off-a-wave) the new active wave
 
@@ -328,7 +328,7 @@ Do this procedure before agents start a wave.
 3. Run `uv run <this-skill-folder>/scripts/plan_graph.py --hitl plan/waves`
 4. If the wave has `agent_ready: false`, show the PM its unresolved items by ID, and stop
 5. When the PM closes a human task, or when you resolve a `tbd` item, do this procedure again from step 1
-6. When the wave has `agent_ready: true`, tell the PM that agents can start the wave
+6. When the wave has `agent_ready: true`, tell the PM that agents can start the wave. Include the [verification scope](references/wave-file.md#verification-scope) and identify its final QA brief for each epic
 
 ## Status report
 
@@ -407,14 +407,13 @@ For each open `discovery` or `qa-finding` issue that has no task, the Product Ow
 
 ## Quality assurance
 
-The implementer and CI run the `Acceptance` and `Verify` commands of each task.
-Those checks are not QA.
+The implementer owns the fast and full checks. The QA agent independently verifies each acceptance criterion and returns the verdict and evidence to the implementer through the Coordinator. CI and author checks cannot supply that verdict.
 QA is a test by the QA agent, on the QA machine, with no implementation context.
 QA is not UAT: see [Actors](#actors).
 
 ### Which QA tasks to plan
 
-- **For each epic (default):** a final QA task tests all the tasks of the epic against the `Traces` of the epic. The final QA task starts when the last task of the epic is finished
+- **For each epic (default):** a final QA task tests all the tasks of the epic against the `Traces` of the epic. Plan [final epic QA](references/qa-task.md#final-epic-qa) on the combined revision before merge, alongside the full check. Give the QA brief the acceptance items, scenarios and expected results
   - At least one QA scenario of the final QA task goes through more than one task. The acceptance items of one task alone do not cover that scenario
 - **Intermediate:** when an epic has more than 5 tasks or more than 2 graph batches, add a QA task after its first slice that a user can see
 - **For one task (exception):** only for high risk, add a QA task with `"verifies": ["E04-T03"]` and the title `QA: <task title>`
@@ -432,7 +431,7 @@ QA is not UAT: see [Actors](#actors).
 
 ### Blocking
 
-- A QA task is `blocked by` the tasks that it tests. It starts as soon as each of them is merged
+- Keep `verifies` dependencies for publishing the verdict. Final epic QA tests the closing revision before merge. Claim the issue only when [ready](references/state-machines.md#ready). Intermediate and single-task QA still test merged work
 - By default, no task names a QA task in its `blocked_by`. Later tasks, epics and graph batches continue while the QA agent tests
 - A QA task is blocking when a task names it in `blocked_by`. Add it only to the tasks for which work without a passing verdict is expensive to reverse, never to a full wave, and give the reason in `why`. Name only a QA task that is open or that has a passing verdict. The permitted reasons are:
   - A later task uses a contract or schema that the QA task tests
@@ -445,7 +444,7 @@ QA is not UAT: see [Actors](#actors).
 
 The verdict of a QA task is:
 
-- `rejected` if a QA scenario fails, if an acceptance item or the `Verify` command of a tested task fails on the default branch, or if a traced success criterion is not met. A `rejected` verdict has one finding or more
+- `rejected` if a QA scenario fails, if an acceptance item or the `Verify` command of a tested task fails on the tested revision, or if a traced success criterion is not met. A `rejected` verdict has one finding or more
 - `accepted-with-findings` if each scenario passes and each finding is cosmetic or an edge case
 - `accepted` in all other cases
 
@@ -478,10 +477,10 @@ QA proves the work to the agents. The demo task tells the PM what to watch: what
 Do these checkpoints in Procedure A and at each wave review. A mandatory checkpoint whose trigger is true adds its task, unless the PM waives it. An optional checkpoint adds its task only when the PM chooses it. Log each waiver as a decision.
 
 - **CI baseline** (always, the first task of W01): a chore task writes the agent file, a `justfile` and a lefthook pre-commit configuration.
-  - `just check` is the one CI command. `just signoff` refuses a dirty tree, runs `just check` on the pushed HEAD, and posts a green status with `gh signoff`
+  - Document how to run [fast and full checks](references/wave-file.md#verification-scope). A new project can start with one complete `just check` for both. `just signoff` refuses a dirty tree, runs the required checks on the pushed HEAD, and posts a green status with `gh signoff`
   - Each pre-commit hook calls a `just` recipe. Each recipe is one line. The logic is in scripts
-  - Each agent task after the CI baseline is `blocked_by` it. Its `Verify` is `just check`, with task-specific proof when necessary. The CI baseline task and the human tasks use task-specific proof
-- **CI mature** (optional: when `just check` is slow, or the project has more than one contributor or makes releases, the PM chooses): `just check` selects its checks from the changed files, and `--only NAME` runs one check. `just merge` squash-merges a PR only at the head SHA that has a green signoff. Add a GitHub Actions runner only for a mature private repository with more than one contributor or with releases
+  - Each agent task after the CI baseline is `blocked_by` it. Use task-specific proof for the baseline itself and for human tasks
+- **CI mature** (optional: when `just check` is slow, or the project has more than one contributor or makes releases, the PM chooses): `just check` selects checks from changed files, `--only NAME` runs one check and a separate command or flag runs the full suite. `just merge` squash-merges a PR only at the head SHA that has a green signoff. Add a GitHub Actions runner only for a mature private repository with more than one contributor or with releases
 - **Verification loop** (once, when the checkout builds and starts as-is, and one real user journey can be driven end to end): a chore task runs `create-verification-skill`. Until then, keep a placeholder scope bullet in a `proposed` wave. After that, when a wave changes the feature map, a user journey, the launch or the harness, add a task that runs `maintain-verification-skill`
 - **QA playbook** (always): `plan/qa.md` holds the requirements, the environments and the ordered QA steps, as [Project files](references/project-files.md) says. At each wave review, update it from the QA reports
 
