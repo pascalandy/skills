@@ -45,8 +45,8 @@ A plan that breaks one of these rules is wrong, whatever the step that produced 
 | S04 | A task that waits for a QA task never starts before a QA task of that gate has a passing verdict, or the PM waives it |
 | S05 | A finding closes only after its reproduction passes on the default branch, or when the PM waives it. A fix PR never closes it |
 | S06 | An epic never closes against the [epic closure rule](#epic) |
-| S07 | Two waves are never `active`, and two waves are never `planned`. A `done` or `dropped` wave never changes status |
-| S08 | A `done` wave never has a `todo` task. A carried task always has one copy, in its receiving wave |
+| S07 | At most one wave is active. It must be ready and first in the open queue. An `implemented` or `dropped` wave never changes status |
+| S08 | An `implemented` wave never has a `todo` task. A carried task always has one copy, in its receiving wave |
 | S09 | The demo task never waits for a QA verdict, never starts before each task of the committed plan of its wave is merged, and is never carried |
 | S10 | One ID never names two tasks or two issues |
 | S11 | A sync never removes execution state that GitHub owns |
@@ -59,13 +59,13 @@ A plan that breaks one of these rules is wrong, whatever the step that produced 
 
 | ID | Rule |
 |---|---|
-| V01 | Each wave becomes `done` or `dropped`. A QA task never delays a wave review |
+| V01 | Each wave in the queue becomes `implemented` or `dropped`. A QA task never delays a wave review |
 | V02 | Each task becomes `done` or `dropped`. `carried→WNN` is not an end |
 | V03 | Each finding closes |
 | V04 | Each epic closes |
 | V05 | Each stop label is removed |
 | V06 | No deadlock: while the project is not complete, one actor can act. This includes each mix of a demo task, a blocking QA task, a `needs-replan` label and a human task |
-| V07 | The project ends: each wave is `done` or `dropped`, and no task remains |
+| V07 | The project ends: each non-parked wave is `implemented` or `dropped`, and no task remains |
 
 ## Ready
 
@@ -74,7 +74,7 @@ A task, a QA task or the demo task is ready when all these conditions are true:
 1. Its issue is open, has no `0-impediment` label and no `needs-replan` label, and no executor has it
 2. Each `blocked_by` and each `verifies` of its graph block is closed as completed. An issue that is closed as not planned is not a finished blocker: wait for the plan commit that removes it or replaces it
 3. Each QA task in its `blocked_by` also has a passing verdict label
-4. For an agent, and a QA task is an agent task: the wave is `active`, no wave or epic of it has the executor `tbd`, and each human task of the wave is closed
+4. Its wave is active. For agent work, including QA, each human task is closed and no wave or epic executor is `tbd`
 
 The graph script answers these conditions from the graph file and from the issue states, with no network call:
 
@@ -111,35 +111,37 @@ gh issue list --state all --limit 1000 --json number,state,stateReason,labels,as
 
 | `procedure` | Due when | With |
 |---|---|---|
-| `sync` | An open issue has a brief that is `dropped`, or a brief in a `done` or `dropped` wave (Y5). Or a `todo` brief of the `active` wave has no issue | `items`: each ID with its `why` |
+| `sync` | An open issue has a brief that is `dropped`, or a brief in an `implemented` or `dropped` wave (Y5). Or a `todo` brief of the `active` wave has no issue | `items`: each ID with its `why` |
 | `C` | An open issue has the label `discovery`, `qa-finding` or `needs-replan`, and the plan does not have it | `issues` |
 | `B` | Each task of the `active` wave is finished, stopped, or blocked, directly or through other tasks, by a stopped task or by a QA task | |
+| `plan` | No wave is active and the queue has unfinished work. Prepare or select the first open wave in table order | |
 | `hand-off` | The wave file has an open human task, and each human task of the wave is closed on GitHub | |
 
 - The plan has an issue when a line of `## Discoveries` in a wave file names its number, or when a `Fixes finding` line names it. An issue that has `needs-replan` is due until `## Discoveries` of the `active` wave file names it or the label is removed: a record of an earlier wave, or a `Fixes finding` line, does not hold a finding that row F7 sent to a triage
 - A finding that has `qa-recheck` waits for the QA agent, and is not due
 - A task that is `todo` in the wave file and closed on GitHub is not a `sync` item: GitHub owns that state, and each procedure starts with a read of it
 - `waits` gives what holds the plan and that no procedure resolves: an open human task, a `tbd` item, an epic that has `needs-replan`, and a heading that names an issue of a different repository. When no procedure is due and no executor can work, it gives each open ID with its reason
-- `ready` gives the IDs that `--ready` answers as `ready`. `complete` is true when each wave is `done` or `dropped`
+- `ready` gives the IDs that `--ready` answers as `ready`. `complete` is true when each non-parked wave is `implemented` or `dropped`
 - `taken` gives each ID that `--ready` answers as `taken`, with its issue and who has it. The script cannot know that a session ended: the Coordinator compares this list with its sessions (T10)
 - It fails when `--hitl` fails, and when the `active` wave has no graph file
 
 ## Wave
 
-States: `proposed`, `planned`, `active`, `done`, `dropped`. The status is in the front matter of the wave file and in the wave table of `01-project.md`: write the two in the same commit.
+Use [Statuses](../SKILL.md#statuses) for planning, parking and legacy names. Change the wave file, the table and any generated graph in the same commit. Activation is a flag on a ready wave.
 
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|
-| W1 | none → `proposed` | PO | Procedure A, or bucket (b) or (c) of a wave review | None | actor | |
-| W2 | `proposed` → `planned` | PO | It is the wave after the `active` wave in table order, and no other wave is `planned` | Label `wave:WNN`, epic issues | `--hitl` | `RPromote` |
-| W3 | `planned` → `active`, or `proposed` → `active` | PO, at the sync of a wave review or in Procedure A | The wave before it is `done`. It is the first open row of the wave table. No other wave is `active`, and one wave is `active` while a wave is open | Task, QA and demo issues | `--hitl` | `ROrder` |
-| W4 | `active` → `done` | PO, at the sync of a wave review | The PM approved the checkpoint. Each task is `done`, `dropped` or `carried→WNN`. The demo task is `done` | Closed issues keep the wave label | graph | `RCarry`, `RCheckpoint` |
-| W5 | `proposed` or `planned` → `dropped` | PO, in a wave review | Bucket (d), with a decision ID | Epic issues closed as not planned | actor | |
+| W1 | none → `draft` | PO | Capture an idea or begin planning a wave | None | actor | |
+| W2 | `draft` → `ready` | PO | [Prepare a wave](../SKILL.md#prepare-a-wave) passes for any non-parked wave | Wave label and epic issues at sync | graph | `RPrepare` |
+| W3 | Set `active: true` | PO | First open queue row, ready and approved to start, no other wave active | Task, QA and demo issues | `--hitl` | `ROrder` |
+| W4 | Active → `implemented`, clear flag | PO at review | PM approved the results and transfers. Each task is `done`, `dropped` or `carried→WNN`. Demo is `done` | Closed issues keep their label | graph | `RCarry`, `RCheckpoint` |
+| W5 | Inactive `draft` or `ready` → `dropped` | PO at review | Bucket (d), outside parking, decision ID | Close epic issues as not planned | actor | |
 | W6 | Hand-off: `agent_ready` false → true | PO | The wave is `active`. No human task is open. No `tbd` item remains | The PO tells the PM | `--hitl`, `--ready` | `RAgentReady` |
+| W7 | Inactive `ready` → `draft` | PO | A change invalidates the plan. Keep its details and record the gap | Preserve issue links | actor | |
 
-- **Last wave:** when no wave follows the `active` wave, the wave review first adds a wave at the end for each carried task and each discovery that has the verdict Holds or Stale. With no such work, the project is complete: no wave is `active` (`RLastWave`)
+- **Last wave:** when no non-parked wave follows the active wave, the wave review first adds a wave at the end for each carried task and each discovery that has the verdict Holds or Stale. With no such work, the project is complete: no wave is `active` (`RLastWave`)
 - **Refused checkpoint:** when the PM refuses the checkpoint of a wave review, the PO revises the plan and shows the checkpoint again. The wave stays `active` until the PM approves (`RResubmit`)
-- A `done` or `dropped` wave is final. Never give its ID to a different wave
+- An `implemented` or `dropped` wave is final. Never give its ID to a different wave
 
 ## Task
 
@@ -147,7 +149,7 @@ States in the wave file: `todo`, `done`, `dropped`, `carried→WNN`. A human tas
 
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|
-| T1 | none → `todo` | PO | Procedure A or B, or a triage. A triage adds no human task to a wave that agents started: defer it to the wave review | Sub-issue of its epic | graph | `RNoHumanTriage` |
+| T1 | none → `todo` | PO | Wave preparation, Procedure A or B, or a triage. A triage adds no human task to a wave that agents started: defer it to the wave review | Sub-issue of its epic | graph | `RNoHumanTriage` |
 | T2 | `todo` → in work | Executor | The task is [ready](#ready), and each `needs` check passes | The claim of the executor | `--ready` | `RBlockedBy`, `RCompleted`, `RClaim`, `RRecheck` |
 | T3 | in work → stopped | Executor | A `needs` check fails | Label `0-impediment`, and a comment with the command and its output | `--ready` | `RNeeds` |
 | T4 | in work → stopped | Implementer | The work changes a contract, makes a different task invalid or exceeds the task limits | Label `needs-replan`, and a comment | `--ready` | |
@@ -160,7 +162,7 @@ States in the wave file: `todo`, `done`, `dropped`, `carried→WNN`. A human tas
 
 - **T8:** the closed wave file keeps the line as `carried→WNN`. The wave file WNN lists the task under `### E03 (continued from W01)`
 - **T10** also applies to a QA task that has no verdict. A session that does not answer is not a session that ended: the Coordinator stops it before the release, so that two executors never have the task (S01)
-- **T9** applies only while the wave of the fix task is `active`. When that wave is `done`, the fix task stays `done`: the QA agent adds `needs-replan` to the finding, and the PO adds a new fix task in a triage (F7)
+- **T9** applies only while the wave of the fix task is `active`. When that wave is `implemented`, the fix task stays `done`: the QA agent adds `needs-replan` to the finding, and the PO adds a new fix task in a triage (F7)
 
 ## QA task
 
@@ -217,7 +219,7 @@ Only the PM can waive a QA task or a finding. The PO logs each waiver as a decis
 
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|
-| E1 | none → open | PO | Its wave is `planned` or `active` | Issue `[E03] <outcome>`, label `4-epic` | actor | |
+| E1 | none → open | PO | Its wave is `ready` | Issue `[E03] <outcome>`, label `4-epic` | actor | |
 | E2 | open → closed | PO only, at the sync of a wave review | The epic closure rule | The issue closes | actor | `RClosureTasks`, `RClosureVerdict`, `RClosureFindings` |
 | E3 | open → `needs-replan` | PO | Two `rejected` verdicts in sequence | Label `needs-replan`. The PO asks the PM | actor | |
 | E4 | `needs-replan` → open | PO | The PM answered. The PO logged the answer as a decision | The label is removed. The PO then adds the fix tasks and the re-QA task, or drops the work | actor | `REpicExit` |
@@ -243,11 +245,11 @@ The wave file owns the definition, and GitHub owns the execution state, as `gith
 | Y2 | Write the issue number in the heading, then commit after the sync | `RWriteNumber`, `RCommitAfter` |
 | Y3 | Only the PO writes the body of an issue of the plan. An executor reports its progress in its PR or in a comment, and does not edit the body | `RBodyIsBrief` |
 | Y4 | One Product Owner session changes `plan/` at a time. A triage ends before a wave review starts | Not in a model |
-| Y5 | An open issue never has a brief that is `dropped`, or a brief in a `done` or `dropped` wave. The one exception is a blocking QA issue that stays open after `rejected` (Q4). `--next` lists each breach, but no QA issue that has `qa:rejected`: after the re-QA task replaces it, no file says that it was blocking | Not in a model |
+| Y5 | An open issue never has a brief that is `dropped`, or a brief in an `implemented` or `dropped` wave. The one exception is a blocking QA issue that stays open after `rejected` (Q4). `--next` lists each breach, but no QA issue that has `qa:rejected`: after the re-QA task replaces it, no file says that it was blocking | Not in a model |
 
 ## Models
 
-The models are in `scripts/tests/model/`, beside this skill. `Wave.tla` has two implementers, one QA agent, the PO, the PM, the Coordinator, the time between a read of GitHub and the action that follows, and an implementer session that ends. `Lifecycle.tla` has the wave statuses and the carry of a task. `Sync.tla` has the sync of one task.
+The models are in `scripts/tests/model/`, beside this skill. `Wave.tla` has two implementers, one QA agent, the PO, the PM, the Coordinator, the time between a read of GitHub and the action that follows, and an implementer session that ends. `Lifecycle.tla` models preparation, activation and carry in the execution queue, assuming preparation succeeds at review. The script tests cover parking and waiting for decisions. `Sync.tla` has the sync of one task.
 
 - Each `*.cfg` file is one scenario with small bounds: at most 2 implementers, 4 tasks, 3 QA tasks, 5 waves and 2 stops of each kind. TLC checks each invariant, each liveness property with fairness, and deadlock
 - `mutations.toml` removes each rule of the tables, one at a time, and names the invariant that then breaks. A rule that no mutation detects alone has its reason there

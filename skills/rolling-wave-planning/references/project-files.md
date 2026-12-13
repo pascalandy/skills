@@ -29,12 +29,13 @@ Next IDs: E06, D004
 ## Waves
 | ID | Name | Goal | Status | File |
 |---|---|---|---|---|
-| W01 | walking-skeleton | … | done | [W01](waves/W01-walking-skeleton.md) |
-| W01B | auth-foundation | … | done | [W01B](waves/W01B-auth-foundation.md) |
-| W02 | user-onboarding | … | active | [W02](waves/W02-user-onboarding.md) |
-| W03 | billing | … | planned | [W03](waves/W03-billing.md) |
-| W04 | reporting | … | proposed | [W04](waves/W04-reporting.md) |
+| W01 | walking-skeleton | … | implemented | [W01](waves/W01-walking-skeleton.md) |
+| W01B | auth-foundation | … | implemented | [W01B](waves/W01B-auth-foundation.md) |
+| W02 | user-onboarding | … | ready (active) | [W02](waves/W02-user-onboarding.md) |
+| W03 | billing | … | ready | [W03](waves/W03-billing.md) |
+| W04 | reporting | … | draft | [W04](waves/W04-reporting.md) |
 | W05 | admin-console | … | dropped (D004) | [W05](waves/W05-admin-console.md) |
+| W801 | data export | … | draft (parked) | [W801](waves/W801-data-export.md) |
 ```
 
 ## `decisions.md`

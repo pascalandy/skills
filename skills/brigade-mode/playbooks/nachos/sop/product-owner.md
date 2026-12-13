@@ -18,8 +18,8 @@ Load 🧰 rolling-wave-planning. Your launch message gives your `Task`: `hand-of
 Step 5 does two things that rolling-wave-planning puts earlier: the PM checkpoint, and each write to GitHub that follows an approval or belongs to a sync. In step 1, stop before them, except syncing an unfinished `WNN-DEMO` issue before requesting its trimmed demo run.
 
 1. Show 🍳. Run the procedure for your `Task` on your `Inputs`:
-   - `hand-off`: when the repository holds no wave plan, run Procedure A on the goal and requirements of your `Inputs`, where small work makes a single wave and skips its step 10. Its step 8 checkpoint does not stop you: list each `human` or `tbd` executor and each open question that can change W01 as a PM item for step 2, then continue through its step 13 and Hand off W01; its steps 14 and 15 wait for step 5. Otherwise run Hand off a wave. Then run the Status report
-   - `wave review`: run Procedure B up to its checkpoint, with Procedure C on each discovery or finding of your `Inputs`. Then, for the new active wave, do the file changes and the `--hitl` check of Hand off a wave
+   - `hand-off`: when the repository holds no wave plan, run Procedure A on the goal and requirements of your `Inputs`, where small work makes a single wave and skips its step 10. Its step 8 checkpoint does not stop you: list each `human` or `tbd` executor and each open question that can change W01 as a PM item for step 2, then continue through its step 13 and Hand off W01; its steps 14 and 15 wait for step 5. If a plan exists with no active wave, prepare or recheck its first open non-parked wave only if it is in scope. Run Hand off a wave only for the active wave. Then run the Status report
+   - `wave review`: run Procedure B up to its checkpoint, with Procedure C on each discovery or finding of your `Inputs`. Then, if a new wave is active, do the file changes and the `--hitl` check of Hand off a wave
    - `triage`: run Procedure C on each discovery or finding, up to its sync
 
    Done when the wave files and the graph file hold the result, or when a PM item stops the procedure
@@ -59,7 +59,7 @@ Detail: <Product Owner threadId>
 
 ```text
 📋 Plan ready · Product Owner <p> <id4>
-Wave: <ready wave ID and name, or none when the plan is complete> · <for a wave review: the closed wave and each exit criterion as met or not met>
+Wave: <active wave ID and name after agent_ready: true, or none when the plan is complete> · <for a wave review: the closed wave and each exit criterion as met or not met>
 Epics: <each epic with its tasks in graph order and its QA tasks, by ID and issue>
 Demo: <WNN-DEMO ID and issue, or none>
 Changed: <each task added, changed, carried or dropped, with its reason, or none>

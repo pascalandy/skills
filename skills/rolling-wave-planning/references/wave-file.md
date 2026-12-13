@@ -21,13 +21,16 @@ The example uses a repository with separate fast and full recipes. Substitute th
 
 ## `waves/WNN-<slug>.md`
 
+Use the full template for a ready wave. For drafts keep known sections and decisions. Use ordinary notes for unfinished briefs. Add issue numbers as they become available.
+
 ````markdown
 ---
 id: W02
 project: ACME
-status: active   # proposed | planned | active | done | dropped
+status: ready   # draft | ready | implemented | dropped
+active: true    # omit unless selected for execution
 label: wave:W02
-skill_version: "4.6.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.7.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -134,7 +137,7 @@ One sentence.
 - A QA scenario starts with each `FR-NN` or `NFR-NN` of `qa.md` that it tests
 - Before handoff, resolve the `Procedure` path of each QA brief and of the demo brief to an installed or source skill, and confirm the executor can read it
 - `Traps` is optional, as [Traps](../SKILL.md#traps) says
-- The graph script refuses a `todo` brief that lacks a required line, in a wave file with `skill_version` 4.5.0 or later. A task has `Today`, `After`, `Acceptance` and `Verify`. A QA task has `Procedure` and `QA scenarios`. The demo task has the lines of a task and `Procedure`. `Acceptance` and `QA scenarios` have one `- [ ]` item or more
+- The graph script refuses a `todo` brief that lacks a required line in any ready wave or a wave file with `skill_version` 4.5.0 or later. A task has `Today`, `After`, `Acceptance` and `Verify`. A QA task has `Procedure` and `QA scenarios`. The demo task has the lines of a task and `Procedure`. `Acceptance` and `QA scenarios` have one `- [ ]` item or more
 
 ## Graph block
 
