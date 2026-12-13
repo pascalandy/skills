@@ -177,10 +177,13 @@ If review grew the subject, cut first. Do not agree just to end the loop.
 First, if a mandatory Deep entry remains, run its independent full review
 from step 2. Apply the following rules only after all full reviews.
 
-1. If no blocker or should is open, declined nits and cosmetic changes
-   (comments, wording or formatting outside the goal) need no recheck.
-   They preserve an existing approval. If CHANGES covers only declined nits
-   and nothing substantive changed, stop and report nits only, without claiming APPROVE.
+1. Apply this shortcut only if the entire ledger has no open blocker or
+   should and nothing substantive changed since the last review. Comment,
+   wording or formatting edits are cosmetic only when outside the goal
+   and behavior is unchanged. Use only the latest round's verdict.
+   - APPROVE still covers cosmetic edits. Check step 5 for agreement.
+   - For CHANGES with nits alone, stop and report nits only, whether
+     declined, fixed cosmetically or both. Do not claim APPROVE.
 2. Stop for approval, persistent dispute or exhausted budget as in step 5.
    Otherwise recheck only open blockers or shoulds, substantive changes
    and parts the approval does not cover.
