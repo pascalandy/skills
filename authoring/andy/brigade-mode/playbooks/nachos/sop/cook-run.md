@@ -73,7 +73,7 @@ Maintain the ledger from the first attempt. Record each round's loop, base, head
 
 Assign a stable defect ID at first sight. A fresh reviewer can reuse S1 for a different defect. Match by claim and evidence, keep each source on the same row for a duplicate and count the fix once. Preserve unresolved rows and failed attempts across hand-offs.
 
-For each open blocker or should, log every recheck's round, seat, head, evidence and explicit `resolved` or `still open` result. Require explicit `resolved` from each reviewer who raised it as a blocker or should. For a transferred Loop 1 finding, use [Approval](../nachos.md#approval) instead. A Cook's tests or an omitted ID leave it open. Record an adjudication by Head Chef separately with the evidence and decision. It never supplies a missing reviewer vote.
+For each open blocker or should, log every recheck's round, seat, head, evidence and explicit `resolved` or `still open` result. Require explicit `resolved` from the fresh delegate for each seat that raised it as a blocker or should. Loop 1 has one such seat per high PR. For a transferred Loop 1 finding, use [Approval](../nachos.md#approval) instead. A Cook's tests or an omitted ID leave it open. Record an adjudication by Head Chef separately with the evidence and decision. It never supplies a missing reviewer vote.
 
 ## Docs
 
