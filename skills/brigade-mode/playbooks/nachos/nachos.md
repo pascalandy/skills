@@ -294,7 +294,15 @@ Before launching a role, use its entry in [config.toml](config.toml). Pascal's e
 1. Read your selection with `t3_thread_configure` without `modelSelection`. For Cooks, default to `[cook].agent`. Record requested alternatives with Align choices and use the matching `on-request-*` entry for the named batches or all batches, only for Cooks not yet launched
 2. Resolve aliases with 🧰 fleet: `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias>`. For Pi add `--pi` and, when configured, `--route <pi-route>`. Use the returned `id` (Pi: `pi`) and effort. Only when fleet is absent, use an unambiguous catalog match and its default effort. A role's `reasoning-level` overrides the default
 3. Check the exact ID and options in `orchestrator_capabilities`. Match `instance` to an enabled provider's `driverKind`, not its ID. Use two providers for loop 2 and the parent's provider for the Watchdog. Escalate missing or unsupported selections through the chain before launch
-4. Map effort to Codex `reasoningEffort`, claudeAgent `effort` or Pi `thinking`. Map `service-tier` `standard`/`fast` to Codex `serviceTier` `default`/`priority` or claudeAgent `fastMode` `false`/`true`. Role settings override top-level defaults. Send only supported options. Threads use `modelSelection`; delegates use `target` with `providerInstanceId` instead of `instanceId`. Inherit runtime and interaction modes throughout
+4. Map effort to Codex `reasoningEffort`, claudeAgent `effort`, Pi `thinking` or antigravity `thought_level`. Map `service-tier` `standard`/`fast` to Codex `serviceTier` `default`/`priority` or claudeAgent `fastMode` `false`/`true`. Role settings override top-level defaults. Send only supported options. Threads use `modelSelection`; delegates use `target` with `providerInstanceId` instead of `instanceId`. Inherit runtime and interaction modes throughout
+
+### Neon comparison
+
+Keep the configured Astra and Opus seats by default. When Pascal asks to compare Neon with Opus, Head Chef assigns the comparison at Align. Pair implementation batches of similar scope and risk in plan order within the same repository. Exclude fast track and batches with explicit seat overrides. Give the first batch in each pair the usual seats and the next batch Astra and `[loop-2].comparison-seat`. Leave unpaired batches on the default. Explicit role choices take precedence.
+
+Record each pair and its selections with the Align choices. Keep seat priorities, review rules and the first model fixed. Pass the assignment through launch, replacement and Epic Check. Never add a third seat or switch models for a retry. Escalate unavailable choices before launch.
+
+In the final report, compare first-round findings from each second seat with Astra's on that same subject. Separate new defects from duplicate findings and differences in severity. Use the ledger to report distinct fixes, declines and review time per model, including sample sizes and missing evidence. Different batches limit the comparison.
 
 ## Report
 
@@ -329,7 +337,7 @@ Head Chef → Pascal, in Canadian French. At Align, send Align plan below, follo
 ⚠️ Conflit : <route rule> contre <repository rule> → <decision>, or omit
 Je veux <goal>, pour régler <problem>
 Planification <version> · Vague <wave> · planifiée <version ou inconnue> · validée <version ou inconnue> · <prête pour les agents, or pas prête : <n> points pour toi>
-Épic <E##> (Cook <b>) · <repository> · après <dependencies and blocker reason, or aucun> · en parallèle avec <parallel epics/Cooks, or aucun> · release <oui/non> · cook <Cook model> · revue <reviewer model>
+Épic <E##> (Cook <b>) · <repository> · après <dependencies and blocker reason, or aucun> · en parallèle avec <parallel epics/Cooks, or aucun> · release <oui/non> · cook <Cook model> · revue <Loop 1 et les deux modèles du conseil, paire si comparaison>
 - <task> : <acceptance criterion> → <evidence that will prove it>
 Démo <WNN-DEMO> (Cook <b>) · <repository> · après toutes les tâches de la vague · cook <Cook model>
 QA <q> : teste <tasks> · avant <epics/Cooks that wait on it, or aucun>

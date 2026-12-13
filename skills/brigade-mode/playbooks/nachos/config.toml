@@ -32,4 +32,5 @@ reviewer = { instance = "codex", model = "sol" }
 seats = [
   { instance = "codex", model = "astra" },
   { instance = "claudeAgent", model = "opus" },
-] # Cook: one reviewer for each seat in each round
+] # Cook: seat order determines priority
+comparison-seat = { instance = "antigravity", model = "neon" } # Only for the second seat in a requested comparison

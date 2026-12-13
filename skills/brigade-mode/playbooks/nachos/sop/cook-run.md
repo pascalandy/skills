@@ -33,7 +33,7 @@ For wave cards, use `agent_ready: true` for this wave and published plan revisio
 
 Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [Approval](../nachos.md#approval) governs review coverage and reruns. The implementation Cook runs Loop 1 on each high PR in Implement and Docs. The current Cook runs Loop 2 on the complete stack. On a closing stack this is Epic Check. Loop 2 is a council. Each round delegates one reviewer for each seat of `[loop-2].seats`, in parallel, on one subject. Give both seats the same evidence. Keep their reviews independent until both return, then combine their findings. Immutable subjects below replace review-loop's checkout-based code subject.
 
-1. Select `[loop-1].reviewer`, or each seat of `[loop-2].seats`, with shared Model selection. This selection is review-loop's reviewer and replaces its loader skill. Done when each target is supported
+1. Use the ordered selections in the launch brief under [Model selection](../nachos.md#model-selection). For an ordinary run these are `[loop-1].reviewer` and `[loop-2].seats`. This selection is review-loop's reviewer and replaces its loader skill. Done when each target is supported
 2. Set subject:
    - Loop 1: base SHA at layer below, or trunk for first card, and head SHA of this PR. Lower layers are context
    - Loop 2: base SHA at trunk merge base, head SHA at stack top
