@@ -39,8 +39,7 @@ A path that starts with `playbooks/`, `scripts/`, or `references/<route>/` names
 
 | Route | Aliases | Use when |
 |---|---|---|
-| [`docs`](playbooks/docs.md) | | Document a change, decision, or artifact that already exists |
-| [`docs-cleaner`](playbooks/docs-cleaner.md) | `docs-reorg` | Maintain existing docs: drift, duplicates, frontmatter, or structure |
+| [`docs`](playbooks/docs.md) | `docs-cleaner`, `docs-reorg` | Document one completed change, settled decision, or existing artifact. Fix drift, duplicates, frontmatter, or structure in existing docs |
 | [`wiki-map`](playbooks/wiki-map.md) | | Build or maintain a Markdown knowledge base with provenance and indexes |
 | [`glossary`](playbooks/glossary.md) | | Create or revise a canonical glossary |
 | [`ontology`](playbooks/ontology.md) | | Generate the five-file ontology of a folder of text |

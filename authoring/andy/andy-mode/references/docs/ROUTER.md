@@ -1,28 +1,28 @@
 ---
-name: docs
-description: Universal documentation meta-skill for creating or updating documentation tied to a concrete change, lightweight decision rationale, or concrete artifact across repositories, websites, content systems, project-management workspaces, knowledge bases, or personal workflows. USE WHEN update docs for this change, capture what changed, release notes, changelog, sync shipped changes, ADR, decision record, why did we choose this, document this module, document this workflow as it works today, update this reference doc to match current state, document this page or board.
+name: "docs"
+description: "Choose a capture or maintenance mode for one bounded documentation job."
 ---
 
-# Doc
+# Choose a documentation mode
 
-## Shared Evidence Rule
+Route by the requested result. Load only the primary mode at first. If the user says "fix our docs" and the target or problem is unclear, clarify it within `docs` before choosing a mode.
 
-Before drafting any in-scope documentation update, build an evidence baseline:
+| Job | Requested result | Mode |
+|---|---|---|
+| Capture | Document a recent change or fix, sync docs with what shipped, write release notes, or update a changelog | [ChangeCapture](ChangeCapture/MetaSkill.md) |
+| Capture | Record a settled decision in an ADR or explain the reasons, rejected alternatives, tradeoffs, and consequences | [RationaleCapture](RationaleCapture/MetaSkill.md) |
+| Capture | Create or refresh a current reference for one module, workflow, page, board, or note set | [ArtifactDocumenter](ArtifactDocumenter/MetaSkill.md) |
+| Maintenance | Audit existing docs against current evidence, refresh stale claims, or decide what still holds | [DriftRefresh](DriftRefresh/MetaSkill.md) |
+| Maintenance | Merge duplicate guides, condense repeated notes, or prune obsolete material once the canonical source is clear | [ConsolidationPass](ConsolidationPass/MetaSkill.md) |
+| Maintenance | Repair frontmatter, indexes, routing, taxonomy, placement, cross-references, or navigation | [StructureGovernance](StructureGovernance/MetaSkill.md) |
 
-1. Inspect the target artifact and existing documentation.
-2. In a git workspace, run `git status --short`, `git diff --stat`, and the relevant `git diff` for changed paths; include staged diff when staged changes matter. If there is no diff or the workspace is not git-backed, state that explicitly.
-3. Check for an existing relevant `postmortem-*.md` artifact, especially under the resolved `sdlc-pa` export root beside related lifecycle artifacts. If it exists, use it as context for lessons, risks, rationale, follow-ups, and cross-references.
-4. If the documentation target, affected surface, blast radius, validation surface, or artifact relevance is unclear, use (and reload) `$blast-radius` first and feed its scope judgment back into this doc update.
+For a changed module, choose `ChangeCapture` when the reader needs the change and `ArtifactDocumenter` when the reader needs the current interface. For overlapping docs, resolve uncertain claims with `DriftRefresh` before consolidation. Start with `StructureGovernance` only if structure is the objective or blocks the other work.
 
-Do not create or rewrite postmortems here.
+## Outside this route
 
-## Routing
+- For postmortems, incident reviews, retrospectives, lessons learned, or durable feedback capture, state that the request falls outside `docs`. Leave existing postmortems intact.
+- For discovery, product direction, unresolved decisions, architecture, or implementation plans, hand off to `architect` or `figure-it-out`.
+- For implementation or bug fixes, use a separate `poteto-mode` delivery session with the Feature or Bug fix playbook.
+- For glossary creation, terminology ownership, or canonical vocabulary, use the `glossary` route.
 
-| Request Pattern | Route To |
-|---|---|
-| postmortem, lessons learned, incident review, retrospective, session review, durable feedback capture, what happened, what did this reveal, what should we remember or change next time | out of scope -> state that the request is outside the `docs` route |
-| clean up docs, deduplicate docs, refresh stale docs across the repo, audit documentation, reorganize docs, fix frontmatter, repair routing tables, documentation governance | out of scope -> hand off to the `docs-cleaner` route; if unavailable, state that the request is outside the `docs` route |
-| explore this project, figure out what needs to change, define the feature, write the implementation plan, implement the change | out of scope -> hand off to `architect`, `figure-it-out`, or a separate `poteto-mode` delivery session as appropriate; if unavailable, state that the request is outside the `docs` route |
-| update the docs for this change, capture what changed, document this fix, release notes, changelog, sync docs after shipping, post-ship docs, capture the shipped changes, document what we just changed | `ChangeCapture/MetaSkill.md` |
-| adr this, record this decision, why did we choose this, capture the rationale, record chosen/rejected alternatives, tradeoffs and consequences | `RationaleCapture/MetaSkill.md` |
-| document this module as it works today, document this component as it exists now, document this workflow as it works today, document this page, explain this artifact in documentation form, write current-state reference docs for this thing, update this reference doc to match current state | `ArtifactDocumenter/MetaSkill.md` |
+If the required handoff is unavailable, report the scope limit and stop.

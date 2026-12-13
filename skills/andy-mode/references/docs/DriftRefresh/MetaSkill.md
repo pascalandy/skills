@@ -71,7 +71,7 @@ Within `Findings And Classifications`, prefer explicit labels such as Keep, Upda
 - Stay focused on reality-vs-doc alignment.
 - Do not collapse into duplicate cleanup when the first problem is drift.
 - Do not turn this into frontmatter or index repair unless governance breakage blocks the maintenance job.
-- Do not create fresh documentation for a new change. If maintenance reveals that a stale artifact should be replaced outright, make that recommendation and hand the authoring step off to the `docs` route.
+- If a new change needs documentation or a stale document needs a full replacement, recommend a separate capture job.
 - If the request is really about cleanup of duplication or dead weight once canonical truth is already clear, hand off to `ConsolidationPass`.
 - If the request is really about frontmatter, indexes, routing, taxonomy, or navigation, hand off to `StructureGovernance`.
 - If the request is really about discovery, scoping, product definition, technical planning, or implementation, hand off to the adjacent SDLC phase instead of stretching this mode.

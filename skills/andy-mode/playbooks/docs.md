@@ -1,143 +1,62 @@
 ---
-description: "Document a change, decision, or artifact that already exists, as one bounded documentation job."
+description: "Update documentation for changes, decisions, and artifacts or clean up existing docs by fixing drift, duplicates, frontmatter, and structure."
 ---
 
-# Doc Update Session
+# Update or maintain documentation
 
-Explicit entry point: `andy-mode ; docs`.
+Use `andy-mode ; docs` for one bounded job. You can batch related changes at the end of a session or day.
 
-Use Doc Update for one bounded documentation job after the relevant change, decision, or artifact already exists. For solo work, this may be batched at the end of a session or day instead of after every small change.
+## Choose the job
 
-## Core Contract
+1. Restate the objective and target. Read `references/docs/ROUTER.md` to check scope and select exactly one primary mode. Name it before planning edits. Follow its instructions and the matching workflow below.
+2. Inspect project instructions, the target, nearby canonical pages, indexes, maps, frontmatter, links, and backlinks. Identify the strongest evidence and the canonical owner before drafting, merging, or recommending removal.
+3. If the target, current state, dependencies, impact, validation, or relevance of an artifact is unclear, reload `$blast-radius` and use its scope judgment. If sources conflict, follow the stronger evidence. If authority or placement remains ambiguous, preserve the conflict, show the candidates, and ask before editing.
 
-For each documentation update:
+Keep changes within the requested scope and directly affected references. Preserve existing voice, naming, taxonomy, metadata, and link conventions unless the request changes them. Flag assumptions and missing evidence.
 
-1. Confirm the request is a bounded documentation job.
-2. Select exactly one primary documentation mode.
-3. Build an evidence baseline before drafting.
-4. Identify the canonical target and output shape.
-5. Update only the documentation needed for the current job.
-6. Preserve existing structure, voice, and cross-reference conventions.
-7. Verify the update against the evidence and project documentation map.
-8. After writing, run the conditional Wiki Map postflight against every changed documentation file.
-9. Report the target, evidence, change made or proposed, postflight result, unknowns, and next phase.
+## Capture a change, decision, or artifact
 
-## Route
+For `ChangeCapture`, `RationaleCapture`, or `ArtifactDocumenter`, gather evidence before drafting.
 
-Load `references/docs/ROUTER.md`.
+- Inspect the artifact and existing documentation. In a Git workspace, run `git status --short`, `git diff --stat`, and `git diff` for relevant paths. Include `git diff --cached` when staged changes matter. State when there is no diff or no Git workspace.
+- Look for a relevant `postmortem-*.md`, especially beside related artifacts under the resolved `sdlc-pa` export root. Use any match as required context for lessons, rationale, risks, follow-ups, and cross-references.
+- Identify local filesystem targets. Before writing, record their bounded documentation or workspace root, paths, and ancestor indexes. Preserve the original contents of affected `INDEX.md` files so moves and deletions remain verifiable.
 
-## Use This When
+### Documentation update loop
 
-- You need to capture what changed while context is fresh.
-- You need to record why something was decided, without running a full retrospective.
-- You need current-state documentation for one concrete artifact.
-
-## Internal Modes
-
-| Mode | Owns | Use when |
-|---|---|---|
-| `ChangeCapture` | Recent change documentation | The anchor is what changed and where that update belongs |
-| `RationaleCapture` | Lightweight decision rationale | The durable object is a decision: what was chosen, why it was chosen, and which alternatives were rejected |
-| `ArtifactDocumenter` | One current-state artifact | The anchor is one module, page, workflow, board, or note set as it exists now |
-
-## Boundaries
-
-| If the real need is... | Use instead |
-|---|---|
-| stale-doc review, deduplication, frontmatter, routing, or doc governance | `docs-cleaner` route |
-| planning or implementation | `architect`, `figure-it-out`, or a separate `poteto-mode` delivery session |
-
-## Documentation Update Summary
-
-Default to a concise documentation brief that covers:
-
-1. documentation objective
-2. primary target
-3. evidence used, including git diff, existing docs, relevant postmortem, and `blast-radius` judgment when available
-4. key content to capture
-5. canonical placement or output shape
-6. dependencies and unknowns
-7. Wiki Map postflight result when files were changed
-8. recommended next step
-
-## Workflow
-
-1. Confirm the request is an in-scope documentation update, not discovery, scoping, implementation, cleanup, or a new postmortem.
-2. Load `references/docs/ROUTER.md` and select exactly one primary mode: `ChangeCapture`, `RationaleCapture`, or `ArtifactDocumenter`.
-3. Build the evidence baseline before drafting:
-   - inspect the target artifact and existing documentation;
-   - in a git workspace, run `git status --short`, `git diff --stat`, and the relevant `git diff` for changed paths; include staged diff when staged changes matter;
-   - record whether the target is a local filesystem path and, when it is, the bounded documentation or workspace root plus the pre-write paths and ancestor indexes needed to recognize later moves or deletions;
-   - check whether a relevant `postmortem-*.md` artifact already exists, especially beside related lifecycle artifacts under the resolved `sdlc-pa` export root; if found, treat it as required context for lessons, rationale, risks, follow-ups, and cross-references.
-4. Run the scope gate: if the documentation target, affected surface, blast radius, validation surface, or artifact relevance is unclear, use (and reload) `$blast-radius` first and feed its scope judgment back into this doc update; otherwise continue inline.
-5. Run the documentation update loop.
-6. Apply or export the final documentation update according to the selected mode.
-7. Only after the update passes its own verification, run the Wiki Map prefilter against the exact documentation targets changed in this job:
-   - if nothing was written, report `not run: no documentation targets changed`;
-   - mark each non-local target `not applicable: no local filesystem Wiki Map surface`; if no local target remains, stop the postflight;
-   - for each local target, compare its pre-write and current paths within the bounded root. Inspect the target itself only when it is `INDEX.md`, plus every ancestor `INDEX.md`. An inspected index is a candidate when its frontmatter contains `kind/wiki`, or when its frontmatter contains `schema_version` and either contains `wiki_type: collection` or its directory contains `references/`;
-   - mark each local target without a candidate `skipped: no Wiki Map boundary`;
-   - if any candidate remains, load `references/docs/WikiMapPostflight.md` for those candidates only. Do not load it earlier.
-   This step is complete when every changed target is accounted for and every candidate boundary has a result.
-8. Return the evidence used, files changed or proposed, Wiki Map postflight result, unresolved unknowns, and recommended next step.
-
-## Documentation Update Loop
-
-Use this loop for the selected documentation target:
-
-1. **Target:** Choose the canonical documentation target and output shape.
-2. **Draft:** Write the smallest update that captures the current change, rationale, or artifact state.
-3. **Fit:** Preserve the target's existing structure, voice, headings, links, and metadata conventions.
-4. **Ground:** Keep claims tied to collected evidence or explicit assumptions; do not invent context to make the document feel complete.
+1. **Target:** Choose the output shape. Prefer an existing canonical document. Compare ownership, evidence, nearby links, and the documentation map before creating a new one.
+2. **Draft:** Write the smallest durable update that explains what changed, why the decision matters, or how the artifact works today.
+3. **Fit:** Preserve the target's structure, headings, frontmatter, and wiki links.
+4. **Ground:** Check claims against the evidence. Leave guesses about intent and future plans out of the facts.
 5. **Polish:** Use (and reload) the `write-with-clarity` route for a light clarity and concision pass without changing documented facts, rationale, scope, or canonical placement.
-6. **Verify:** Check that the update is placed correctly, does not duplicate another canonical source, and leaves cross-references consistent.
+6. **Verify:** Apply or propose the update as requested. Check accuracy, canonical placement, duplication, and cross-references against the evidence and documentation map.
 
-## Documentation Discipline
+### Wiki Map prefilter after capture
 
-Apply these rules while updating docs:
+Only after verification passes, account for every documentation target created, changed, moved, or deleted by this job.
 
-- **Simplicity first:** write the smallest durable update that captures the change, rationale, or artifact state. Do not add speculative sections, future plans, or process ceremony.
-- **Surgical changes:** edit only the canonical target and directly affected cross-references. Do not rewrite nearby docs for tone or taste.
-- **Surface conflicts, don't average them:** when code, docs, diffs, postmortems, or artifacts disagree, choose the stronger source when clear; otherwise report the candidates and ask before editing.
-- **Read before you write:** inspect the target doc, relevant evidence, nearby docs, indexes, links, and conventions before drafting.
-- **Proof verifies intent:** documentation claims should tie back to the reason the behavior, decision, or artifact matters, not merely repeat that a file changed.
-- **Checkpoint after significant edits:** summarize target, evidence, changes made, links affected, and unresolved unknowns before closing.
-- **Match documentation conventions:** preserve headings, frontmatter, wiki links, voice, metadata, and source-of-truth structure unless the task explicitly changes them.
-- **Fail loud:** do not present guessed rationale, skipped evidence collection, broken links, stale targets, or ambiguous canonical placement as resolved.
+- If nothing was written, report `not run: no documentation targets changed`.
+- For each non-local target, report `not applicable: no local filesystem Wiki Map surface`. Stop the postflight if no local targets remain.
+- For each local target, compare its pre-write and current paths within the bounded root. Inspect every ancestor `INDEX.md` and the target itself if it is `INDEX.md`. An index qualifies if its frontmatter contains `kind/wiki`. Otherwise, require `schema_version` in frontmatter plus either `wiki_type: collection` in frontmatter or a `references/` directory beside the index.
+- For each local target without a candidate, report `skipped: no Wiki Map boundary`.
+- Only now, if candidates remain, load `references/docs/WikiMapPostflight.md` for those candidates. Obtain a result for every candidate boundary.
 
-## Placement Rule
+## Maintain existing documentation
 
-Prefer updating an existing canonical document over creating a new one.
+For `DriftRefresh`, `ConsolidationPass`, or `StructureGovernance`, keep the work within existing documentation. Use a secondary maintenance mode only when evidence shows a second concern within scope. Explain why before loading it.
 
-When multiple plausible targets exist, compare them by source-of-truth strength, existing ownership, nearby cross-references, and fit with the current documentation map. If the canonical target is still ambiguous, report the candidates and ask before editing.
+1. Compare claims with current code, configuration, artifacts, decisions, or user evidence. Distinguish stale content from older material that remains valid. For `StructureGovernance`, follow its Wiki Map detection step before planning repairs. Load `references/docs/WikiMapStructure.md` only for a detected boundary.
+2. Classify each item as keep, update, consolidate, move, cross-link, or remove. Preserve unique examples, decisions, language, and domain terms. Keep distinct concepts separate. Retain intentional duplication only with a reason and a cross-link strategy.
+3. **Checkpoint before edits.** Restate the classifications and risky assumptions. Remove material only with evidence that it is wrong, duplicated, superseded, or intentionally retired. Preserve uncertain material and report the open question.
+4. Apply the smallest authorized repairs. For an audit, return recommendations. Treat new documentation and any unrequested redesign as separate work.
+5. Verify the result against the objective. Recheck affected frontmatter, indexes, routes, anchors, links, backlinks, and wiki links. Report any check you could not complete.
 
-## Anti-Patterns
+## Export and report
 
-Do not:
+Default to the canonical target. Only if the user explicitly requests a separate lifecycle artifact about the update or cleanup, follow `references/docs/export-artifacts.md`.
 
-- turn a bounded documentation update into broad discovery, scoping, implementation, or cleanup
-- write a new artifact when an existing canonical target should be updated
-- document guesses, inferred intent, or likely future work as fact
-- duplicate content that belongs in another canonical source
-- rewrite structure or voice merely to make the target look cleaner
-- bury durable implementation knowledge only in chat when it belongs in docs
-- skip evidence collection because the change seems obvious
-- create a lifecycle artifact merely to prove documentation work happened
+Other skills may read `references/docs/export-artifacts.md` directly for paths and profiles or `references/docs/eval-rubric.md` for an explicitly requested scored evaluation. Resolve both from this skill's directory. Each caller keeps its own scope, execution method, and export trigger. Reading either reference neither starts this workflow nor authorizes additional writes.
 
-## Export
+Use the selected mode's output format. After significant edits, summarize the target, evidence, changes, affected links, and unknowns before closing. Include files changed or proposed and any scope judgment. For capture, include the Wiki Map result. For maintenance, include the mode, classifications, actions, and structural effects.
 
-Default behavior: update the canonical documentation target.
-
-Do not create a new lifecycle artifact by default. Read [the shared export protocol](../references/docs/export-artifacts.md) only when the user explicitly asks for a separate documentation-update artifact.
-
-## Shared artifact references
-
-Other skills may read `references/docs/export-artifacts.md` directly for export paths and artifact profiles, or `references/docs/eval-rubric.md` for an explicitly requested scored evaluation. Resolve both from this skill's directory. Reading these references does not invoke the documentation-update workflow or authorize additional writes. Each caller keeps its own scope, execution method, and export trigger.
-
-## Session Loop
-
-After each bounded documentation update, share the documentation update summary and continue with the user's next documentation target, scope handoff, cleanup handoff, or stop signal.
-
-## Non-Goals
-
-Doc Update does not own discovery, scoping, product definition, technical planning, implementation, or documentation maintenance.
+Recommend the next step. Continue only with the user's next target, requested handoff, or scope question. Stop on the user's signal.
