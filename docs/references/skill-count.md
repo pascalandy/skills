@@ -7,12 +7,12 @@ description: How many skills authoring/ holds, by category and kind
 
 | Category | General | Dev | Unknown | Total |
 |---|---|---|---|---|
-| andy | 20 | 18 | 0 | 38 |
+| andy | 20 | 19 | 0 | 39 |
 | matt | 3 | 2 | 0 | 5 |
 | poteto | 3 | 25 | 0 | 28 |
 | theo | 0 | 13 | 0 | 13 |
 | verify-loops | 0 | 3 | 0 | 3 |
 | (top level) | 1 | 0 | 0 | 1 |
-| **Total** | 27 | 61 | 0 | 88 |
+| **Total** | 27 | 62 | 0 | 89 |
 
-authoring 88 · skills 88
+authoring 89 · skills 89
