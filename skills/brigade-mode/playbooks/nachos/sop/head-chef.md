@@ -83,7 +83,9 @@ After required reviews, an explicit decision to advance or a permitted skip, on 
 
 Use [qa](qa.md) for the workflow and the evidence standard of the QA agent. Fill the brief below with the recipes and the durable paths of the project.
 
-1. On a [final Epic QA](#final-epic-qa) request or once the cards tested by another QA item have merged, register slot `qa-<q>` in `watch.toml`, unless the QA task has one: it keeps one slot for the run, also when a wave review carries it. Check this on each request or `Cards merged` notice. Delivery never delays QA. Keep the QA issue unclaimed and do not assign, label, comment, file findings or close it before Ready. Prepare and launch eligible QA without waiting for issue readiness:
+1. On a [final Epic QA](#final-epic-qa) request or once the cards tested by another QA item have merged, register slot `qa-<q>` in `watch.toml`, unless the QA task has one: it keeps one slot for the run, also when a wave review carries it. Recheck queued items when their dependencies or issue states change. Apply the phase rule before reserving a machine or launching an agent:
+   - Only final Epic QA in the `before merge` phase may test without waiting for Ready. Keep its issue unclaimed and make no issue writes
+   - For intermediate and single-task QA, require `ready` from `plan_graph.py --ready` on the current graph and issue list. Merged cards alone do not establish readiness. Leave blocked items queued. The independent QA agent must recheck readiness and claim the issue before testing. Final publication also requires Ready and a claim
    - When the repository requires a committed QA record, choose the record Cook: a Cook that owns a tested card in the repository of the record. Record it in the slot. Resolve a missing owner before launch
    - Prepare the transfer recipe and a durable relay folder under the project's evidence root or `~/projects/.qa-evidence/`
    - Pick the QA machine that the QA item or the QA role of fleet names, under the Another machine row of Decisions. Use the machine of the run only for work that is wholly nonvisual

@@ -12,7 +12,7 @@ Read the phase in the brief. Apply these exceptions before the general workflow.
 - **Publish:** once the issue is ready, confirm the [verified integration](cook-closing.md#merge-gate-and-merge), scenarios and environment match the saved evidence. On mismatch or missing evidence, report the gap and stop. Otherwise record both SHAs, publish the saved report and verdict under the plan's QA procedure and send confirmation to Head Chef. File remaining findings and retain required finding rechecks. Skip the test workflow and completed transfers
 
 For accepted-with-findings, complete publication separately from F5: independent QA runs the required F5 reproduction on the default branch without replaying the already published suite. Keep rejection re-QA on the required new candidate chain. Never overwrite a published verdict.
-- **Test merged work:** use the general workflow for intermediate QA or a specific evidence gap
+- **Test merged work:** for intermediate and single-task QA, recheck Ready and claim the issue under the wave plan before testing. If it is no longer ready, report the blocker to Head Chef and stop. Use the general workflow for the assigned tests or a specific evidence gap
 
 ## Workflow
 
