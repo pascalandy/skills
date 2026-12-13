@@ -25,19 +25,21 @@ brief lacks a line that its executor works from, as the brief rules of
 references/wave-file.md list them.
 
 It writes the graph beside the wave file, as `<wave file name>.graph.json`:
+`schema_version`, `wave`, `executor`, `epic_count`, `epics` (work and checks by ID),
 `status`, `active` for a ready wave, `tbd` (what stops the hand-off), `issues` (the issue number of
 each ID), `unread` (each heading whose issue is not `→ #57`), `nodes` (each block with its kind, state and executor), `edges`
 (blocker, blocked and why), `batches` (the IDs that can run at the same time,
 in execution order) and `gates` (for each blocking QA task, the tasks that it
 blocks).
 
-Answers in one JSON line: {"ok":true,"file":"...","changes":[["write","..."]]}.
+Answers in one JSON line: {"ok":true,"file":"...","epic_count":2,"changes":[["write","..."]]}.
 `changes` is absent when the file is already up to date.
 
 With --hitl, it reads every wave file of a waves folder, writes nothing, fails
 on an invalid or missing `Executor`, on two active waves, on invalid ready graphs, on
 a wave table that disagrees with the wave files and on a `Next IDs` line that
-gives an ID that the plan uses, and answers `waves`: for
+gives an ID that the plan uses. It reports distinct project and upcoming epic
+counts, draft waves and `waves`: for
 each wave its `executor`, its `unresolved` items (human tasks that are not done
 or dropped, and each `tbd`) and `agent_ready`.
 
@@ -400,6 +402,7 @@ def answer_failure(
 
 import select
 import stat
+import tempfile
 import time
 from pathlib import Path
 
@@ -431,7 +434,7 @@ log = logging.getLogger("plan_graph")
 
 HEADING = re.compile(r"^#{1,6} ")
 BRIEF = re.compile(r"^#### (?P<id>E\d+-(?P<kind>T|QA)\d+|(?P<wave>W\d+[A-Z]?)-DEMO): ")
-ISSUE = re.compile(r"→ #(?P<number>\d+)\s*$")
+ISSUE = re.compile(r"→ #(?P<number>[1-9]\d*)\s*$")
 # What a heading gives after its arrow when it is not `→ #57`
 UNREAD = re.compile(r"→\s*(?P<reference>\S.*?)\s*$")
 STATE = re.compile(r"^- Kind:.*\bState: (?P<state>\S+)")
@@ -441,7 +444,9 @@ QA_KEYS = {"id", "verifies", "needs"}
 WILDCARD = re.compile(r"[*?]")
 STATES = re.compile(r"todo|done|dropped|carried→W\d+[A-Z]?")
 EXECUTOR = re.compile(r"\bExecutor: (?P<executor>[^·]*?)\s*(?:·|$)")
-EPIC = re.compile(r"^### (?P<id>E\d+)(?P<continued> \(continued from [^)]*\))?[: ]")
+EPIC = re.compile(
+    r"^### (?P<id>E\d+)\b(?: \(continued from (?P<continued>[^)]*)\))?(?=[: ]|$)"
+)
 EPIC_EXECUTOR = re.compile(r"^- Executor: (?P<executor>.*?)\s*$")
 EXECUTORS = {"agent", "human", "tbd"}
 FINISHED = {"done", "dropped"}
@@ -472,7 +477,7 @@ EPIC_LABEL = "4-epic"
 # ID rule 3: `Next IDs: E12, D007` in 01-project.md
 NEXT_IDS = re.compile(r"^\W*Next IDs:(?P<ids>.*)$", re.MULTILINE)
 DECISION = re.compile(r"^#{1,6} D(?P<number>\d+)\b", re.MULTILINE)
-EPIC_NUMBER = re.compile(r"E(\d+)")
+GRAPH_VERSION = 2
 ISSUE_NUMBER = re.compile(r"#(\d+)\b")
 # A line of a brief, such as `- Verify: …` or `- QA scenarios (≤ 8):`, and an
 # item to do below it
@@ -514,15 +519,24 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             else:
                 block.append(line)
             continue
-        if line.strip() != "```json" and (mark := FENCE.match(line)):
-            if fence is None:
-                fence = mark["run"]
-            elif mark["run"].startswith(fence) and not mark["info"].strip():
+        if fence is not None:
+            if (
+                (mark := FENCE.match(line))
+                and mark["run"].startswith(fence)
+                and not mark["info"].strip()
+            ):
                 fence = None
+            continue
+        if line.strip() != "```json" and (mark := FENCE.match(line)):
+            fence = mark["run"]
         elif current is not None and not current["blocks"] and fence is None:
             if field := FIELD.match(line):
                 section = field["name"]
                 current["lines"].setdefault(section, 0)
+                if section in ("Verify", "Final epic QA") and (
+                    value := line[field.end() :].strip()
+                ):
+                    current[section] = value
             elif section and ITEM.match(line):
                 current["lines"][section] += 1
         if line.strip() == "```json":
@@ -598,6 +612,8 @@ def wave_errors(
     wave = front.get("id", path.stem.split("-")[0])
     errors = []
     version = version_of(front)
+    if "id" in front and not WAVE_ID.fullmatch(wave):
+        errors.append(f"{path}:1: invalid wave ID {wave!r}; use WNN or WNNB")
     if status not in STATUSES or (status in LEGACY and version >= (4, 7)):
         errors.append(
             f"{path}:1: `status` is {status!r}; write draft, ready, implemented or dropped"
@@ -630,20 +646,45 @@ def wave_errors(
 
 
 def epics_in(text: str) -> dict[str, dict[str, Any]]:
-    """Each epic heading of a wave file by ID: its line, whether it continues
-    an epic of an earlier wave, and the `Executor` line of its entry."""
+    """Read declared epic metadata, including continuations without a title."""
     epics: dict[str, dict[str, Any]] = {}
     current: dict[str, Any] | None = None
+    fence = None
     for number, line in enumerate(text.splitlines(), start=1):
+        if mark := FENCE.match(line):
+            if fence is None:
+                fence = mark["run"]
+            elif mark["run"].startswith(fence) and not mark["info"].strip():
+                fence = None
+        if fence:
+            continue
         if HEADING.match(line):
             found = EPIC.match(line)
             current = None
             if found:
-                current = {"line": number, "continued": bool(found["continued"])}
-                epics.setdefault(found["id"], current)
+                current = {
+                    "line": number,
+                    "continued": found["continued"],
+                    "duplicate": found["id"] in epics,
+                }
+                epics[found["id"]] = current
+                if issue := ISSUE.search(line):
+                    current["issue"] = int(issue["number"])
+                elif unread := UNREAD.search(line):
+                    current["unread"] = unread["reference"]
+                if title := line[found.end() :].partition("→")[0].lstrip(": ").strip():
+                    current["title"] = title
         elif current is not None and (executor := EPIC_EXECUTOR.match(line)):
             current["executor"] = executor["executor"]
+        elif current is not None and line.startswith("- Full check:"):
+            if full := line.partition(":")[2].strip():
+                current["full_check"] = full
     return epics
+
+
+def epic_ids(epics: Mapping[str, Any], briefs: Mapping[str, Any]) -> set[str]:
+    """Old files can have local briefs without an epic heading. Exclude demos."""
+    return set(epics) | {epic_of(name) for name in briefs if name.startswith("E")}
 
 
 def version_of(front: Mapping[str, str]) -> tuple[int, ...]:
@@ -682,6 +723,10 @@ def declaration_errors(
         )
     for epic_id, epic in epics.items():
         where = f"{wave_file}:{epic['line']}: {epic_id}"
+        if epic["duplicate"]:
+            errors.append(f"{where} has more than one epic heading; keep one")
+        if epic["continued"] is not None and not WAVE_ID.fullmatch(epic["continued"]):
+            errors.append(f"{where} needs a wave ID in (continued from WNN)")
         value = epic.get("executor")
         if value is None and required and not epic["continued"]:
             errors.append(
@@ -721,7 +766,11 @@ def line_errors(
         kind = "demo" if brief["wave"] else "qa" if brief["qa"] else "task"
         where = f"{wave_file}:{brief['line']}: {brief_id}"
         for name in REQUIRED_LINES[kind]:
-            if name not in brief["lines"]:
+            if name not in brief["lines"] or (
+                name == "Verify"
+                and version_of(front) >= (4, 8)
+                and not brief.get("Verify")
+            ):
                 errors.append(
                     f"{where} has no `- {name}:` line; add it as the template "
                     "of references/wave-file.md shows"
@@ -950,24 +999,31 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
     errors: list[str] = []
     statuses: dict[str, str] = {}
     epic_numbers: set[int] = set()
+    project_epics: set[str] = set()
+    upcoming: set[str] = set()
+    drafts: list[str] = []
     for path in wave_files(folder):
         text = path.read_text(encoding="utf-8")
         front = front_matter(text)
         briefs = briefs_in(text)[0]
         epics = epics_in(text)
-        epic_numbers.update(
-            int(found[1])
-            for name in (*epics, *briefs)
-            if (found := EPIC_NUMBER.match(name))
-        )
+        ids = epic_ids(epics, briefs)
+        epic_numbers.update(int(name[1:]) for name in ids)
         unresolved: list[dict[str, str]] = []
         wave = front.get("executor", "unknown")
         status = front.get("status", "unknown")
         wave_id = front.get("id", path.stem)
+        normalized = LEGACY.get(status, status)
+        if normalized != "dropped" and not PARKED.fullmatch(wave_id):
+            project_epics.update(ids)
+            if normalized == "draft":
+                drafts.append(wave_id)
+            if normalized in ("ready", "draft"):
+                upcoming.update(ids)
         if status == "ready":
             # Rebuild in memory so stale or missing graphs cannot authorize hand-off.
             try:
-                check(path, verify=True)
+                check(path, verify=True, accept_legacy=True)
             except ScriptError as error:
                 errors.extend(error.args)
         else:
@@ -995,13 +1051,13 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
             {
                 "wave": front.get("id", path.stem),
                 "file": str(path),
-                "status": LEGACY.get(status, status),
+                "status": normalized,
+                "epic_count": len(ids),
                 "active": is_active(front),
                 "executor": wave,
                 "epics": {
-                    epic_id: epic.get("executor", "unknown")
-                    for epic_id, epic in epics.items()
-                    if not epic["continued"]
+                    name: epics.get(name, {}).get("executor", "unknown")
+                    for name in sorted(ids)
                 },
                 "unresolved": unresolved,
                 # Agents start only the active wave
@@ -1019,7 +1075,12 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
     errors += next_id_errors(folder, epic_numbers)
     if errors:
         raise ScriptError(*errors)
-    return {"waves": waves}
+    return {
+        "upcoming_epic_count": len(upcoming),
+        "epic_count": len(project_epics),
+        "draft_waves": drafts,
+        "waves": waves,
+    }
 
 
 def is_text(value: object) -> bool:
@@ -1056,6 +1117,15 @@ def touches_problem(value: object) -> str | None:
     return None
 
 
+def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate key {key!r}; keep one value")
+        result[key] = value
+    return result
+
+
 def graph_of(brief_id: str, brief: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     """The parsed json block of one brief, and what is wrong with it."""
     if len(brief["blocks"]) != 1:
@@ -1067,8 +1137,8 @@ def graph_of(brief_id: str, brief: dict[str, Any]) -> tuple[dict[str, Any], list
             f"has the state {brief['state']!r}; write todo, done, dropped or carried→WNN"
         ]
     try:
-        data = json.loads(brief["blocks"][0])
-    except json.JSONDecodeError as error:
+        data = json.loads(brief["blocks"][0], object_pairs_hook=unique_object)
+    except ValueError as error:
         return {}, [f"json block is invalid: {error}"]
     if not isinstance(data, dict):
         return {}, ["json block must be an object"]
@@ -1088,6 +1158,14 @@ def graph_of(brief_id: str, brief: dict[str, Any]) -> tuple[dict[str, Any], list
         checks.append(("blocked_by", pairs_problem(data["blocked_by"], "id", "why")))
         checks.append(("touches", touches_problem(data["touches"])))
     problems += [f'"{key}" {problem}' for key, problem in checks if problem]
+    if not problems:
+        links = (
+            data["verifies"]
+            if brief["qa"]
+            else [edge["id"] for edge in data["blocked_by"]]
+        )
+        if len(set(links)) != len(links):
+            problems.append("has duplicate dependencies; name each blocker once")
     return (data if not problems else {}), problems
 
 
@@ -1229,7 +1307,8 @@ def graph_errors(
     """What breaks an invariant of references/state-machines.md in the
     blockers of one wave file: finished work, QA gates and the demo task."""
     errors: list[str] = []
-    planned_in_full = front_matter(text).get("status") in ("ready", "active")
+    front = front_matter(text)
+    planned_in_full = front.get("status") in ("ready", "active")
 
     def named(brief_id: str) -> list[str]:
         graph = graphs[brief_id]
@@ -1242,6 +1321,28 @@ def graph_errors(
 
     for brief_id, brief in briefs.items():
         where = f"{wave_file}:{brief['line']}: {brief_id}"
+        # A final verdict can release downstream work only after the entire
+        # candidate lands. An earlier gate must use a separate intermediate QA.
+        if (
+            planned_in_full
+            and version_of(front) >= (4, 8)
+            and brief["qa"]
+            and brief["state"] == "todo"
+            and brief.get("Final epic QA")
+        ):
+            missing = sorted(
+                name
+                for name, task in briefs.items()
+                if epic_of(name) == epic_of(brief_id)
+                and not task["qa"]
+                and task["state"] in ("todo", "done")
+                and name not in graphs[brief_id]["verifies"]
+            )
+            if missing:
+                errors.append(
+                    f"{where}: add {missing} to final QA `verifies`; use a separate "
+                    "intermediate QA for a gate inside this epic"
+                )
         for blocker in named(brief_id):
             other = found(blocker)
             if other is None:
@@ -1317,7 +1418,43 @@ def graph_errors(
     return errors
 
 
-def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[str, Any]:
+def epic_index(
+    epics: Mapping[str, dict[str, Any]],
+    briefs: Mapping[str, dict[str, Any]],
+    batches: list[list[str]],
+) -> dict[str, dict[str, Any]]:
+    """Index local work in graph order. A demo belongs only to its wave."""
+    index: dict[str, dict[str, Any]] = {}
+    for name in sorted(epic_ids(epics, briefs)):
+        entry = epics.get(name, {})
+        index[name] = {
+            **{key: entry[key] for key in ("title", "full_check") if key in entry},
+            "executor": entry.get("executor", "unknown"),
+            "tasks": [],
+            "qa": [],
+            "final_qa": [],
+        }
+        if entry.get("continued"):
+            index[name]["continued_from"] = entry["continued"]
+    for batch in batches:
+        for name in batch:
+            brief = briefs[name]
+            if brief["wave"]:
+                continue
+            epic = index[epic_of(name)]
+            epic["qa" if brief["qa"] else "tasks"].append(name)
+            if brief["qa"] and "Final epic QA" in brief:
+                epic["final_qa"].append(name)
+    return index
+
+
+def graph_text(graph: Mapping[str, Any]) -> str:
+    return json.dumps(graph, indent=2, ensure_ascii=False) + "\n"
+
+
+def check(
+    wave_file: Path, *, verify: bool, dry_run: bool = False, accept_legacy: bool = False
+) -> Mapping[str, Any]:
     if not wave_file.is_file():
         raise UsageError(f"{wave_file} is not a file; give the path of a wave file")
     text = wave_file.read_text(encoding="utf-8")
@@ -1342,8 +1479,8 @@ def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[st
     graphs: dict[str, dict[str, Any]] = {}
     wave_id = front.get("id")
     elsewhere = other_wave_briefs(wave_file)
+    epics = epics_in(text)
     if front.get("status") == "ready":
-        epics = epics_in(text)
         if not wave_id or f"{wave_id}-DEMO" not in briefs:
             errors.append(f"{wave_file}: add the wave ID and its demo brief")
         if not epics:
@@ -1352,7 +1489,13 @@ def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[st
             own = [b for name, b in briefs.items() if epic_of(name) == epic]
             if not entry["continued"] and not any(not b["qa"] for b in own):
                 errors.append(f"{wave_file}: add a task for {epic}")
+            if version_of(front) >= (4, 8) and not entry.get("full_check"):
+                errors.append(f"{wave_file}: add the Full check for {epic}")
             if any(b["qa"] for b in own):
+                if version_of(front) >= (4, 8) and not any(
+                    b["qa"] and b.get("Final epic QA") for b in own
+                ):
+                    errors.append(f"{wave_file}: identify the Final epic QA for {epic}")
                 continue
             # A carried fix after accepted-with-findings needs only a reproduction check.
             if not (
@@ -1411,6 +1554,8 @@ def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[st
                     f"{where} is blocked by {blocker}, which is dropped; "
                     "remove the blocker or name the task that replaces it"
                 )
+            if briefs[brief_id]["qa"] and other["wave"]:
+                errors.append(f"{where} verifies the demo {blocker}; name tasks only")
             if briefs[brief_id]["qa"] and other["qa"]:
                 errors.append(f"{where} verifies {blocker}, a QA task; name tasks only")
             elif other["qa"]:
@@ -1513,38 +1658,48 @@ def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[st
         if (found := brief_of(brief_id, briefs, elsewhere)) and found.get("unread")
     }
     tbd = [wave_id or wave_file.stem] if front.get("executor") == "tbd" else []
-    tbd += [
-        epic_id
-        for epic_id, epic in epics_in(text).items()
-        if epic.get("executor") == "tbd"
-    ]
-    content = (
-        json.dumps(
-            {
-                "wave_file": wave_file.name,
-                "status": front.get("status", "unknown"),
-                **(
-                    {"active": is_active(front)}
-                    if front.get("status") == "ready"
-                    else {}
-                ),
-                "tbd": tbd,
-                "issues": numbers,
-                "unread": unread,
-                "nodes": nodes,
-                "edges": edges,
-                "batches": batches,
-                "gates": gates,
-            },
-            indent=2,
-            ensure_ascii=False,
-        )
-        + "\n"
-    )
+    tbd += [name for name, entry in epics.items() if entry.get("executor") == "tbd"]
+    base = {
+        "wave_file": wave_file.name,
+        "status": front.get("status", "unknown"),
+        **({"active": is_active(front)} if front.get("status") == "ready" else {}),
+        "tbd": tbd,
+        "issues": numbers,
+        "unread": unread,
+        "nodes": nodes,
+        "edges": edges,
+        "batches": batches,
+        "gates": gates,
+    }
     graph_file = wave_file.with_suffix(".graph.json")
-    if graph_file.is_file() and graph_file.read_text(encoding="utf-8") == content:
-        return {"file": str(graph_file)}
-    report = {"file": str(graph_file), "changes": [["write", str(graph_file)]]}
+    prior = graph_file.read_text(encoding="utf-8") if graph_file.is_file() else None
+    # Compare the original snapshot before adding v2 fields. A v1 graph can
+    # still serve a hand-off, but --check always requests the current format.
+    legacy = accept_legacy and version_of(front) < (4, 8) and prior == graph_text(base)
+    index = epic_index(epics, briefs, batches)
+    for name, entry in epics.items():
+        if "issue" in entry:
+            numbers[name] = entry["issue"]
+        if "unread" in entry:
+            unread[name] = entry["unread"]
+    for node in nodes:
+        brief = briefs[node["id"]]
+        if not brief["qa"] and "Verify" in brief:
+            node["verify"] = brief["Verify"]
+    content = graph_text(
+        {
+            "schema_version": GRAPH_VERSION,
+            "wave": wave_id or "unknown",
+            "executor": front.get("executor", "unknown"),
+            "epic_count": len(index),
+            "epics": index,
+            **base,
+        }
+    )
+    report: dict[str, Any] = {"file": str(graph_file), "epic_count": len(index)}
+    if prior == content or legacy:
+        return report
+    report["changes"] = [["write", str(graph_file)]]
     if verify:
         raise ScriptError(
             f"{graph_file} does not match the briefs; run "
@@ -1552,7 +1707,10 @@ def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[st
             report=report,
         )
     if not dry_run:
-        graph_file.write_text(content, encoding="utf-8")
+        with tempfile.TemporaryDirectory(dir=graph_file.parent) as folder:
+            pending = Path(folder) / graph_file.name
+            pending.write_text(content, encoding="utf-8")
+            pending.replace(graph_file)
     return report
 
 
@@ -1675,6 +1833,34 @@ def ready(args: argparse.Namespace) -> Mapping[str, Any]:
     return readiness(Path(args.path), timeout=args.timeout)
 
 
+def read_graph(path: Path) -> dict[str, Any]:
+    try:
+        graph = json.loads(
+            path.read_text(encoding="utf-8"), object_pairs_hook=unique_object
+        )
+        if not isinstance(graph, dict):
+            raise TypeError("expected an object")
+        if "schema_version" in graph:
+            version = graph["schema_version"]
+            if type(version) is not int or version != GRAPH_VERSION:
+                raise ValueError(f"unsupported schema_version {version!r}")
+            count = graph.get("epic_count")
+            if (
+                not isinstance(graph.get("epics"), dict)
+                or type(count) is not int
+                or count != len(graph["epics"])
+            ):
+                raise ValueError("epic_count must match epics")
+        elif "epics" in graph or "epic_count" in graph:
+            raise ValueError("missing schema_version")
+        return graph
+    except (ValueError, TypeError) as error:
+        raise ScriptError(
+            f"{path} is not a current graph file ({error}); run "
+            f"`uv run {Path(__file__).resolve()} {path.with_suffix('').with_suffix('.md')}`"
+        ) from error
+
+
 def readiness(
     graph_file: Path,
     listed: Mapping[int, dict[str, Any]] | None = None,
@@ -1690,7 +1876,7 @@ def readiness(
             "as plan/waves/W02-user-onboarding.graph.json"
         )
     try:
-        graph = json.loads(graph_file.read_text(encoding="utf-8"))
+        graph = read_graph(graph_file)
         nodes = {node["id"]: node for node in graph["nodes"]}
         numbers: dict[str, int] = graph["issues"]
         unread: dict[str, str] = graph["unread"]
@@ -1705,7 +1891,11 @@ def readiness(
         ) from error
     if listed is None and status == "ready" and graph.get("active") is True:
         # A graph can outlive its selection when a wave is deferred.
-        check(graph_file.with_suffix("").with_suffix(".md"), verify=True)
+        check(
+            graph_file.with_suffix("").with_suffix(".md"),
+            verify=True,
+            accept_legacy=True,
+        )
     issues = (
         issues_on(sys.stdin, flag="--ready", target=graph_file, timeout=timeout)
         if listed is None
@@ -1930,7 +2120,7 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
                 f"`uv run {Path(__file__).resolve()} {active['file']}`"
             )
         answers = {a["id"]: a for a in readiness(graph_file, issues)["ids"]}
-        graph = json.loads(graph_file.read_text(encoding="utf-8"))
+        graph = read_graph(graph_file)
         nodes = {node["id"]: node for node in graph["nodes"]}
         unread = graph["unread"]
     # What the wave still has to finish, from the live issue states. The wave
@@ -2058,7 +2248,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     mode.add_argument(
         "--hitl",
         action="store_true",
-        help="write nothing; report the unresolved human and tbd items of each wave",
+        help="write nothing; report project and upcoming epic counts, draft waves, and each wave’s epic count and unresolved human and tbd items",
     )
     mode.add_argument(
         "--ready",

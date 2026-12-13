@@ -13,13 +13,26 @@ If the repository offers only a full suite, put a targeted test or a task-specif
 
 Inspect the selection of each `Verify` command. A default check can expand to the full suite. Give discretionary Full to the closing implementer once and keep the targeted checks with QA. If the repository requires Full before opening a PR or as a prerequisite for a QA criterion, record the exception and run it when due. Preserve required post-merge QA, signoff and CI. Reuse a result only if the repository accepts its receipt for that exact revision.
 
-Plan [final epic QA](qa-task.md#final-epic-qa) for the combined closing candidate. Keep the tested tasks in `verifies`. The Coordinator identifies the closing implementer at hand-off. Give QA expected behavior without implementation context. Keep operational roles out of the graph.
+Keep the complete `Full check` on one line in each epic entry, including a continuation. Keep each `Verify` on one line. Mark only a final QA brief with `- Final epic QA:` and give the instructions on that line. For ready waves created with 4.8.0 or later, the graph script requires the Full check and an explicit final marker when the epic has QA. A [carried fix](../SKILL.md#findings-and-verdicts) that needs only a reproduction check can still have no new QA brief.
+
+Plan [final epic QA](qa-task.md#final-epic-qa) for the combined candidate. In a ready wave created with 4.8.0 or later, each pending final QA must list all local `todo` and `done` tasks of its epic in `verifies`. Include earlier deliveries in the acceptance criteria. Use intermediate QA for a dependency within the epic. Waiting for the final verdict there would prevent the candidate from being built. Give QA expected behavior without implementation context.
 
 During wave review, verify proof and publication against the [epic closure rule](state-machines.md#epic). Keep the epic open if evidence is missing, failed or stale. Record what the implementer must rerun before another QA pass.
 
-The example uses a repository with separate fast and full recipes. Substitute the commands and CI requirements of the target repository.
+## Epic hand-off
+
+Give the Coordinator the published plan revision, active wave, `--hitl` command and result, wave epic count and separate demo ID and issue. For each in-scope epic, follow the graph’s `epics` and `issues` entries. Identify the tasks in dependency order, blockers, affected paths, prerequisites, fast checks and Full evidence. Separate final QA IDs from intermediate QA. Use the briefs for acceptance criteria, scenarios and evidence transfer. Check node states and original entries for continuations. Resolve missing metadata from older plans and repository rules. Verify recorded waivers and any finding-only recheck. An empty `final_qa` list grants no waiver.
+
+When Brigade Mode runs Nachos, use this mapping in the hand-off. Keep the execution roles, session IDs and PR assignments out of the plan and graph.
+
+- Head Chef is the Coordinator. Send the hand-off through the Product Owner’s `Plan ready` message. Head Chef selects one closing stack per epic, including earlier deliveries. Work that needs a prerequisite merged or tested goes in a later batch. Graph batches indicate dependency depth. They do not assign Cooks
+- The implementation Cook completes the tasks, fast checks, required documentation and applicable Loop 1 reviews. Only the last implementation stack transfers to a fresh Epic Check Cook. Head Chef keeps the same slot and worktree under [the ownership rule](state-machines.md#task). Intermediate batches, the demo and QA records keep their owners
+- Epic Check is the closing implementer. It owns Loop 2 under the route’s review rules, requests independent QA through Head Chef, handles corrections and merges under the repository gates. Run discretionary Full after every required QA passes or has a recorded waiver. Use the [final QA procedure](qa-task.md#final-epic-qa) for proof and publication. A changed candidate needs fresh proof
+- Epic Check certifies delivery. Head Chef tracks progress within the displayed scope using the closure conditions. The project forecast counts planned epic IDs. Neither a hand-off nor a merge alone earns completion. Only the Product Owner closes the epic issue at wave review. Follow the route’s trigger for that review, including waiting for running QA to finish
 
 ## `waves/WNN-<slug>.md`
+
+The example uses a repository with separate fast and full recipes. Substitute the commands and CI requirements of the target repository.
 
 Use the full template for a ready wave. For drafts keep known sections and decisions. Use ordinary notes for unfinished briefs. Add issue numbers as they become available.
 
@@ -30,7 +43,7 @@ project: ACME
 status: ready   # draft | ready | implemented | dropped
 active: true    # omit unless selected for execution
 label: wave:W02
-skill_version: "4.7.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.8.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -89,7 +102,7 @@ One sentence.
 - QA scenarios (≤ 8):
   - [ ] FR-03: A new user signs up, logs in and lands on the dashboard (`<exact steps or command>` → `<observable result>`)
   - [ ] FR-03: A wrong password shows an error and does not create a session
-- Final epic QA: test the combined E04 revision before merge. Check each task's Acceptance and targeted Verify commands. Send the verdict and evidence to the closing implementer via the Coordinator. Repeat after a fix. Publish once the issue is ready and the tested tree matches.
+- Final epic QA: test the combined E04 revision before merge. Check each task's Acceptance and targeted Verify commands. Send the verdict and evidence to the closing implementer via the Coordinator. Repeat after a fix. Publish only after Ready, a claim and a verified match with the landed revision.
 - Traps: Want: each scenario run once with its evidence. Not: a full audit of the screens.
 - Output after the QA issue is ready: QA report comment, verdict label and one issue per finding; PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs in the PM conversation, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each new or changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
 - Record owner: <local worker or implementer when this run proves its own task>; record PR implementer: <owner of required checks and merge under the project's delivery instructions>. Name the durable run root, evidence/import recipes and repository record path, such as `docs/qa/<run>.json`. The QA session makes no commit or PR; the local owner commits the delivered run record for the small record PR
@@ -141,8 +154,9 @@ One sentence.
 
 ## Graph block
 
-Each brief ends with one fenced `json` block. The blocks of a wave file are its dependency graph, and [the graph script](../SKILL.md#dependency-graph) checks them and writes them as one graph file. A task block and a demo block have exactly the keys `id`, `blocked_by`, `needs` and `touches`. A QA block has exactly the keys `id`, `verifies` and `needs`. An empty list is `[]`.
+Each brief ends with one fenced `json` block. The blocks of a wave file define the dependencies, and [the graph script](../SKILL.md#dependency-graph) checks them and writes them as one graph file. A task block and a demo block have exactly the keys `id`, `blocked_by`, `needs` and `touches`. A QA block has exactly the keys `id`, `verifies` and `needs`. An empty list is `[]`.
 
+- Use each JSON key once. Each dependency goes from a prerequisite to the dependent brief. List each prerequisite once per brief. Self-links and cycles are invalid
 - **`blocked_by`:** the tasks and QA tasks that must be closed before this task starts. The `Ready` section of `state-machines.md` gives the conditions that make a task ready. An ID of an earlier wave file is permitted
 - **`why`:** the reason for the blocker. The permitted reasons are: an acceptance item or the current code needs the other task first, the other task defines a contract that this task uses, both tasks have a common path in `touches`, the demo task shows the work of the wave, or the task must wait for a passing verdict of a QA task ([Blocking](../SKILL.md#blocking)). Possible later work is not a reason
 - A task that uses a contract is `blocked_by` the task that defines the contract
