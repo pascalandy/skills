@@ -12,16 +12,18 @@ Verify findings and make the smallest justified fixes within scope.
 
 ## Routing and budget
 
-Read [review.json](review.json). Use `standard` unless the user explicitly
-requests Deep. A plan alone stays Standard. Keep a calling workflow's
+Read [review.json](review.json). Use `standard` for every subject, including
+plans, unless the user explicitly requests Deep. Keep a calling workflow's
 assigned reviewers and approval rules, including brigade council seats.
 Run one reviewer at a time per seat. Reviewers never delegate.
 Keep a ledger of finding IDs, severity, outcome and usage if returned.
 
-Use the mode's `max_rounds` as the total cap. An explicit user cap wins.
-If it cannot fit all required Deep reviews, report the conflict before
-spending a round. A model, version or effort the user specifies takes
-precedence for the rounds it covers. Never silently replace a pinned model.
+Count a round only when a reviewer returns a valid verdict. Retries and
+fallbacks stay in that round. Use the mode's `max_rounds` as the total cap.
+An explicit user cap wins. If it cannot fit all required Deep reviews,
+stop and report the conflict before launching. A user-specified model,
+version or effort wins for the rounds it covers. Never silently replace
+a pinned model.
 
 When changing the routing, validate it against [review.schema.json](review.schema.json).
 Before starting, check that the Standard extension covers its default cap
@@ -51,7 +53,7 @@ Walk `full_reviews` in order. Each entry gets a fresh reviewer of the
 entire current subject, even after APPROVE or nits alone. Answer findings
 before moving on. Only after the last entry can the loop approve or switch
 to targeted rechecks. For `recheck: last_reviewer_model`, start each recheck
-with a fresh agent using the model and effort that completed that entry.
+with a fresh agent using the model and effort of the final full review.
 
 Before the first Deep round, resolve all candidate aliases with
 `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias>`.
@@ -60,10 +62,10 @@ its driver, effort option and native route (Codex via `codex-loop`,
 Antigravity via `ag-loop`, Claude via `cc-loop`). Report an unknown alias
 as a configuration error. If Fleet is missing, stop and report it.
 
-Take the first accessible candidate in order. Only a confirmed lack of
-access or unsupported route permits the next candidate in that same
-entry. Record the reason. If none can run, stop as blocked. A failed
-attempt never completes a review or advances to the next entry.
+For each full review, start with that entry's first candidate. A fallback
+applies only to that entry. Try its next candidate only for confirmed lack
+of access, an unsupported route or an unsupported effort. Record the reason.
+If none can run, stop as blocked.
 
 ## 1. Subject
 
@@ -97,14 +99,17 @@ directory; the reviewer reads that file, since it gets no history.
 In T3, check model and effort support in `orchestrator_capabilities`.
 Search by model name when the short list omits it. Pass the effort through
 the reviewer's effort option. Record provider, model and effort only if
-exposed. Use `delegate_task`
-every round (`role: "review"`, `mode: "async"`). Save `taskId`. New
-`clientRequestId` per round. `childThreadId` is storage, not the next target.
+exposed. Use `delegate_task` every round (`role: "review"`, `mode: "async"`).
+Save `taskId`. Give each new run a fresh `clientRequestId`, even within
+a round. Reuse it only to recover an uncertain launch of that same run.
+`childThreadId` is storage, not the next target.
 Do not use `t3_thread_send`, `create_threads`, or `t3_thread_launch` for review.
 
-If T3 tools are not listed, try one direct capability call. Outside T3, use
-the reviewer's native route and keep its ID. If unavailable, follow the
-Deep candidate rule or report the blocker in Standard.
+If T3 tools are not listed, try one direct capability call. Outside T3,
+use the reviewer's native route. In Deep, start a new native session every
+round, including rechecks. In Standard, save the native ID for follow-up
+unless the loader requires a fresh run. If the route is unavailable, follow
+the Deep candidate rule or report the blocker in Standard.
 
 Do not edit the subject while review runs. Wait for the notice. Do not
 poll or start a second reviewer. Timeout, error, or no reply is not
@@ -174,8 +179,7 @@ if a mandatory Deep entry remains, run it from step 2.
 
 After the required full reviews, recheck only if a blocker or should is
 open, the subject changed in substance, or approval does not cover the
-current subject. Repeat step 2. Only Standard outside T3 may follow up
-the saved native ID where its loader permits it.
+current subject. Repeat step 2.
 Send the round 1 brief, the ledger (`fixed:` / `disagree:` / `declined:` +
 evidence), and the change since last round. Tell the reviewer: open ids and
 changed parts only. Mark each old id `resolved` or `still open: <reason>`.
