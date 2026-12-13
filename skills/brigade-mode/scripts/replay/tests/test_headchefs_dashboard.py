@@ -22,6 +22,15 @@ if TYPE_CHECKING:
 CLI = Path(__file__).resolve().parents[1] / "headchefs_dashboard.py"
 
 
+def test_epic_check_cook_is_classified_as_production() -> None:
+    assert snapshot._role("🍳 Cook · Epic Check 01") == (
+        "production",
+        "cook4-1",
+        "Cook · Epic Check 01",
+        "cooks",
+    )
+
+
 def test_cook_keeps_head_chef_active_without_entering_their_time_total(
     tmp_path: Path,
 ) -> None:

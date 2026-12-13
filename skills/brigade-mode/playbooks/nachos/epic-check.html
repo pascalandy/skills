@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b201c" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<title>W123 · Cook · Epic Check 01</title>
+<title>W123 · 🍳 Cook · Epic Check 01</title>
 <style>
 :root {
   color-scheme: dark;
@@ -93,7 +93,7 @@ const rows = [
   ["phase", 0, "Prepare W123", "Rolling Wave Planning"],
   ["0.1", pm, pm, "Define Epics E123 and E124 and their Tasks"],
   ["0.2", pm, pm, "Plan each Epic Check and its QA scenarios"],
-  ["0.3", pm, chef, "Run the next Epic"],
+  ["0.3", chef, chef, "Continue with next eligible Epic"],
   ["0.4", chef, chef, "Read W123 and select the next ready Epic"],
   ["0.5", chef, chef, "Plan ready · agent_ready = true"],
   ["0.6", chef, chef, "Prepare hand-offs and ensure the Watchdog is active"],
@@ -114,34 +114,33 @@ const rows = [
   ["2.7", other, chef, "T02 and T03 implemented · PRs open", "reply"],
 
   ["phase", 3, "Verify and merge E123", "One Epic Check per Epic"],
-  ["3.1", chef, check, "Launch Epic Check 123"],
+  ["3.1", chef, cook, "Release watches · stop writing", "reply"],
+  ["3.1a", chef, check, "Start fresh Cook · same slot and worktree"],
   ["3.2", check, check, "Pin the combined revision and its SHA"],
   ["group", check, review, "Loop 2 · Epic council"],
   ["3.3", check, review, "Run both barrages in parallel", "Barrage manic-3 · Docs", "Barrage manic-5 · Pristine"],
   ["3.4", review, check, "Wait for both approvals", "Rejection → 3.9", "reply"],
   ["end"],
-  ["group", check, qa, "Run in parallel · Same SHA"],
-  ["3.5", check, check, "Run the full check"],
-  ["3.6", check, qa, "Assign QA scenarios"],
-  ["3.7", qa, qa, "Verify acceptance criteria", "and user journeys"],
-  ["3.8", qa, check, "Return verdicts and screenshots", "reply"],
-  ["end"],
+  ["3.5", check, qa, "Request independent QA", "Head Chef reserves machine"],
+  ["3.6", chef, qa, "Launch scenarios · no issue writes before Ready"],
+  ["3.7", qa, check, "Return verdict, evidence and findings", "reply"],
+  ["3.8", check, check, "After QA passes · run discretionary Full"],
   ["group", cook, check, "Correction loop · Any failure", "", "failure"],
-  ["3.9", check, cook, "Send findings to the owning Cook"],
-  ["3.10", cook, check, "Return the fix after checks and review", "reply"],
-  ["3.11", check, check, "New SHA · Return to 3.2"],
+  ["3.9", check, cook, "Send failures to owning Cook"],
+  ["3.10", cook, check, "Fix · docs, tests and required reviews", "reply"],
+  ["3.11", check, check, "New SHA · repeat QA, then Full"],
   ["end"],
-  ["3.12", check, cook, "Merge the approved stack"],
+  ["3.12", check, check, "Merge under existing gates"],
 
-  ["phase", 4, "Close E123", "Reuse the evidence from step 3"],
+  ["phase", 4, "Certify E123 delivery", "Reuse evidence · PO closes at wave review"],
   ["4.1", cook, check, "Report the merged revision", "reply"],
   ["4.2", check, check, "Match the landed tree to the tested tree"],
-  ["4.3", check, check, "Close E123 once all closure conditions hold"],
-  ["4.4", check, chef, "E123 closed · Results and evidence", "reply"],
-  ["4.5", chef, pm, "Report progress", "reply"],
+  ["4.3", check, check, "Certify technical delivery · publish matching QA"],
+  ["4.4", check, chef, "Hand off outstanding work · release slot", "reply"],
+  ["4.5", pm, pm, "Product Owner closes E123 at wave review"],
 
   ["phase", 5, "Continue with E124", "Same wave · W123"],
-  ["5.1", chef, chef, "E124 is next · Return to 0.3"]
+  ["5.1", chef, chef, "Schedule E124 · return to 0.3"]
 ];
 
 const svg = document.querySelector("svg");
