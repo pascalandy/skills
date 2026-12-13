@@ -55,7 +55,7 @@ A plan that breaks one of these rules is wrong, whatever the step that produced 
 | S14 | Nobody works on a task that the plan dropped |
 | S15 | A wave never closes before the PM approves its checkpoint |
 
-**Liveness: what always occurs in the end**, when each actor continues to act and the PM answers. The session of an executor can end: the Coordinator releases its task (T10), and a different session does it
+**Liveness: what always occurs in the end**, when each actor continues to act and the PM answers. When an executor leaves work without a successor, the Coordinator releases its task (T10) for another session
 
 | ID | Rule |
 |---|---|
@@ -90,7 +90,7 @@ It answers each ID with one `status` and its `reason`:
 | `ready` | An executor can start it now |
 | `blocked` | It waits: the `reason` names each blocker, each open human task, the missing issue, the wave that received a carried task, or the verdict that a QA task already has |
 | `impediment` | Its issue has a stop label. Only the actor that resolves the cause removes the label |
-| `taken` | Its issue has an assignee or a `1-wip-*` label. It stays `taken` after its session ended, until the Coordinator releases it (T10) |
+| `taken` | Its issue has an assignee or a `1-wip-*` label. It stays `taken` through an ownership transfer. For abandoned work the Coordinator releases it (T10) |
 | `closed` | Its issue is closed, as completed or not |
 
 - An executor that has the open PR of a blocker can put the blocked task on that PR, in one stack. The blocked task then merges after its blocker. No other executor starts it before the blocker is closed
@@ -100,7 +100,7 @@ It answers each ID with one `status` and its `reason`:
 
 ## Next step
 
-The graph script answers which procedure is due for the Product Owner. It reads the wave files, the graph file of the `active` wave and the issue states. It makes no network call and writes nothing:
+The graph script answers which procedure is due for the Product Owner. A Coordinator also checks live execution before starting B. The script cannot see a review, pre-merge QA or a hand-off in progress. It reads the wave files, the graph file of the `active` wave and the issue states. It makes no network call and writes nothing:
 
 ```bash
 gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \
@@ -122,7 +122,7 @@ gh issue list --state all --limit 1000 --json number,state,stateReason,labels,as
 - A task that is `todo` in the wave file and closed on GitHub is not a `sync` item: GitHub owns that state, and each procedure starts with a read of it
 - `waits` gives what holds the plan and that no procedure resolves: an open human task, a `tbd` item, an epic that has `needs-replan`, and a heading that names an issue of a different repository. When no procedure is due and no executor can work, it gives each open ID with its reason
 - `ready` gives the IDs that `--ready` answers as `ready`. `complete` is true when each non-parked wave is `implemented` or `dropped`
-- `taken` gives each ID that `--ready` answers as `taken`, with its issue and who has it. The script cannot know that a session ended: the Coordinator compares this list with its sessions (T10)
+- `taken` gives each ID that `--ready` answers as `taken`, with its issue and who has it. The Coordinator reconciles this list with current owners and pending transfers before using T10
 - It fails when `--hitl` fails, and when the `active` wave has no graph file
 
 ## Wave
@@ -158,9 +158,10 @@ States in the wave file: `todo`, `done`, `dropped`, `carried→WNN`. A human tas
 | T7 | `todo` → `dropped` | PO | No executor has the task. A reason in one line. The same commit removes the task from each `blocked_by` and each `verifies` | The issue closes as not planned, with the reason | graph | `RDropFree`, `RDropCleans` |
 | T8 | `todo` → `carried→WNN` | PO, in a wave review | The task is not finished | The wave label changes to the receiving wave | graph | `RCarry`, `RCarryCopy` |
 | T9 | `done` → `todo` | QA agent, then the PO writes the state | The reproduction of a finding fails after its fix task merged | The fix task issue opens again | actor | `RReopenFix` |
-| T10 | in work → `todo` | Coordinator | The Coordinator stopped the session that has the task, or that session ended | The assignee and the `1-wip-*` label are removed. A comment names the session, and the PR or the branch that it left | actor | `RRelease`, `RReleaseEnded` |
+| T10 | in work → `todo` | Coordinator | The previous session stopped or ended. No successor owns the work and no transfer is pending | The assignee and the `1-wip-*` label are removed. A comment names the session, and the PR or the branch that it left | actor | `RRelease`, `RReleaseEnded` |
 
 - **T8:** the closed wave file keeps the line as `carried→WNN`. The wave file WNN lists the task under `### E03 (continued from W01)`
+- **Ownership transfer (S01):** A planned successor continues the same assignment in work. The Coordinator reserves it, confirms the previous owner stopped writing and released its watches, transfers the current revision, outstanding reviews and evidence, then obtains the successor’s acknowledgement before it writes. Keep the claim throughout. If interrupted, reconcile ownership before resuming or applying T10. A transfer creates no task or delivery
 - **T10** also applies to a QA task that has no verdict. A session that does not answer is not a session that ended: the Coordinator stops it before the release, so that two executors never have the task (S01)
 - **T9** applies only while the wave of the fix task is `active`. When that wave is `implemented`, the fix task stays `done`: the QA agent adds `needs-replan` to the finding, and the PO adds a new fix task in a triage (F7)
 
@@ -256,5 +257,5 @@ The models are in `scripts/tests/model/`, beside this skill. `Wave.tla` has two 
 - Run them with `just check --only rolling-wave-models` in the repository of this skill
 - Each scenario checks the invariants and the properties that its config names
 - `--next` is not in a model: fixtures test it. Its condition for Procedure B is the condition that `Wave.tla` checks with `RTransitive`
-- The model's Q2 is the QA issue claim after dependencies close. It does not model the pre-merge proof run, which leaves issue state untouched. E2 checks full-check evidence; models do not check commands, revisions or CI results
+- The model treats the executor as one owner throughout a planned transfer. It does not verify the session hand-off. Its Q2 is the QA issue claim after dependencies close. It does not model the pre-merge proof run, which leaves issue state untouched. E2 checks full-check evidence; models do not check commands, revisions or CI results
 - The models do not have: a QA session that ends, discoveries, more than one epic, more than one QA agent, two Product Owner sessions at the same time, the wave of a fix task whose reproduction fails, the independence of the QA session, the content of a brief, and the plan checks

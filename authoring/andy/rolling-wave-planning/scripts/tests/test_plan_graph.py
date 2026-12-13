@@ -98,6 +98,7 @@ ISSUES = {
     "E04-T03": 43,
     "E04-T04": 44,
     "E04-QA1": 45,
+    "E04-QA2": 46,
     "W02-DEMO": 49,
 }
 OPEN = {"state": "OPEN", "stateReason": "", "labels": [], "assignees": []}
@@ -869,9 +870,7 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual((counts["W03"], counts["W05"], counts["W801B"]), (1, 0, 1))
         self.assertEqual(plan["waves"][2]["epics"], {"E02": "agent"})
 
-    def test_epic_index_follows_dependencies_and_identifies_only_explicit_final_qa(
-        self,
-    ):
+    def closing_wave(self):
         body = self.prepared(active=True).replace("4.7.0", "4.8.0")
         body = body.replace(
             "### E04: epic → #1", "### E04: Login → #23\n- Full check: suite"
@@ -891,6 +890,57 @@ class PlanGraph(unittest.TestCase):
         body = body.replace(
             '"why": "contract"}]', '"why": "contract"}, {"id":"E04-T02","why":"show"}]'
         )
+        return body
+
+    def test_final_qa_cannot_publish_before_the_closing_task(self):
+        body = self.closing_wave()
+        partial = body.replace('["E04-T01", "E04-T02"]', '["E04-T02"]')
+        for blocker in ("E04-T02", "E04-QA1"):
+            with self.subTest(blocker=blocker):
+                invalid = partial.replace(
+                    '"id":"E04-T02","why":"first"', f'"id":"{blocker}","why":"first"'
+                )
+                error = self.fails(head=invalid)
+                self.assertIn("E04-QA1", error)
+                self.assertIn("E04-T01", error)
+                self.assertIn("E04-QA1", self.hitl_errors())
+
+    def test_intermediate_qa_can_gate_work_without_becoming_the_final_qa(self):
+        body = self.closing_wave().replace(
+            '"id":"E04-T02","why":"first"', '"id":"E04-QA2","why":"first"'
+        )
+        middle = qa("E04-QA2", ["E04-T02"]).replace(
+            "\n\n```json", "\n- Procedure: test\n- QA scenarios:\n  - [ ] y\n```json"
+        )
+        body = body.replace("#### E04-QA1", middle + "#### E04-QA1")
+        for name, number in ISSUES.items():
+            body = body.replace(f"{name}: title → #1", f"{name}: title → #{number}")
+        graph = self.passes(head=body)
+        self.assertEqual(graph["gates"], {"E04-QA2": ["E04-T01"]})
+        self.assertEqual(graph["epics"]["E04"]["qa"], ["E04-QA2", "E04-QA1"])
+        self.assertEqual(graph["epics"]["E04"]["final_qa"], ["E04-QA1"])
+        # The intermediate verdict releases the closing task. The final QA
+        # issue stays blocked for publication until the closing task lands.
+        first = issue("E04-T02", closed=True)
+        final = issue("E04-QA1")
+        demo = issue("W02-DEMO")
+        for passed, landed, ready in (
+            (False, False, ["E04-QA2"]),
+            (True, False, ["E04-T01"]),
+            (True, True, ["E04-QA1", "W02-DEMO"]),
+        ):
+            verdict = issue(
+                "E04-QA2", closed=passed, labels=["qa:accepted"] if passed else []
+            )
+            closing = issue("E04-T01", closed=landed)
+            self.assertEqual(
+                self.next(first, verdict, closing, final, demo)[0]["ready"], ready
+            )
+
+    def test_epic_index_follows_dependencies_and_identifies_only_explicit_final_qa(
+        self,
+    ):
+        body = self.closing_wave()
         graph = self.passes(head=body)
         self.assertEqual(
             (graph["schema_version"], graph["wave"], graph["epic_count"]), (2, "W02", 1)

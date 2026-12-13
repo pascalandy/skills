@@ -1307,7 +1307,8 @@ def graph_errors(
     """What breaks an invariant of references/state-machines.md in the
     blockers of one wave file: finished work, QA gates and the demo task."""
     errors: list[str] = []
-    planned_in_full = front_matter(text).get("status") in ("ready", "active")
+    front = front_matter(text)
+    planned_in_full = front.get("status") in ("ready", "active")
 
     def named(brief_id: str) -> list[str]:
         graph = graphs[brief_id]
@@ -1320,6 +1321,28 @@ def graph_errors(
 
     for brief_id, brief in briefs.items():
         where = f"{wave_file}:{brief['line']}: {brief_id}"
+        # A final verdict can release downstream work only after the entire
+        # candidate lands. An earlier gate must use a separate intermediate QA.
+        if (
+            planned_in_full
+            and version_of(front) >= (4, 8)
+            and brief["qa"]
+            and brief["state"] == "todo"
+            and brief.get("Final epic QA")
+        ):
+            missing = sorted(
+                name
+                for name, task in briefs.items()
+                if epic_of(name) == epic_of(brief_id)
+                and not task["qa"]
+                and task["state"] in ("todo", "done")
+                and name not in graphs[brief_id]["verifies"]
+            )
+            if missing:
+                errors.append(
+                    f"{where}: add {missing} to final QA `verifies`; use a separate "
+                    "intermediate QA for a gate inside this epic"
+                )
         for blocker in named(brief_id):
             other = found(blocker)
             if other is None:

@@ -72,7 +72,7 @@ Verification skill: `verify-acme` (or none)
 ## Steps
 | Step | After | Command or tool | Machine | Expected result |
 |---|---|---|---|---|
-| prepare | — | `git pull && pnpm install` | qa | exit 0 |
+| prepare | — | `pnpm install --frozen-lockfile` in the assigned checkout | qa | exit 0, assigned revision unchanged |
 | doctor | prepare | `just doctor` | qa | each check passes |
 | start | doctor | `just dev` | qa | `curl -s localhost:3000/health` returns 200 |
 | seed | start | `just seed` | qa | 3 test accounts exist |
