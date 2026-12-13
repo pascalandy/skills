@@ -33,4 +33,4 @@ seats = [
   { instance = "codex", model = "astra" },
   { instance = "claudeAgent", model = "opus" },
 ] # Cook: seat order determines priority
-comparison-seat = { instance = "antigravity", model = "neon" } # Only for the second seat in a requested comparison
+comparison-seat = { instance = "antigravity", model = "neon" } # Head Chef: only for the second seat in a requested comparison
