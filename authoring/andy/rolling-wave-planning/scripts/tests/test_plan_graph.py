@@ -578,7 +578,7 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(answer["status"], "active")
         self.assertEqual(answer["tbd"], [])
         self.assertEqual(
-            answer["issues"], {"E04-T01": 57, "E04-T02": 58, "E03-T09": 41}
+            answer["issues"], {"E04": 1, "E04-T01": 57, "E04-T02": 58, "E03-T09": 41}
         )
         # Neon N17: the issue of a blocker comes from the copy that is not carried
         (self.waves / "W00-a.md").write_text(
@@ -844,6 +844,122 @@ class PlanGraph(unittest.TestCase):
             )
         )
 
+    def test_forecast_counts_distinct_epics_and_identifies_partial_plans(self):
+        for name, status, heading in (
+            ("W01", "implemented", "E01: shipped"),
+            ("W02", "implemented", "E02: started"),
+            ("W03", "draft", "E02 (continued from W02) → #23"),
+            ("W04", "draft", "E04: new"),
+            ("W05", "draft", ""),
+            ("W06", "dropped", "E06: cancelled"),
+            ("W801B", "draft", "E07: parked"),
+        ):
+            body = wave(status=status).replace("W02", name).split("###")[0]
+            if heading:
+                body += f"### {heading}\n- Executor: agent\n"
+            else:
+                body += "```markdown\n### E89: Example\n#### E89-T01: Example\n```\n"
+            (self.waves / f"{name}-x.md").write_text(body)
+        result = run_script("--hitl", str(self.waves), check=True)
+        plan = json.loads(result.stdout)
+        self.assertEqual(plan["epic_count"], 3)
+        self.assertEqual(plan["upcoming_epic_count"], 2)
+        self.assertEqual(plan["draft_waves"], ["W03", "W04", "W05"])
+        counts = {row["wave"]: row["epic_count"] for row in plan["waves"]}
+        self.assertEqual((counts["W03"], counts["W05"], counts["W801B"]), (1, 0, 1))
+        self.assertEqual(plan["waves"][2]["epics"], {"E02": "agent"})
+
+    def test_epic_index_follows_dependencies_and_identifies_only_explicit_final_qa(
+        self,
+    ):
+        body = self.prepared(active=True).replace("4.7.0", "4.8.0")
+        body = body.replace(
+            "### E04: epic → #1", "### E04: Login → #23\n- Full check: suite"
+        )
+        body = body.replace(
+            "- Procedure: test", "- Final epic QA: combined\n- Procedure: test"
+        )
+        earlier = body[body.index("#### E04-T01") : body.index("#### E04-QA1")].replace(
+            "T01", "T02"
+        )
+        earlier = earlier.replace("src/a.ts", "src/b.ts")
+        body = body.replace(
+            '"blocked_by": []', '"blocked_by": [{"id":"E04-T02","why":"first"}]'
+        )
+        body = body.replace("#### E04-QA1", earlier + "#### E04-QA1")
+        body = body.replace('["E04-T01"]', '["E04-T01", "E04-T02"]')
+        body = body.replace(
+            '"why": "contract"}]', '"why": "contract"}, {"id":"E04-T02","why":"show"}]'
+        )
+        graph = self.passes(head=body)
+        self.assertEqual(
+            (graph["schema_version"], graph["wave"], graph["epic_count"]), (2, "W02", 1)
+        )
+        self.assertEqual(graph["issues"]["E04"], 23)
+        self.assertEqual(
+            graph["epics"],
+            {
+                "E04": {
+                    "title": "Login",
+                    "executor": "agent",
+                    "full_check": "suite",
+                    "tasks": ["E04-T02", "E04-T01"],
+                    "qa": ["E04-QA1"],
+                    "final_qa": ["E04-QA1"],
+                }
+            },
+        )
+        self.assertEqual(graph["nodes"][0]["verify"], "check")
+        self.assertIn(
+            "Verify", self.fails(head=body.replace("Verify: check", "Verify:"))
+        )
+        self.assertIn(
+            "Final epic QA", self.fails(head=body.replace("Final epic QA", "Notes"))
+        )
+        self.assertIn(
+            "Full check", self.fails(head=body.replace("Full check", "Notes"))
+        )
+
+    def test_readers_accept_matching_unversioned_graphs_until_regeneration(self):
+        graph = self.passes(head=self.prepared(active=True))
+        path = self.waves / "W02-x.graph.json"
+        for key in ("schema_version", "wave", "epic_count", "epics", "executor"):
+            del graph[key]
+        del graph["issues"]["E04"]
+        for node in graph["nodes"]:
+            node.pop("verify", None)
+        old = json.dumps(graph, indent=2, ensure_ascii=False) + "\n"
+        path.write_text(old)
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.assertEqual(self.next({"number": 1, **OPEN})[0]["ready"], ["E04-T01"])
+        self.assertEqual(run_script("--ready", str(path), input="[]").returncode, 0)
+        wave_file = str(self.waves / "W02-x.md")
+        self.assertEqual(run_script("--check", wave_file).returncode, 1)
+        self.assertEqual(path.read_text(), old)
+        path.write_text(old.replace('"todo"', '"done"', 1))
+        self.assertIn("does not match", self.hitl_errors())
+        result = run_script(wave_file, check=True)
+        self.assertEqual(json.loads(result.stdout)["epic_count"], 1)
+        self.assertEqual(json.loads(path.read_text())["schema_version"], 2)
+
+    def test_ambiguous_graphs_cannot_replace_or_authorize_work(self):
+        graph = self.passes(head=self.prepared(active=True))
+        path = self.waves / "W02-x.graph.json"
+        original = path.read_text()
+        for key, value in (("schema_version", 3), ("epic_count", 9)):
+            path.write_text(json.dumps({**graph, key: value}))
+            result = run_script("--ready", str(path), input="[]")
+            self.assertEqual((result.returncode, result.stdout), (1, ""))
+            self.assertIn(key, json.loads(result.stderr.splitlines()[-1])["errors"][0])
+        path.write_text(original)
+        duplicate = task("E04-T01").replace('"needs":', '"needs": [], "needs":')
+        self.assertIn("duplicate key", self.fails(duplicate))
+        self.assertIn(
+            "duplicate dependencies",
+            self.fails(task("E04-T01"), qa("E04-QA1", ["E04-T01"] * 2)),
+        )
+        self.assertEqual(path.read_text(), original)
+
     def test_multiple_ready_waves_only_execute_the_active_one(self):
         first = self.prepared(active=True)
         later = self.prepared().replace("W02", "W04").replace("E04", "E06")
@@ -920,9 +1036,11 @@ class PlanGraph(unittest.TestCase):
         )
         body = body.replace("### E04: epic", "### E04 (continued from W01)")
         self.assertIn("final QA", self.fails(head=body))
-        self.passes(
+        graph = self.passes(
             head=body.replace("- Kind: feature", "- Fixes finding: #71\n- Kind: fix")
         )
+        self.assertEqual(graph["epics"]["E04"]["continued_from"], "W01")
+        self.assertEqual(graph["epics"]["E04"]["final_qa"], [])
         self.assertTrue(self.hitl()["W02"]["agent_ready"])
         self.assertEqual(self.next({"number": 1, **OPEN})[0]["active"], "W02")
 

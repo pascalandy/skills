@@ -13,6 +13,8 @@ If the repository offers only a full suite, put a targeted test or a task-specif
 
 Inspect the selection of each `Verify` command. A default check can expand to the full suite. Give discretionary Full to the closing implementer once and keep the targeted checks with QA. If the repository requires Full before opening a PR or as a prerequisite for a QA criterion, record the exception and run it when due. Preserve required post-merge QA, signoff and CI. Reuse a result only if the repository accepts its receipt for that exact revision.
 
+Keep the complete `Full check` on one line in each epic entry, including a continuation. Keep each `Verify` on one line. Mark only a final QA brief with `- Final epic QA:` and give the instructions on that line. For ready waves created with 4.8.0 or later, the graph script requires the Full check and an explicit final marker when the epic has QA. A [carried fix](../SKILL.md#findings-and-verdicts) that needs only a reproduction check can still have no new QA brief.
+
 Plan [final epic QA](qa-task.md#final-epic-qa) for the combined closing candidate. Keep the tested tasks in `verifies`. The Coordinator identifies the closing implementer at hand-off. Give QA expected behavior without implementation context. Keep operational roles out of the graph.
 
 During wave review, verify proof and publication against the [epic closure rule](state-machines.md#epic). Keep the epic open if evidence is missing, failed or stale. Record what the implementer must rerun before another QA pass.
@@ -30,7 +32,7 @@ project: ACME
 status: ready   # draft | ready | implemented | dropped
 active: true    # omit unless selected for execution
 label: wave:W02
-skill_version: "4.7.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.8.0"   # the `version` of this skill when the Product Owner created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -141,8 +143,9 @@ One sentence.
 
 ## Graph block
 
-Each brief ends with one fenced `json` block. The blocks of a wave file are its dependency graph, and [the graph script](../SKILL.md#dependency-graph) checks them and writes them as one graph file. A task block and a demo block have exactly the keys `id`, `blocked_by`, `needs` and `touches`. A QA block has exactly the keys `id`, `verifies` and `needs`. An empty list is `[]`.
+Each brief ends with one fenced `json` block. The blocks of a wave file define the dependencies, and [the graph script](../SKILL.md#dependency-graph) checks them and writes them as one graph file. A task block and a demo block have exactly the keys `id`, `blocked_by`, `needs` and `touches`. A QA block has exactly the keys `id`, `verifies` and `needs`. An empty list is `[]`.
 
+- Use each JSON key once. Each dependency goes from a prerequisite to the dependent brief. List each prerequisite once per brief. Self-links and cycles are invalid
 - **`blocked_by`:** the tasks and QA tasks that must be closed before this task starts. The `Ready` section of `state-machines.md` gives the conditions that make a task ready. An ID of an earlier wave file is permitted
 - **`why`:** the reason for the blocker. The permitted reasons are: an acceptance item or the current code needs the other task first, the other task defines a contract that this task uses, both tasks have a common path in `touches`, the demo task shows the work of the wave, or the task must wait for a passing verdict of a QA task ([Blocking](../SKILL.md#blocking)). Possible later work is not a reason
 - A task that uses a contract is `blocked_by` the task that defines the contract

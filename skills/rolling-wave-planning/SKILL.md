@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use as the Product Owner of a rolling-wave plan: breaking a project into waves, capturing an idea, preparing any wave for implementation, triaging findings into it, re-planning, reporting where it stands, or syncing `plan/` to GitHub issues. An agent working one task follows its brief instead."
 kind: "dev"
-version: "4.7.0"
+version: "4.8.0"
 ---
 
 # Rolling Wave Planning
@@ -138,7 +138,7 @@ plan/
 ```
 
 - Never delete a wave file
-- Never edit a `.graph.json` file. The graph blocks of the briefs are its source
+- Never edit a `.graph.json` file. Regenerate it from the wave file
 - Never edit the business case, so that its section anchors stay stable for `Traces`
 
 ## Pick the procedure
@@ -232,29 +232,29 @@ IDs never change and are never used again. To change the meaning of an item, mov
 
 ### Dependency graph
 
-The dependency graph of a wave is in two places:
-
-- **Source:** the graph block at the end of each brief in the wave file. Only the Product Owner writes it, as [Wave file](references/wave-file.md) says
-- **Graph file:** `plan/waves/<wave file name>.graph.json`, beside the wave file. The graph script writes it from the graph blocks. It gives the full graph of the wave in one file:
+- **Source:** the wave header, epic entries and briefs, including the graph block at the end of each brief. Only the Product Owner writes them, as [Wave file](references/wave-file.md) says
+- **Graph file:** `plan/waves/<wave file name>.graph.json`, beside the wave file. The graph script writes one [graph v2](references/graph-v2.schema.json) per wave with briefs.
 
   | Key | Content |
   |---|---|
+  | `schema_version`, `wave`, `executor` | Graph format (2), wave ID and wave executor |
+  | `epic_count`, `epics` | Number of distinct local epics and their entries by ID, including continuations. Each entry lists `tasks` and `qa` in graph order, `final_qa` IDs, executor and, when given, title, `continued_from` and `full_check` |
   | `status`, `active`, `tbd` | The status, the active flag for a ready wave, and each wave or epic of it that has the executor `tbd` |
   | `issues`, `unread` | The issue number of each ID of the wave, and of each blocker in a different wave file. `unread` has each heading whose issue is not written as `→ #57` |
-  | `nodes` | Each graph block, with its `kind` (`task` or `qa`), its `state` and, for a task, its `executor` |
+  | `nodes` | Each graph block, with its `kind` (`task` or `qa`), its `state` and, for a task, its `executor` and `verify` when given |
   | `edges` | Each blocker as `{"from": "E03-T02", "to": "E04-T01", "why": "…"}`. The `why` of a `verifies` edge is `verifies` |
-  | `batches` | Graph batches in execution order. Each groups the IDs that can run at the same time |
+  | `batches` | IDs grouped by dependency depth within the wave. Check live readiness before launch |
   | `gates` | For each blocking QA task, the tasks that it blocks |
 
-The graph script needs `uv` ([install](https://docs.astral.sh/uv/getting-started/installation/)); confirm it with `uv --version`. Run it after each change to a brief, and commit the graph file with the wave file:
+The graph script needs `uv` ([install](https://docs.astral.sh/uv/getting-started/installation/)); confirm it with `uv --version`. Run it after each change to a wave with briefs, and commit the graph file with the wave file:
 
 ```bash
 uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.md
 ```
 
-- It answers `{"ok":true,"file":"…"}`, with `changes` when it wrote the graph file
+- It answers `{"ok":true,"file":"…","epic_count":2}`, with `changes` when it wrote the graph file
 - It fails and writes nothing when a brief has no valid graph block, a `todo` brief lacks a required line of the [brief rules](references/wave-file.md#brief-rules), an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, an `Executor` breaks a rule of [Levels](#levels), or the states of the wave file break an invariant of [State machines](references/state-machines.md). The last line of stderr lists each error with its correction. Correct the wave file and run it again
-- With `--check`, it writes nothing and fails when the graph file does not match the briefs
+- With `--check`, it writes nothing and fails when the graph file differs from the current output. Regenerate unversioned graphs (implicit v1) from Markdown to upgrade. The execution commands still accept matching v1 graphs of older waves. Readers that need the new fields must use v2. Reject unknown versions. Keep the original `skill_version`
 - Prefer short, independent chains to long serial chains across epics. Report the longest chain, the number of `batches`, in the hand-off
 - With `--hitl plan/waves`, the script checks wave order, status, activation, the table, executors, `Next IDs` and each new-format ready graph without writing. It reports normalized `status`, `active`, `executor`, `unresolved` and `agent_ready`. Only the active wave can return `agent_ready: true`. Open human tasks and `tbd` executors prevent it. A carried task counts in its receiving wave
 - To check which IDs are [ready](references/state-machines.md#ready), pipe the issue states into `--ready`:
@@ -330,7 +330,7 @@ If no wave is active, [activate the first eligible wave](#activate-a-wave). Stop
 3. Run `uv run <this-skill-folder>/scripts/plan_graph.py --hitl plan/waves`
 4. If the wave has `agent_ready: false`, show the PM its unresolved items by ID, and stop
 5. When the PM closes a human task, or when you resolve a `tbd` item, do this procedure again from step 1
-6. When the wave has `agent_ready: true`, tell the PM that agents can start the wave. Include the [verification scope](references/wave-file.md#verification-scope) and identify its final QA brief for each epic
+6. When the wave has `agent_ready: true`, tell the PM that agents can start the wave. Give the Coordinator the plan revision, wave ID and epic count. For each epic, use `epics` and `issues` to list tasks in graph order, separate final QA from other QA and give the [verification scope](references/wave-file.md#verification-scope). List the demo separately. Read the briefs for acceptance and scenarios. Resolve missing checks or final QA from the original plan, repository rules or a recorded exception before assigning work. An empty `final_qa` list grants no waiver
 
 ## Status report
 
@@ -338,15 +338,18 @@ The status report tells the PM what agents can implement and which decisions the
 
 1. If a wave is active, get its issue states as step 1 of Procedure B says. Otherwise omit the first tree and explain what is next
 2. Run `uv run <this-skill-folder>/scripts/plan_graph.py --hitl plan/waves`
-3. Write the report in the form of the example. Done when each open task of the active wave is in the tree and each 🙋 cites an item of the list
+3. Lead with `upcoming_epic_count` from `--hitl` (distinct known epics in regular draft and ready waves, including the active wave), then `epic_count` (also includes implemented waves). Both exclude parked and dropped waves. These are planning counts, independent of GitHub closure. A continuation counts once per wave and once in each applicable project total. Never sum the rows. Name `draft_waves` as provisional, even when no epic is defined yet
+4. Write the report in the form of the example. Done when each open task of the active wave is in the tree and each 🙋 cites an item of the list
 
 ````markdown
 # ACME: implement the plan
 
+**5 known epics ahead · 7 in the project**. W03 and W05 are drafts. Their counts can change.
+
 Plan: `plan/` on `main` of `acme/app`. The active wave is W02, and it is ready for agents. Each task below has its brief in `plan/waves/W02-user-onboarding.md` and on its issue. The `blocked by` links of each issue give the order.
 
 ```
-W02 user-onboarding (ready, active) · agents can start
+W02 user-onboarding (ready, active) · 2 epics · agents can start
 ├── E03 Users sign in with a password (#41)
 │   ├── E03-T01 (#56) Session table
 │   ├── E03-T02 (#57) Login endpoint
@@ -363,16 +366,16 @@ W02 user-onboarding (ready, active) · agents can start
 2. Admin console (W05): decide who operates it
 
 ```
-W03 billing (draft, missing provider decision) · 🙋 item 1
-W04 reporting (ready)
-W05 admin-console (draft, `tbd`) · 🙋 item 2
-W801 data export (draft, parked)
+W03 billing (draft, missing provider decision) · 1 known epic · 🙋 item 1
+W04 reporting (ready) · 2 epics
+W05 admin-console (draft, `tbd`) · no epics defined yet · 🙋 item 2
+W801 data export (draft, parked) · excluded
 ```
 ````
 
 - **First tree:** the active wave, then its epics, then each task and QA task that is not `done` or `dropped`, in ID order, then the demo task. When `agent_ready` is false, write `not ready for agents`
 - **List:** only what waits for the PM: each `unresolved` item of `--hitl` that the PM must do or decide, unless it has an issue and that issue is closed, each open question of `01-project.md` that the PM must answer, and each PM checkpoint to come
-- **Second tree:** show each other wave on one line with its status. Mark parked drafts and name any missing decision or work for a requested plan. Include implemented waves in a full inventory
+- **Second tree:** show each other wave on one line with its status and local `epic_count`. Mark excluded waves and name any missing decision or work for a requested plan. Include implemented waves in a full inventory
 - **🙋:** put it, with its item number, only on the wave, epic or task that waits for that item. A QA task and a `needs` never get it
 - The report contains no task state, no dependency, no graph batch and no implementation instruction. The issues and the graph file give them
 
