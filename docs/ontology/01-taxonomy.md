@@ -131,7 +131,7 @@
   - Def: the work of one agent session, delivered in one pull request
   - Note: `rolling-wave-planning`, section Levels, which sets the task limits
 - Wave
-  - Def: one goal and one result that a person can see or measure; only the active wave has open tasks
+  - Def: one goal and one result that a person can see or measure; a wave can be draft, ready or implemented. Several waves can be ready. Only the active one executes
   - Note: `rolling-wave-planning`, section Levels
 
 ### States

@@ -794,35 +794,19 @@ class PlanGraph(unittest.TestCase):
         self.table(("W02", "planned exports for the user", "active"))
         self.assertTrue(self.hitl()["W02"]["agent_ready"])
 
-    def test_a_plan_with_open_waves_has_one_active_wave(self):
-        # Astra A5: Lifecycle holds one `active` wave until the project ends
-        (self.waves / "W01-y.md").write_text(
-            wave(status="done").replace("W02", "W01").replace("E04", "E03")
-            + task("E03-T01", state="done", executor="agent")
-        )
-        (self.waves / "W02-x.md").write_text(wave(status="planned"))
-        result = run_script("--hitl", str(self.waves))
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("no wave is `active`", result.stderr)
-        # Neon N15: before Procedure A makes W01 active, each wave is proposed
-        (self.waves / "W01-y.md").write_text(
-            wave(status="proposed").replace("W02", "W01").replace("E04", "E03")
-        )
-        (self.waves / "W02-x.md").write_text(wave(status="proposed"))
-        self.assertFalse(self.hitl()["W01"]["agent_ready"])
-        # Astra A12: a planned wave needs the active wave before it
-        (self.waves / "W02-x.md").write_text(wave(status="planned"))
-        self.assertIn("no wave is `active`", self.hitl_errors())
-        (self.waves / "W01-y.md").write_text(
-            wave(status="done").replace("W02", "W01").replace("E04", "E03")
-            + task("E03-T01", state="done", executor="agent")
-        )
-        (self.waves / "W02-x.md").write_text(
-            wave(status="dropped").replace("### E04: epic → #1\n- Executor: agent", "")
-        )
-        self.hitl()
+    def test_old_outline_and_epic_plans_are_drafts_without_losing_work(self):
+        for case in ("brief-in-planned-wave", "two-planned-waves"):
+            folder = FIXTURES / "counterexamples" / case / "plan" / "waves"
+            result = run_script("--hitl", str(folder))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            active, *rest = json.loads(result.stdout)["waves"]
+            self.assertEqual(active["status"], "ready")
+            self.assertTrue(active["active"])
+            for item in rest:
+                self.assertEqual(item["status"], "draft")
+                self.assertFalse(item["agent_ready"])
 
-    def test_the_waves_folder_refuses_a_wrong_status_a_second_id_and_a_late_plan(self):
+    def test_the_waves_folder_refuses_a_wrong_status_and_a_second_id(self):
         # Neon N4
         def run():
             result = run_script("--hitl", str(self.waves))
@@ -836,15 +820,174 @@ class PlanGraph(unittest.TestCase):
         errors = run()
         self.assertIn("`status` is 'banana'", errors)
         self.assertIn("`id: W02` is also the ID of another wave file", errors)
-        proposed = wave(status="proposed").replace("W02", "W03").replace("E04", "E05")
-        (self.waves / "W03-y.md").write_text(proposed)
-        (self.waves / "W04-z.md").write_text(
-            wave(status="planned").replace("W02", "W04").replace("E04", "E06")
+
+    def prepared(self, active=False, human=False):
+        owner = "human" if human else "agent"
+        header = wave(owner, owner, "ready", "4.7.0")
+        if active:
+            header = header.replace("status: ready", "status: ready\nactive: true")
+        work = "- Today: x\n- After: y\n- Acceptance:\n  - [ ] y\n- Verify: check"
+
+        def fill(body, lines):
+            return body.replace("\n\n```json", f"\n{lines}\n```json")
+
+        return (
+            header
+            + fill(task("E04-T01", executor=owner), work)
+            + fill(
+                qa("E04-QA1", ["E04-T01"]),
+                "- Procedure: test\n- QA scenarios:\n  - [ ] y",
+            )
+            + fill(
+                task("W02-DEMO", ["E04-T01"], ["demo"], executor="agent"),
+                "- Procedure: demo\n" + work,
+            )
+        )
+
+    def test_multiple_ready_waves_only_execute_the_active_one(self):
+        first = self.prepared(active=True)
+        later = self.prepared().replace("W02", "W04").replace("E04", "E06")
+        for name, content in (("W02-x.md", first), ("W04-z.md", later)):
+            result = self.run_on(name=name, head=content)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        (self.waves / "W03-y.md").write_text(
+            wave(status="draft").replace("W02", "W03").replace("E04", "E05")
         )
         self.table(
-            ("`W02`", "x", "active"), ("W03", "x", "proposed"), ("W04", "x", "planned")
+            ("W02", "x", "ready (active)"), ("W03", "y", "draft"), ("W04", "z", "ready")
         )
-        self.assertIn("W04 is `planned`, and W03 comes first", run())
+        report = self.hitl()
+        self.assertTrue(report["W02"]["agent_ready"])
+        self.assertFalse(report["W04"]["agent_ready"])
+        answer, _ = self.next({"number": 1, **OPEN})
+        self.assertEqual((answer["active"], answer["ready"]), ("W02", ["E04-T01"]))
+        graph = self.waves / "W04-z.graph.json"
+        result = run_script(
+            "--ready", str(graph), input=json.dumps([{"number": 1, **OPEN}])
+        )
+        self.assertEqual(json.loads(result.stdout)["ready"], [])
+        self.table(("W02", "x", "ready"), ("W03", "y", "draft"), ("W04", "z", "ready"))
+        self.assertIn("active flag", self.hitl_errors())
+        (self.waves / "W02-x.md").write_text(
+            first.replace("active: true", "active: false")
+        )
+        self.assertIn("does not match", self.hitl_errors())
+        stale = run_script("--ready", str(self.waves / "W02-x.graph.json"), input="[]")
+        self.assertIn("does not match", stale.stderr)
+
+    def test_new_files_require_current_status_names(self):
+        for status in ("proposed", "planned", "active", "done"):
+            (self.waves / "W02-x.md").write_text(wave(status=status, version="4.7.0"))
+            self.assertIn(
+                "write draft, ready, implemented or dropped", self.hitl_errors()
+            )
+
+    def test_readiness_requires_work_qa_demo_and_a_valid_graph(self):
+        body = self.prepared()
+        self.assertIn("demo brief", self.fails(head=body.split("#### W02")[0]))
+        self.assertIn("final QA", self.fails(head=body.split("#### E04-QA1")[0]))
+        self.assertIn(
+            "does not wait",
+            self.fails(
+                head=body.replace('[{"id": "E04-T01", "why": "contract"}]', "[]")
+            ),
+        )
+        self.assertIn(
+            "no `- Verify:`", self.fails(head=body.replace("- Verify:", "- Removed:"))
+        )
+        self.passes(head=self.prepared(active=True, human=True))
+        self.assertFalse(self.hitl()["W02"]["agent_ready"])
+        self.passes(head=self.prepared(human=True))
+        graph = self.waves / "W02-x.graph.json"
+        result = run_script(
+            "--ready", str(graph), input=json.dumps([{"number": 1, **OPEN}])
+        )
+        self.assertEqual(json.loads(result.stdout)["ready"], [])
+
+    def test_ready_continuation_can_reuse_qa_for_a_finding_fix(self):
+        previous = self.waves / "W01-x.md"
+        previous.write_text(
+            wave(status="implemented").replace("W02", "W01")
+            + task("E04-T02", state="done", executor="agent")
+            + qa("E04-QA1", ["E04-T02"], state="done", verdict="accepted-with-findings")
+            + task("E04-T01", state="carried→W02", executor="agent")
+        )
+        body = self.prepared(active=True)
+        body = (
+            body.split("#### E04-QA1")[0]
+            + "#### W02-DEMO"
+            + body.split("#### W02-DEMO")[1]
+        )
+        body = body.replace("### E04: epic", "### E04 (continued from W01)")
+        self.assertIn("final QA", self.fails(head=body))
+        self.passes(
+            head=body.replace("- Kind: feature", "- Fixes finding: #71\n- Kind: fix")
+        )
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.assertEqual(self.next({"number": 1, **OPEN})[0]["active"], "W02")
+
+    def test_status_notes_accept_markdown_around_the_whole_cell(self):
+        self.passes(head=self.prepared(active=True))
+        (self.waves / "W801-x.md").write_text(
+            wave(status="draft").replace("W02", "W801")
+        )
+        for cell in ("`ready (active)`", "**ready (active)**", "`ready` (active)"):
+            self.table(("W02", "work", cell), ("W801", "later", "`draft (parked)`"))
+            self.assertTrue(self.hitl()["W02"]["agent_ready"])
+
+    def test_hitl_reports_other_errors_alongside_a_missing_graph(self):
+        (self.waves / "W01-x.md").write_text(
+            wave(status="invalid").replace("W02", "W01")
+        )
+        (self.waves / "W02-x.md").write_text(self.prepared(active=True))
+        (self.waves / "W03-x.md").write_text(wave().replace("W02", "W03"))
+        errors = self.hitl_errors()
+        for problem in ("invalid", "does not match", "all `active`"):
+            self.assertIn(problem, errors)
+
+    def test_a_carry_cannot_disappear_into_parking(self):
+        (self.waves / "W801-x.md").write_text(
+            wave(status="draft").replace("W02", "W801")
+            + task("E04-T01", executor="agent")
+        )
+        result = self.run_on(
+            task("E04-T01", executor="agent", state="carried→W801"),
+            head=wave(status="implemented"),
+        )
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("W801", result.stderr)
+        self.assertIn("W801", self.hitl_errors())
+        self.assertIn("W801", self.next(code=1)[0]["errors"][0])
+
+    def test_hitl_rejects_an_unfinished_demo_in_an_implemented_wave(self):
+        (self.waves / "W02-x.md").write_text(
+            wave(status="implemented")
+            + task("W02-DEMO", state="dropped", executor="agent")
+        )
+        self.assertIn("finish the demo", self.hitl_errors())
+
+    def test_drafts_keep_partial_work_and_parked_waves_never_run(self):
+        path = self.waves / "W02-x.md"
+        path.write_text(wave(status="draft") + task("E04-T01", executor="agent"))
+        answer, due = self.next()
+        self.assertFalse(answer["complete"])
+        self.assertIn("plan", due)
+        path.write_text(
+            wave(status="implemented") + task("E04-T01", state="done", executor="agent")
+        )
+        parked = self.waves / "W801-y.md"
+        parked.write_text(wave(status="draft").replace("W02", "W801"))
+        self.assertTrue(self.next()[0]["complete"])
+        parked.write_text(wave(status="active").replace("W02", "W801"))
+        self.assertIn("parked", self.hitl_errors())
+        parked.write_text(wave(status="draft\nactive: true").replace("W02", "W801"))
+        self.assertIn("only with", self.hitl_errors())
+        self.assertIn(
+            "is `todo`",
+            self.fails(
+                task("E04-T01", executor="agent"), head=wave(status="implemented")
+            ),
+        )
 
     def counterexample(self, case, target, *flags):
         """Run the script on a fixture that holds the end state of one
@@ -909,12 +1052,6 @@ class PlanGraph(unittest.TestCase):
                 "E01-T01 is also a brief of ['W01-x.md']",
             ),
             (
-                "brief-in-planned-wave",
-                "W02-x.md",
-                "Wave without RAgentReady: StartsInReadyWave",
-                "E02-T01 is a brief in a wave that is `planned`",
-            ),
-            (
                 "done-qa-without-verdict",
                 "W01-x.md",
                 "Wave without RClosureVerdict: EpicClosesClean",
@@ -931,11 +1068,6 @@ class PlanGraph(unittest.TestCase):
                 "two-active-waves",
                 "Lifecycle: OneActive",
                 "the waves ['W01', 'W02'] are all `active`",
-            ),
-            (
-                "two-planned-waves",
-                "Lifecycle: OnePlanned",
-                "the waves ['W02', 'W03'] are all `planned`",
             ),
             (
                 "active-wave-out-of-order",
@@ -1357,7 +1489,7 @@ class PlanGraph(unittest.TestCase):
         )
         why = {item["id"]: item["why"] for item in due["sync"]["items"]}
         self.assertIn("close the issue as not planned", why["E04-T02"])
-        self.assertIn("the issue is open, and W01 is `done`", why["E03-T01"])
+        self.assertIn("the issue is open, and W01 is `implemented`", why["E03-T01"])
 
     def test_next_shows_a_brief_that_has_no_issue(self):
         self.plan(task("E04-T01", executor="agent"))

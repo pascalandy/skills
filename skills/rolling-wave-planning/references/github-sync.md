@@ -19,9 +19,9 @@ Read this file before you write the plan to GitHub or read issue states from Git
 
 | Plan item | GitHub |
 |---|---|
-| Project, decisions, `proposed` waves | Nothing (markdown only) |
-| Wave (`planned` or `active`) | Label `wave:W02` |
-| Epic (`planned` and `active` waves) | Issue `[E03] <outcome>`, label `4-epic` |
+| Project, decisions, `draft` waves | Nothing (markdown only) |
+| Wave (`ready`) | Label `wave:W02` |
+| Epic (`ready` waves) | Issue `[E03] <outcome>`, label `4-epic` |
 | Task (`active` wave only) | Sub-issue of its epic, `[E03-T02] <name>`, with the label of its `Kind` |
 | `Kind` of a task | `feature` gives `2-type:feature`. `fix` gives `2-type:bug`. `spike`, `chore` and `demo` give `2-type:task` |
 | QA task | Sub-issue of its epic, `[E03-QA1] QA: <epic name>`, labels `2-type:task` and `qa` |
@@ -37,6 +37,8 @@ Read this file before you write the plan to GitHub or read issue states from Git
 | Finding that the wave review found Fixed or Gone | Label `qa-recheck` and an evidence comment |
 
 ## Rules
+
+Sync the label and epic issues for a ready wave. Publish its task, QA and demo issues only at activation. Preserve existing issue links on drafts, including legacy epic links. Reuse them at the next sync. Regenerate each affected graph after writing issue numbers.
 
 1. Each epic, task, QA, demo, finding and discovery issue has one `wave:` label
 2. The body of an epic issue is the epic entry, word for word, without its briefs. For a continued epic, use the entry in the wave file where the epic started. The body of a task issue, QA issue or demo issue is the brief. Each body ends with a link to the wave file

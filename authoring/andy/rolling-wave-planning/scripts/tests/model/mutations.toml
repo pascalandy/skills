@@ -264,8 +264,8 @@ breaks = "TableOrder"
 
 [[mutation]]
 scenario = "Lifecycle"
-off = ["RPromote"]
-breaks = "NextIsPlanned"
+off = ["RPrepare"]
+breaks = "ActiveIsReady"
 
 [[mutation]]
 scenario = "Lifecycle"
