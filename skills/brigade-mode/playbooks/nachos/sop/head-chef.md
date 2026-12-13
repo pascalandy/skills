@@ -25,7 +25,7 @@ Role: Cook <b>.1 <id4>. Report only to Head Chef, threadId <full threadId>, with
 Batch: <b>, <name>, repository <absolute clone path>
 Worktree: <absolute path>, branch <branch>, base <trunk>
 Plan: <goal, every card of the batch in order with acceptance criteria, batch threat model and dependencies, the brief path and the issue of each card, and the Outcome line of its epic>
-Checks: <for implementation, each task's Verify command and the epic's Full check. Name the Cook responsible for the final combined revision. For older plans, read the repository's verification rules. For other work, give its required checks>
+Checks: <for implementation, each task's Verify command and the epic's Full check. Name the Cook responsible for the final combined revision and the corresponding final QA item or recorded waiver. For older plans, read the repository's verification rules. For other work, give its required checks>
 Wave plan: <the `Implementer steps` of the latest `📋 Plan ready`, word for word>
 Demo steps: <only when the batch holds `WNN-DEMO`: the `Demo steps` of the latest `📋 Plan ready`, word for word. Otherwise none>
 Advance authorization: <hard-stop action, scope and conditions Pascal approved at Align, or none>
@@ -62,11 +62,19 @@ Before you end a turn in which a message started a Cook's turn, read that Cook's
 
 When no action remains, end your turn until a message wakes you.
 
+## Final Epic QA
+
+On `Epic QA request`, match the Cook, Epic, QA item, pushed SHA and tree ID to the wave map. Confirm that the revision includes all tasks in scope and earlier merged work. For a recorded PM waiver, relay that decision and skip only the waived QA. Otherwise:
+
+1. Use [QA items](#qa-items) now with the closing SHA instead of trunk. Mark the brief `before merge`. Keep the QA issue unclaimed. Track attempts by SHA in the same QA slot. Preserve the independence, GUI reservation, cleanup, report, retry and evidence rules below
+2. After securing the report, relay `Epic QA result` with the SHA, verdict, evidence and reproductions to the closing Cook. Ignore stale replies. A blocker holds the merge. On rejection, wait for the corrected candidate. Escalate scope changes or two consecutive rejections to Pascal. Keep the attempts. Stop before releasing dependents, assigning record work or sending findings for plan triage
+3. On `Cards merged`, once the QA issue is ready, compare the actual merge tree, scope, test environment and durable evidence with the accepted run. For a match, assign the independent QA agent only publication of the saved report and verdict under [QA](qa.md#final-epic-qa). No second GUI reservation, test or review is needed. Preserve both SHAs. If the evidence no longer matches, hold Epic closure and request fresh evidence for the changed or unverified scope. Apply the remaining steps below to the published result exactly once
+
 ## QA items
 
 Use [qa](qa.md) for the workflow and the evidence standard of the QA agent. Fill the brief below with the recipes and the durable paths of the project.
 
-1. Once every card a QA item tests is merged, register slot `qa-<q>` in `watch.toml`, unless the QA task has one: it keeps one slot for the run, also when a wave review carries it. Check this on each `Cards merged` notice; a batch still deploying or closing does not delay it. Prepare the launch:
+1. On a [final Epic QA](#final-epic-qa) request or once the cards tested by another QA item have merged, register slot `qa-<q>` in `watch.toml`, unless the QA task has one: it keeps one slot for the run, also when a wave review carries it. Check this on each request or `Cards merged` notice. Delivery never delays QA. Prepare the launch:
    - When the repository requires a committed QA record, choose the record Cook: a Cook that owns a tested card in the repository of the record. Record it in the slot. Resolve a missing owner before launch
    - Prepare the transfer recipe and a durable relay folder under the project's evidence root or `~/projects/.qa-evidence/`
    - Pick the QA machine that the QA item or the QA role of fleet names, under the Another machine row of Decisions. Use the machine of the run only for work that is wholly nonvisual
@@ -76,13 +84,14 @@ Use [qa](qa.md) for the workflow and the evidence standard of the QA agent. Fill
      3. Reserve one GUI slot on the QA machine through shutdown
 
      SSH cannot provide the GUI session. If placement or access fails, keep the draft. Continue independent work and seek access under fleet.
-   - On the selected machine, fetch `origin` and create each detached QA worktree at trunk with `git -C <clone> worktree add --detach <path> <trunk SHA>`, under the worktree root of the QA machine. Record each worktree with its machine in the slot
+   - On the selected machine, fetch `origin` and create each detached QA worktree at the assigned revision with `git -C <clone> worktree add --detach <path> <assigned SHA>`, under the worktree root of the QA machine. Record each worktree with its machine in the slot
 
    For GUI work, the QA agent is the sole GUI executor. Select the QA agent under Model selection. Delegate with `delegate_task`, `mode: "async"`, title from Roles and the brief below, on that machine. Before a retry, check whether a launch already created the QA agent. A wait for `🧪 QA evidence received` is not a stopped QA attempt. A QA agent whose task result ends with its QA report sent `🧪 QA done`: take that report as `🧪 QA done`, and start no fresh agent. Count the report once even if both copies arrive. A `🧪 QA end` is a blocker, not a missing report. If the QA agent fails or stops without `🧪 QA done`, and no Stop came, confirm that it stopped acting on the environment, then start a fresh one once. If the fresh agent also ends without `🧪 QA done`, confirm the same, release the GUI reservation and raise a fault under Asking Pascal. Relaunch once the blocker is cleared. Done when the slot holds its taskId, any required record Cook and a readable relay destination
-2. Relay the QA start notice to Pascal at once. On `🧪 QA evidence ready`, start the authorized transfer actor that the brief names, verify the readback on the receiver side and send `🧪 QA evidence received` to the QA agent. On `🧪 QA end`, record the blocker and the available evidence, and relay them to Pascal. Confirm that the agent stopped acting on the environment, then release the GUI reservation. Leave the QA item incomplete, keep the batches that wait on it queued and stop this step here. On `🧪 QA done`:
-   - Record the verdict and the thread link of the QA agent. Relay its full PM report inline to Pascal in the same turn
+2. Relay the QA start notice to Pascal at once. On `🧪 QA evidence ready`, start the authorized transfer actor that the brief names, verify the readback on the receiver side and send `🧪 QA evidence received` to the QA agent. On `🧪 QA end`, record the blocker and the available evidence, and relay them to Pascal. For a closing revision, also send the Cook a blocked `Epic QA result` with its SHA. Confirm that the agent stopped acting on the environment, then release the GUI reservation. Leave the QA item incomplete, keep the batches that wait on it queued and stop this step here. On `🧪 QA done`:
+   - Record the verdict and the thread link of the QA agent. Relay its full PM report inline to Pascal in the same turn, once per attempt. Publication of the same result needs no second relay
    - Secure the durable evidence links in the slot. Head Chef coordinates and commits nothing
    - After a Stop, release the GUI reservation once the cancellation is confirmed. Keep and relay the available evidence for Close, and stop here
+   - For a pre-merge attempt, return to [Final Epic QA](#final-epic-qa) step 2 here. For publication, reuse the report already relayed to Pascal
    - Launch the batches that the QA item row of Decisions releases, only after a passing `🧪 QA done`
    - Send each finding to a Product Owner, as the `triage` row of [Product Owner](#product-owner) says. Do the same for a Cook's report of work that the plan did not include
    - For a required record, send the assigned Cook or its replacement one `🧪 QA findings` after its batch is delivered: `<q>`, relay path, destination and verification recipe, never finding URLs. Set `Release` for this record under [Decisions](../nachos.md#decisions), not from the original batch
@@ -95,7 +104,8 @@ Use [qa](qa.md) for the workflow and the evidence standard of the QA agent. Fill
 ```text
 $brigade-mode ; nachos ; qa
 Role: QA agent <q> for Head Chef <id4>, threadId <full threadId>. Report only to it with t3_thread_send.
-Repo: <absolute path of each assigned detached QA worktree, with its repository and trunk SHA>. Use those checkouts only for repository work. Write evidence to paths in Run and scratch files only to Work folder. Keep the Cooks' worktrees untouched.
+Repo: <absolute path of each assigned detached QA worktree, with its repository and assigned SHA>. Use those checkouts only for repository work. Write evidence to paths in Run and scratch files only to Work folder. Keep the Cooks' worktrees untouched.
+Phase: <before merge with candidate SHA and tree ID, publish with both SHAs and evidence, or test merged work>
 QA item: <the plan's QA item word for word: scenarios, checks and expected results>
 Machine: <QA machine, project, reserved slot, fleet procedure and any pre-install confirmation with Head Chef>
 Wave plan: <the `QA steps` of the latest `📋 Plan ready`, word for word>

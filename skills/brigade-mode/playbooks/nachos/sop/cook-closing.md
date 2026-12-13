@@ -4,6 +4,8 @@ Apply [Statuses, Messages and Decisions](../nachos.md#statuses) at phase entry a
 
 ## Merge gate and merge
 
+For a closing stack, compare the frozen candidate with the [Proof](cook-run.md#proof) results before any merge, including after a restack or rebase. A mismatch or missing result returns to Proof. Reuse matching passes without another review or test. A merge decision cannot replace either result.
+
 1. Freeze stack: no commit, checkout, restack or push until merge, a restack step 3 needs, or Fix. Run any signoff assigned to merge on each frozen head, or once on the top head under the stack rule of the [Checks gate](../nachos.md#merge-gates), without merging, under the gate lock in Shared rules. Read required GitHub statuses under Checks gate. Try to resolve failing or absent status via [Fix](cook-run.md#fix); carry remaining uncertainty under Decisions. Done when checks support a merge judgment or remaining doubt is recorded
 2. Apply [Merge gates](../nachos.md#merge-gates) and [Approval](../nachos.md#approval) to frozen heads. Record gate results and any kept approval's comparison evidence in Detail. When every gate's purpose is met and no hard stop is open, show 🔀 and send `🔀 Batch merging` with Report. Otherwise send `🍽️ Batch ready`, show 🍽️ and wait for Head Chef's decision under Decisions. A decision for another freeze is stale: record it and keep waiting. On `🔀 Merge`, record decision and frozen heads in Detail, then send `🔀 Batch merging` before step 3. `⏳ Rework` → Fix; `🍽️ Hold` keeps batch ready; `⏹️ Drop` → Closing. Done when merge notice is received, a decision is pending with Head Chef, or Pascal's cut is recorded
 3. Merge stack:

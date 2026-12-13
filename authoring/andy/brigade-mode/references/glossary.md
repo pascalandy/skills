@@ -12,7 +12,7 @@ This glossary is for Pascal designing a brigade. It describes the live route, na
 | Head Chef | Bridges needs and requirements, splits batches, creates each Cook's worktree and launches its Cook. Settles a gate doubt itself; only a hard stop goes to the Product Manager, never a merge permission | New |
 | Cook<n> | Owns its worktree and stack, and implements every card of its batch. Writes docs, watches PRs, delegates reviews, triages findings, then merges, releases and closes its batch | COD<n> |
 | Watchdog | The Head Chef's hidden delegate, scheduled in its own thread. Wakes a thread whose last turn failed, and reports a failure that persists or a thread that ends without its report | New |
-| QA agent | A Head Chef's delegate that tests merged cards with no implementation context; its findings go to a Product Owner | New |
+| QA agent | The Head Chef’s independent delegate. Tests the closing revision against acceptance criteria and scenarios. The Cook receives the verdict through the Head Chef. Published findings go to a Product Owner | New |
 
 ## Barrages
 
