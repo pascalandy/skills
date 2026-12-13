@@ -323,4 +323,9 @@ text = "After a rebase, send `Readiness withdrawn` for the announced freeze"
 [[anchor]]
 rule = "RReconcile"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "To reconcile a Cook whose last run ended without its final report after its batch was delivered, check in its thread and on GitHub that each closing step before its final report is done. Then record that `⛳ Batch delivered` once as step 3 does for a received report, count it as that report counts, set `reportReceived = true` and rename its thread to that outcome"
+text = "For an original batch delivery without a final report, verify the closing steps in the Cook’s thread and on GitHub. Record the delivery once under step 3, set `reportReceived = true` and rename the thread to its outcome"
+
+[[anchor]]
+rule = "RReconcile"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "Reconcile a closure-only run under [Closure-only returns](#closure-only-returns) or a record return under [QA items](#qa-items). Neither adds a delivery"
