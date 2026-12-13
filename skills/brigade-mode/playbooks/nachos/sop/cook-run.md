@@ -152,7 +152,7 @@ Run the following block in a fresh Bash process with Git and jq from the reposit
 
 ```bash
 set -Eeuo pipefail
-export LC_ALL=C
+export LC_ALL=C GIT_NO_REPLACE_OBJECTS=1
 base=$1 head=$2 trunk=$3 pr=$4 metadata=$5
 shift 5
 (($# > 0 && $# % 3 == 0))

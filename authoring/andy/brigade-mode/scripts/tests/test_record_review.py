@@ -35,11 +35,12 @@ def test_record_review_rejects_a_hidden_code_change(tmp_path: Path) -> None:
     metadata = tmp_path / "pr.json"
     url = "https://example.invalid/pull/1"
 
-    def check_copy() -> int:
-        base = git("rev-parse", "HEAD")
+    def commit_copy() -> None:
         (repo / "run.json").write_bytes(relay.read_bytes())
         git("add", "run.json")
         git("commit", "-qm", "copy record")
+
+    def check_copy(base: str) -> int:
         head = git("rev-parse", "HEAD")
         pr = {
             "url": url,
@@ -67,9 +68,15 @@ def test_record_review_rejects_a_hidden_code_change(tmp_path: Path) -> None:
             check=False,
         ).returncode
 
-    assert check_copy() == 0
+    commit_copy()
+    assert check_copy(trunk) == 0
     git("switch", "-q", "-c", "mixed", trunk)
     (repo / "app.py").write_text("enabled = True\n", encoding="utf-8")
     git("add", "app.py")
     git("commit", "-qm", "change behavior")
-    assert check_copy() != 0
+    intermediate = git("rev-parse", "HEAD")
+    commit_copy()
+    assert check_copy(intermediate) != 0
+
+    git("replace", "HEAD", "record")
+    assert check_copy(trunk) != 0
