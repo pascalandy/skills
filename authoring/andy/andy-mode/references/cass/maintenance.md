@@ -8,7 +8,7 @@ Use this workflow when asked to maintain or update CASS. For a narrower request,
 
 ### 1. Set scope and capture the baseline
 
-Default to the current machine. Record its hostname and the expected providers and sources. A local maintenance run does not maintain other machines. For a fleet request, name the included machines, preserve explicit exclusions, and follow the active machine-access rules before connecting
+Default to the current machine. Record its hostname and the expected providers and sources. A local maintenance run does not maintain other machines. For a fleet request, name the included machines, preserve explicit exclusions, and follow the active machine-access rules before connecting. When an operations runbook defines one aggregation host, run collection and indexing there. Remote machines are session producers and do not require a CASS installation or local index
 
 A CASS maintenance request authorizes a stable CLI upgrade and incremental indexing on the included machine. Reuse existing approval; otherwise obtain approval before editing this skill's source or CASS configuration, cleanup, a full rebuild, a model change, or remote synchronization. Permission to sync names the source machines and remains subject to their access rules
 
@@ -29,7 +29,7 @@ Follow [installation and upgrades](#installation-and-upgrades), then verify the 
 
 ### 3. Check source coverage and handle approved synchronization
 
-Check that the expected local provider paths exist and that configured remote sources cover the requested machines. Use `cass sources list --json`, the `remote_source_sync` section of `cass status --json`, and local mirror evidence. A healthy local index does not prove that remote sources were synchronized or that recent sessions were ingested
+Check that the expected local provider paths exist and that configured remote sources cover the requested machines. Inventory custom profiles and agent homes used by launchers, including T3, plus archived session roots. Collect explicit session stores rather than provider homes that contain authentication files. Use `cass sources list --json`, the `remote_source_sync` section of `cass status --json`, and local mirror evidence. A healthy local index does not prove that remote sources were synchronized or that recent sessions were ingested
 
 For approved remote synchronization, select each included source by the name returned by `sources list`. Keep indexing separate so transfer failures can be assessed first
 
@@ -39,6 +39,8 @@ cass sources sync --source SOURCE_NAME --no-index --json
 
 Check each sync result for transferred files, failures, and source or mirror gaps. A configured source, an existing directory, or a `last_sync` timestamp alone does not prove a successful transfer. Use `--all` only when every configured source is authorized and included. Do not add sources or broaden paths as an implicit repair
 
+For a live SQLite store, require a consistent snapshot that includes committed WAL data. Copying only its main file is insufficient. Keep this transport separate from indexing and verify its result. Follow the deployment's guarded command when it owns locking, source validation and consistent snapshots
+
 If an expected source is missing, inaccessible, or partially synchronized, skip step 4 for that data directory and report indexing as blocked. Continue only work on separate data directories whose source checks passed. Preserve the archive and provider logs. If remote sync is outside the request, report its state without running it
 
 ### 4. Refresh incrementally
@@ -47,11 +49,15 @@ For a data directory whose source checks passed, use the incremental command in 
 
 Compare the captured counts, explain every decrease, and report errors or quarantined conversations. A missing initial index or a proposed full rebuild follows [initial indexing](#initial-indexing) only after the approval required above; a routine refresh stays incremental
 
+An approved version migration may require one lexical full rebuild even when an index already exists. Check the release contract, preserve and qualify a restore first, and require complete source coverage before that one-time transition. Record completion separately from routine refreshes. If indexing is deferred to a scheduled run, keep the transition pending and do not perform a rehearsal index on another host
+
 ### 5. Prove the result and report
 
 Run `cass health --json`, then require the structural gate to pass in `cass status --json`. Complete the [functional gate](../../playbooks/cass.md#4-pass-the-functional-gate-after-a-setup-change) when a setup change or version drift requires it
 
 Once the pre-use gate passes, search for a known recent session from each required source or provider and expand an exact hit using the search workflow's coordinates. Verify its date and provenance as well as its content. Counts and a healthy status do not replace this search-and-read proof
+
+For central aggregation, report each producer machine separately even though one host runs CASS. Verify older preserved history through a supported archive search/read or restore path before retiring another aggregation copy. A source sync does not preserve an entire canonical archive. Logical import into a new database is not an archive merge. Retain separate historical archives when merging has no supported contract
 
 Report one row per machine: status, version before and after, conversation counts, local and remote coverage, search-and-read evidence, active processes, unresolved findings, and absolute log paths. Mark each machine as completed, completed with reservations, or blocked; the overall verdict is the least successful included result. Name omitted or excluded machines so the report does not imply they were maintained
 
