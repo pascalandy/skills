@@ -23,11 +23,11 @@ Pascal decides product scope as Product Manager. The primary roles are Head Chef
 
 | Barrage | What it checks | Replaces |
 |---|---|---|
-| manic-1 | Every change, looking for a reason to reject it or anything overkill. An angle of loop 1 on each high PR | ADV<n> |
-| manic-2 | What the stack could break. Includes a premortem that assumes it merged and broke something a week later. An angle of loop 1 on each high PR | BLAST<n> |
-| manic-3 | Whether the docs match the changed behavior. An angle of loop 2 on the whole stack | RDOC<n> |
+| manic-1 | Concrete failures and unnecessary complexity. An angle of loop 1 on each high PR | ADV<n> |
+| manic-2 | Premortem on callers, interruptions, retries and migrations. An angle of loop 1 on each high PR | BLAST<n> |
+| manic-3 | Whether behavior delivers the promised Outcome and docs match. An angle of loop 2 on the whole stack | RDOC<n> |
 | manic-4 | Nothing. It was never built, because of a design miscalculation. `$brigade ; nachos ; manic-4` runs the route in fast track: the Cook implements, and no docs step or loop runs | fast track |
-| manic-5 | Polishes the final stack: duplication, misleading names or comments, heavy helpers, implementation-bound tests and scattered rules. An angle of loop 2 on the whole stack | PRIS<n> |
+| manic-5 | Simplifications and regressions the tests would miss. An angle of loop 2 on the whole stack | PRIS<n> |
 
 ## Courses
 
