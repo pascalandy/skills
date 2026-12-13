@@ -433,6 +433,7 @@ CHECKS = [
             (
                 f"{BRIGADE_MODELS}/check_models.py",
                 "authoring/andy/brigade-mode/scripts/tests/test_demo_ready.py",
+                "authoring/andy/brigade-mode/scripts/tests/test_record_review.py",
             ),
             HYPOTHESIS,
         ),
