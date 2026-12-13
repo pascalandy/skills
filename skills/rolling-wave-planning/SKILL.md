@@ -477,7 +477,7 @@ QA proves the work to the agents. The demo task tells the PM what to watch: what
 Do these checkpoints in Procedure A and at each wave review. A mandatory checkpoint whose trigger is true adds its task, unless the PM waives it. An optional checkpoint adds its task only when the PM chooses it. Log each waiver as a decision.
 
 - **CI baseline** (always, the first task of W01): a chore task writes the agent file, a `justfile` and a lefthook pre-commit configuration.
-  - Document how to run [fast and full checks](references/wave-file.md#verification-scope). A new project can start with one complete `just check` for both. `just signoff` refuses a dirty tree, runs the required checks on the pushed HEAD, and posts a green status with `gh signoff`
+  - Document how to run [fast and full checks](references/wave-file.md#verification-scope), including the task-specific fallback when no fast recipe exists. `just signoff` refuses a dirty tree, runs the required checks on the pushed HEAD, and posts a green status with `gh signoff`
   - Each pre-commit hook calls a `just` recipe. Each recipe is one line. The logic is in scripts
   - Each agent task after the CI baseline is `blocked_by` it. Use task-specific proof for the baseline itself and for human tasks
 - **CI mature** (optional: when `just check` is slow, or the project has more than one contributor or makes releases, the PM chooses): `just check` selects checks from changed files, `--only NAME` runs one check and a separate command or flag runs the full suite. `just merge` squash-merges a PR only at the head SHA that has a green signoff. Add a GitHub Actions runner only for a mature private repository with more than one contributor or with releases
