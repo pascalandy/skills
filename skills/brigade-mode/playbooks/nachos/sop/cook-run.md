@@ -31,7 +31,7 @@ For wave cards, use `agent_ready: true` for this wave and published plan revisio
 
 ## Loops
 
-Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [Approval](../nachos.md#approval) governs review coverage and reruns. The implementation Cook runs Loop 1 on each high PR in Implement and Docs. The current Cook runs Loop 2 on the complete stack. On a closing stack this is Epic Check. Loop 2 is a council. Each round delegates one reviewer for each assigned Loop 2 seat, in parallel, on one subject. Give both seats the same evidence. Keep their reviews independent until both return, then combine their findings. Immutable subjects below replace review-loop's checkout-based code subject.
+Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [Approval](../nachos.md#approval) governs review coverage and reruns. The implementation Cook runs Loop 1 on each high PR in Implement and Docs. The current Cook runs Loop 2 on the complete stack. On a closing stack this is Epic Check. Loop 2 is a council. Start with both seats in parallel on the same subject and evidence. Keep their reviews independent until both return, then combine their findings. For later rounds select the [seats to recheck](#seats-to-recheck). Immutable subjects below replace review-loop's checkout-based code subject.
 
 1. Use the ordered selections in the launch brief under [Model selection](../nachos.md#model-selection). For an ordinary run these are `[loop-1].reviewer` and `[loop-2].seats`. This selection is review-loop's reviewer and replaces its loader skill. Done when each target is supported
 2. Set subject:
@@ -39,7 +39,7 @@ Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [
    - Loop 2: base SHA at trunk merge base, head SHA at stack top
 
    Done when both literal SHAs and covering checks are recorded
-3. Delegate each round with `delegate_task`, `isolation: "worktree"`, `mode: "async"`, `role: "review"`, title `👀 loop-<n> · Cook <b>.1 <id4>` and `clientRequestId: <id4>-<b>.1-loop-<n>-<k>`, where `<k>` counts this Cook's delegations from 1, never reset. If worktree isolation would create a checkout outside a required run root, use `isolation: "shared"` on the frozen head instead. Keep its files, index and HEAD unchanged until every reader returns or its cancellation is confirmed. Give a shared reviewer a read-only brief with literal base and head SHAs, and no checkout, detach or mutation step. Reuse the key only to retry that call. A round of loop 2 makes one delegation for each seat. Keep each taskId and follow its `next`. Brief uses review-loop's round 1 contract and severity definitions, with this subject and these additions. Done when round has a taskId
+3. Delegate each round with `delegate_task`, `isolation: "worktree"`, `mode: "async"`, `role: "review"`, title `👀 loop-<n> · Cook <b>.1 <id4>` and `clientRequestId: <id4>-<b>.1-loop-<n>-<k>`, where `<k>` counts this Cook's delegations from 1, never reset. If worktree isolation would create a checkout outside a required run root, use `isolation: "shared"` on the frozen head instead. Keep its files, index and HEAD unchanged until every reader returns or its cancellation is confirmed. Give a shared reviewer a read-only brief with literal base and head SHAs, and no checkout, detach or mutation step. Reuse the key only to retry that call. Start a fresh delegate for each selected seat. For rechecks include the original brief, delta, ledger and open IDs as review-loop requires. Keep each taskId and follow its `next`. Brief uses review-loop's round 1 contract and severity definitions, with this subject and these additions. Done when every selected reviewer has a taskId
 
 ```text
 Repo: <assigned isolated or shared checkout of repository>. Base: <sha>. Head: <sha>. Checks: <results>
@@ -64,6 +64,18 @@ Work folder: <absolute path>
 5. Require explicit APPROVE from each required reviewer and no open `blocker` or `should` in the combined ledger. Treat APPROVE with an open finding of either severity as CHANGES. A low or missing score alone never blocks or starts a round. For Loop 2 use only the score table format of 🧰 council on the top PR, recording `no score` for a missing score. If either loop ends short of approval, pause and send the evidence and any disagreement to Head Chef under [Decisions](../nachos.md#decisions). This includes a nits-only CHANGES early stop. Preserve that verdict without starting another round for nits. Record the decision for this diff. Advance only if Head Chef documents that the gate purpose holds, or rework within remaining budget. Otherwise hold for replanning. Never relabel a dispute as approval or reset a spent budget. Permission to proceed to QA cannot authorize merge
 
 Each round reads its recorded SHAs → both loops can run at once. Apply fixes after their active rounds return. Failed or interrupted round is not approval: read its thread with `t3_thread_read` using its `childThreadId`, cancel it, confirm it stopped, start a fresh round with the ledger. Isolation failure goes to Head Chef for repair.
+
+### Seats to recheck
+
+When [Approval](../nachos.md#approval) or review-loop requires another Loop 2 round, use both seats unless **all** of these hold:
+
+- Only one seat requested changes. The other explicitly approved, with no open blocker or should of its own
+- The whole delta from the other seat's approved revision addresses only the requesting seat's findings. Check the cumulative diff and any PR edits against that approval, including on repeated returns
+- The base, scope, shipped behavior, interfaces, PR tiers and risk are unchanged. No dispute, uncovered change or stricter repository rule requires both
+
+If all hold, send only the requesting seat's model a fresh recheck of its open IDs and the correction. For example, recheck a missing regression assertion this way. A changed retry policy or uncertain impact requires both seats. A missing or failed vote never qualifies.
+
+In Detail, cite the retained approval's seat, round, base, head and coverage evidence. Mark that seat as carried in the score table without assigning a new score. The returning seat must approve the corrected subject. Apply the same combined ledger, round budget, Proof and merge gates. If either seat's coverage lapses, return to both within the remaining budget.
 
 ### Review ledger
 
