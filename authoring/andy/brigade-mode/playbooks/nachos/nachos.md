@@ -19,7 +19,7 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 - **Chain**: reviewer or tool-call delegate reports to its lead, Cook and QA to Head Chef, Head Chef to Pascal
 - **Review tier**: `high` or `low` for one PR, from the rule the repository's `AGENTS.md` gives, applied to the files the PR changes. Without such a rule, every PR is high
 - **Loop 1**: 🧰 review-loop on one high PR, using the manic-1 (adversarial) and manic-2 (blast radius) barrages. A low PR skips it
-- **Loop 2**: the epic council. A seat is one reviewer that `[loop-2]` names. Each of the two seats runs 🧰 review-loop on what will merge together, whole stack or single PR, using the manic-3 (docs) and manic-5 (pristine) barrages, and gives a score out of 10
+- **Loop 2**: the epic council. A seat is one reviewer that `[loop-2]` names. Each of the two seats runs 🧰 review-loop on what will merge together, whole stack or single PR, using the manic-3 (Outcome and docs) and manic-5 (simplicity and tests) barrages, and gives a score out of 10
 - **Epic Check Cook**: the fresh `🍳 Cook · Epic Check 01` that takes over the closing Cook's slot and worktree after implementation, docs and Loop 1. It owns Loop 2, independent QA coordination, discretionary Full, fixes and merge; it certifies delivery and closes the Epic issue once eligible
 - **Fast track**: `$brigade ; nachos ; manic-4` or Pascal’s request during a run. Skip docs and both review loops where permitted. Keep the hand-off, required release content, QA and mandatory checks
 - **Shipped behavior**: what a user or caller of the cards' work can observe. A comment, wording, format, docs or test-only change keeps approval when it leaves that unchanged, even if a reviewer proposed it. Text an agent executes, e.g. a prompt or a skill instruction, is behavior
@@ -210,8 +210,8 @@ Read only the SOP for your current role and step, plus each section it links to.
 | [watchdog](sop/watchdog.md) | Delegated tick: wake a failed thread, alert Head Chef |
 | [manic-1](sop/manic-1.md) | Loop 1 reviewer: adversarial angle |
 | [manic-2](sop/manic-2.md) | Loop 1 reviewer: blast-radius angle |
-| [manic-3](sop/manic-3.md) | Loop 2 seat: docs angle |
-| [manic-5](sop/manic-5.md) | Loop 2 seat: pristine angle |
+| [manic-3](sop/manic-3.md) | Loop 2 seat: Outcome and docs |
+| [manic-5](sop/manic-5.md) | Loop 2 seat: simplicity and tests |
 
 ## Settings
 

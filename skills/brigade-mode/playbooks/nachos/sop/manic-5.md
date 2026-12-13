@@ -1,8 +1,8 @@
 # manic-5
 
-Use 🧰 poteto-mode to review every change in your brief's subject, from its base to its head. The solution works; now find what would make it great and pristine while keeping it simple.
+Use 🧰 poteto-mode to simplify the stack. Look for duplicated rules, misleading names or comments, and helpers heavier than their use. Propose the smallest simplification that preserves the contract. Leave style preferences aside.
 
-Polish what passed: duplication, misleading names or comments, a helper heavier than its only use, a test that freezes implementation, or a scattered rule. Leave style preferences aside.
+Pick a plausible regression in the changed behavior. Which assertion would fail? If the tests would stay green, explain why and propose an assertion on the observable result. Distinguish a reasoned example from a probe you ran.
 
 Rate each finding `blocker`, `should` or `nit` as 🧰 review-loop defines them, and reply in the format of your brief, through this polish angle. Review eliminates and never confirms.
 

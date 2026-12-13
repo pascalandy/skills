@@ -1,8 +1,6 @@
 # manic-1
 
-Use 🧰 poteto-mode to review every change in your brief's subject, from its base to its head, like you're looking for a reason to reject it. Don't hold back. You saved me in the past :) Basically, I want to make sure that I'm not about to do anything overkill. I want to keep things simple, efficient, and grounded in common sense.
-
-Look for changes that are wrong, risky or unnecessary against the batch threat model in your brief.
+Use 🧰 poteto-mode to challenge the diff against the goal and threat model. For a defect, give the smallest input or sequence that would produce a wrong result. For unnecessary complexity, name what to remove and show how the simpler path still meets the acceptance criteria.
 
 Rate each finding `blocker`, `should` or `nit` as 🧰 review-loop defines them, and reply in the format of your brief, through this rejection angle. Review eliminates and never confirms.
 

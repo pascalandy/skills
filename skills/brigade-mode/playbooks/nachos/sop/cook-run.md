@@ -31,7 +31,7 @@ For wave cards, use `agent_ready: true` for this wave and published plan revisio
 
 ## Loops
 
-Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [Approval](../nachos.md#approval) governs review coverage and reruns. The implementation Cook runs Loop 1 on each high PR in Implement and Docs. The current Cook runs Loop 2 on the complete stack. On a closing stack this is Epic Check. Loop 2 is a council. Each round delegates one reviewer for each seat of `[loop-2].seats`, in parallel, on one subject. The findings of a round are the findings of both seats. Immutable subjects below replace review-loop's checkout-based code subject.
+Both loops use 🧰 review-loop's budget, early stop, ledger and dispute rule. [Approval](../nachos.md#approval) governs review coverage and reruns. The implementation Cook runs Loop 1 on each high PR in Implement and Docs. The current Cook runs Loop 2 on the complete stack. On a closing stack this is Epic Check. Loop 2 is a council. Each round delegates one reviewer for each seat of `[loop-2].seats`, in parallel, on one subject. Give both seats the same evidence. Keep their reviews independent until both return, then combine their findings. Immutable subjects below replace review-loop's checkout-based code subject.
 
 1. Select `[loop-1].reviewer`, or each seat of `[loop-2].seats`, with shared Model selection. This selection is review-loop's reviewer and replaces its loader skill. Done when each target is supported
 2. Set subject:
@@ -51,7 +51,8 @@ Docs: <doc layers, top docs PR or no-docs decision; loop 2 only>
 Epic: <for loop 2 only: the Outcome line of the epic from the Plan, and the PRs of the epic that earlier batches merged>. Check that the subject and those PRs together deliver this Outcome.
 Score: for loop 2 only, end your reply with a score out of 10 for the subject.
 Loop 1 ledgers: <each PR's loop 1 ledger; loop 2 only>
-Angles: read <absolute playbook path>/sop/manic-1.md and sop/manic-2.md for loop 1, or sop/manic-3.md and sop/manic-5.md for loop 2, and review through each.
+Angles: read <absolute playbook path>/sop/manic-1.md and sop/manic-2.md for loop 1, or sop/manic-3.md and sop/manic-5.md for loop 2. Cover both assigned angles within this round's scope. Report what you checked even when you find nothing.
+Priority for loop 2: <first seat: manic-3, Epic Outcome and docs | second seat: manic-5, simplicity and tests>.
 Probes: follow the package-copy rule in Rules.
 Tools: run your own tool calls. Start no delegate: no reviewer, tool-call delegate or subagent.
 Rules: <rules.md path, plus additions>. Read and follow it.
