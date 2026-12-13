@@ -25,7 +25,8 @@ brief lacks a line that its executor works from, as the brief rules of
 references/wave-file.md list them.
 
 It writes the graph beside the wave file, as `<wave file name>.graph.json`:
-`schema_version`, `wave`, `executor`, `epic_count`, `epics` (work and checks by ID),
+`schema_version`, creation, planning and validation history, `wave`, `executor`,
+`epic_count`, `epics` (work and checks by ID),
 `status`, `active` for a ready wave, `tbd` (what stops the hand-off), `issues` (the issue number of
 each ID), `unread` (each heading whose issue is not `→ #57`), `nodes` (each block with its kind, state and executor), `edges`
 (blocker, blocked and why), `batches` (the IDs that can run at the same time,
@@ -34,6 +35,10 @@ blocks).
 
 Answers in one JSON line: {"ok":true,"file":"...","epic_count":2,"changes":[["write","..."]]}.
 `changes` is absent when the file is already up to date.
+
+Use --release for the common version. Only --prepare and --revalidate record
+validation. Both check current rules and bind the result to the wave content.
+Graph generation alone leaves stale work on hold.
 
 With --hitl, it reads every wave file of a waves folder, writes nothing, fails
 on an invalid or missing `Executor`, on two active waves, on invalid ready graphs, on
@@ -400,10 +405,12 @@ def answer_failure(
 
 # <<< cli-block
 
+import hashlib
 import select
 import stat
 import tempfile
 import time
+from functools import cache
 from pathlib import Path
 
 GH_ISSUE_LIST = (
@@ -477,7 +484,11 @@ EPIC_LABEL = "4-epic"
 # ID rule 3: `Next IDs: E12, D007` in 01-project.md
 NEXT_IDS = re.compile(r"^\W*Next IDs:(?P<ids>.*)$", re.MULTILINE)
 DECISION = re.compile(r"^#{1,6} D(?P<number>\d+)\b", re.MULTILINE)
-GRAPH_VERSION = 2
+SKILL = Path(__file__).resolve().parents[1]
+BRIGADE = SKILL.parent / "brigade-mode" / "SKILL.md"
+SCHEMA = SKILL / "references" / "graph.schema.json"
+RELEASE = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
+HISTORY = ("created_with", "planned_with", "validated_with")
 ISSUE_NUMBER = re.compile(r"#(\d+)\b")
 # A line of a brief, such as `- Verify: …` or `- QA scenarios (≤ 8):`, and an
 # item to do below it
@@ -595,8 +606,141 @@ def front_matter(text: str) -> dict[str, str]:
             break
         key, colon, value = line.partition(":")
         if colon:
+            if key.strip() in found:
+                raise ScriptError(
+                    f"duplicate front matter key {key.strip()!r}; keep one value"
+                )
             found[key.strip()] = value.split("#")[0].strip().strip("\"'")
     return found
+
+
+@cache
+def release() -> str:
+    version = front_matter((SKILL / "SKILL.md").read_text(encoding="utf-8")).get(
+        "version", ""
+    )
+    if not RELEASE.fullmatch(version):
+        raise ScriptError(f"{SKILL}/SKILL.md: expected version X.Y.Z")
+    return version
+
+
+def release_files(version: str, *, sync: bool, dry_run: bool) -> Mapping[str, Any]:
+    """The planning skill owns the release. Authoring sync derives the other two copies."""
+    if sync and SKILL.parent.parent.name != "authoring":
+        raise UsageError("--sync-version only runs in the authoring tree")
+    files = {}
+    schema_text = SCHEMA.read_text(encoding="utf-8")
+    schema = json.loads(schema_text, object_pairs_hook=unique_object)
+    if schema["properties"]["schema_version"]["const"] != version:
+        files[SCHEMA] = re.sub(
+            r'("schema_version": \{ "const": )"[^"]+"',
+            rf'\g<1>"{version}"',
+            schema_text,
+        )
+    if BRIGADE.is_file() or sync:
+        brigade = BRIGADE.read_text(encoding="utf-8")
+        if front_matter(brigade).get("version") != version:
+            files[BRIGADE] = re.sub(
+                r"(?m)^version: .*$", f'version: "{version}"', brigade, count=1
+            )
+    report: dict[str, Any] = {"version": version}
+    if files:
+        if not sync:
+            raise ScriptError(
+                f"planning release {version} differs in {', '.join(map(str, files))}; reinstall matching skills or run --sync-version in authoring"
+            )
+        report["changes"] = [["write", str(path)] for path in files]
+        for path, body in files.items():
+            if body == path.read_text(encoding="utf-8"):
+                raise ScriptError(
+                    f"{path}: missing release marker; restore it before syncing"
+                )
+        if not dry_run:
+            for path, body in files.items():
+                replace_text(path, body)
+    return report
+
+
+def replace_text(path: Path, text: str) -> None:
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        pending = Path(folder) / path.name
+        pending.write_text(text, encoding="utf-8")
+        if path.exists():
+            pending.chmod(stat.S_IMODE(path.stat().st_mode))
+        pending.replace(path)
+
+
+class IncompatibleRelease(ScriptError):
+    """The installed release cannot interpret this wave or graph."""
+
+
+def history(front: Mapping[str, str]) -> dict[str, str | None]:
+    values = {key: front.get(key) for key in HISTORY}
+    if legacy := front.get("skill_version"):
+        if values["created_with"] not in (None, legacy):
+            raise ScriptError(
+                "created_with disagrees with skill_version; preserve the creation version"
+            )
+        values["created_with"] = legacy
+    previous = (0,)
+    for key, value in values.items():
+        if value is None:
+            continue
+        if not RELEASE.fullmatch(value):
+            raise ScriptError(f"{key}: expected X.Y.Z, got {value!r}")
+        number = tuple(map(int, value.split(".")))
+        if number < previous or number > tuple(map(int, release().split("."))):
+            raise IncompatibleRelease(
+                f"{key}: incompatible planning version {value}; check history and install a compatible release"
+            )
+        previous = number
+    return values
+
+
+def wave_digest(text: str) -> str:
+    # Only the digest itself is omitted. Brief edits must invalidate a same-release receipt.
+    content = re.sub(r"(?m)^validation_sha256:[^\n]*\n", "", text, count=1)
+    return hashlib.sha256(content.encode()).hexdigest()
+
+
+def validation_state(text: str, version: str | None = None) -> str:
+    front = front_matter(text)
+    status = front.get("status", "")
+    if LEGACY.get(status, status) != "ready":
+        return "draft" if LEGACY.get(status, status) == "draft" else "historical"
+    if front.get("validated_with") == (version or release()) and front.get(
+        "validation_sha256"
+    ) == wave_digest(text):
+        return "current"
+    return "revalidate"
+
+
+def stamped(text: str, *, prepare: bool) -> str:
+    front = front_matter(text)
+    fields = history(front)
+    if front.get("status") not in ("ready", "active"):
+        raise ScriptError(
+            "only a ready wave can be prepared or revalidated; keep drafts and closed waves unchanged"
+        )
+    lines = text.splitlines(keepends=True)
+    end = next(
+        (i for i, line in enumerate(lines[1:], 1) if line.strip() == "---"), None
+    )
+    if end is None:
+        raise ScriptError("close the wave front matter with ---")
+    if prepare:
+        fields["planned_with"] = release()
+    fields["validated_with"] = release()
+    prefix = [
+        line
+        for line in lines[:end]
+        if line.partition(":")[0].strip() not in {*fields, "validation_sha256"}
+    ]
+    prefix += [
+        f'{key}: "{value}"\n' for key, value in fields.items() if value is not None
+    ]
+    before, after = "".join(prefix), "".join(lines[end:])
+    return before + f'validation_sha256: "{wave_digest(before + after)}"\n' + after
 
 
 def is_active(front: Mapping[str, str]) -> bool:
@@ -611,7 +755,7 @@ def wave_errors(
     status = front.get("status", "unknown")
     wave = front.get("id", path.stem.split("-")[0])
     errors = []
-    version = version_of(front)
+    version = version_of(front, creation=True)
     if "id" in front and not WAVE_ID.fullmatch(wave):
         errors.append(f"{path}:1: invalid wave ID {wave!r}; use WNN or WNNB")
     if status not in STATUSES or (status in LEGACY and version >= (4, 7)):
@@ -687,9 +831,12 @@ def epic_ids(epics: Mapping[str, Any], briefs: Mapping[str, Any]) -> set[str]:
     return set(epics) | {epic_of(name) for name in briefs if name.startswith("E")}
 
 
-def version_of(front: Mapping[str, str]) -> tuple[int, ...]:
-    """The `skill_version` of a wave file as numbers; (0,) when it has none."""
-    numbers = re.findall(r"\d+", front.get("skill_version", ""))
+def version_of(front: Mapping[str, str], *, creation: bool = False) -> tuple[int, ...]:
+    """Use creation only for historical syntax. Validation runs under the selected release."""
+    version = front.get("created_with", front.get("skill_version", ""))
+    if not creation:
+        version = front.get("validated_with", front.get("planned_with", version))
+    numbers = re.findall(r"\d+", version)
     return tuple(int(number) for number in numbers) or (0,)
 
 
@@ -987,9 +1134,8 @@ def next_id_errors(folder: Path, epics: set[int]) -> list[str]:
     return errors
 
 
-def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
+def hitl(folder: Path, *, validating: Path | None = None) -> Mapping[str, Any]:
     """The unresolved human and `tbd` items of each wave file in a folder."""
-    folder = Path(args.path)
     if not folder.is_dir():
         raise UsageError(
             f"{folder} is not a folder; with --hitl, give the waves folder, "
@@ -1020,15 +1166,47 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
                 drafts.append(wave_id)
             if normalized in ("ready", "draft"):
                 upcoming.update(ids)
-        if status == "ready":
+        validation = validation_state(text)
+        graph_path = path.with_suffix(".graph.json")
+        graph_version = None
+        problems: list[str] = []
+        try:
+            provenance = history(front)
+        except IncompatibleRelease as error:
+            provenance = {key: front.get(key) for key in HISTORY}
+            provenance["created_with"] = front.get(
+                "created_with", front.get("skill_version")
+            )
+            validation = "incompatible"
+            problems.extend(error.args)
+        if validating is None and graph_path.is_file():
+            try:
+                graph_version = read_graph(graph_path).get("schema_version", 1)
+            except IncompatibleRelease as error:
+                graph_version = error.report["schema_version"]
+                validation = "incompatible"
+                problems.extend(error.args)
+        # During a multi-wave sync the other snapshots may still be pending.
+        # Check the queue now and all published snapshots on the final readback.
+        if (
+            validating is None
+            and not problems
+            and (status == "ready" or (status == "active" and validation == "current"))
+        ):
             # Rebuild in memory so stale or missing graphs cannot authorize hand-off.
             try:
-                check(path, verify=True, accept_legacy=True)
+                result = check(path, verify=True, accept_legacy=True)
+                validation = result["validation"]
+            except IncompatibleRelease as error:
+                validation = "incompatible"
+                problems.extend(error.args)
             except ScriptError as error:
+                validation = "invalid"
                 errors.extend(error.args)
-        else:
+        elif path != validating:
             errors += wave_errors(path, front, briefs)
-            errors += executor_errors(path, text, briefs, {})
+            if not problems:
+                errors += executor_errors(path, text, briefs, {})
         if wave_id in statuses:
             errors.append(
                 f"{path}:1: `id: {wave_id}` is also the ID of another wave file; "
@@ -1052,6 +1230,10 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
                 "wave": front.get("id", path.stem),
                 "file": str(path),
                 "status": normalized,
+                **provenance,
+                "schema_version": graph_version,
+                "validation": validation,
+                **({"version_errors": problems} if problems else {}),
                 "epic_count": len(ids),
                 "active": is_active(front),
                 "executor": wave,
@@ -1061,7 +1243,9 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
                 },
                 "unresolved": unresolved,
                 # Agents start only the active wave
-                "agent_ready": is_active(front) and not unresolved,
+                "agent_ready": is_active(front)
+                and validation == "current"
+                and not unresolved,
             }
         )
     if not waves:
@@ -1073,14 +1257,18 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
         )
     errors += table_errors(folder, statuses, active)
     errors += next_id_errors(folder, epic_numbers)
-    if errors:
-        raise ScriptError(*errors)
-    return {
+    report = {
+        "version": release(),
         "upcoming_epic_count": len(upcoming),
         "epic_count": len(project_epics),
         "draft_waves": drafts,
         "waves": waves,
     }
+    if errors:
+        for row in waves:
+            row["agent_ready"] = False
+        raise ScriptError(*errors, report=report)
+    return report
 
 
 def is_text(value: object) -> bool:
@@ -1453,11 +1641,19 @@ def graph_text(graph: Mapping[str, Any]) -> str:
 
 
 def check(
-    wave_file: Path, *, verify: bool, dry_run: bool = False, accept_legacy: bool = False
+    wave_file: Path,
+    *,
+    verify: bool,
+    dry_run: bool = False,
+    accept_legacy: bool = False,
+    validate: bool = False,
+    prepare: bool = False,
 ) -> Mapping[str, Any]:
     if not wave_file.is_file():
         raise UsageError(f"{wave_file} is not a file; give the path of a wave file")
-    text = wave_file.read_text(encoding="utf-8")
+    original = wave_file.read_text(encoding="utf-8")
+    text = stamped(original, prepare=prepare) if validate else original
+    provenance = history(front_matter(text))
     briefs, malformed = briefs_in(text)
     if malformed:
         raise ScriptError(
@@ -1480,7 +1676,9 @@ def check(
     wave_id = front.get("id")
     elsewhere = other_wave_briefs(wave_file)
     epics = epics_in(text)
-    if front.get("status") == "ready":
+    if front.get("status") == "ready" or (
+        is_active(front) and front.get("validated_with")
+    ):
         if not wave_id or f"{wave_id}-DEMO" not in briefs:
             errors.append(f"{wave_file}: add the wave ID and its demo brief")
         if not epics:
@@ -1673,9 +1871,9 @@ def check(
     }
     graph_file = wave_file.with_suffix(".graph.json")
     prior = graph_file.read_text(encoding="utf-8") if graph_file.is_file() else None
-    # Compare the original snapshot before adding v2 fields. A v1 graph can
-    # still serve a hand-off, but --check always requests the current format.
+    # Compare historical snapshots before enriching their shared dictionaries.
     legacy = accept_legacy and version_of(front) < (4, 8) and prior == graph_text(base)
+    existing = read_graph(graph_file) if prior is not None else {}
     index = epic_index(epics, briefs, batches)
     for name, entry in epics.items():
         if "issue" in entry:
@@ -1686,20 +1884,48 @@ def check(
         brief = briefs[node["id"]]
         if not brief["qa"] and "Verify" in brief:
             node["verify"] = brief["Verify"]
+    details = {
+        "wave": wave_id or "unknown",
+        "executor": front.get("executor", "unknown"),
+        "epic_count": len(index),
+        "epics": index,
+        **base,
+    }
+    if accept_legacy and prior == graph_text({"schema_version": 2, **details}):
+        legacy = True
+    previous = existing.get("schema_version")
+    if accept_legacy and isinstance(previous, str) and previous != release():
+        # An unchanged graph from an earlier release still describes its own snapshot.
+        prior_state = validation_state(text, previous)
+        legacy = prior == graph_text(
+            {
+                "schema_version": previous,
+                **provenance,
+                "validation": prior_state,
+                **details,
+            }
+        )
+    state = "revalidate" if legacy else validation_state(text)
     content = graph_text(
-        {
-            "schema_version": GRAPH_VERSION,
-            "wave": wave_id or "unknown",
-            "executor": front.get("executor", "unknown"),
-            "epic_count": len(index),
-            "epics": index,
-            **base,
-        }
+        {"schema_version": release(), **provenance, "validation": state, **details}
     )
-    report: dict[str, Any] = {"file": str(graph_file), "epic_count": len(index)}
-    if prior == content or legacy:
+    report: dict[str, Any] = {
+        "file": str(graph_file),
+        "epic_count": len(index),
+        "version": release(),
+        **provenance,
+        "validation": state,
+    }
+    if validate:
+        hitl(wave_file.parent, validating=wave_file)
+    updates = {}
+    if prior != content and not legacy:
+        updates[graph_file] = content
+    if original != text:
+        updates[wave_file] = text
+    if not updates:
         return report
-    report["changes"] = [["write", str(graph_file)]]
+    report["changes"] = [["write", str(path)] for path in updates]
     if verify:
         raise ScriptError(
             f"{graph_file} does not match the briefs; run "
@@ -1707,10 +1933,10 @@ def check(
             report=report,
         )
     if not dry_run:
-        with tempfile.TemporaryDirectory(dir=graph_file.parent) as folder:
-            pending = Path(folder) / graph_file.name
-            pending.write_text(content, encoding="utf-8")
-            pending.replace(graph_file)
+        if original != wave_file.read_text(encoding="utf-8"):
+            raise ScriptError(f"{wave_file} changed during validation; read it again")
+        for path, body in updates.items():
+            replace_text(path, body)
     return report
 
 
@@ -1842,8 +2068,18 @@ def read_graph(path: Path) -> dict[str, Any]:
             raise TypeError("expected an object")
         if "schema_version" in graph:
             version = graph["schema_version"]
-            if type(version) is not int or version != GRAPH_VERSION:
-                raise ValueError(f"unsupported schema_version {version!r}")
+            supported = (
+                isinstance(version, str)
+                and RELEASE.fullmatch(version)
+                and (5, 0, 0)
+                <= tuple(map(int, version.split(".")))
+                <= tuple(map(int, release().split(".")))
+            )
+            if not ((type(version) is int and version == 2) or supported):
+                raise IncompatibleRelease(
+                    f"{path}: unsupported schema_version {version!r}; use a compatible reader",
+                    report={"schema_version": version},
+                )
             count = graph.get("epic_count")
             if (
                 not isinstance(graph.get("epics"), dict)
@@ -1889,13 +2125,21 @@ def readiness(
             f"{error}); write it again with `uv run {Path(__file__).resolve()} "
             f"{graph_file.with_suffix('').with_suffix('.md')}`"
         ) from error
-    if listed is None and status == "ready" and graph.get("active") is True:
-        # A graph can outlive its selection when a wave is deferred.
-        check(
+    validation = graph.get("validation", "revalidate")
+    if status == "active" or (status == "ready" and graph.get("active") is True):
+        if not graph_file.name.endswith(".graph.json"):
+            raise ScriptError(
+                f"{graph_file}: select the generated .graph.json beside its wave"
+            )
+        if listed is None:
+            # --next already checked the project before passing its issue list.
+            hitl(graph_file.parent)
+        verified = check(
             graph_file.with_suffix("").with_suffix(".md"),
             verify=True,
             accept_legacy=True,
         )
+        validation = verified["validation"]
     issues = (
         issues_on(sys.stdin, flag="--ready", target=graph_file, timeout=timeout)
         if listed is None
@@ -2020,6 +2264,9 @@ def readiness(
     answers = []
     for brief_id, node in nodes.items():
         outcome, reasons, waits_for = verdict(brief_id)
+        if outcome == "ready" and validation != "current":
+            outcome = "blocked"
+            reasons = ["run --revalidate on the wave before starting work"]
         answer: dict[str, Any] = {"id": brief_id, "status": outcome}
         if brief_id in numbers:
             answer["issue"] = numbers[brief_id]
@@ -2032,6 +2279,7 @@ def readiness(
         answers.append(answer)
     return {
         "file": str(graph_file),
+        "validation": validation,
         "ready": [answer["id"] for answer in answers if answer["status"] == "ready"],
         "ids": answers,
     }
@@ -2101,7 +2349,7 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
     them, from the wave files and the issue states on stdin. `Pick the
     procedure` of SKILL.md gives each condition."""
     require_piped_stdin(sys.stdin, flag="--next", target=args.path)
-    plan = hitl(args)
+    plan = hitl(Path(args.path))
     issues = issues_on(sys.stdin, flag="--next", target=args.path, timeout=args.timeout)
     waves = plan["waves"]
     due: list[dict[str, Any]] = []
@@ -2223,6 +2471,8 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
         )
     return {
         "active": active["wave"] if active else None,
+        "version": release(),
+        "validation": active["validation"] if active else None,
         "complete": complete,
         "due": due,
         "waits": waits,
@@ -2240,11 +2490,36 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = Parser(exit_codes=EXIT_CODES, description=__doc__, epilog=EPILOG)
     parser.add_argument(
         "path",
+        nargs="?",
         metavar="path",
         help="the wave file, such as plan/waves/W02-x.md; with --hitl or --next, "
         "the waves folder; with --ready, the graph file",
     )
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--release",
+        action="store_true",
+        help="check installed planning versions and report the common release",
+    )
+    mode.add_argument(
+        "--sync-version",
+        action="store_true",
+        help="maintainers only: derive the Brigade and graph versions from Rolling Wave Planning in authoring",
+    )
+    mode.add_argument(
+        "--prepare",
+        action="store_true",
+        help="after full planning checks, record planning and validation on a ready wave",
+    )
+    mode.add_argument(
+        "--revalidate",
+        action="store_true",
+        help="apply current rules to a ready wave and record validation without changing planning history",
+    )
+    parser.add_argument(
+        "--brigade-version",
+        help="require this version from the running Brigade Mode before hand-off",
+    )
     mode.add_argument(
         "--hitl",
         action="store_true",
@@ -2262,11 +2537,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="write nothing; read `gh issue list` JSON on stdin and say which "
         "procedure is due for the Coordinator, and what the plan waits for",
     )
-    mode.add_argument(
+    parser.add_argument(
         "-n",
         "--dry-run",
         action="store_true",
-        help="check the briefs and answer the same, without writing the graph file",
+        help="preview the same changes without writing any file",
     )
     mode.add_argument(
         "--check",
@@ -2282,13 +2557,34 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     def work(args: argparse.Namespace) -> Mapping[str, Any]:
+        if args.brigade_version is not None and args.brigade_version != release():
+            raise ScriptError(
+                f"Brigade Mode {args.brigade_version} differs from planning {release()}; install matching skills"
+            )
+        if (args.sync_version or args.release) == bool(args.path):
+            raise UsageError("give a path except with --release or --sync-version")
+        if args.dry_run and (
+            args.check or args.hitl or args.ready or args.next or args.release
+        ):
+            raise UsageError("--dry-run applies only to writing commands")
+        versions = release_files(
+            release(), sync=args.sync_version, dry_run=args.dry_run
+        )
+        if args.sync_version or args.release:
+            return versions
         if args.next:
             return next_step(args)
         if args.hitl:
-            return hitl(args)
+            return hitl(Path(args.path))
         if args.ready:
             return ready(args)
-        return check(Path(args.path), verify=args.check, dry_run=args.dry_run)
+        return check(
+            Path(args.path),
+            verify=args.check,
+            dry_run=args.dry_run,
+            validate=args.revalidate or args.prepare,
+            prepare=args.prepare,
+        )
 
     return run_script(parser, work, argv)
 

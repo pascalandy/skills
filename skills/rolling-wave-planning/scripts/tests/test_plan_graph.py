@@ -16,6 +16,9 @@ SCRIPT = Path(__file__).resolve().parents[1] / "plan_graph.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CHECK_MODELS = Path(__file__).resolve().parent / "model" / "check_models.py"
 SUBPROCESS_TIMEOUT = 15
+CURRENT = json.loads((SCRIPT.parents[1] / "references/graph.schema.json").read_text())[
+    "properties"
+]["schema_version"]["const"]
 
 
 def run_script(
@@ -342,7 +345,7 @@ class PlanGraph(unittest.TestCase):
             + task("E04-T01", executor="agent")
             + human.replace("State: todo", "State: done")
         )
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.assertEqual(self.hitl()["W02"]["unresolved"], [])
 
     def test_a_carried_human_task_counts_only_in_its_receiving_wave(self):
         carried = task("E04-T02", executor="human", state="carried→W03")
@@ -361,7 +364,7 @@ class PlanGraph(unittest.TestCase):
         (self.waves / "W03-y.md").write_text(
             receiving + copy.replace("State: todo", "State: done")
         )
-        self.assertTrue(self.hitl()["W03"]["agent_ready"])
+        self.assertEqual(self.hitl()["W03"]["unresolved"], [])
 
     def test_each_tbd_is_unresolved_and_a_legacy_file_reports_unknown(self):
         (self.waves / "W04-z.md").write_text(
@@ -556,6 +559,7 @@ class PlanGraph(unittest.TestCase):
         (self.waves / "W03-z.md").write_text(
             wave(status="planned").replace("W02", "W03").replace("E04", "E05")
         )
+        self.certify(self.legacy_ready())
         report = self.hitl()
         self.assertEqual(
             {name: each["agent_ready"] for name, each in report.items()},
@@ -741,9 +745,9 @@ class PlanGraph(unittest.TestCase):
         (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
         french = "| ID | Nom | But | Statut | Fichier |"
         self.table(("W02", "planned exports", "active"), header=french)
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.assertTrue(self.hitl()["W02"]["active"])
         self.table(("W02", "Read A \\| B", "active"))
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.assertTrue(self.hitl()["W02"]["active"])
         self.table(("W02", "x", "done"), header=french)
         self.assertIn("gives W02 the status `done`", self.hitl_errors())
         # a second table with wave IDs and no status, and an ID that is a link
@@ -760,7 +764,7 @@ class PlanGraph(unittest.TestCase):
             "| [W02](waves/W02-x.md) | x | active |",
         ]
         project.write_text("\n".join(lines) + "\n")
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.assertTrue(self.hitl()["W02"]["active"])
 
     def test_a_wave_table_without_a_status_for_each_wave_fails(self):
         # Astra A5: a table that the script cannot read is an error
@@ -793,7 +797,7 @@ class PlanGraph(unittest.TestCase):
         # Astra A5: a goal that starts with a status word is not the status
         (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
         self.table(("W02", "planned exports for the user", "active"))
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.assertTrue(self.hitl()["W02"]["active"])
 
     def test_old_outline_and_epic_plans_are_drafts_without_losing_work(self):
         for case in ("brief-in-planned-wave", "two-planned-waves"):
@@ -844,6 +848,271 @@ class PlanGraph(unittest.TestCase):
                 "- Procedure: demo\n" + work,
             )
         )
+
+    def certify(self, body):
+        path = self.waves / "W02-x.md"
+        path.write_text(body)
+        run_script("--revalidate", str(path), check=True)
+        return json.loads(path.with_suffix(".graph.json").read_text())
+
+    def legacy_ready(self):
+        return (
+            self.closing_wave()
+            .replace("4.8.0", "4.2.0")
+            .replace("status: ready\nactive: true", "status: active")
+        )
+
+    def test_revalidate_binds_current_checks_to_the_exact_wave(self):
+        path = self.waves / "W02-x.md"
+        graph = path.with_suffix(".graph.json")
+        source = self.closing_wave().replace("4.8.0", "4.7.0")
+        path.write_text(source)
+        run_script(str(path), check=True)
+        listed = json.dumps([{"number": 1, **OPEN}])
+
+        def launch(expected):
+            self.assertEqual(self.hitl()["W02"]["agent_ready"], bool(expected))
+            for mode, target in (("--ready", graph), ("--next", self.waves)):
+                result = run_script(mode, str(target), input=listed, check=True)
+                self.assertEqual(json.loads(result.stdout)["ready"], expected)
+
+        launch([])
+        preview = run_script("--dry-run", "--revalidate", str(path), check=True)
+        self.assertEqual(len(json.loads(preview.stdout)["changes"]), 2)
+        self.assertEqual(path.read_text(), source)
+        run_script("--revalidate", str(path), check=True)
+        launch(["E04-T02"])
+        row = self.hitl()["W02"]
+        self.assertEqual(row["created_with"], "4.7.0")
+        self.assertIsNone(row["planned_with"])
+        self.assertEqual(row["validated_with"], CURRENT)
+        self.assertNotIn(
+            "changes",
+            json.loads(run_script("--revalidate", str(path), check=True).stdout),
+        )
+        path.write_text(path.read_text().replace("Today: x", "Today: changed"))
+        run_script(str(path), check=True)
+        launch([])
+        run_script("--prepare", str(path), check=True)
+        self.assertEqual(self.hitl()["W02"]["planned_with"], CURRENT)
+        self.assertNotIn(
+            "changes",
+            json.loads(run_script("--revalidate", str(path), check=True).stdout),
+        )
+        launch(["E04-T02"])
+        path.write_text(path.read_text().replace("- Full check:", "- Removed:"))
+        before = path.read_bytes(), graph.read_bytes()
+        for flags in ((), ("--revalidate",), ("--hitl",), ("--ready",), ("--next",)):
+            target = {"--ready": graph, "--next": self.waves, "--hitl": self.waves}.get(
+                flags[0] if flags else "", path
+            )
+            result = run_script(*flags, str(target), input=listed)
+            self.assertEqual((result.returncode, result.stdout), (1, ""))
+            self.assertIn("Full check", result.stderr)
+            self.assertEqual((path.read_bytes(), graph.read_bytes()), before)
+
+    def test_legacy_active_stays_held_until_current_validation(self):
+        path = self.waves / "W02-x.md"
+        graph = path.with_suffix(".graph.json")
+        listed = [{"number": 1, **OPEN}]
+
+        def launches(expected):
+            self.assertEqual(self.hitl()["W02"]["agent_ready"], bool(expected))
+            self.assertEqual(self.next(*listed)[0]["ready"], expected)
+            reply = run_script(
+                "--ready", str(graph), input=json.dumps(listed), check=True
+            )
+            self.assertEqual(json.loads(reply.stdout)["ready"], expected)
+
+        body = self.legacy_ready()
+        self.passes(
+            head=body.replace("Full check", "old").replace("Final epic QA", "old")
+        )
+        launches([])
+        result = run_script("--revalidate", str(path))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Full check", result.stderr)
+        self.assertIn("Final epic QA", result.stderr)
+        self.certify(body)
+        launches(["E04-T02"])
+        self.assertIn("status: active", path.read_text())
+        path.write_text(path.read_text().replace("Today: x", "Today: edit"))
+        run_script(str(path), check=True)
+        launches([])
+
+    def test_ready_rechecks_queue_and_isolates_future_versions(self):
+        self.certify(self.closing_wave())
+        graph = self.waves / "W02-x.graph.json"
+        upcoming = self.waves / "W03-x.md"
+        upcoming.write_text(
+            wave(status="draft", version="99.0.0")
+            .replace("W02", "W03")
+            .replace("E04", "E05")
+        )
+        selected = ("W02", "now", "ready (active)")
+        future = ("W03", "later", "draft")
+        self.table(selected, future)
+        before = upcoming.read_bytes()
+        rows = self.hitl()
+        self.assertTrue(rows["W02"]["agent_ready"])
+        self.assertEqual(rows["W03"]["validation"], "incompatible")
+        run_script("--revalidate", str(self.waves / "W02-x.md"), check=True)
+        self.assertEqual(upcoming.read_bytes(), before)
+        self.table(future, selected)
+        result = run_script(
+            "--ready", str(graph), input=json.dumps([{"number": 1, **OPEN}])
+        )
+        self.assertEqual((result.returncode, result.stdout), (1, ""))
+        self.assertIn("row order", result.stderr)
+
+    def test_revalidate_two_ready_waves_after_issue_sync(self):
+        paths = []
+        for name, epic in (("W02", "E04"), ("W03", "E05")):
+            path = self.waves / f"{name}-x.md"
+            path.write_text(
+                self.closing_wave()
+                .replace("W02", name)
+                .replace("E04", epic)
+                .replace("active: true\n", "")
+            )
+            run_script("--prepare", str(path), check=True)
+            paths.append(path)
+        for path in paths:
+            path.write_text(path.read_text().replace("→ #23", "→ #24"))
+        for path in paths:
+            run_script("--revalidate", str(path), check=True)
+        self.assertTrue(
+            all(row["validation"] == "current" for row in self.hitl().values())
+        )
+
+    def test_published_schema_accepts_current_and_unknown_history(self):
+        self.certify(self.closing_wave())
+        legacy = self.waves / "W03-x.md"
+        legacy.write_text(
+            wave(status="draft", version=None)
+            .replace("W02", "W03")
+            .replace("E04", "E05")
+            + task("E05-T01", executor="agent")
+        )
+        run_script(str(legacy), check=True)
+        self.assertIsNone(self.hitl()["W03"]["created_with"])
+        schema = SCRIPT.parents[1] / "references/graph.schema.json"
+        subprocess.run(
+            [
+                "uvx",
+                "check-jsonschema@0.40.0",
+                "--schemafile",
+                str(schema),
+                *map(str, self.waves.glob("*.graph.json")),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=60,
+        )
+
+    def test_current_selection_leaves_other_generations_untouched(self):
+        old_files = {}
+        for version in (1, 2):
+            name = f"W0{version + 2}"
+            epic = f"E0{version + 5}"
+            path = self.waves / f"{name}-x.md"
+            path.write_text(self.prepared().replace("W02", name).replace("E04", epic))
+            run_script(str(path), check=True)
+            graph = path.with_suffix(".graph.json")
+            data = json.loads(graph.read_text())
+            for key in ("created_with", "planned_with", "validated_with", "validation"):
+                del data[key]
+            if version == 1:
+                for key in (
+                    "schema_version",
+                    "epics",
+                    "epic_count",
+                    "executor",
+                    "wave",
+                ):
+                    del data[key]
+                del data["issues"][epic]
+                for node in data["nodes"]:
+                    node.pop("verify", None)
+            else:
+                data["schema_version"] = 2
+            graph.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+            old_files.update({p: p.read_bytes() for p in (path, graph)})
+        self.certify(self.closing_wave())
+        summary = json.loads(run_script("--hitl", str(self.waves), check=True).stdout)
+        self.assertEqual(summary["upcoming_epic_count"], 3)
+        self.assertTrue(summary["waves"][0]["agent_ready"])
+        self.assertEqual(
+            [w["schema_version"] for w in summary["waves"]], [CURRENT, 1, 2]
+        )
+        self.assertEqual(
+            [w["validation"] for w in summary["waves"]],
+            ["current", "revalidate", "revalidate"],
+        )
+        self.assertTrue(all(p.read_bytes() == old for p, old in old_files.items()))
+
+    def test_a_new_release_rechecks_previous_receipts_and_preserves_history(self):
+        root = self.waves.parent / "authoring/andy"
+        pkg = root / "rolling-wave-planning"
+        for src in (
+            SCRIPT,
+            SCRIPT.parents[1] / "SKILL.md",
+            SCRIPT.parents[1] / "references/graph.schema.json",
+            SCRIPT.parents[2] / "brigade-mode/SKILL.md",
+        ):
+            target = root / src.relative_to(SCRIPT.parents[2])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(src, target)
+
+        def cli(*args, code=0):
+            result = subprocess.run(
+                [sys.executable, str(pkg / "scripts/plan_graph.py"), *args],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=SUBPROCESS_TIMEOUT,
+            )
+            self.assertEqual(result.returncode, code, result.stderr)
+            return json.loads(result.stdout or result.stderr.splitlines()[-1])
+
+        path = self.waves / "W02-x.md"
+        path.write_text(self.closing_wave().replace("skill_version", "created_with"))
+        cli("--prepare", str(path))
+        entry = pkg / "SKILL.md"
+        major, minor, _ = CURRENT.split(".")
+        future = f"{major}.{int(minor) + 1}.0"
+        entry.write_text(entry.read_text().replace(CURRENT, future))
+        self.assertFalse(cli("--release", code=1)["ok"])
+        self.assertEqual(len(cli("--sync-version", "--dry-run")["changes"]), 2)
+        cli("--sync-version")
+        self.assertNotIn("changes", cli("--sync-version"))
+        self.assertEqual(cli("--release")["version"], future)
+        self.assertFalse(cli("--hitl", str(self.waves))["waves"][0]["agent_ready"])
+        bid = path.read_bytes()
+        self.assertFalse(
+            cli("--revalidate", str(path), "--brigade-version", CURRENT, code=1)["ok"]
+        )
+        self.assertEqual(path.read_bytes(), bid)
+        cli("--revalidate", str(path), "--brigade-version", future)
+        row = cli("--hitl", str(self.waves))["waves"][0]
+        self.assertTrue(row["agent_ready"])
+        self.assertEqual(
+            (row["created_with"], row["planned_with"], row["validated_with"]),
+            ("4.8.0", CURRENT, future),
+        )
+        self.assertEqual(run_script("--revalidate", str(path)).returncode, 1)
+        self.assertEqual(self.hitl()["W02"]["schema_version"], future)
+        graph = path.with_suffix(".graph.json")
+        prior = graph.read_bytes()
+        path.write_bytes(bid)
+        held = self.hitl()["W02"]
+        self.assertEqual(
+            (held["validation"], held["schema_version"]), ("incompatible", future)
+        )
+        self.assertFalse(held["agent_ready"])
+        self.assertEqual(run_script(str(path)).returncode, 1)
+        self.assertEqual(graph.read_bytes(), prior)
 
     def test_forecast_counts_distinct_epics_and_identifies_partial_plans(self):
         for name, status, heading in (
@@ -915,7 +1184,7 @@ class PlanGraph(unittest.TestCase):
         body = body.replace("#### E04-QA1", middle + "#### E04-QA1")
         for name, number in ISSUES.items():
             body = body.replace(f"{name}: title → #1", f"{name}: title → #{number}")
-        graph = self.passes(head=body)
+        graph = self.certify(body)
         self.assertEqual(graph["gates"], {"E04-QA2": ["E04-T01"]})
         self.assertEqual(graph["epics"]["E04"]["qa"], ["E04-QA2", "E04-QA1"])
         self.assertEqual(graph["epics"]["E04"]["final_qa"], ["E04-QA1"])
@@ -943,7 +1212,8 @@ class PlanGraph(unittest.TestCase):
         body = self.closing_wave()
         graph = self.passes(head=body)
         self.assertEqual(
-            (graph["schema_version"], graph["wave"], graph["epic_count"]), (2, "W02", 1)
+            (graph["schema_version"], graph["wave"], graph["epic_count"]),
+            (CURRENT, "W02", 1),
         )
         self.assertEqual(graph["issues"]["E04"], 23)
         self.assertEqual(
@@ -973,15 +1243,25 @@ class PlanGraph(unittest.TestCase):
     def test_readers_accept_matching_unversioned_graphs_until_regeneration(self):
         graph = self.passes(head=self.prepared(active=True))
         path = self.waves / "W02-x.graph.json"
-        for key in ("schema_version", "wave", "epic_count", "epics", "executor"):
+        for key in (
+            "schema_version",
+            "wave",
+            "epic_count",
+            "epics",
+            "executor",
+            "validation",
+            "created_with",
+            "planned_with",
+            "validated_with",
+        ):
             del graph[key]
         del graph["issues"]["E04"]
         for node in graph["nodes"]:
             node.pop("verify", None)
         old = json.dumps(graph, indent=2, ensure_ascii=False) + "\n"
         path.write_text(old)
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
-        self.assertEqual(self.next({"number": 1, **OPEN})[0]["ready"], ["E04-T01"])
+        self.assertFalse(self.hitl()["W02"]["agent_ready"])
+        self.assertEqual(self.next({"number": 1, **OPEN})[0]["ready"], [])
         self.assertEqual(run_script("--ready", str(path), input="[]").returncode, 0)
         wave_file = str(self.waves / "W02-x.md")
         self.assertEqual(run_script("--check", wave_file).returncode, 1)
@@ -990,7 +1270,7 @@ class PlanGraph(unittest.TestCase):
         self.assertIn("does not match", self.hitl_errors())
         result = run_script(wave_file, check=True)
         self.assertEqual(json.loads(result.stdout)["epic_count"], 1)
-        self.assertEqual(json.loads(path.read_text())["schema_version"], 2)
+        self.assertEqual(json.loads(path.read_text())["schema_version"], CURRENT)
 
     def test_ambiguous_graphs_cannot_replace_or_authorize_work(self):
         graph = self.passes(head=self.prepared(active=True))
@@ -1011,7 +1291,13 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(path.read_text(), original)
 
     def test_multiple_ready_waves_only_execute_the_active_one(self):
-        first = self.prepared(active=True)
+        first = (
+            self.prepared(active=True)
+            .replace("- Executor: agent", "- Executor: agent\n- Full check: suite")
+            .replace(
+                "- Procedure: test", "- Final epic QA: combined\n- Procedure: test"
+            )
+        )
         later = self.prepared().replace("W02", "W04").replace("E04", "E06")
         for name, content in (("W02-x.md", first), ("W04-z.md", later)):
             result = self.run_on(name=name, head=content)
@@ -1022,6 +1308,7 @@ class PlanGraph(unittest.TestCase):
         self.table(
             ("W02", "x", "ready (active)"), ("W03", "y", "draft"), ("W04", "z", "ready")
         )
+        self.certify(first)
         report = self.hitl()
         self.assertTrue(report["W02"]["agent_ready"])
         self.assertFalse(report["W04"]["agent_ready"])
@@ -1086,8 +1373,10 @@ class PlanGraph(unittest.TestCase):
         )
         body = body.replace("### E04: epic", "### E04 (continued from W01)")
         self.assertIn("final QA", self.fails(head=body))
-        graph = self.passes(
-            head=body.replace("- Kind: feature", "- Fixes finding: #71\n- Kind: fix")
+        graph = self.certify(
+            body.replace(
+                "- Executor: agent", "- Executor: agent\n- Full check: suite"
+            ).replace("- Kind: feature", "- Fixes finding: #71\n- Kind: fix")
         )
         self.assertEqual(graph["epics"]["E04"]["continued_from"], "W01")
         self.assertEqual(graph["epics"]["E04"]["final_qa"], [])
@@ -1095,7 +1384,7 @@ class PlanGraph(unittest.TestCase):
         self.assertEqual(self.next({"number": 1, **OPEN})[0]["active"], "W02")
 
     def test_status_notes_accept_markdown_around_the_whole_cell(self):
-        self.passes(head=self.prepared(active=True))
+        self.certify(self.closing_wave())
         (self.waves / "W801-x.md").write_text(
             wave(status="draft").replace("W02", "W801")
         )
@@ -1265,7 +1554,7 @@ class PlanGraph(unittest.TestCase):
             wave_file.read_text().replace("status: active", f"status: {status}")
         )
         if status == "active":
-            written = run_script(str(wave_file))
+            written = run_script("--revalidate", str(wave_file))
             self.assertEqual(written.returncode, 0, written.stderr)
         before = sorted(plan.rglob("*"))
         result = run_script(
@@ -1292,6 +1581,8 @@ class PlanGraph(unittest.TestCase):
                 "E04-T03": "closed",
                 "E04-QA1": "blocked",
                 "E05-T01": "blocked",
+                "E04-QA2": "blocked",
+                "E05-QA1": "blocked",
                 "W02-DEMO": "blocked",
             },
         )
@@ -1555,7 +1846,8 @@ class PlanGraph(unittest.TestCase):
             issue("E04-T01", closed=True), issue("E04-T02"), issue("E04-QA1")
         )
         self.assertEqual(due, {})
-        self.assertEqual(answer["ready"], ["E04-T02"])
+        self.assertEqual(answer["ready"], [])
+        self.assertEqual(answer["validation"], "revalidate")
         self.assertEqual(answer["taken"], [])
 
     def test_next_gives_the_wave_review_without_a_wait_for_the_qa_tasks(self):
@@ -1640,6 +1932,7 @@ class PlanGraph(unittest.TestCase):
             + "### E03 (continued from W01) → #1\n\n"
             + task("E03-T02", touches=["e"], executor="agent").replace("#1", "#32")
         )
+        run_script(str(self.waves / "W02-x.md"), check=True)
         _, due = self.next(
             issue("E04-T01"),
             issue("E04-T02"),

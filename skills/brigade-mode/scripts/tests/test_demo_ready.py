@@ -29,8 +29,30 @@ FIRST = 101
 QA = "E01-QA1"
 
 
+def test_head_chef_requires_matching_planning_release():
+    brigade = Path(__file__).resolve().parents[2] / "SKILL.md"
+    version = next(
+        line.split('"')[1]
+        for line in brigade.read_text().splitlines()
+        if line.startswith("version:")
+    )
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--release", "--brigade-version", version],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(result.stdout)["version"] == version
+
+
 def brief(brief_id: str, number: int | str, line: str, block: dict) -> str:
-    return f"#### {brief_id}: x → #{number}\n- {line}\n\n```json\n{json.dumps(block)}\n```\n"
+    checks = (
+        "- Procedure: verify\n- QA scenarios:\n  - [ ] result\n"
+        if "verifies" in block
+        else ("- Procedure: demo\n" if brief_id == DEMO else "")
+        + "- Today: x\n- After: y\n- Acceptance:\n  - [ ] y\n- Verify: fast\n"
+    )
+    return f"#### {brief_id}: x → #{number}\n- {line}\n{checks}\n```json\n{json.dumps(block)}\n```\n"
 
 
 def task(brief_id: str, number: int | str, blocked_by: list[str]) -> str:
@@ -77,7 +99,7 @@ class Plan:
         head = (
             "---\nid: W01\nproject: ACME\nstatus: active\nlabel: wave:W01\n"
             'skill_version: "4.2.0"\nexecutor: agent\n---\n\n# W01: x\n\n## Epics\n\n'
-            "### E01: An outcome → #1\n- Executor: agent\n"
+            "### E01: An outcome → #1\n- Executor: agent\n- Full check: suite\n"
         )
         briefs = [
             task(
@@ -95,6 +117,14 @@ class Plan:
                 {"id": QA, "verifies": ["E01-T01"], "needs": []},
             )
         )
+        briefs.append(
+            brief(
+                "E01-QA2",
+                91,
+                "Kind: qa · State: todo · Verdict: —\n- Final epic QA: combined",
+                {"id": "E01-QA2", "verifies": self.tasks, "needs": []},
+            )
+        )
         demo = {
             "id": DEMO,
             "blocked_by": [{"id": t, "why": "demo"} for t in self.tasks],
@@ -110,6 +140,11 @@ class Plan:
             )
         )
         self.wave.write_text(head + "".join(briefs), encoding="utf-8")
+        subprocess.run(
+            [sys.executable, str(SCRIPT), "--revalidate", str(self.wave)],
+            check=True,
+            capture_output=True,
+        )
 
     def issues(self) -> list[dict]:
         """What `gh issue list --state all --json number,state,stateReason,labels,assignees` gives."""
