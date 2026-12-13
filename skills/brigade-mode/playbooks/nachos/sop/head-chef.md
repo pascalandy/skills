@@ -24,7 +24,7 @@ $brigade-mode ; nachos ; cook-run
 Role: Cook <b>.1 <id4>. Report only to Head Chef, threadId <full threadId>, with t3_thread_send.
 Batch: <b>, <name>, repository <absolute clone path>
 Worktree: <absolute path>, branch <branch>, base <trunk>
-Plan: <goal, every card of the batch in order with acceptance criteria, batch threat model and dependencies, the brief path and the issue of each card, and the Outcome line of its epic>
+Plan: <goal, every card of the batch in order with acceptance criteria, batch threat model and dependencies, the brief path and the issue of each card, and, for implementation, the Epic Outcome, earlier merged PRs and cards assigned to other batches. For a demo or record, give its own acceptance criteria>
 Closing: <For the last implementation stack, give the Epic issue, all final QA IDs, recorded exceptions and the full closure conditions from the verified hand-off. Otherwise none. Never add a graph node>
 Checks: <for implementation, each task's Verify command and the epic's Full check. Name the Cook responsible for the final combined revision and the corresponding final QA item or recorded waiver. For older plans, read the repository's verification rules. For other work, give its required checks>
 Wave plan: <the `Implementer steps` of the verified hand-off, word for word>

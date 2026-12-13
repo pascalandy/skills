@@ -48,7 +48,7 @@ Checkout: <isolated: use only the T3-prepared checkout; its isolation commit, th
 Plan: <goal, every card's acceptance criteria and batch threat model>
 Evidence: <evidence you claim for the acceptance criteria in the subject>
 Docs: <doc layers, top docs PR or no-docs decision; loop 2 only>
-Epic: <for loop 2 only: the Outcome line of the epic from the Plan, and the PRs of the epic that earlier batches merged>. Check that the subject and those PRs together deliver this Outcome.
+Scope for loop 2: <closing or intermediate implementation, Epic Outcome, earlier merged PRs and any cards still assigned to other batches. For a demo or record, state its kind and acceptance criteria instead>.
 Findings: for each stable ID give the Manic angle, severity, location, evidence, consequence and smallest fix. Distinguish observed results from predictions. Return CHANGES for any open blocker or should. Otherwise return APPROVE, including for nits alone. For each open ID on recheck and each ID transferred from Loop 1, even in the first Loop 2 round, return `resolved` or `still open` with evidence.
 Score: for loop 2 only, give a score out of 10 separately from the verdict. It never determines approval.
 Loop 1 ledgers: <each PR's ledger and any transferred Defect IDs with fix SHAs, Loop 2 only>
