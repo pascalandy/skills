@@ -102,7 +102,7 @@ For `Release: yes`, add repository's required release content, e.g. `CHANGELOG.m
 
 - For a closing stack, finish the required docs, release content and Loop 1 first. Stop writers, release every watch with `unwatch_pull_request`, send `Epic Check ready` with all heads, current PRs, ledger, evidence, remaining budgets and counters to Head Chef. Settle without cleanup, merge or a delivery report. Do no more work in that slot
 - As successor, follow [Epic Check hand-off](head-chef.md#epic-check-hand-off) and acknowledge ownership. Keep the inherited worktree and identifiers. You now own all fixes, reviews, Full, merge and Closing
-- For any other stack keep the original Cook. The current owner runs [Loop 2](#loops) before Proof unless fast track skips it
+- For any other stack keep the original Cook. The current owner runs [Loop 2](#loops) before Proof unless fast track or [Record review](#record-review) permits a skip
 
 ## Proof
 
@@ -139,8 +139,44 @@ Treat CI failure or conflict as a finding to fix. Judge external review as 🧰 
 On `🧪 QA findings` or a record-only launch, handle only the delivered record. Head Chef triages findings. Never repeat the QA item.
 
 1. Show 🍳. A returning Cook recreates its work folder and branches `<branch>-qa<q>` from freshly fetched `origin/HEAD` in its kept clean worktree. A fresh Cook uses its assigned clean branch
-2. Copy the relay file unchanged to its assigned path as one chore layer. Run Process steps 1 to 5, replacing card implementation, labels and diagnosis with the supplied verification recipe. For Proof, check that only the assigned path changed in the record layer and compare its committed bytes with the relay. Skip unrelated docs, not required reviews or gates. On missing or mismatched evidence, pause and report the blocker. Keep the handoff pending until merge
+2. Copy the assigned records unchanged as one chore PR. Run Process steps 1 to 5, replacing card implementation, labels and diagnosis with the supplied verification recipe. Skip unrelated docs. Check the schema, run, tested commit and verdict against the handoff. Use [Record review](#record-review) for the review gate. Keep the handoff pending until merge
 3. Follow [Closing](cook-closing.md#closing), skipping card and Epic labels. Include the merged record PR URL in one final report: `🧪 QA fixed` on a return, `⛳ Batch delivered` for a new batch. On Stop follow [Stop](#stop) and preserve the unfinished handoff
+
+### Record review
+
+Only a standalone PR adding assigned QA JSON files without changing shipped behavior qualifies. For a mixed stack, release content or a stricter review requirement, keep the normal loops. Never reduce required checks, signoff, independent QA or merge gates. Copying a rejected result preserves that verdict.
+
+For eligible copies, run the verification recipe and the check below on the frozen PR before selecting reviewers and again immediately before merge. Apply 🧰 file-pr's intended closure check, including body and commits. Obtain a fresh, complete PR JSON object with `url`, `headRefOid`, `baseRefName` and the full `closingIssuesReferences` array. Never substitute an empty list for missing data.
+
+Run the following block in a fresh Bash process with Git and jq from the repository root. Require exit 0. Pass the full trunk merge base and pushed head SHAs, trunk name, PR URL and PR JSON file as the first five positional arguments. Append one triple per assignment: repository-relative destination, absolute relay file and blob ID from Head Chef. Use literal arguments. The expected diff contains only new regular files with the approved bytes.
+
+```bash
+set -Eeuo pipefail
+export LC_ALL=C
+base=$1 head=$2 trunk=$3 pr=$4 metadata=$5
+shift 5
+(($# > 0 && $# % 3 == 0))
+git merge-base --is-ancestor "$base" "$head"
+actual=$(git -c core.quotePath=false diff-tree -r --raw --no-abbrev --no-renames --ignore-submodules=none "$base" "$head" | sort)
+expected=$(
+  while (($#)); do
+    [[ -f $2 && ! -L $2 && $1 == *.json && $1 != *$'\n'* && $1 != *$'\t'* ]] || exit 1
+    blob=$(git hash-object --no-filters -- "$2") || exit 1
+    [[ $blob == "$3" ]] || exit 1
+    printf ':000000 100644 %s %s A\t%s\n' "${base//?/0}" "$blob" "$1"
+    shift 3
+  done | sort
+)
+[[ $actual == "$expected" ]]
+jq -es --arg pr "$pr" --arg head "$head" --arg trunk "$trunk" '
+  length == 1 and (.[0] | .url == $pr and .headRefOid == $head
+    and .baseRefName == $trunk and .closingIssuesReferences == [])
+' "$metadata" >/dev/null
+```
+
+- On missing evidence, a mismatch, unexpected closure or command failure, hold and report to Head Chef. Correct the cause and repeat the checks. A reviewer cannot waive a failure
+- On success, keep Loop 1 for a high PR. For a low PR with a remaining judgment call, use one independent Loop 1 reviewer under [Loops](#loops). Otherwise a low PR needs no reviewer. Skip the council only for this verified copy
+- In Detail record the inputs, results, tier and any review. Report Loop 2 as `verified record, skipped`. Reassess eligibility after any change to the handoff, PR or candidate
 
 ## Stop
 
