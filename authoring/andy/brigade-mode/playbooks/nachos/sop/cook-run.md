@@ -146,7 +146,7 @@ On `🧪 QA findings` or a record-only launch, handle only the delivered record.
 
 Only a standalone PR adding assigned QA JSON files without changing shipped behavior qualifies. For a mixed stack, release content or a stricter review requirement, keep the normal loops. Never reduce required checks, signoff, independent QA or merge gates. Copying a rejected result preserves that verdict.
 
-For eligible copies, run the verification recipe and the check below on the frozen PR before selecting reviewers and again immediately before merge. Apply 🧰 file-pr's intended closure check, including body and commits. Obtain a fresh, complete PR JSON object with `url`, `headRefOid`, `baseRefName` and the full `closingIssuesReferences` array. Never substitute an empty list for missing data.
+For eligible copies, fetch origin and run the verification recipe and the check below on the frozen PR before selecting reviewers. Repeat after the final trunk fetch immediately before merge. Apply 🧰 file-pr's intended closure check, including body and commits. Obtain a fresh, complete PR JSON object with `url`, `headRefOid`, `baseRefName` and the full `closingIssuesReferences` array. Never substitute an empty list for missing data.
 
 Run the following block in a fresh Bash process with Git and jq from the repository root. Require exit 0. Pass the full trunk merge base and pushed head SHAs, trunk name, PR URL and PR JSON file as the first five positional arguments. Append one triple per assignment: repository-relative destination, absolute relay file and blob ID from Head Chef. Use literal arguments. The expected diff contains only new regular files with the approved bytes.
 
@@ -156,11 +156,18 @@ export LC_ALL=C
 base=$1 head=$2 trunk=$3 pr=$4 metadata=$5
 shift 5
 (($# > 0 && $# % 3 == 0))
-git merge-base --is-ancestor "$base" "$head"
+remote="refs/remotes/origin/$trunk"
+[[ $(git symbolic-ref refs/remotes/origin/HEAD) == "$remote" ]]
+tip=$(git rev-parse --verify --end-of-options "$remote^{commit}")
+default=$(git ls-remote --symref origin HEAD)
+[[ $default == "ref: refs/heads/$trunk"$'\tHEAD\n'"$tip"$'\tHEAD' ]]
+[[ $(git rev-parse --verify --end-of-options "$head^{commit}") == "$head" ]]
+fork=$(git merge-base --all "$tip" "$head")
+[[ $fork == "$base" ]]
 actual=$(git -c core.quotePath=false diff-tree -r --raw --no-abbrev --no-renames --ignore-submodules=none "$base" "$head" | sort)
 expected=$(
   while (($#)); do
-    [[ -f $2 && ! -L $2 && $1 == *.json && $1 != *$'\n'* && $1 != *$'\t'* ]] || exit 1
+    [[ $2 == /* && -f $2 && ! -L $2 && $1 == *.json && $1 != *$'\n'* && $1 != *$'\t'* ]] || exit 1
     blob=$(git hash-object --no-filters -- "$2") || exit 1
     [[ $blob == "$3" ]] || exit 1
     printf ':000000 100644 %s %s A\t%s\n' "${base//?/0}" "$blob" "$1"
@@ -174,7 +181,7 @@ jq -es --arg pr "$pr" --arg head "$head" --arg trunk "$trunk" '
 ' "$metadata" >/dev/null
 ```
 
-- On missing evidence, a mismatch, unexpected closure or command failure, hold and report to Head Chef. Correct the cause and repeat the checks. A reviewer cannot waive a failure
+- On missing evidence, a mismatch, unexpected closure or command failure, send `Readiness withdrawn` for any announced freeze before holding or entering Fix. Report the blocker to Head Chef. Correct the cause and repeat the checks. A reviewer cannot waive a failure
 - On success, keep Loop 1 for a high PR. For a low PR with a remaining judgment call, use one independent Loop 1 reviewer under [Loops](#loops). Otherwise a low PR needs no reviewer. Skip the council only for this verified copy
 - In Detail record the inputs, results, tier and any review. Report Loop 2 as `verified record, skipped`. Reassess eligibility after any change to the handoff, PR or candidate
 
