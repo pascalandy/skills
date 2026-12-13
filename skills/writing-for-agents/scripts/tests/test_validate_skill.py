@@ -282,6 +282,61 @@ def test_another_route_cannot_adopt_an_orphan(
     assert "references/b/private.md:1: warning: BP_01" in findings[1]
 
 
+def test_flat_route_follows_shared_and_local_paths_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(
+        tmp_path,
+        "Read `playbooks/a.md` and `playbooks/missing.md`.",
+        files={
+            "playbooks/a.md": "`references/shared.md` and `references/a/start.md`",
+            "references/shared.md": "[gone](shared-missing.md)",
+            "references/a/start.md": (
+                "`steps/run.md` and `references/GLOSSARY.md` in another skill\n"
+                "[^note]: Example text\n"
+                '^[citation]({"attribution":{}})\n'
+            ),
+            "references/a/steps/run.md": "`../start.md` and `./gone.md`",
+            "references/a/tests/fixtures/input.md": "[example](gone.md)",
+        },
+    )
+    code, findings = run(capsys, root)
+    assert code == 1
+    assert len(findings) == 3
+    assert all("error: BP_12" in finding for finding in findings)
+    assert "playbooks/missing.md" in findings[0]
+    assert "./gone.md" in findings[1]
+    assert "shared-missing.md" in findings[2]
+
+
+def test_unused_shared_guide_warns_only_for_flat_routes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(
+        tmp_path,
+        "Read [a](playbooks/a.md).",
+        files={"playbooks/a.md": "# A", "references/unused.md": "# Unused"},
+    )
+    code, findings = run(capsys, root)
+    assert code == 1
+    assert len(findings) == 1
+    assert "references/unused.md:1: warning: BP_01" in findings[0]
+
+
+def test_nested_inline_entry_checks_explicit_local_sop(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(
+        tmp_path,
+        "Read `playbooks/a/a.md`.",
+        files={"playbooks/a/a.md": "Read `sop/missing.md`."},
+    )
+    code, findings = run(capsys, root)
+    assert code == 1
+    assert len(findings) == 1
+    assert "playbooks/a/a.md:1: error: BP_12" in findings[0]
+
+
 def test_inline_paths_in_ordinary_examples_are_not_links(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

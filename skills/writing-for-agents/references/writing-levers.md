@@ -29,7 +29,15 @@ A document holds **steps**, the ordered actions the agent performs, and **refere
 
 Push too little down and the top bloats; push too much and the agent misses material it needs. Test by branch: inline what every branch needs, and disclose what only some branches reach. Reference that stays inline buries the steps and turns attending to them into a coin flip.
 
-Link each reference from the main file. A reference can also link to a sibling that the main file already lists. For example, troubleshooting can point directly to a shared setup guide.
+In a simple skill, link each reference from `SKILL.md`. References may cross-link to other files it lists.
+
+In a routed skill, declare each playbook in `SKILL.md` with a Markdown link or an explicit path in backticks. Tell the reader when to load it.
+
+- A flat entry such as `playbooks/edit.md` owns `references/edit/`. The validator follows links within that tree and warns about unreachable Markdown files outside fixture folders. A link from another route cannot make a private file reachable
+- A nested entry such as `playbooks/edit/edit.md` can link within its own folder. The validator checks the entry’s links without crawling the folder
+- Put shared guides directly under `references/` and link them from `SKILL.md` for every layout. Flat playbooks can also introduce a shared guide directly. With flat routes, the validator flags unused shared guides. Link a private file from `SKILL.md` to expose it to other routes
+
+Markdown links resolve from the source file. In backticks, use `playbooks/` and `references/<route>/` from the skill root. Use `./` or `../` for file-relative paths, especially when a missing file could look like an example or another skill’s input. Bare names only establish reachability for existing files inside the route. Keep examples in fenced code blocks or use placeholders such as `<route>`.
 
 If the main file still feels long, keep only what each branch needs to start. Split a sequence where the next step depends on a result (BP_23).
 

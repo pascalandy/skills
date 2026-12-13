@@ -361,7 +361,7 @@ PROG = "validate_skill.py"
 
 EPILOG = """\
 Checks the mechanical rules in writing-for-agents/references/checklist.md:
-SKILL.md and the Markdown files it links directly inside the skill folder.
+SKILL.md, its direct Markdown links and the references of declared playbooks.
 A clean skill answers {"ok":true} on stdout. Otherwise the {"ok":false,...}
 line that ends stderr lists each finding under errors, as
 "path:line: error|warning: BP_NN Title: message". A warning fails too: fix
@@ -660,18 +660,6 @@ def check_description(skill_md: Path, fields: dict[str, Field]) -> list[Finding]
     return findings
 
 
-def link_targets(prose: list[Prose]) -> list[tuple[Prose, str]]:
-    found: list[tuple[Prose, str]] = []
-    for line in prose:
-        matches = [*LINK_RE.finditer(line.masked)]
-        if definition := REFERENCE_DEF_RE.match(line.masked):
-            matches.append(definition)
-        found += [
-            (line, m["angle"] if m["angle"] is not None else m["bare"]) for m in matches
-        ]
-    return found
-
-
 def resolve_local(skill: Path, source: Path, target: str) -> Path | None:
     """The file a relative link reaches inside the skill, or None for URLs, anchors, and outside paths."""
     if SCHEME_RE.match(target) or target.startswith(("#", "/")):
@@ -683,20 +671,80 @@ def resolve_local(skill: Path, source: Path, target: str) -> Path | None:
     return resolved if resolved.is_relative_to(skill.resolve()) else None
 
 
+INLINE_MARKDOWN = re.compile(r"[\w./-]+\.md(?:#[\w-]+)?")
+
+
+def inline_path(
+    skill: Path, path: Path, scope: Path | None, target: str
+) -> Path | None:
+    """Resolve explicit route paths without treating arbitrary code examples as links."""
+    if not INLINE_MARKDOWN.fullmatch(target):
+        return None
+    main = skill / "SKILL.md"
+    if target.startswith("playbooks/"):
+        return resolve_local(skill, main, target)
+    if target.startswith(("./", "../")):
+        return resolve_local(skill, path, target)
+    if scope is None:
+        return (
+            resolve_local(skill, main, target)
+            if target.startswith("references/")
+            else None
+        )
+    if scope.parent.name == "playbooks" and target.startswith("sop/"):
+        return resolve_local(skill, path, target)
+    if scope.parent.name == "references" and target.startswith("references/"):
+        resolved = resolve_local(skill, main, target)
+        route = target.split("/")[1]
+        if resolved and (
+            resolved.exists()
+            or resolved.is_relative_to(scope)
+            or (skill / "playbooks" / f"{route}.md").is_file()
+        ):
+            return resolved
+        return None
+    resolved = resolve_local(skill, path, target)
+    if resolved and resolved.is_relative_to(scope) and resolved.is_file():
+        return resolved
+    return None
+
+
+def document_links(
+    skill: Path, path: Path, prose: list[Prose], scope: Path | None
+) -> Iterator[tuple[Prose, str, Path | None]]:
+    routed = scope is not None or (
+        path == skill / "SKILL.md" and (skill / "playbooks").is_dir()
+    )
+    for line in prose:
+        matches = list(LINK_RE.finditer(line.masked))
+        definition = REFERENCE_DEF_RE.match(line.masked)
+        if definition and not (routed and definition[0].lstrip().startswith("[^")):
+            matches.append(definition)
+        for match in matches:
+            target = match["angle"] if match["angle"] is not None else match["bare"]
+            if (
+                routed
+                and target.startswith('{"')
+                and line.masked[: match.start()].endswith("^")
+            ):
+                continue
+            yield line, target, resolve_local(skill, path, target)
+        if routed:
+            for code in INLINE_CODE_RE.finditer(line.raw):
+                if resolved := inline_path(skill, path, scope, code[2]):
+                    yield line, code[2], resolved
+
+
 def check_document(
     skill: Path,
     path: Path,
     prose: list[Prose],
     direct_references: Collection[Path] | None = None,
-) -> list[Finding]:
+    scope: Path | None = None,
+) -> tuple[list[Finding], set[Path]]:
     findings: list[Finding] = []
-    relative = path.relative_to(skill).parts
-    is_route_entry = (
-        len(relative) == 3
-        and relative[0] == "playbooks"
-        and relative[2] == f"{relative[1]}.md"
-    )
-    for line, target in link_targets(prose):
+    reached: set[Path] = set()
+    for line, target, resolved in document_links(skill, path, prose, scope):
         if "\\" in target:
             findings.append(
                 Finding(
@@ -708,7 +756,6 @@ def check_document(
                 )
             )
             continue
-        resolved = resolve_local(skill, path, target)
         if resolved is None:
             continue
         if not resolved.exists():
@@ -722,12 +769,23 @@ def check_document(
                 )
             )
         elif (
-            direct_references is not None
-            and resolved not in direct_references
-            and resolved.suffix == ".md"
-            and resolved.name != "SKILL.md"
-            and not (is_route_entry and resolved.is_relative_to(path.parent.resolve()))
+            resolved.suffix == ".md"
+            and resolved.is_file()
+            and resolved != (skill / "SKILL.md").resolve()
+            and (direct_references is None or resolved.name != "SKILL.md")
         ):
+            if (
+                direct_references is None
+                or resolved in direct_references
+                or (scope and resolved.is_relative_to(scope))
+                or (
+                    scope
+                    and scope.parent.name == "references"
+                    and resolved.parent == scope.parent
+                )
+            ):
+                reached.add(resolved)
+                continue
             findings.append(
                 Finding(
                     path,
@@ -761,7 +819,18 @@ def check_document(
                     f"dated text '{match.group(0)}'; keep the current method and move the old one to 'Old patterns'",
                 )
             )
-    return findings
+    return findings, reached
+
+
+def route_scope(root: Path, path: Path) -> Path | None:
+    parts = path.relative_to(root).parts
+    if parts[0] != "playbooks":
+        return None
+    if len(parts) == 2:
+        return root / "references" / path.stem
+    if len(parts) == 3 and path.stem == parts[1]:
+        return path.parent
+    return None
 
 
 def validate(skill: Path) -> list[Finding]:
@@ -782,24 +851,55 @@ def validate(skill: Path) -> list[Finding]:
             )
         )
     prose = prose_lines(lines, body_start)
-    findings += check_document(skill, skill_md, prose)
-    references: dict[Path, Path] = {}
-    for _, target in link_targets(prose):
-        resolved = resolve_local(skill, skill_md, target)
-        if (
-            resolved
-            and resolved.is_file()
-            and resolved.suffix == ".md"
-            and resolved != skill_md.resolve()
-        ):
-            references.setdefault(
-                resolved, skill / resolved.relative_to(skill.resolve())
-            )
-    for path in references.values():
-        reference_lines = path.read_text(encoding="utf-8").splitlines()
-        findings += check_document(
-            skill, path, prose_lines(reference_lines, 0), references.keys()
+    problems, direct = check_document(skill, skill_md, prose)
+    findings += problems
+    root = skill.resolve()
+    entries = {path: route_scope(root, path) for path in direct}
+    flat = {
+        scope
+        for scope in entries.values()
+        if scope and scope.parent == root / "references"
+    }
+    pending = direct.copy()
+    visited: set[Path] = set()
+    while pending:
+        resolved = pending.pop()
+        visited.add(resolved)
+        path = skill / resolved.relative_to(root)
+        lines = path.read_text(encoding="utf-8").splitlines()
+        scope = entries.get(resolved) or next(
+            (folder for folder in flat if resolved.is_relative_to(folder)), None
         )
+        problems, reached = check_document(
+            skill, path, prose_lines(lines, 0), direct, scope
+        )
+        findings += problems
+        if scope is not None and scope in flat:
+            pending.update(reached - visited)
+    if flat:
+        shared = root / "references"
+        for scope in flat | {shared}:
+            if scope.is_symlink() or shared.is_symlink():
+                continue
+            pattern = "*.md" if scope == shared else "**/*.md"
+            for file in scope.glob(pattern):
+                if "fixtures" in file.relative_to(scope).parts:
+                    continue
+                resolved = file.resolve()
+                if (
+                    file.is_file()
+                    and resolved.is_relative_to(scope)
+                    and resolved not in visited
+                ):
+                    findings.append(
+                        Finding(
+                            skill / file.relative_to(root),
+                            1,
+                            "warning",
+                            "BP_01",
+                            "orphan reference; link it from SKILL.md or its playbook",
+                        )
+                    )
     return sorted(findings, key=lambda f: (str(f.path), f.line, f.bp, f.message))
 
 
