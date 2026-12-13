@@ -20,7 +20,7 @@ For `ChangeCapture`, `RationaleCapture`, or `ArtifactDocumenter`, gather evidenc
 
 - Inspect the artifact and existing documentation. In a Git workspace, run `git status --short`, `git diff --stat`, and `git diff` for relevant paths. Include `git diff --cached` when staged changes matter. State when there is no diff or no Git workspace.
 - Look for a relevant `postmortem-*.md`, especially beside related artifacts under the resolved `sdlc-pa` export root. Use any match as required context for lessons, rationale, risks, follow-ups, and cross-references.
-- Identify local filesystem targets. Before writing, record their bounded documentation or workspace root, paths, and ancestor indexes. Preserve the original contents of affected `INDEX.md` files so moves and deletions remain verifiable.
+- Identify local filesystem targets, including any separate artifact the user explicitly asks to export through `references/docs/export-artifacts.md`. Before writing, record each target's bounded documentation or workspace root, paths, and ancestor indexes. Preserve the original contents of affected `INDEX.md` files so moves and deletions remain verifiable.
 
 ### Documentation update loop
 
@@ -29,7 +29,7 @@ For `ChangeCapture`, `RationaleCapture`, or `ArtifactDocumenter`, gather evidenc
 3. **Fit:** Preserve the target's structure, headings, frontmatter, and wiki links.
 4. **Ground:** Check claims against the evidence. Leave guesses about intent and future plans out of the facts.
 5. **Polish:** Use (and reload) the `write-with-clarity` route for a light clarity and concision pass without changing documented facts, rationale, scope, or canonical placement.
-6. **Verify:** Apply or propose the update as requested. Check accuracy, canonical placement, duplication, and cross-references against the evidence and documentation map.
+6. **Verify:** Apply, propose, or export the update as requested (using `references/docs/export-artifacts.md` only for an explicit separate-artifact request). Check accuracy, canonical placement, duplication, and cross-references against the evidence and documentation map before running the Wiki Map prefilter.
 
 ### Wiki Map prefilter after capture
 
@@ -53,7 +53,7 @@ For `DriftRefresh`, `ConsolidationPass`, or `StructureGovernance`, keep the work
 
 ## Export and report
 
-Default to the canonical target. Only if the user explicitly requests a separate lifecycle artifact about the update or cleanup, follow `references/docs/export-artifacts.md`.
+Default to the canonical target. Only if the user explicitly requests a separate lifecycle artifact about the update or cleanup, follow `references/docs/export-artifacts.md`; for capture jobs, resolve, write, and verify that export before the Wiki Map prefilter.
 
 Other skills may read `references/docs/export-artifacts.md` directly for paths and profiles or `references/docs/eval-rubric.md` for an explicitly requested scored evaluation. Resolve both from this skill's directory. Each caller keeps its own scope, execution method, and export trigger. Reading either reference neither starts this workflow nor authorizes additional writes.
 
