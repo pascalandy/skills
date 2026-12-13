@@ -121,7 +121,7 @@
   - Is not: a gate or the set of cards assigned to one Cook
   - Note: `rolling-wave-planning`, `references/wave-file.md`, section Graph block
 - QA task
-  - Def: a test of the work of one epic by the QA agent
+  - Def: an independent test of the work of one epic by QA
   - Note: `rolling-wave-planning`, `references/qa-task.md`
 - Subtask
   - Def: an ordered step of commit size inside the pull request of its task
@@ -216,3 +216,12 @@
 - Sub-issue
   - Def: a GitHub issue nested under one parent issue
   - Note: `label-for-issues`
+### Roles
+
+- Primary role
+  - Def: a role accountable for coordinating delivery or delivering assigned work
+  - Note: `brigade-mode` distinguishes the Head Chef and the Cook, including the Epic Check specialization
+- Supporting role
+  - Def: a role with a bounded assignment to check, monitor or assist delivery
+  - Note: A required independent verdict can block delivery. The role category conveys no permission to waive a check
+

@@ -1669,7 +1669,7 @@ class PlanGraph(unittest.TestCase):
         _, due = self.next()
         self.assertEqual([item["id"] for item in due["sync"]["items"]], ["E04-T01"])
         self.assertIn("has no issue number for E04-T01", due["sync"]["items"][0]["why"])
-        # A plan uses the issues of its own repository: the PO reads this one
+        # A plan uses the issues of its own repository: the Coordinator reads this one
         path.write_text(
             path.read_text().replace(
                 "E04-T01: title", "E04-T01: title → #24 (owner/repo)"

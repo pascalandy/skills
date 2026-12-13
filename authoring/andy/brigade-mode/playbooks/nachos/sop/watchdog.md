@@ -22,7 +22,7 @@ Rules: <rules.md path>
 
 ## Files
 
-Head Chef sets the fields of `watch.toml` with `scripts/watch.py set` of this skill. Its root has `parentThreadId`, `projectId`, `subject`, `watchdogTaskId`, `watchdogThreadId` and `watchdogScheduleId`. Each `[[slots]]` record has `slot` (`head-chef`, `cook-<b>.1` or `po-<p>`), `threadId` (`""` before launch), `projectId`, `workFolder`, `lastReceivedPhase`, `hold`, `reportReceived` and, after a replacement or a split, `replacedBy`. A slot is watched when it has a threadId and no `replacedBy`, unless it is ⛳ or ⏹️ with `reportReceived = true`.
+Head Chef sets the fields of `watch.toml` with `scripts/watch.py set` of this skill. Its root has `parentThreadId`, `projectId`, `subject`, `watchdogTaskId`, `watchdogThreadId` and `watchdogScheduleId`. Each `[[slots]]` record has `slot` (`head-chef` or `cook-<b>.1`), `threadId` (`""` before launch), `projectId`, `workFolder`, `lastReceivedPhase`, `hold`, `reportReceived` and, after a replacement or a split, `replacedBy`. A slot is watched when it has a threadId and no `replacedBy`, unless it is ⛳ or ⏹️ with `reportReceived = true`.
 
 In `wake.toml`, keep each finding under its key: slot, threadId, and the failed run id or `settled`. Record the tick that first saw it and whether its wake and its alert were delivered. Derive each send's `clientRequestId` from that key and `wake` or `alert`.
 

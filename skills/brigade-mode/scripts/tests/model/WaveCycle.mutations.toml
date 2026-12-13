@@ -21,17 +21,17 @@ scenario = "WaveCycle.base"
 off = ["RReadyWave"]
 breaks = "StartsInReadyWave"
 
-# --- One Product Owner task at a time -------------------------------------
+# --- One plan operation at a time -------------------------------------
 
 [[mutation]]
 scenario = "WaveCycle.base"
-off = ["ROnePo"]
-breaks = "OnePoAtATime"
+off = ["ROnePlan"]
+breaks = "OnePlanAtATime"
 
 [[mutation]]
 scenario = "WaveCycle.crash"
 off = ["RRetryCheck"]
-breaks = "OnePoAtATime"
+breaks = "OnePlanAtATime"
 
 # --- The demo batch -------------------------------------------------------
 
@@ -43,7 +43,7 @@ finding = "C1: the demo batch starts before a task that a triage added"
 
 [[mutation]]
 scenario = "WaveCycle.base"
-off = ["RDemoNoPo"]
+off = ["RDemoNoPlanChange"]
 breaks = "DemoAfterWave"
 
 [[mutation]]
@@ -118,7 +118,7 @@ why = "Q-W1 is a cost choice: with no order between a due triage and a due wave 
 
 [[mutation]]
 scenario = "WaveCycle.nodefer"
-off = ["RPoClosesEpic"]
+off = ["RVerifiedClosure"]
 breaks = "EpicClosesClean"
 seed = "37fc20112c403833e4660ae35281d8e34367d684, parent e9a87b5b4fc5c5127ae2a0a28caa8ec9845d5d65"
 
@@ -241,11 +241,11 @@ rule = "NotReviewRuns"
 scenario = "WaveCycle.base"
 
 [[reach]]
-rule = "NotPoPending"
+rule = "NotPlanPending"
 scenario = "WaveCycle.base"
 
 [[reach]]
-rule = "NotPoLost"
+rule = "NotPlanLost"
 scenario = "WaveCycle.crash"
 
 [[reach]]
@@ -322,17 +322,17 @@ text = "unless the QA task has one: it keeps one slot for the run, also when a w
 [[anchor]]
 rule = "RQaRetryCheck"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "Before a retry, check whether a launch already created the QA agent"
+text = "Before a retry, check whether a launch already created QA"
 
 [[anchor]]
 rule = "RQaConfirmStop"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "If the QA agent fails or stops without `🧪 QA done`, and no Stop came, confirm that it stopped acting on the environment, then start a fresh one once"
+text = "If QA fails or stops without `🧪 QA done`, and no Stop came, confirm that it stopped acting on the environment, then start a fresh one once"
 
 [[anchor]]
 rule = "RKeepFindings"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "List under `[[forProductOwner]]` each finding, Cook report or answer of Pascal that waits for a Product Owner task, with its URL, until a launch message gives it as `Inputs`"
+text = "Record each finding, Cook report and answer from Pascal with its URL in `[[planInputs]]` until its disposition is confirmed in the published plan"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
@@ -340,9 +340,9 @@ file = "playbooks/nachos/sop/head-chef.md"
 text = "While a wave review is due, that work goes in its `Inputs` instead"
 
 [[anchor]]
-rule = "RDemoNoPo"
+rule = "RDemoNoPlanChange"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "Run that check while no Product Owner task runs, and launch the batch before you start one"
+text = "Check and launch the demo between plan changes"
 
 [[anchor]]
 rule = "RDemoFromPlan"
@@ -352,57 +352,57 @@ text = "If `--ready` names only blockers in another repository, launch once `gh 
 [[anchor]]
 rule = "RTrimRelaunch"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "A trimmed `WNN-DEMO` launches under [Product Owner](#product-owner) step 2 instead"
+text = "A trimmed `WNN-DEMO` follows [Planning](#planning) instead"
 
 [[anchor]]
 rule = "RKeepFindings"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "recorded Watchdog ids and `[[forProductOwner]]`"
+text = "recorded Watchdog ids and `[[planInputs]]`"
 
 [[anchor]]
 rule = "RKeepFindings"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "For a triage, each entry of `[[forProductOwner]]`"
+text = "For a triage, take all pending entries of `[[planInputs]]` as Inputs"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "the verdict and the report link of each QA item, and each entry of `[[forProductOwner]]`"
+text = "the verdict and report link of each QA item, pending closures and all pending entries of `[[planInputs]]`"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
-file = "playbooks/nachos/sop/product-owner.md"
-text = "run Procedure B up to its checkpoint, with Procedure C on each discovery or finding of your `Inputs`"
-
-[[anchor]]
-rule = "RFindingJoinsReview"
-file = "playbooks/nachos/sop/head-chef.md"
-text = "Send each finding to a Product Owner, as the `triage` row of [Product Owner](#product-owner) says"
+file = "playbooks/nachos/sop/planning.md"
+text = "Run Procedure B up to its checkpoint, with Procedure C on each discovery or finding in the inputs"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "Send each answer to a Product Owner under the `triage` row of [Product Owner](#product-owner)"
+text = "Queue each published finding under [Planning](#planning)"
+
+[[anchor]]
+rule = "RFindingJoinsReview"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "Queue each answer under [Planning](#planning)"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
 file = "playbooks/nachos/nachos.md"
-text = "the findings go to a Product Owner, as the `triage` row of [Product Owner](sop/head-chef.md#product-owner) says"
+text = "Head Chef queues the findings under [Planning](sop/head-chef.md#planning)"
 
 [[anchor]]
 rule = "RFindingJoinsReview"
 file = "playbooks/nachos/nachos.md"
-text = "Each finding goes to a Product Owner task under the `triage` row of [Product Owner](sop/head-chef.md#product-owner)"
+text = "Head Chef handles each published finding under [Planning](sop/head-chef.md#planning)"
 
 [[anchor]]
 rule = "RQaPassGate"
 file = "playbooks/nachos/nachos.md"
-text = "After `rejected`, that task also adds the re-QA task, and the batch waits on that task"
+text = "After `rejected`, Head Chef also adds the re-QA task, and the batch waits on that task"
 
 [[anchor]]
 rule = "RQaFinalReport"
 file = "playbooks/nachos/sop/head-chef.md"
-text = "A QA agent whose task result ends with its QA report sent `🧪 QA done`: take that report as `🧪 QA done`, and start no fresh agent"
+text = "When the QA task result contains the final report, count it once as `🧪 QA done` and start no fresh session"
 
 [[anchor]]
 rule = "RQaFinalReport"

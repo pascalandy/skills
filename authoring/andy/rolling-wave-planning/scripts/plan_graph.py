@@ -50,7 +50,7 @@ impediment, taken or closed, with the reason.
 
 With --next, it reads the waves folder and, on piped stdin, the same JSON.
 It refuses a terminal on stdin, writes nothing, calls no network, and answers
-`due`: each procedure that is due for the Product Owner (a sync, Procedure C,
+`due`: each procedure that is due for the Coordinator (a sync, Procedure C,
 Procedure B or a hand-off), `waits`: what holds the plan, and `taken`: who has
 each task. The `Next step` section of references/state-machines.md gives each
 condition.
@@ -1972,7 +1972,7 @@ def readiness(
         if holders:
             return "taken", holders, []
         # A verdict never changes: a QA issue that stays open after `rejected`
-        # waits for the PO, and its re-QA task is the one to do
+        # waits for the Coordinator, and its re-QA task is the one to do
         given = [label for label in issue["labels"] if label in VERDICT_LABELS]
         if node["kind"] == "qa" and given:
             reasons = [
@@ -2097,7 +2097,7 @@ def drift_of(
 
 
 def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
-    """The procedures that are due for the Product Owner, in the order to do
+    """The procedures that are due for the Coordinator, in the order to do
     them, from the wave files and the issue states on stdin. `Pick the
     procedure` of SKILL.md gives each condition."""
     require_piped_stdin(sys.stdin, flag="--next", target=args.path)
@@ -2137,7 +2137,7 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
         if "issue" in answers[brief_id]:
             continue
         item = {"id": brief_id, "why": answers[brief_id]["reason"]}
-        # A plan uses the issues of its own repository: the Product Owner
+        # A plan uses the issues of its own repository: the Coordinator
         # reads a heading that names a different one
         (waits if brief_id in unread else drift).append(item)
     if drift:
@@ -2150,7 +2150,7 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
         if issue["closed"] or not TRIAGE_LABELS.intersection(labels):
             continue
         if EPIC_LABEL in labels:
-            # E3: the Product Owner set the label and asked the PM
+            # E3: the Coordinator set the label and asked the PM
             why = "the epic has `needs-replan`: the PM answers (finding rule 6)"
             waits.append({"issue": number, "why": why})
         elif "needs-replan" in labels:
@@ -2260,7 +2260,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--next",
         action="store_true",
         help="write nothing; read `gh issue list` JSON on stdin and say which "
-        "procedure is due for the Product Owner, and what the plan waits for",
+        "procedure is due for the Coordinator, and what the plan waits for",
     )
     mode.add_argument(
         "-n",

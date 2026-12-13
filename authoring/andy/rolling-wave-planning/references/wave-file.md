@@ -21,14 +21,14 @@ During wave review, verify proof and publication against the [epic closure rule]
 
 ## Epic hand-off
 
-Give the Coordinator the published plan revision, active wave, `--hitl` command and result, wave epic count and separate demo ID and issue. For each in-scope epic, follow the graph’s `epics` and `issues` entries. Identify the tasks in dependency order, blockers, affected paths, prerequisites, fast checks and Full evidence. Separate final QA IDs from intermediate QA. Use the briefs for acceptance criteria, scenarios and evidence transfer. Check node states and original entries for continuations. Resolve missing metadata from older plans and repository rules. Verify recorded waivers and any finding-only recheck. An empty `final_qa` list grants no waiver.
+Include the published plan revision, active wave, `--hitl` command and result, wave epic count and separate demo ID and issue. For each in-scope epic, follow the graph’s `epics` and `issues` entries. Identify the tasks in dependency order, blockers, affected paths, prerequisites, fast checks and Full evidence. Separate final QA IDs from intermediate QA. Use the briefs for acceptance criteria, scenarios and evidence transfer. Check node states and original entries for continuations. Resolve missing metadata from older plans and repository rules. Verify recorded waivers and any finding-only recheck. An empty `final_qa` list grants no waiver.
 
 When Brigade Mode runs Nachos, use this mapping in the hand-off. Keep the execution roles, session IDs and PR assignments out of the plan and graph.
 
-- Head Chef is the Coordinator. Send the hand-off through the Product Owner’s `Plan ready` message. Head Chef selects one closing stack per epic, including earlier deliveries. Work that needs a prerequisite merged or tested goes in a later batch. Graph batches indicate dependency depth. They do not assign Cooks
+- Head Chef is the Coordinator. Record the verified hand-off in the run registry. Head Chef selects one closing stack per epic, including earlier deliveries. Work that needs a prerequisite merged or tested goes in a later batch. Graph batches indicate dependency depth. They do not assign Cooks
 - The implementation Cook completes the tasks, fast checks, required documentation and applicable Loop 1 reviews. Only the last implementation stack transfers to a fresh Epic Check Cook. Head Chef keeps the same slot and worktree under [the ownership rule](state-machines.md#task). Intermediate batches, the demo and QA records keep their owners
 - Epic Check is the closing implementer. It owns Loop 2 under the route’s review rules, requests independent QA through Head Chef, handles corrections and merges under the repository gates. Run discretionary Full after every required QA passes or has a recorded waiver. Use the [final QA procedure](qa-task.md#final-epic-qa) for proof and publication. A changed candidate needs fresh proof
-- Epic Check certifies delivery. Head Chef tracks progress within the displayed scope using the closure conditions. The project forecast counts planned epic IDs. Neither a hand-off nor a merge alone earns completion. Only the Product Owner closes the epic issue at wave review. Follow the route’s trigger for that review, including waiting for running QA to finish
+- Epic Check certifies delivery. Head Chef tracks progress within the displayed scope using the closure conditions. The project forecast counts planned epic IDs. Neither a hand-off nor a merge alone earns completion. Epic Check closes the issue only under [E2](state-machines.md#epic). Head Chef checks for deferred closures and reopens invalid ones under E5. Follow the route’s trigger for wave review, including waiting for running QA to finish
 
 ## `waves/WNN-<slug>.md`
 
@@ -43,7 +43,7 @@ project: ACME
 status: ready   # draft | ready | implemented | dropped
 active: true    # omit unless selected for execution
 label: wave:W02
-skill_version: "4.8.0"   # the `version` of this skill when the Product Owner created this file
+skill_version: "4.9.0"   # the `version` of this skill when the Coordinator created this file
 executor: agent   # agent | human | tbd
 ---
 
@@ -76,8 +76,8 @@ One sentence.
 - Verify: `just check-fast`
 - Out of scope: password reset, rate limiting (E04-T03)
 - Traps: Want: one error message for each failure. Not: a new error framework
-- Fixes finding: #71 (fix tasks only; #71 stays open until the QA agent closes it)
-- Ready review: Product Owner, YYYY-MM-DD, plan checks pass
+- Fixes finding: #71 (fix tasks only; #71 stays open until QA closes it)
+- Ready review: Coordinator, YYYY-MM-DD, plan checks pass
 - Steps (optional):
   - [ ] E04-T01-S1: …
 
@@ -95,7 +95,7 @@ One sentence.
 ```
 
 #### E04-QA1: QA: <epic name> → #60
-- Kind: qa · Executor: QA agent on the QA machine · State: todo · Verdict: —
+- Kind: qa · Executor: QA on the QA machine · State: todo · Verdict: —
 - Procedure: Read <absolute path to rolling-wave-planning/references/qa-task.md on the QA machine> and follow every applicable step
 - Context: what the epic delivers for the user, in 2–3 sentences.
 - Traces: [BC §4](../00-business-case.md#4-onboarding), SC2, FR-03
@@ -107,7 +107,7 @@ One sentence.
 - Output after the QA issue is ready: QA report comment, verdict label and one issue per finding; PM relay with exactly three summary lines (Scope, Verdict and Next), scenario results, findings and verdict. For visible QA, include 4–6 inline PNGs in the PM conversation, a `What each picture shows` table, links to the durable QA disk's `index.html`, `shots/` and `qa.json`, and guided videos for each new or changed journey. For wholly nonvisual QA, state `no visual evidence: <reason>`
 - Record owner: <local worker or implementer when this run proves its own task>; record PR implementer: <owner of required checks and merge under the project's delivery instructions>. Name the durable run root, evidence/import recipes and repository record path, such as `docs/qa/<run>.json`. The QA session makes no commit or PR; the local owner commits the delivered run record for the small record PR
 - Evidence handoff: <authorized transfer actor, durable inline-PNG relay folder on the coordinator's machine outside worktrees/caches, recipient machine and transfer recipe>; confirm copies and delivered run record are readable there
-- Ready review: Product Owner, YYYY-MM-DD, plan checks pass
+- Ready review: Coordinator, YYYY-MM-DD, plan checks pass
 
 ```json
 {"id": "E04-QA1", "verifies": ["E04-T01", "E04-T02", "E04-T03"], "needs": []}
@@ -124,7 +124,7 @@ One sentence.
   - [ ] The demo folder of `qa.md` holds one file for each line of `After`, named `W02-NN-<journey or screen>`, in viewing order (omit for a "No demo" wave)
   - [ ] The demo record and its line in the index exist, and the record gives the QA verdict of each change, or `pending`
 - Verify: `just check`
-- Ready review: Product Owner, YYYY-MM-DD, plan checks pass
+- Ready review: Coordinator, YYYY-MM-DD, plan checks pass
 
 ```json
 {
@@ -164,4 +164,4 @@ Each brief ends with one fenced `json` block. The blocks of a wave file define t
 - **`needs`:** what the executor must have before the work starts, and that the agent file does not give: an installed application, access to a machine, an API key or a test that passes before the change. Each `check` is one command that exits 0 when the need is met. A `check` never prints a secret
 - **`touches`:** the paths that the PR of the task changes or creates, from the repository root. Each entry is one file path, or `dir/**` for all the files below a folder
 - Two tasks are parallel when no `blocked_by` path connects them, in the two directions. Two parallel tasks have no common path in `touches`. If they have one, add the task that must merge first to the `blocked_by` of the other task
-- A graph batch is a group of IDs in `batches` of the graph file. It is a view of the graph, not a gate, and the wave file does not record it. Only the Product Owner and the graph script use it: a brief, an issue, and a message to the PM or to an implementer never name a graph batch
+- A graph batch is a group of IDs in `batches` of the graph file. It is a view of the graph, not a gate, and the wave file does not record it. Only the Coordinator and the graph script use it: a brief, an issue, and a message to the PM or to an implementer never name a graph batch

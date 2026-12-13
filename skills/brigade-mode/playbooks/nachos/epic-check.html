@@ -91,8 +91,8 @@ const [pm, chef, cook, other, check, review, qa] = roles.map(([, x]) => x);
 // A message to the sender's own lifeline is a local action.
 const rows = [
   ["phase", 0, "Prepare W123", "Rolling Wave Planning"],
-  ["0.1", pm, pm, "Define Epics E123 and E124 and their Tasks"],
-  ["0.2", pm, pm, "Plan acceptance criteria and QA scenarios"],
+  ["0.1", pm, chef, "Set scope and priorities"],
+  ["0.2", chef, chef, "Plan Epics, Tasks, acceptance criteria and QA"],
   ["0.3", chef, chef, "Continue with next eligible Epic"],
   ["0.4", chef, chef, "Read W123 and select the next ready Epic"],
   ["0.5", chef, chef, "Plan ready · agent_ready = true"],
@@ -133,11 +133,13 @@ const rows = [
   ["end"],
   ["3.12", check, check, "Merge under existing gates"],
 
-  ["phase", 4, "Certify E123 delivery", "Reuse evidence · PO closes at wave review"],
+  ["phase", 4, "Certify E123 delivery", "Epic Check closes only with complete evidence"],
   ["4.1", check, chef, "Report the merged revision", "reply"],
   ["4.2", chef, chef, "Match the integration to the evidence"],
   ["4.3", chef, qa, "Publish the saved verdict when the issue is ready"],
-  ["4.4", check, chef, "Certify delivery · Hand off open items", "reply"],
+  ["4.3a", qa, chef, "Confirm publication and findings", "reply"],
+  ["4.3b", chef, check, "Relay evidence and open items"],
+  ["4.4", check, chef, "Close E123 if eligible · Report pending work", "reply"],
   ["4.5", chef, pm, "Report E123 status", "reply"],
 
   ["phase", 5, "Continue with E124", "Same wave · W123"],

@@ -2,9 +2,9 @@
 (***************************************************************************)
 (* The sync of one task between the wave file and its GitHub issue.        *)
 (*                                                                         *)
-(* The Product Owner (PO) creates the issue, writes its number in the wave *)
-(* file and commits. Later the brief changes, and the PO writes the issue  *)
-(* body again. A PO session can stop at each step, and a new session       *)
+(* The Coordinator creates the issue, writes its number in the wave *)
+(* file and commits. Later the brief changes, and the Coordinator writes the issue  *)
+(* body again. A Coordinator session can stop at each step, and a new session       *)
 (* starts the sync again. An executor works on the issue at the same time. *)
 (*                                                                         *)
 (* Each constant that starts with R is one rule of the skill. A mutation   *)
@@ -14,13 +14,13 @@ EXTENDS Naturals
 
 CONSTANTS
   BigRepo,       \* TRUE: the repository gets more issues than one list call reads
-  MaxStops,      \* how many times a PO session can stop in the middle
+  MaxStops,      \* how many times a Coordinator session can stop in the middle
   RLookup,       \* find the title prefix before you create an issue
   RNumberFirst,  \* a heading that has an issue number names the issue to update
   RSearchAll,    \* the lookup reads all the issues, not the most recent ones
   RWriteNumber,  \* write the issue number in the wave file
   RCommitAfter,  \* commit after the sync, so that the commit has the numbers
-  RBodyIsBrief   \* only the PO writes an issue body: an executor does not edit it
+  RBodyIsBrief   \* only the Coordinator writes an issue body: an executor does not edit it
 
 VARIABLES
   issues,     \* GitHub: how many issues have the title prefix of the task
@@ -30,12 +30,12 @@ VARIABLES
   heading,    \* wave file on disk: the heading has the issue number
   committed,  \* the plan commit has the issue number
   brief,      \* wave file: the version of the brief
-  po,         \* start | found | missing | created | numbered | read | written | done
-  saw,        \* what the PO read in the issue body before it writes it again
+  planStep,         \* start | found | missing | created | numbered | read | written | done
+  saw,        \* what the Coordinator read in the issue body before it writes it again
   stops,
   lost        \* a sync removed a check that an executor made
 
-vars == <<issues, recent, ghBody, ticked, heading, committed, brief, po, saw,
+vars == <<issues, recent, ghBody, ticked, heading, committed, brief, planStep, saw,
           stops, lost>>
 
 Init ==
@@ -46,74 +46,74 @@ Init ==
   /\ heading = FALSE
   /\ committed = FALSE
   /\ brief = 1
-  /\ po = "start"
+  /\ planStep = "start"
   /\ saw = FALSE
   /\ stops = 0
   /\ lost = FALSE
 
 \* Sync rule 4: find the issue before you create it
 Lookup ==
-  /\ po = "start"
+  /\ planStep = "start"
   /\ LET byNumber == RNumberFirst /\ heading
          byTitle == RLookup /\ issues > 0 /\ (recent \/ RSearchAll)
-     IN po' = IF byNumber \/ byTitle THEN "found" ELSE "missing"
+     IN planStep' = IF byNumber \/ byTitle THEN "found" ELSE "missing"
   /\ UNCHANGED <<issues, recent, ghBody, ticked, heading, committed, brief,
                  saw, stops, lost>>
 
 Create ==
-  /\ po = "missing"
+  /\ planStep = "missing"
   /\ issues' = issues + 1
   /\ ghBody' = brief
-  /\ po' = "created"
+  /\ planStep' = "created"
   /\ UNCHANGED <<recent, ticked, heading, committed, brief, saw, stops, lost>>
 
 \* Sync rule 3: the heading gets `→ #NN`
 WriteNumber ==
-  /\ po \in {"created", "found"}
+  /\ planStep \in {"created", "found"}
   /\ heading' = (heading \/ RWriteNumber)
-  /\ po' = "numbered"
+  /\ planStep' = "numbered"
   /\ UNCHANGED <<issues, recent, ghBody, ticked, committed, brief, saw, stops,
                  lost>>
 
-\* Sync rule 2: the issue body is the brief. The PO reads the body first
+\* Sync rule 2: the issue body is the brief. The Coordinator reads the body first
 ReadBody ==
-  /\ po = "numbered"
+  /\ planStep = "numbered"
   /\ saw' = ticked
-  /\ po' = "read"
+  /\ planStep' = "read"
   /\ UNCHANGED <<issues, recent, ghBody, ticked, heading, committed, brief,
                  stops, lost>>
 
 WriteBody ==
-  /\ po = "read"
+  /\ planStep = "read"
   /\ ghBody' = brief
   /\ ticked' = IF brief = ghBody THEN ticked ELSE saw
   /\ lost' = (lost \/ (brief # ghBody /\ ticked /\ ~saw))
-  /\ po' = "written"
+  /\ planStep' = "written"
   /\ UNCHANGED <<issues, recent, heading, committed, brief, saw, stops>>
 
 Commit ==
-  /\ po = "written"
+  /\ planStep = "written"
   /\ committed' = (heading /\ RCommitAfter)
-  /\ po' = "done"
+  /\ planStep' = "done"
   /\ UNCHANGED <<issues, recent, ghBody, ticked, heading, brief, saw, stops,
                  lost>>
 
-\* A PO session stops. A new session can start in a new checkout, which has
+\* A Coordinator session stops. A new session can start in a new checkout, which has
 \* only what the last commit has
 Stop(fresh) ==
-  /\ po \notin {"start", "done"}
+  /\ planStep \notin {"start", "done"}
   /\ stops < MaxStops
   /\ stops' = stops + 1
-  /\ po' = "start"
+  /\ planStep' = "start"
   /\ heading' = IF fresh THEN committed ELSE heading
   /\ UNCHANGED <<issues, recent, ghBody, ticked, committed, brief, saw, lost>>
 
-\* The brief changes: the PO must write the issue body again
+\* The brief changes: the Coordinator must write the issue body again
 EditBrief ==
-  /\ po = "done"
+  /\ planStep = "done"
   /\ brief = 1
   /\ brief' = 2
-  /\ po' = "start"
+  /\ planStep' = "start"
   /\ UNCHANGED <<issues, recent, ghBody, ticked, heading, committed, saw,
                  stops, lost>>
 
@@ -123,7 +123,7 @@ Tick ==
   /\ issues > 0
   /\ ~ticked
   /\ ticked' = TRUE
-  /\ UNCHANGED <<issues, recent, ghBody, heading, committed, brief, po, saw,
+  /\ UNCHANGED <<issues, recent, ghBody, heading, committed, brief, planStep, saw,
                  stops, lost>>
 
 \* Other issues arrive, and the first issue leaves the range of one list call
@@ -132,10 +132,10 @@ Age ==
   /\ recent
   /\ issues > 0
   /\ recent' = FALSE
-  /\ UNCHANGED <<issues, ghBody, ticked, heading, committed, brief, po, saw,
+  /\ UNCHANGED <<issues, ghBody, ticked, heading, committed, brief, planStep, saw,
                  stops, lost>>
 
-Synced == po = "done" /\ brief = 2
+Synced == planStep = "done" /\ brief = 2
 Stay == Synced /\ UNCHANGED vars
 
 Next ==
@@ -155,7 +155,7 @@ OneIssue == issues <= 1
 \* S11: a sync never removes execution state that GitHub owns
 SyncKeepsExecutionState == ~lost
 \* A sync that is complete leaves the issue number in the plan commit
-NumberIsCommitted == po = "done" => committed
+NumberIsCommitted == planStep = "done" => committed
 \* The definition wins: in the end the issue body is the brief
 BodyFollowsBrief == <>(Synced /\ ghBody = brief /\ issues = 1)
 =============================================================================
