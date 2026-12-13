@@ -237,6 +237,46 @@ def test_warnings_fail(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     )
 
 
+def test_inline_link_labels_are_not_destinations(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(
+        tmp_path,
+        "Read [`playbooks/other.md`](https://example.org) and `playbooks/a.md`.",
+        files={
+            "playbooks/a.md": "[`references/a/gone.md`](../references/a/gone.md)",
+        },
+    )
+    code, findings = run(capsys, root)
+    assert code == 1
+    assert len(findings) == 1
+    assert "link to missing file '../references/a/gone.md'" in findings[0]
+
+
+def test_route_follows_a_guide_named_like_the_entry(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(
+        tmp_path,
+        "Read `playbooks/a.md`.",
+        files={
+            "playbooks/a.md": "[guide](../references/a/SKILL.md)",
+            "references/a/SKILL.md": "[broken](missing.md)",
+        },
+    )
+    code, findings = run(capsys, root)
+    assert code == 1
+    assert len(findings) == 1
+    assert "references/a/SKILL.md:1: error: BP_12" in findings[0]
+
+
+def test_footnote_text_is_not_a_destination(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(tmp_path, "See note[^1].\n\n[^1]: Some text.\n")
+    assert run(capsys, root) == (0, [])
+
+
 @pytest.mark.parametrize("entry", ["[a](playbooks/a.md)", "`playbooks/a.md`"])
 def test_flat_route_checks_its_own_references(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], entry: str

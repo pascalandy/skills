@@ -718,7 +718,7 @@ def document_links(
     for line in prose:
         matches = list(LINK_RE.finditer(line.masked))
         definition = REFERENCE_DEF_RE.match(line.masked)
-        if definition and not (routed and definition[0].lstrip().startswith("[^")):
+        if definition and not definition[0].lstrip().startswith("[^"):
             matches.append(definition)
         for match in matches:
             target = match["angle"] if match["angle"] is not None else match["bare"]
@@ -731,6 +731,8 @@ def document_links(
             yield line, target, resolve_local(skill, path, target)
         if routed:
             for code in INLINE_CODE_RE.finditer(line.raw):
+                if any(link.start() <= code.start() < link.end() for link in matches):
+                    continue
                 if resolved := inline_path(skill, path, scope, code[2]):
                     yield line, code[2], resolved
 
@@ -772,7 +774,6 @@ def check_document(
             resolved.suffix == ".md"
             and resolved.is_file()
             and resolved != (skill / "SKILL.md").resolve()
-            and (direct_references is None or resolved.name != "SKILL.md")
         ):
             if (
                 direct_references is None
