@@ -2,6 +2,7 @@
 
 ## Visual and design work
 
+- For a brigade process, Pascal prefers the **Numbered sequence diagram** in the Diagram playbook of `html-mode`. Keep one continuous view in English with fixed role columns and numbered steps that Pascal can cite. Follow an explicit request for another format
 - Before a non-trivial UI, layout, or copy change, create distinct static mockups and inspect their rendered output
 - Follow the delivery rules below for mockups and Impeccable decision pages
 - For an Impeccable decision, create a static page with the options and images. Do not start `serve-question`. My reply in the conversation is the decision
