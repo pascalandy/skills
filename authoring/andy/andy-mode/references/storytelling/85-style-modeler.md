@@ -86,7 +86,7 @@ application conditions, and limits. No claim relies on a creator's reputation.
 
 ## 4. Generate the standalone editor
 
-At generation time, resolve and load `writing-great-skills` from the active catalog
+At generation time, resolve and load `writing-for-agents` from the active catalog
 or its managed repository source, plus repository-required authoring guidance. If the
 authority cannot be resolved, report the missing dependency and stop before creating
 the package. Keep the corpus, profile, output, and transfer checks in this workflow.

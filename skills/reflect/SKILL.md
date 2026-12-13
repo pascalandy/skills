@@ -17,4 +17,4 @@ Keep a finding only if it will still hold in six months, would change what a fut
 
 Present Accepted (problem, proposal, skill), Rejected (reason) and Backlog, and wait for approval before editing any skill. Report Backlog here; file it to an external tracker only when the user authorizes that.
 
-Before an approved edit, load `writing-great-skills` and follow it. If it cannot be resolved, report the missing dependency and leave the edit unapplied. Edit the skill's source as its repository's `AGENTS.md` says, never an installed copy.
+Before an approved edit, load `writing-for-agents` and follow it. If it cannot be resolved, report the missing dependency and leave the edit unapplied. Edit the skill's source as its repository's `AGENTS.md` says, never an installed copy.

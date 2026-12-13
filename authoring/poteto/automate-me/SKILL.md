@@ -10,7 +10,7 @@ Read [the agent runtime contract](../poteto-mode/references/agent-runtime.md) be
 
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 
-This skill combines an inline mining pass (see step 1), `writing-great-skills` for authoring, and the **unslop** skill for prose discipline. It sequences them and retains the preference-mining contract.
+This skill combines an inline mining pass (see step 1), `writing-for-agents` for authoring, and the **unslop** skill for prose discipline. It sequences them and retains the preference-mining contract.
 
 ## Flow
 
@@ -64,7 +64,7 @@ The **poteto-mode** skill shows the shape. Read it for granularity. Don't copy i
 
 ### 4. Draft the skill
 
-Resolve and load `writing-great-skills` through the runtime contract. If the authority cannot be resolved, report the missing dependency and stop before drafting. Apply its authoring decisions while preserving these domain-specific placement requirements:
+Resolve and load `writing-for-agents` through the runtime contract. If the authority cannot be resolved, report the missing dependency and stop before drafting. Apply its authoring decisions while preserving these domain-specific placement requirements:
 
 - Preserve an existing skill's source directory and category. For a new skill, use the repository's established source or a runtime-discovered install directory. A portable `.agents/skills/<handle>-mode/` source is also possible, but verify discovery or document explicit loading for each runtime
 - Handle: the user's first name or chosen identifier.
@@ -74,7 +74,7 @@ Resolve and load `writing-great-skills` through the runtime contract. If the aut
 
 ### 5. Iterate on prose
 
-Apply the **unslop** skill and `writing-great-skills` to every line.
+Apply the **unslop** skill and `writing-for-agents` to every line.
 
 Show the draft to the user and take feedback. Expect multiple iterations. Cut ruthlessly. A mode skill is not a manual.
 
@@ -99,5 +99,5 @@ Run a description-optimization loop only if the skill's trigger accuracy turns o
 
 ## When not to use
 
-- User wants a task-specific skill (not working conventions): route directly to `writing-great-skills`, with no preference mining.
+- User wants a task-specific skill (not working conventions): route directly to `writing-for-agents`, with no preference mining.
 - User wants to capture one narrow workflow (e.g. "how I write commit messages"). That's a regular skill, not a mode skill.
