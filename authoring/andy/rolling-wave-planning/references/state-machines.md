@@ -199,7 +199,7 @@ When the PM waives the finding of a `rejected` QA task that has no re-QA task, t
 | F4 | open → `qa-recheck` | PO, at the sync of a wave review | The verdict of the finding is Fixed or Gone | Label `qa-recheck`, and a comment with the evidence | actor | `RRecheckLabel` |
 | F5 | open or `qa-recheck` → closed | QA agent only | The reproduction passes on the default branch | The issue closes. The label `qa-recheck` is removed | actor | |
 | F6 | open or `qa-recheck` → open | QA agent | The reproduction fails, and the finding has no fix task or the wave of its fix task is `active` | The label is removed. The fix task opens again (T9). A finding with no fix task gets one (F2) | actor | `RReopenFix` |
-| F7 | open or `qa-recheck` → open with `needs-replan` | QA agent | The reproduction fails, and the wave of the fix task is `done` | Label `needs-replan` on the finding. The PO adds a new fix task in a triage, then removes the label | actor | |
+| F7 | open or `qa-recheck` → open with `needs-replan` | QA agent | The reproduction fails, and the wave of the fix task is `implemented` (legacy `done`) | Label `needs-replan` on the finding. The PO adds a new fix task in a triage, then removes the label | actor | |
 | F8 | open, `qa-recheck` or `needs-replan` → closed | PO | The PM waives the finding. The PO logs the waiver as a decision | The issue closes as not planned, with the decision ID in a comment | actor | `RWaivedCounts` |
 
 ## Epic

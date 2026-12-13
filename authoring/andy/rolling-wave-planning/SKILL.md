@@ -181,7 +181,7 @@ Before you write the plan to GitHub or read issue states from GitHub, read [GitH
 6. Write the wave table in `01-project.md`
 7. Write one `draft` file for each wave in `waves/`, with its `executor`
 8. **Checkpoint:** show the PM the waves, each wave `executor` that is `human` or `tbd`, the open questions and the signals of [Actors](#actors). Continue only when the PM approves
-9. [Prepare](#prepare-a-wave) W01 with the [maturity checkpoints](#maturity-checkpoints). Select it for execution once ready
+9. [Prepare](#prepare-a-wave) W01 with the [maturity checkpoints](#maturity-checkpoints). [Activate it](#activate-a-wave) once ready
 10. Prepare each other wave the PM asked to plan in full
 11. Keep the other ideas as drafts with all known decisions
 12. Log `D001`: the initial waves and the reason for them
@@ -264,13 +264,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
     | uv run <this-skill-folder>/scripts/plan_graph.py --ready plan/waves/W02-user-onboarding.graph.json
   ```
 
-- To find which procedure is due for the Product Owner and what the plan waits for ([Next step](references/state-machines.md#next-step)), pipe the issue states into `--next`:
-
-  ```bash
-  gh issue list --state all --limit 1000 --json number,state,stateReason,labels,assignees \
-    | uv run <this-skill-folder>/scripts/plan_graph.py --next plan/waves
-  ```
-
+- For `--next`, see [Pick the procedure](#pick-the-procedure)
 - `--ready` and `--next` refuse a terminal on stdin and time out on a stalled pipe; run `uv run <this-skill-folder>/scripts/plan_graph.py --help` for options such as `--timeout`
 - A wave file with `skill_version` 3.0.0 or later must give each `Executor`. In an older wave file, the script reports a missing wave or epic `Executor` as `unknown`
 
@@ -282,7 +276,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
    - Carry each QA task that has no verdict, together with its epic (ID rule 5)
    - Never carry the demo task. If it is not done, remove each unfinished task from its `blocked_by` and its `After` (write "No demo" when no visible change remains). Run the graph script, commit the two files, such as `plan: trim W01-DEMO`, and sync its issue. Then wait until it is done. The demo shows the work that merged
 4. Map each exit criterion to the existing QA reports. Ask the PM for independent QA on the QA machine only for criteria that still lack current evidence. Record each result and its evidence under `## Exit criteria`. Do not rerun a passed epic suite at wave review
-5. For each unmet criterion, record a carried task or discovery and tell the PM what remains. Propose `implemented` and clear the active flag only for the scope the PM accepts at the checkpoint. Keep the current wave active until approval
+5. For each unmet criterion, record a carried task or discovery and tell the PM what remains. Propose the scope to close. Keep the current wave active until approval
 6. Write `## Learnings` in the closed wave file
 7. Compare each carried task and each discovery with the default branch, and give it one verdict. A discovery is work that the plan did not include
    - The discoveries come from the open `discovery`, `needs-replan` and `qa-finding` issues, from `## Discoveries` and from Learnings
@@ -312,19 +306,24 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 10. Do the [maturity checkpoints](#maturity-checkpoints)
 11. [Prepare or recheck](#prepare-a-wave) the next wave with the carried work. Reuse its existing briefs and IDs. Propose activation only when ready
 12. Recheck later waves affected by discoveries or changed dependencies. Keep unrelated drafts and ready plans intact
-13. Generate the changed graphs. If an unresolved decision blocks the next wave, report it at the checkpoint and leave that wave inactive
+13. If an unresolved decision blocks the next wave, report it at the checkpoint and leave that wave inactive
 14. Add `## Changes since original plan` to each wave that changed: the change, the reason and the decision ID
 15. Log one decision for each change to the plan structure
 16. Set the task limits and the QA limits again from the PR sizes and the rejection rate of the closed wave
-17. Update the wave table and `Next IDs` in `01-project.md`
+17. Update the wave table and `Next IDs` in `01-project.md`. Keep the current activation in both the table and the wave files. Regenerate changed graphs before the checks, including for the last wave
 18. Run the [plan checks](#plan-checks). **Checkpoint:** show the PM the demo record of the closed wave first. Then show the QA verdicts, the open findings, the criteria that are not met, the verdicts of step 7 and the changes to the plan structure. Continue only when the PM approves. If the PM refuses, revise the plan and show the checkpoint again
+    - After approval, apply the transition. Mark the reviewed wave `implemented` in the file and table, remove its active flag and regenerate its graph. [Activate](#activate-a-wave) the approved next wave only if ready. Otherwise keep the queue inactive and rerun `--hitl plan/waves`. Resolve failures before sync
 19. Sync the plan to GitHub. Keep an Epic open until all [closure conditions](references/state-machines.md#epic), including independent final QA and current Full evidence, hold. The Product Owner alone closes it under E2/E5. Do the actions of step 7
 20. Commit, for example `plan: review W01, insert W01B, amend W02`
 21. [Hand off](#hand-off-a-wave) the new active wave if there is one
 
+## Activate a wave
+
+When no wave is active, recheck the first open non-parked wave and its dependencies. Once ready and approved for execution, set `active: true`, write `ready (active)` in its table row and regenerate its graph. Run `--hitl plan/waves` before sync. If this is a standalone activation, sync now. Otherwise use the calling procedure’s sync step. Regenerate affected graphs with the issue numbers.
+
 ## Hand off a wave
 
-Select only the first open non-parked wave. Recheck its graph and dependencies, set the active flag after approval, sync its issues and regenerate the graph with their numbers. Perform the steps below only for the active wave.
+If no wave is active, [activate the first eligible wave](#activate-a-wave). Stop if it cannot start and report why. Perform the steps below only for the active wave.
 
 1. Get the issue states of the wave, as step 1 of Procedure B says. Get each carried task by the issue number of its heading (`→ #NN`)
 2. Write the states in the wave file. Run the graph script, and commit the change, such as `plan: hand off W02`
@@ -454,7 +453,7 @@ These rules apply to each finding:
 1. A finding is an issue named `Finding (E04-QA1): <title>`. It has the labels `qa-finding` and the active wave, and is a sub-issue of the epic. It gives the steps to reproduce, the expected result and the actual result
 2. The Product Owner creates one fix task for each finding in Procedure C. The fix task has `Fixes finding: #71`, and its acceptance items include the reproduction
 3. Only the QA agent closes a finding, after the reproduction passes on the default branch (row F5 of [State machines](references/state-machines.md#finding)). The one exception is a waiver of the PM (row F8)
-4. After `accepted-with-findings`, the reproduction check of rule 3 is sufficient
+4. After `accepted-with-findings`, the reproduction check of rule 3 is sufficient. When only the fixes continue in another wave, keep the QA verdict in the original wave without adding duplicate QA
 5. After `rejected`, the Product Owner also adds one re-QA task for the rejected QA task. A re-QA task is a QA task with the next free QA ID
    - The `verifies` of the re-QA task lists the fix tasks. Its `QA scenarios` include the failed scenarios
    - If the rejected QA task was blocking, the re-QA task replaces it in each `blocked_by` that names it

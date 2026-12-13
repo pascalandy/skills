@@ -448,7 +448,7 @@ FINISHED = {"done", "dropped"}
 PASSING = {"accepted", "accepted-with-findings"}
 VERDICTS = {*PASSING, "rejected"}
 WAVE_ID = re.compile(r"W\d+[A-Z]?")
-STATUS_CELL = re.compile(r"[`*]*(?P<status>[a-z]+)[`*]*(?:\s*\(.*\))?")
+STATUS_CELL = re.compile(r"[`*]*(?P<status>[a-z]+)[`*]*(?:\s*\(.*\))?[`*]*")
 # The first cell of a row of the wave table: `W02`, or a link such as `[W02](waves/W02-x.md)`
 TABLE_ID = re.compile(r"\[?[`*]*(?P<id>W\d+[A-Z]?)[`*]*(?:\]\([^)]*\))?")
 # A cell of a markdown table ends at a pipe that no backslash escapes
@@ -591,7 +591,9 @@ def is_active(front: Mapping[str, str]) -> bool:
     )
 
 
-def wave_errors(path: Path, front: Mapping[str, str]) -> list[str]:
+def wave_errors(
+    path: Path, front: Mapping[str, str], briefs: Mapping[str, dict[str, Any]]
+) -> list[str]:
     status = front.get("status", "unknown")
     wave = front.get("id", path.stem.split("-")[0])
     errors = []
@@ -608,6 +610,22 @@ def wave_errors(path: Path, front: Mapping[str, str]) -> list[str]:
         errors.append(
             f"{path}:1: {wave} is parked; keep it draft and move its scope to a regular wave"
         )
+    for name, brief in briefs.items():
+        where = f"{path}:{brief['line']}: {name}"
+        state = brief["state"]
+        if status in ("implemented", "done", "dropped") and state == "todo":
+            errors.append(
+                f"{where} is `todo` in a wave that is `{status}`; give it `done`, "
+                "`dropped` or `carried→WNN`"
+            )
+        if brief["wave"] and status == "implemented" and state != "done":
+            errors.append(
+                f"{where}: finish the demo before marking the wave implemented"
+            )
+        if is_carried(brief) and PARKED.fullmatch(state.removeprefix("carried→")):
+            errors.append(
+                f"{where} is `{state}`; carry work to a regular wave outside parking"
+            )
     return errors
 
 
@@ -833,7 +851,11 @@ def table_errors(
         if table and columns:
             column = columns[-1]
             rows = [(n, wave, word(cells, column)) for n, wave, cells in table]
-            marked = {n for n, _, cells in table if cells[column].endswith("(active)")}
+            marked = {
+                n
+                for n, _, cells in table
+                if cells[column].rstrip("`*").endswith("(active)")
+            }
             break
     if not rows:
         missing = (
@@ -944,16 +966,13 @@ def hitl(args: argparse.Namespace) -> Mapping[str, Any]:
         wave_id = front.get("id", path.stem)
         if status == "ready":
             # Rebuild in memory so stale or missing graphs cannot authorize hand-off.
-            check(path, verify=True)
+            try:
+                check(path, verify=True)
+            except ScriptError as error:
+                errors.extend(error.args)
         else:
-            errors += wave_errors(path, front)
+            errors += wave_errors(path, front, briefs)
             errors += executor_errors(path, text, briefs, {})
-        if status == "implemented" and any(
-            b["state"] == "todo" for b in briefs.values()
-        ):
-            errors.append(
-                f"{path}: resolve open tasks before marking the wave implemented"
-            )
         if wave_id in statuses:
             errors.append(
                 f"{path}:1: `id: {wave_id}` is also the ID of another wave file; "
@@ -1156,16 +1175,6 @@ def state_errors(
     for brief_id, brief in briefs.items():
         where = f"{wave_file}:{brief['line']}: {brief_id}"
         state = brief["state"]
-        # S08: an implemented wave never has a `todo` task
-        if status in ("implemented", "done", "dropped") and state == "todo":
-            errors.append(
-                f"{where} is `todo` in a wave that is `{status}`; give it `done`, "
-                "`dropped` or `carried→WNN`"
-            )
-        if brief["wave"] and status == "implemented" and state != "done":
-            errors.append(
-                f"{where}: finish the demo before marking the wave implemented"
-            )
         copies = elsewhere.get(brief_id, [])
         if is_carried(brief):
             # S08: a carried task always has one copy, in its receiving wave.
@@ -1322,17 +1331,17 @@ def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[st
                 for line in malformed
             )
         )
+    front = front_matter(text)
+    errors = wave_errors(wave_file, front, briefs) if "status" in front else []
     if not briefs:
         raise ScriptError(
+            *errors,
             f"{wave_file} has no brief; a brief starts with a heading such as "
-            "`#### E04-T01: <title>`"
+            "`#### E04-T01: <title>`",
         )
-    errors: list[str] = []
     graphs: dict[str, dict[str, Any]] = {}
-    front = front_matter(text)
     wave_id = front.get("id")
-    if "status" in front:
-        errors += wave_errors(wave_file, front)
+    elsewhere = other_wave_briefs(wave_file)
     if front.get("status") == "ready":
         epics = epics_in(text)
         if not wave_id or f"{wave_id}-DEMO" not in briefs:
@@ -1343,7 +1352,20 @@ def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[st
             own = [b for name, b in briefs.items() if epic_of(name) == epic]
             if not entry["continued"] and not any(not b["qa"] for b in own):
                 errors.append(f"{wave_file}: add a task for {epic}")
-            if not any(b["qa"] for b in own):
+            if any(b["qa"] for b in own):
+                continue
+            # A carried fix after accepted-with-findings needs only a reproduction check.
+            if not (
+                entry["continued"]
+                and own
+                and all(b.get("fix") for b in own)
+                and any(
+                    epic_of(name) == epic
+                    and copy.get("verdict") == "accepted-with-findings"
+                    for name, copies in elsewhere.items()
+                    for copy in copies
+                )
+            ):
                 errors.append(f"{wave_file}: add final QA for {epic}")
         for name, brief in briefs.items():
             if not brief["wave"] and epic_of(name) not in epics:
@@ -1363,7 +1385,6 @@ def check(wave_file: Path, *, verify: bool, dry_run: bool = False) -> Mapping[st
     if errors:
         raise ScriptError(*errors)
 
-    elsewhere = other_wave_briefs(wave_file)
     blockers: dict[str, list[str]] = {}
     gates: dict[str, list[str]] = {}
     for brief_id, graph in graphs.items():

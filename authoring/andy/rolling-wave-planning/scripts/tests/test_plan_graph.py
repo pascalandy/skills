@@ -904,6 +904,68 @@ class PlanGraph(unittest.TestCase):
         )
         self.assertEqual(json.loads(result.stdout)["ready"], [])
 
+    def test_ready_continuation_can_reuse_qa_for_a_finding_fix(self):
+        previous = self.waves / "W01-x.md"
+        previous.write_text(
+            wave(status="implemented").replace("W02", "W01")
+            + task("E04-T02", state="done", executor="agent")
+            + qa("E04-QA1", ["E04-T02"], state="done", verdict="accepted-with-findings")
+            + task("E04-T01", state="carried→W02", executor="agent")
+        )
+        body = self.prepared(active=True)
+        body = (
+            body.split("#### E04-QA1")[0]
+            + "#### W02-DEMO"
+            + body.split("#### W02-DEMO")[1]
+        )
+        body = body.replace("### E04: epic", "### E04 (continued from W01)")
+        self.assertIn("final QA", self.fails(head=body))
+        self.passes(
+            head=body.replace("- Kind: feature", "- Fixes finding: #71\n- Kind: fix")
+        )
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.assertEqual(self.next({"number": 1, **OPEN})[0]["active"], "W02")
+
+    def test_status_notes_accept_markdown_around_the_whole_cell(self):
+        self.passes(head=self.prepared(active=True))
+        (self.waves / "W801-x.md").write_text(
+            wave(status="draft").replace("W02", "W801")
+        )
+        for cell in ("`ready (active)`", "**ready (active)**", "`ready` (active)"):
+            self.table(("W02", "work", cell), ("W801", "later", "`draft (parked)`"))
+            self.assertTrue(self.hitl()["W02"]["agent_ready"])
+
+    def test_hitl_reports_other_errors_alongside_a_missing_graph(self):
+        (self.waves / "W01-x.md").write_text(
+            wave(status="invalid").replace("W02", "W01")
+        )
+        (self.waves / "W02-x.md").write_text(self.prepared(active=True))
+        (self.waves / "W03-x.md").write_text(wave().replace("W02", "W03"))
+        errors = self.hitl_errors()
+        for problem in ("invalid", "does not match", "all `active`"):
+            self.assertIn(problem, errors)
+
+    def test_a_carry_cannot_disappear_into_parking(self):
+        (self.waves / "W801-x.md").write_text(
+            wave(status="draft").replace("W02", "W801")
+            + task("E04-T01", executor="agent")
+        )
+        result = self.run_on(
+            task("E04-T01", executor="agent", state="carried→W801"),
+            head=wave(status="implemented"),
+        )
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("W801", result.stderr)
+        self.assertIn("W801", self.hitl_errors())
+        self.assertIn("W801", self.next(code=1)[0]["errors"][0])
+
+    def test_hitl_rejects_an_unfinished_demo_in_an_implemented_wave(self):
+        (self.waves / "W02-x.md").write_text(
+            wave(status="implemented")
+            + task("W02-DEMO", state="dropped", executor="agent")
+        )
+        self.assertIn("finish the demo", self.hitl_errors())
+
     def test_drafts_keep_partial_work_and_parked_waves_never_run(self):
         path = self.waves / "W02-x.md"
         path.write_text(wave(status="draft") + task("E04-T01", executor="agent"))
