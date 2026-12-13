@@ -1,43 +1,71 @@
 ---
 name: "review-loop"
-description: "Use when the user says 'review loop', or when codex-loop, cc-loop, ag-loop, or dsf-loop hands over its reviewer."
+description: "Use when the user says 'review loop', 'deep review', or 'review-loop deep', or when codex-loop, cc-loop, ag-loop, or dsf-loop hands over its reviewer."
 kind: "dev"
 role: "helper"
 ---
 
 # review-loop
 
-Get a second opinion from one reviewer model, in rounds, until it approves or
-the budget ends. The subject is whatever the user names: a code change, a
-plan, a file, a text.
+Review the subject the user names (a code change, plan, file or text).
+Verify findings and make the smallest justified fixes within scope.
 
-Make the most minimal possible changes to appease the reviewer. Be careful of
-scope creep and don't be scared to push back.
+## Routing and budget
 
-## Reviewer
+Read [review.json](review.json). Use `standard` for every subject, including
+plans, unless the user explicitly requests Deep. Keep a calling workflow's
+assigned reviewers and approval rules, including brigade council seats.
+Run one reviewer at a time per seat. Reviewers never delegate.
+Keep a ledger of finding IDs, severity, outcome and usage if returned.
+For each Deep finding, record the focus that raised it and any fix or
+rebuttal with its evidence. Keep blockers and shoulds open until verified.
+
+Count a round only when a reviewer returns a valid verdict. Retries and
+fallbacks stay in that round. Use the mode's `max_rounds` as the total cap.
+An explicit user cap wins. If it cannot fit all required Deep reviews,
+stop and report the conflict before launching. A user-specified model,
+version or effort wins for the rounds it covers. Never silently replace
+a pinned model.
+
+When changing the routing, validate it against [review.schema.json](review.schema.json).
+Before starting, check that the Standard extension covers its default cap
+and the Deep cap covers every entry in `full_reviews`. Stop on invalid
+configuration and identify the field.
+
+### Standard
+
+Use one model throughout. Review the full subject in round 1. Without a user
+cap, extend to `extended_max_rounds` only for security, permissions, auth, data loss
+or state/concurrency while a blocker or should stays open with evidence.
 
 A loader skill gives the reviewer, T3 driver, effort option and native route.
 For `cc-loop`, `ag-loop` and `codex-loop`, use the ID and effort from
 `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias> --loop`.
 Without fleet, use the newest version of the selected model at `high`.
 Other loaders supply their own effort.
-Without a loader, take the reviewer of the other family than the author of
+Without an assigned reviewer or loader, take the other family than the author of
 the subject: `codex-loop` for an author on Claude, `cc-loop` for an author on
 GPT. Other author, or unknown: ask.
 
-A version or effort the user names wins. Do not hardcode an ID. From here on,
-"the reviewer" means the chosen one.
+### Deep
 
-## Budget
+Walk `full_reviews` in order. Each entry gets a fresh reviewer of the
+entire current subject, even after APPROVE or nits alone. Answer findings
+before moving on. Only after the last entry can the loop approve or switch
+to targeted rechecks. For `recheck: last_reviewer_model`, start each recheck
+with a fresh agent using the model and effort of the final full review.
 
-- Default: 3 rounds total. A round count the user names wins. Round 1 is
-  full. Later rounds check only changed parts and open findings.
-- Extend to 5 only for security, permissions, auth, data loss, or
-  state/concurrency, while a blocker or should stays open with evidence.
-- Stop early if a round returns only nits. Declined nits and comment,
-  wording, or format-only fixes need no new round, unless wording is the goal.
-- One reviewer only. The reviewer must not start subagents or reviewers.
-- Keep a ledger: id, severity, outcome, usage if returned. Never guess it.
+Before the first Deep round, resolve all candidate aliases with
+`uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias>`.
+Use each alias's own ID and effort. Read the matching loader only for
+its driver, effort option and native route (Codex via `codex-loop`,
+Antigravity via `ag-loop`, Claude via `cc-loop`). Report an unknown alias
+as a configuration error. If Fleet is missing, stop and report it.
+
+For each full review, start with that entry's first candidate. A fallback
+applies only to that entry. Try its next candidate only for confirmed lack
+of access, an unsupported route or an unsupported effort. Record the reason.
+If none can run, stop as blocked.
 
 ## 1. Subject
 
@@ -68,20 +96,33 @@ directory; the reviewer reads that file, since it gets no history.
 
 ## 2. Start the reviewer
 
-In T3, call `orchestrator_capabilities` with `search` set to the model name,
-since the short list can omit it. Pass the effort through the reviewer's effort
-option. Record provider, model, and effort only if exposed. Use `delegate_task`
-every round (`role: "review"`, `mode: "async"`). Save `taskId`. New
-`clientRequestId` per round. `childThreadId` is storage, not the next target.
+In T3, check model and effort support in `orchestrator_capabilities`.
+Search by model name when the short list omits it. Pass the effort through
+the reviewer's effort option. Record provider, model and effort only if
+exposed. Use `delegate_task` every round (`role: "review"`, `mode: "async"`).
+Save `taskId`. Give each new run a fresh `clientRequestId`, even within
+a round. Reuse it only to recover an uncertain launch of that same run.
+`childThreadId` is storage, not the next target.
 Do not use `t3_thread_send`, `create_threads`, or `t3_thread_launch` for review.
 
-If T3 tools are not listed, try one direct capability call. Outside T3, use
-the reviewer's native route and keep its ID. If no route runs the reviewer,
-report the blocker. Do not substitute a model.
+If T3 tools are not listed, try one direct capability call. Outside T3,
+use the reviewer's native route. In Deep, start a new native session every
+round, including rechecks. In Standard, save the native ID for follow-up
+unless the loader requires a fresh run. If the route is unavailable, follow
+the Deep candidate rule or report the blocker in Standard.
 
 Do not edit the subject while review runs. Wait for the notice. Do not
 poll or start a second reviewer. Timeout, error, or no reply is not
-approval. On failure, cancel, verify stop, restart with the ledger.
+approval. Before replacing a failed run, cancel it if still active and
+verify it stopped. Retry the same brief once on a transient failure.
+If it still fails, report the blocker.
+
+For each Deep full review, add the entry's `focus` to the round 1 brief.
+Withhold prior verdicts and findings so the reviewer forms its own opinion.
+Ask it to assess risks in scope for the focus even when rare.
+Reconcile its findings with the ledger yourself, keeping stable IDs for
+duplicates and checking unresolved items against the current subject.
+Silence on an earlier finding does not resolve it.
 
 Round 1 brief (T3 children get no history):
 
@@ -90,7 +131,7 @@ Review only. Do not edit, commit, push, comment, or start subagents.
 Goal: <goal> Out of scope: <scope>
 <subject block>
 Hold to the smallest change. Flag anything the goal does not need. Other
-paths, rare cases, small perf, extra compat: nits.
+paths, rare cases, small perf, extra compat: nits unless the focus covers them.
 Reply:
 VERDICT: APPROVE or CHANGES
 S1 [blocker|should|nit] <location> <claim>. Fix: <suggestion> (stable ids)
@@ -119,8 +160,8 @@ blocker = the subject misses its goal. should = a real gap that will bite. nit =
 ## 3. Answer findings
 
 Empirically verify each finding yourself. Then judge its severity.
-Another path, rare case, or small cost is a nit, whatever label it
-came with.
+Treat another path, rare case or small cost as a nit unless the assigned
+Deep focus covers it.
 
 - Agree: smallest fix. Prefer delete or narrow over new lock, cache,
   helper, option, or section. Fix the case that happened. For code, add one
@@ -133,22 +174,38 @@ If review grew the subject, cut first. Do not agree just to end the loop.
 
 ## 4. Next round
 
-Start one only if budget remains and a blocker or should is open, the
-subject changed in substance, or approval does not cover the current
-subject. Use a fresh `delegate_task` in T3, or follow up the saved native ID.
-Send the round 1 brief, the ledger (`fixed:` / `disagree:` / `declined:` +
-evidence), and the change since last round. Tell the reviewer: open ids and
-changed parts only. Mark each old id `resolved` or `still open: <reason>`.
+First, if a mandatory Deep entry remains, run its independent full review
+from step 2. Apply the following rules only after all full reviews.
+
+1. Apply this shortcut only if the entire ledger has no open blocker or
+   should and nothing substantive changed since the last review. Comment,
+   wording or formatting edits are cosmetic only when outside the goal
+   and behavior is unchanged. Use only the latest round's verdict.
+   - APPROVE still covers cosmetic edits. Check step 5 for agreement.
+   - For CHANGES with nits alone, stop and report nits only, whether
+     declined, fixed cosmetically or both. Do not claim APPROVE.
+2. Stop for approval, persistent dispute or exhausted budget as in step 5.
+   Otherwise recheck only open blockers or shoulds, substantive changes
+   and parts the approval does not cover.
+3. Start the recheck as in step 2. Send the round 1 brief, changes since
+   the last round and the ledger (`fixed:` / `disagree:` / `declined:` with
+   evidence). Include each open finding's original focus if any, and the
+   changes addressing it even from earlier rounds. Ask the reviewer to
+   apply that focus, check only open IDs and relevant changes, and mark
+   each open ID `resolved` or `still open: <reason>`.
 
 ## 5. Stop and report
 
-Agreed: APPROVE on the current subject, no blocker or should open, no
-concern of your own. Stuck: an item stays disputed after two replies, or
-budget ends. Show both sides in 2-3 lines each. The user decides. Budget end
-is not approval.
+Agreed: all required reviews completed, APPROVE on the current subject,
+no blocker or should open and no concern of your own. Count an approval
+on the last allowed round. Stop as stuck if the budget runs out before
+resolution or an item remains disputed after two replies. In Deep, count
+only rebuttals a rechecker read and explicitly rejected for that ID.
+Independent full reviews cannot count toward this limit. Show both sides
+in 2-3 lines each. The user decides. Budget end is not approval.
 
 Change only the subject's local files. Do not commit, push, or post.
 
-Report: rounds, model, effort if verified, what the reviewer changed, size
-before/after, fixed and declined findings with reasons, usage if exposed
-(else say not).
+Report: mode, rounds, model and verified effort per round, any fallback
+and its reason, what the review changed, size before/after, fixed and
+declined findings with reasons, usage if exposed (else say not).

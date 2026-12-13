@@ -1,0 +1,25 @@
+{
+  "$schema": "./review.schema.json",
+  "standard": {
+    "max_rounds": 3,
+    "extended_max_rounds": 5
+  },
+  "deep": {
+    "max_rounds": 7,
+    "full_reviews": [
+      {
+        "focus": "Challenge the goal, assumptions, architecture and dependencies.",
+        "candidates": ["sol"]
+      },
+      {
+        "focus": "Look for blind spots, failure modes and gaps in recovery or rollback.",
+        "candidates": ["neon", "opus"]
+      },
+      {
+        "focus": "Check the revised whole for contradictions and downstream effects.",
+        "candidates": ["astra"]
+      }
+    ],
+    "recheck": "last_reviewer_model"
+  }
+}
