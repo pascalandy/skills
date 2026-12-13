@@ -576,8 +576,7 @@ Register(s) ==
                  badReview, badStop>>
 
 \* HC/:72 GUI QA needs the agent link `reachable`; HC/:75 delegate_task.
-\* RQaRetryCheck: "Before a retry, check whether a launch already created the
-\* QA agent", as for a Cook.
+\* RQaRetryCheck: reconcile the previous QA launch before retrying.
 \* Without it, the retry after a lost taskId write starts a second agent.
 LaunchQa(s) ==
   /\ qs[s] = "queued" /\ CanLaunch /\ (Flaky => linkUp)
@@ -737,8 +736,7 @@ Rebuild ==
                  epic, reopened, trim, stopped, closed, fails, downs, linkUp,
                  discovered, qaFound, early, badCode, badReview, badStop>>
 
-\* HC/:182 On Pascal's Stop: "Cancel each active QA agent with task_cancel.
-\* Mark unlaunched batches, queued QA items and queued QA fixes stopped"
+\* On Stop, cancel active QA sessions and mark queued work stopped.
 Stop ==
   /\ StopEv /\ ~stopped /\ ~closed
   /\ stopped' = TRUE

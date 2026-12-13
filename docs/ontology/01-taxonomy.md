@@ -160,6 +160,15 @@
   - Def: a unit of work within a batch
   - Note: `brigade-mode`, nachos route
 
+### Roles
+
+- Primary role
+  - Def: a role accountable for coordinating delivery or delivering assigned work
+  - Note: `brigade-mode` distinguishes the Head Chef and the Cook, including the Epic Check specialization
+- Supporting role
+  - Def: a role with a bounded assignment to check, monitor or assist delivery
+  - Note: A required independent verdict can block delivery. The role category conveys no permission to waive a check
+
 ## Grooming (groom:)
 
 ### Levels
@@ -216,12 +225,4 @@
 - Sub-issue
   - Def: a GitHub issue nested under one parent issue
   - Note: `label-for-issues`
-### Roles
-
-- Primary role
-  - Def: a role accountable for coordinating delivery or delivering assigned work
-  - Note: `brigade-mode` distinguishes the Head Chef and the Cook, including the Epic Check specialization
-- Supporting role
-  - Def: a role with a bounded assignment to check, monitor or assist delivery
-  - Note: A required independent verdict can block delivery. The role category conveys no permission to waive a check
 

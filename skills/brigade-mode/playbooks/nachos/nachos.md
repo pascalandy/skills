@@ -70,7 +70,7 @@ Cook, in priority order:
 4. 🍽️ after `🍽️ Batch ready`, while waiting for Head Chef's decision
 5. 🍳 otherwise
 
-A delivered Cook that receives `🧪 QA findings` shows 🍳 until it sends `🧪 QA fixed`, then ⛳ again; its batch stays delivered and Head Chef's count is unchanged.
+For a return after delivery, show 🍳 while handling `🧪 QA findings` or a [closure-only request](sop/head-chef.md#closure-only-returns). Send `🧪 QA fixed` or `Epic closure` respectively, then show ⛳ and settle. The batch stays delivered. Count it once.
 
 Batch without PRs: finishing Cook's own work satisfies its checks, merge and merged facts. A release is done when completed, not required or cut by Pascal.
 
@@ -86,7 +86,7 @@ Head Chef's 5-state machine (group status, emoji alone):
 
 Head Chef keeps two separate counts:
 
-- **Displayed epic count (`Head Chef <id4> <done>/<epics> epics`):** tracks the displayed wave scope per repository in `watch.toml` (`displayedWaves`), identifying each epic by `<repo>:<epicId>`. `<epics>` counts non-dropped in-scope epics of the displayed wave scope (`WNN-DEMO` belongs to the wave, not to an epic, and keeps the group at ⏳ until done); splitting one epic across Cooks does not change `<epics>`. `<done>` counts epics meeting the rolling-wave-planning closure conditions, including any required QA record PR, Full evidence on the final candidate, every task `done` or `dropped`, each non-dropped QA task's passing latest re-QA or Pascal's waiver, and every `qa-finding` closed. Count only a verified closure under [Epic closure](sop/cook-closing.md#epic-closure). If triage adds a task or QA rejects an epic, `<done>` recomputes downward. When a wave review opens a new active wave in scope, advance that repository's displayed wave scope; when the final wave review leaves no active wave, retain the completed wave scope through Close
+- **Displayed epic count (`Head Chef <id4> <done>/<epics> epics`):** tracks the displayed wave scope per repository in `watch.toml` (`displayedWaves`), identifying each epic by `<repo>:<epicId>`. `<epics>` counts non-dropped in-scope epics of the displayed wave scope (`WNN-DEMO` belongs to the wave, not to an epic, and keeps the group at ⏳ until done); splitting one epic across Cooks does not change `<epics>`. `<done>` counts epics meeting the rolling-wave-planning closure conditions, including any required QA record PR, Full evidence on the final candidate, every task `done` or `dropped`, each non-dropped QA task's passing latest re-QA or Pascal's waiver, and every `qa-finding` closed. Verify the issue and evidence before counting it. For implementation stacks follow [Epic closure](sop/cook-closing.md#epic-closure). For an Epic without a stack, Head Chef applies E2 at wave review. If triage adds a task or QA rejects an epic, `<done>` recomputes downward. When a wave review opens a new active wave in scope, advance that repository's displayed wave scope; when the final wave review leaves no active wave, retain the completed wave scope through Close
 - **Internal delivery ledger (`watch.toml`):** counts delivered Cook batches over in-scope batch slots for Cook completion and wave-review readiness. A cut batch, or one whose cards were all cut, leaves that ledger count. A stopped thread keeps the count it had. A replaced thread leaves the tree when archived; its replacement takes the slot. Only `⛳ Batch delivered` increments the ledger count. `Batch merged` notice does not. Plan changes and closure retries stay out of that count
 
 ## Messages

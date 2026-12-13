@@ -314,7 +314,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 17. Update the wave table and `Next IDs` in `01-project.md`. Keep the current activation in both the table and the wave files. Regenerate changed graphs before the checks, including for the last wave
 18. Run the [plan checks](#plan-checks). **Checkpoint:** show the PM the demo record of the closed wave first. Then show the QA verdicts, the open findings, the criteria that are not met, the verdicts of step 7 and the changes to the plan structure. Apply the [checkpoint rule](#actors). If the PM refuses, revise the plan and show the checkpoint again
     - After approval, apply the transition. Mark the reviewed wave `implemented` in the file and table, remove its active flag and regenerate its graph. [Activate](#activate-a-wave) the approved next wave only if ready. Otherwise keep the queue inactive and rerun `--hitl plan/waves`. Resolve failures before sync
-19. Sync the plan to GitHub. Keep an Epic open until all [closure conditions](references/state-machines.md#epic), including independent final QA and current Full evidence, hold. Reconcile each issue under E2/E5. In Nachos, route eligible closures to Epic Check. Do the actions of step 7
+19. Sync the plan to GitHub. Keep an Epic open until all [closure conditions](references/state-machines.md#epic) hold. Reconcile each issue under E2/E5. In Nachos, Epic Check closes an Epic with an implementation stack. Head Chef closes an eligible Epic without one at wave review. Do the actions of step 7
 20. Commit, for example `plan: review W01, insert W01B, amend W02`
 21. [Hand off](#hand-off-a-wave) the new active wave if there is one
 
