@@ -107,7 +107,7 @@ A mode's routes run through that mode's SKILL.md.
 - `principle-prove-it-works`: Use before declaring done, before acting on a claim or hypothesis, or when asked to prove something empirically.
 - `recall`: Use only when explicitly invoked as `recall`.
 - `reflect`: Use only when explicitly invoked as `reflect`.
-- `review-loop`: Use when the user says 'review loop', or when codex-loop, cc-loop, ag-loop, or dsf-loop hands over its reviewer.
+- `review-loop`: Use when the user says 'review loop', 'deep review', or 'review-loop deep', or when codex-loop, cc-loop, ag-loop, or dsf-loop hands over its reviewer.
 - `show-me-your-work`: Use when the user invokes `show-me-your-work`, for long-running, autonomous, or multi-phase work, or for work a human will review after stepping away.
 - `swarm`: Use for /swarm, 'swarm this', or parallel coverage, races, gauntlets, and exploration.
 - `tdd`: Use only when explicitly invoked as `tdd`.
