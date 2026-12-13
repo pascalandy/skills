@@ -12,24 +12,33 @@ Use `andy-mode ; docs` for one bounded job. You can batch related changes at the
 2. Inspect project instructions, the target, nearby canonical pages, indexes, maps, frontmatter, links, and backlinks. Identify the strongest evidence and the canonical owner before drafting, merging, or recommending removal.
 3. If the target, current state, dependencies, impact, validation, or relevance of an artifact is unclear, reload `$blast-radius` and use its scope judgment. If sources conflict, follow the stronger evidence. If authority or placement remains ambiguous, preserve the conflict, show the candidates, and ask before editing.
 
-Keep changes within the requested scope and directly affected references. Preserve existing voice, naming, taxonomy, metadata, and link conventions unless the request changes them. Flag assumptions and missing evidence.
+## Fit the document to its purpose
+
+Limit changes to the target and directly affected references. Prefer the existing canonical page. Preserve its structure, voice, terminology, taxonomy, frontmatter, and link conventions unless the request calls for a change. Flag assumptions and missing evidence.
+
+Choose what to emphasize by what the reader needs to do. Adapt the language and detail to the audience.
+
+- **Perform a task** — Give prerequisites, ordered steps, a way to verify success, and when to stop or recover
+- **Look something up** — Lead with the answer and group details by the terms readers search for
+- **Learn** — Walk through a concrete example before introducing variations
+- **Understand a decision** — Record the choice, constraints, alternatives, and consequences
+
+Keep the essentials together. Give each rule one home. Link to optional details where they matter and say when to read them.
+
+When creating, editing, or reviewing instructions or references for agents, use `$writing-for-agents` for wording and validation. Apply skill-specific checks only to skills. Follow the active `docs` mode and this playbook for workflow, checkpoints, exports, Wiki Map checks, and reporting.
 
 ## Capture a change, decision, or artifact
 
 For `ChangeCapture`, `RationaleCapture`, or `ArtifactDocumenter`, gather evidence before drafting.
 
 - Inspect the artifact and existing documentation. In a Git workspace, run `git status --short`, `git diff --stat`, and `git diff` for relevant paths. Include `git diff --cached` when staged changes matter. State when there is no diff or no Git workspace.
-- Look for a relevant `postmortem-*.md`, especially beside related artifacts under the resolved `sdlc-pa` export root. Use any match as required context for lessons, rationale, risks, follow-ups, and cross-references.
 - Identify local filesystem targets, including any separate artifact the user explicitly asks to export through `references/docs/export-artifacts.md`. Before writing, record each target's bounded documentation or workspace root, paths, and ancestor indexes. Preserve the original contents of affected `INDEX.md` files so moves and deletions remain verifiable.
 
 ### Documentation update loop
 
-1. **Target:** Choose the output shape. Prefer an existing canonical document. Compare ownership, evidence, nearby links, and the documentation map before creating a new one.
-2. **Draft:** Write the smallest durable update that explains what changed, why the decision matters, or how the artifact works today.
-3. **Fit:** Preserve the target's structure, headings, frontmatter, and wiki links.
-4. **Ground:** Check claims against the evidence. Leave guesses about intent and future plans out of the facts.
-5. **Polish:** Use (and reload) the `write-with-clarity` route for a light clarity and concision pass without changing documented facts, rationale, scope, or canonical placement.
-6. **Verify:** Apply, propose, or export the update as requested (using `references/docs/export-artifacts.md` only for an explicit separate-artifact request). Check accuracy, canonical placement, duplication, and cross-references against the evidence and documentation map before running the Wiki Map prefilter.
+1. Draft the smallest durable update the evidence supports. Keep guesses about intent and future plans out of the facts.
+2. For agent-only documents, skip `write-with-clarity` and go straight to step 3. For human or mixed audiences, reload and use `write-with-clarity` to tighten the prose while preserving facts, rationale, scope, and placement.
+3. Apply, propose, or export the update as requested. Check accuracy, canonical placement, duplication, and cross-references against the evidence and documentation map before running the Wiki Map prefilter.
 
 ### Wiki Map prefilter after capture
 
