@@ -22,7 +22,7 @@ Pick one, and say which:
 
 Only edit the verification skill's own directory (its SKILL.md, features/, and any harness scripts it owns). Never edit product code during a run: a behavior the map describes that the app no longer does is either doc drift (fix the map) or a product regression (report it, don't paper over it in docs).
 
-Before changing the verification skill, resolve and load `writing-great-skills` through the runtime contract. If the authority cannot be resolved, report the missing dependency and leave the edit gate unmet. This workflow retains feature discovery, live verification, and its outcome contract.
+Before changing the verification skill, resolve and load `writing-for-agents` through the runtime contract. If the authority cannot be resolved, report the missing dependency and leave the edit gate unmet. This workflow retains feature discovery, live verification, and its outcome contract.
 
 ## Pass
 

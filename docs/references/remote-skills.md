@@ -121,7 +121,7 @@ A mode's routes run through that mode's SKILL.md.
 - `tavily`: Use when a request names Tavily, or when `search-online` reaches level 2.
 - `transcript`: Use when the user invokes `transcript`, asks to transcribe YouTube, Zoom, or local audio, or asks to refresh the YouTube cookies or login used by Transcript.
 - `unslop`: Use when communicating directly with the user or writing and editing documents.
-- `writing-for-agents`: Use when creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, or another document agents read.
+- `writing-for-agents`: Use when creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, or another document agents read. Also use for skill evaluations.
 - `writing-great-skills`: Use when creating, modifying, or evaluating a skill.
 
 ### Helpers
