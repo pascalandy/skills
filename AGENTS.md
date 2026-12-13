@@ -4,7 +4,7 @@
 
 ## Change a skill
 
-Before creating, editing, renaming, or removing a skill or its supporting files, follow [writing-great-skills](authoring/matt/writing-great-skills/SKILL.md) using the local [writing-for-agents](authoring/matt/writing-for-agents/SKILL.md). This file decides where the skill lives and how it ships
+Before creating, editing, renaming, or removing a skill or its supporting files, follow the local [writing-for-agents](authoring/matt/writing-for-agents/SKILL.md). This file decides where the skill lives and how it ships
 
 Run `skill-impact` once before the first edit if available in the workspace or skill catalog. Otherwise use this checkout alone
 
