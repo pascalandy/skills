@@ -73,5 +73,5 @@ Within `Findings And Classifications`, prefer explicit labels such as Keep, Merg
 - Do not turn this into metadata, index, or routing repair unless structural issues block consolidation.
 - Do not expand into repo-wide discovery or fresh documentation authoring.
 - If the request is really about frontmatter, indexes, routing, taxonomy, or navigation, hand off to `StructureGovernance`.
-- If the request is really about documenting a concrete change, decision, incident, or artifact, hand off to the `docs` route.
+- If the user wants to document a change, settled decision, or artifact, select a capture mode in [the router](../ROUTER.md). Incident reviews stay outside this route.
 - If the request is really about discovery, scoping, product definition, technical planning, or implementation, hand off to the adjacent SDLC phase instead of stretching this mode.

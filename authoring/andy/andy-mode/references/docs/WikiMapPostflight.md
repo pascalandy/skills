@@ -1,6 +1,6 @@
 # Wiki Map postflight
 
-Run this branch only after the `docs` route has written local documentation, passed its own verification, and detected a Wiki Map candidate. It checks the structure around the completed update without influencing drafting or widening the documentation job.
+Run this branch only after a `docs` capture mode has written local documentation, passed its own verification, and detected a Wiki Map candidate. It checks the structure around the completed update without influencing drafting or widening the documentation job.
 
 ## 1. Freeze the change set
 
@@ -81,7 +81,7 @@ Examples include restoring `date_created`, bumping `date_updated`, fixing an ind
 
 A newly created page at a collection root may move only when the collection index and documentation evidence identify exactly one destination content wiki. Update every link and index entry introduced by the current job as part of that move. If ownership is ambiguous, stop and ask instead of choosing by directory name.
 
-Do not repair existing drift. Report it separately with paths and evidence. Hand broad cleanup to the `docs-cleaner` route only when the user requests that work.
+Report existing drift separately with paths and evidence. Leave it untouched during postflight. Only if the user requests cleanup, start a separate `docs` maintenance job in `DriftRefresh`, `ConsolidationPass`, or `StructureGovernance`.
 
 After any repair, add every newly touched file and path to the cumulative set, resolve its old and new boundaries, and rerun the primary documentation checks plus every affected Wiki Map check. Repeat until the current change is clean or the same finding remains. If a finding repeats, report `blocked` instead of retrying indefinitely. Apply mass-update gates to the cumulative set.
 

@@ -22,7 +22,7 @@ Tie-break rule: if the request mixes governance with stale-content cleanup, stay
 
 ## Core Method
 
-For a detected Wiki Map boundary, use `references/docs-cleaner/WikiMapStructure.md`. The active Wiki Map schema owns structural rules; the generic method below still applies to other documentation.
+Before planning repairs, inspect the target's owning `INDEX.md` and ancestor indexes within the authorized documentation root. If an index's frontmatter contains `kind/wiki` or both `schema_version` and `wiki_type`, read `references/docs/WikiMapStructure.md`. The active Wiki Map schema owns structural rules. For other documentation, use the generic method below.
 
 1. Define the documentation structure under review.
 2. Inspect metadata, indexes, routing paths, taxonomy, and cross-reference integrity.
@@ -73,7 +73,7 @@ Within `Findings And Classifications`, prefer explicit labels such as Valid, Rep
 - Stay focused on structure, metadata, routing, navigation, and governance.
 - Do not turn this into a stale-doc audit when content accuracy is the first blocker.
 - Do not turn this into a deduplication sweep when overlap is the first blocker.
-- Do not author fresh post-change or artifact docs. If governance work reveals that a canonical doc is missing, recommend it and hand the authoring step off to the `docs` route.
+- If a canonical document is missing, recommend a separate capture job for it.
 - If the request is really about stale or outdated content, hand off to `DriftRefresh`.
 - If the request is really about overlap, redundancy, or dead knowledge, hand off to `ConsolidationPass`.
 - If the request is really about discovery, scoping, product definition, technical planning, or implementation, hand off to the adjacent SDLC phase instead of stretching this mode.
