@@ -231,7 +231,9 @@ Follow only your role's steps:
 | 5 | Merge gate, merge and release | Cook, `cook-closing`; Head Chef for `🍽️ Batch ready` |
 | 6 | Closing, remove Cook's worktree, then the Watchdog at run end | Cook and Head Chef, `cook-closing` and `head-chef` |
 
-Head Chef starts [wave review](sop/head-chef.md#product-owner) when due. Repeat steps 0 to 6 for the next ready wave in scope. The [sequence diagram](diagram.md) groups these SOP steps into numbered exchanges. QA runs independently. Its record follows [QA findings](sop/cook-run.md#qa-findings) on its own layer.
+Head Chef starts [wave review](sop/head-chef.md#product-owner) when due. Repeat steps 0 to 6 for the next ready wave in scope. QA runs independently. Its record follows [QA findings](sop/cook-run.md#qa-findings) on its own layer.
+
+For design review only, the [numbered sequence diagram](diagram.md) shows a proposed Epic Check role. Use the roles and steps above for execution.
 
 Batch that opens no PR: its Cook does the work, skips the PR part of step 1 and steps 2 to 5, and reports that choice. Fast track skips docs and both loops: Cook implements every card, adds required release content, then goes to step 4.
 

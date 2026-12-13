@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b201c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<title>W123 · Cook · Epic Check 01</title>
+<style>
+:root {
+  color-scheme: dark;
+  --background: #2b201c;
+  --foreground: #fffaf7;
+  --secondary: #51382c;
+  --muted-foreground: #cebab1;
+  --border: #785849;
+  --accent-ink: #64e3c7;
+  --failure: #ff8c8a;
+}
+@media (prefers-color-scheme: light), print {
+  :root {
+    color-scheme: light;
+    --background: #fff;
+    --foreground: #202228;
+    --secondary: #f4f5f6;
+    --muted-foreground: #585e69;
+    --border: #d5d7df;
+    --accent-ink: #006d5d;
+    --failure: #b32737;
+  }
+}
+body { margin: 12px auto; width: min(96%, 900px); background: var(--background); }
+</style>
+</head>
+<body>
+<main>
+<style>
+section { max-width: 100%; overflow: auto; }
+section:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+svg { width: 100%; min-width: 708px; display: block; margin: auto; }
+text { font: 13px var(--font-sans, system-ui); fill: var(--foreground); text-anchor: middle; }
+.name, .section, .key, .group { font-weight: 650; }
+.section { font-size: 15px; }
+.panel { fill: var(--secondary); stroke: var(--border); }
+.focus { fill: var(--accent-ink); }
+.key { fill: var(--background); }
+.num, .caption { font-size: 12.5px; fill: var(--muted-foreground); }
+.num { font-family: var(--font-mono, monospace); }
+.life { fill: none; stroke: var(--muted-foreground); stroke-opacity: .36; }
+.life.active { stroke: var(--accent-ink); stroke-width: 2; stroke-opacity: .7; }
+.flow, .return { fill: none; stroke-width: 1.5; stroke: var(--foreground); marker-end: url(#arrow); }
+.return { stroke-dasharray: 5 3; }
+.edge { fill: none; stroke: var(--accent-ink); stroke-dasharray: 5 3; }
+.active.flow, .active.return { stroke: var(--accent-ink); marker-end: url(#active); }
+.group, .barrage { fill: var(--accent-ink); }
+.error .edge { stroke: var(--failure); stroke-dasharray: 2 4; stroke-width: 1.6; stroke-linecap: round; }
+.error .group { fill: var(--failure); }
+.label, .group, .caption { paint-order: stroke; stroke: var(--background); stroke-width: 4px; stroke-linejoin: round; }
+.phase .caption { stroke: none; }
+.left { text-anchor: start; }
+.right { text-anchor: end; }
+</style>
+<section tabindex="0" aria-label="Proposed sequence for W123, from Epic E123 to E124">
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="name details">
+  <title id="name">W123 · 🍳 Cook · Epic Check 01</title>
+  <desc id="details"></desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="var(--foreground)"/>
+    </marker>
+    <marker id="active" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="var(--accent-ink)"/>
+    </marker>
+  </defs>
+</svg>
+</section>
+<script>
+const roles = [
+  // Name, center of lifeline, header width
+  ["Pascal", 76, 60],
+  ["Head Chef", 156, 86],
+  ["Cook 1", 240, 68],
+  ["Cook N", 318, 68],
+  ["🍳 Cook · Epic Check 01", 428, 134],
+  ["Reviewers", 552, 91],
+  ["QA 1…N", 652, 80]
+];
+const [pm, chef, cook, other, check, review, qa] = roles.map(([, x]) => x);
+
+// The group bounds include only participating lifelines.
+// A message to the sender's own lifeline is a local action.
+const rows = [
+  ["phase", 0, "Prepare W123", "Rolling Wave Planning"],
+  ["0.1", pm, pm, "Define Epics E123 and E124 and their Tasks"],
+  ["0.2", pm, pm, "Plan each Epic Check and its QA scenarios"],
+  ["0.3", pm, chef, "Run the next Epic"],
+  ["0.4", chef, chef, "Read W123 and select the next ready Epic"],
+  ["0.5", chef, chef, "Plan ready · agent_ready = true"],
+  ["0.6", chef, chef, "Prepare hand-offs and ensure the Watchdog is active"],
+
+  ["phase", 1, "Assign independent work", "Parallel Cooks · E123"],
+  ["1.1", chef, cook, "Assign E123-T01"],
+  ["1.2", chef, other, "Assign E123-T02 and T03"],
+
+  ["phase", 2, "Implement each Task", "Repeat for every Cook"],
+  ["2.1", cook, cook, "Implement each Subtask and run the fast check"],
+  ["2.2", cook, cook, "Finish the Task, run the fast check and open its PR"],
+  ["group", cook, review, "Loop 1 · Each high PR", "Repeat until resolved"],
+  ["2.3", cook, review, "Barrage manic-1 · Adversarial", "Barrage manic-2 · Blast radius"],
+  ["2.4", review, cook, "Findings or approval", "reply"],
+  ["2.5", cook, cook, "Fix and recheck as needed"],
+  ["end"],
+  ["2.6", cook, chef, "T01 implemented · PR open", "reply"],
+  ["2.7", other, chef, "T02 and T03 implemented · PRs open", "reply"],
+
+  ["phase", 3, "Verify and merge E123", "One Epic Check per Epic"],
+  ["3.1", chef, check, "Launch Epic Check 123"],
+  ["3.2", check, check, "Pin the combined revision and its SHA"],
+  ["group", check, review, "Loop 2 · Epic council"],
+  ["3.3", check, review, "Run both barrages in parallel", "Barrage manic-3 · Docs", "Barrage manic-5 · Pristine"],
+  ["3.4", review, check, "Wait for both approvals", "Rejection → 3.9", "reply"],
+  ["end"],
+  ["group", check, qa, "Run in parallel · Same SHA"],
+  ["3.5", check, check, "Run the full check"],
+  ["3.6", check, qa, "Assign QA scenarios"],
+  ["3.7", qa, qa, "Verify acceptance criteria", "and user journeys"],
+  ["3.8", qa, check, "Return verdicts and screenshots", "reply"],
+  ["end"],
+  ["group", cook, check, "Correction loop · Any failure", "", "failure"],
+  ["3.9", check, cook, "Send findings to the owning Cook"],
+  ["3.10", cook, check, "Return the fix after checks and review", "reply"],
+  ["3.11", check, check, "New SHA · Return to 3.2"],
+  ["end"],
+  ["3.12", check, cook, "Merge the approved stack"],
+
+  ["phase", 4, "Close E123", "Reuse the evidence from step 3"],
+  ["4.1", cook, check, "Report the merged revision", "reply"],
+  ["4.2", check, check, "Match the landed tree to the tested tree"],
+  ["4.3", check, check, "Close E123 once all closure conditions hold"],
+  ["4.4", check, chef, "E123 closed · Results and evidence", "reply"],
+  ["4.5", chef, pm, "Report progress", "reply"],
+
+  ["phase", 5, "Continue with E124", "Same wave · W123"],
+  ["5.1", chef, chef, "E124 is next · Return to 0.3"]
+];
+
+const svg = document.querySelector("svg");
+const names = new Map(roles.map(([name, x]) => [x, name]));
+const transcript = [];
+let y = 51;
+let group;
+
+function add(tag, attrs, parent = svg) {
+  const node = document.createElementNS(svg.namespaceURI, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  parent.append(node);
+  return node;
+}
+function text(x, y, value, style = "", parent = svg) {
+  add("text", {x, y, class: style}, parent).textContent = value;
+}
+function box(x, y, width, height, style, parent = svg) {
+  return add("rect", {x, y, width, height, rx: 5, class: style}, parent);
+}
+function headers(top) {
+  for (const [name, x, width] of roles) {
+    box(x - width / 2, top, width, 39, x === check ? "focus" : "panel");
+    if (x === check) {
+      text(x, top + 15, name.split(" · ")[0] + " ·", "key");
+      text(x, top + 30, name.split(" · ")[1], "key");
+    } else text(x, top + 24, name, "name");
+  }
+}
+
+const lines = roles.map(([, x]) => add("path", {class: x === check ? "life active" : "life"}));
+for (const [id, from, to, ...labels] of rows) {
+  if (id === "phase") {
+    const band = add("g", {class: "phase"});
+    box(2, y + 5, 704, 34, "panel", band);
+    text(22, y + 27, from, "name", band);
+    text(47, y + 27, to, "section left", band);
+    text(692, y + 27, labels[0], "caption right", band);
+    transcript.push(from + ". " + to + ".");
+    y += 48;
+    continue;
+  }
+  if (id === "group") {
+    const [title, hint, type] = labels;
+    const frame = add("g", {class: type === "failure" ? "error" : "normal"});
+    const x = from - (from === check ? 62 : 43);
+    const right = Math.min(704, to + (to === check ? 61 : 50));
+    group = {x, right, top: y, rect: box(x, y, right - x, 1, "edge", frame)};
+    text(x + 10, y + 19, title, "group left", frame);
+    if (hint) text(right - 10, y + 19, hint, "caption right", frame);
+    transcript.push(title + ".");
+    y += 30;
+    continue;
+  }
+  if (id === "end") {
+    group.rect.setAttribute("height", y - group.top + 2);
+    group = undefined;
+    y += 11;
+    continue;
+  }
+  const reply = labels.at(-1) === "reply";
+  if (reply) labels.pop();
+  const local = from === to;
+  const height = 40 + (labels.length - 1) * 16;
+  const row = add("g", {"data-step": id, transform: "translate(0 " + y + ")"});
+  const flow = (reply ? "return" : "flow") + (from === check || to === check ? " active" : "");
+  const base = local ? 21 : 15;
+  text(22, base, id, "num", row);
+  let x = (from + to) / 2;
+  let align = "";
+  if (local) {
+    const dir = from < check || id === "3.5" ? 1 : -1;
+    const turn = 18 + (labels.length - 1) * 16;
+    const d = "M" + from + " 7h" + (dir * 24) + "q" + (dir * 6) + " 0 " + (dir * 6)
+      + " 6v" + (turn - 12) + "q0 6 " + (-dir * 6) + " 6h" + (-dir * 24);
+    add("path", {d, class: flow}, row);
+    x = from + dir * 39;
+    align = dir === 1 ? " left" : " right";
+  } else {
+    add("path", {d: "M" + from + " " + (height - 14) + "H" + to, class: flow}, row);
+  }
+  labels.forEach((value, i) => {
+    const style = value.startsWith("Barrage") ? "label barrage" : "label";
+    text(x, base + 16 * i, value, style + align, row);
+  });
+  transcript.push(id + " " + names.get(from) + (local ? "" : " to " + names.get(to)) + ". " + labels.join(". ") + ".");
+  y += height;
+}
+lines.forEach((line, i) => line.setAttribute("d", "M" + roles[i][1] + " 42V" + (y + 2)));
+headers(3);
+headers(y + 2);
+svg.setAttribute("viewBox", "0 0 708 " + (y + 45));
+svg.querySelector("desc").textContent = transcript.join(" ");
+</script>
+</main>
+</body>
+</html>
