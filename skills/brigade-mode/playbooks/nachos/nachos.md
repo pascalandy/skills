@@ -294,13 +294,21 @@ Before launching a role, use its entry in [config.toml](config.toml). Pascal's e
 1. Read your selection with `t3_thread_configure` without `modelSelection`. For Cooks, default to `[cook].agent`. Record requested alternatives with Align choices and use the matching `on-request-*` entry for the named batches or all batches, only for Cooks not yet launched
 2. Resolve aliases with 🧰 fleet: `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias>`. For Pi add `--pi` and, when configured, `--route <pi-route>`. Use the returned `id` (Pi: `pi`) and effort. Only when fleet is absent, use an unambiguous catalog match and its default effort. A role's `reasoning-level` overrides the default
 3. Check the exact ID and options in `orchestrator_capabilities`. Match `instance` to an enabled provider's `driverKind`, not its ID. Use two providers for loop 2 and the parent's provider for the Watchdog. Escalate missing or unsupported selections through the chain before launch
-4. Map effort to Codex `reasoningEffort`, claudeAgent `effort` or Pi `thinking`. Map `service-tier` `standard`/`fast` to Codex `serviceTier` `default`/`priority` or claudeAgent `fastMode` `false`/`true`. Role settings override top-level defaults. Send only supported options. Threads use `modelSelection`; delegates use `target` with `providerInstanceId` instead of `instanceId`. Inherit runtime and interaction modes throughout
+4. Map effort to Codex `reasoningEffort`, claudeAgent `effort`, Pi `thinking` or antigravity `thought_level`. Map `service-tier` `standard`/`fast` to Codex `serviceTier` `default`/`priority` or claudeAgent `fastMode` `false`/`true`. Role settings override top-level defaults. Send only supported options. Threads use `modelSelection`; delegates use `target` with `providerInstanceId` instead of `instanceId`. Inherit runtime and interaction modes throughout
+
+### Neon comparison
+
+Keep the configured Astra and Opus seats by default. When Pascal asks to compare Neon with Opus, Head Chef assigns the comparison at Align. Pair implementation batches of similar scope and risk in plan order within the same repository. Exclude fast track and batches with explicit seat overrides. Give the first batch in each pair the usual seats and the next batch Astra and `[loop-2].comparison-seat`. Leave unpaired batches on the default. Explicit role choices take precedence.
+
+Record each pair and its selections with the Align choices. Keep seat priorities, review rules and the first model fixed. Pass the assignment through launch, replacement and Epic Check. Never add a third seat or switch models for a retry. Escalate unavailable choices before launch.
+
+For the final report, compare the first Loop 2 round of each paired implementation stack. On each subject, compare the second seat's findings with Astra's. Separate new defects from duplicate findings and differences in severity. Use the ledger to report distinct fixes, declines and review time per model, including sample sizes and missing evidence. Different batches limit the comparison.
 
 ## Report
 
 Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the freeze number and frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its [review ledger](sop/cook-run.md#review-ledger), each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. When a `Detail` exceeds what one message takes, e.g. `send_to_user`'s 4000 characters, post it as numbered parts, each starting `Detail · <role and id> (<k>/<n>)`. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
 
-A Report message uses only its field set below. Max 8 lines and 1200 characters, excluding any [Asking Pascal](#asking-pascal) `$feel-me` block. A QA report uses [QA report and handoff](sop/qa.md#report-and-handoff) instead. So does a wave-feedback report, when the repository defines that round. These reports include their pictures inline.
+A Report message uses only its field set below. Max 8 lines and 1200 characters, excluding Head Chef's Detail and any [Asking Pascal](#asking-pascal) `$feel-me` block. A QA report uses [QA report and handoff](sop/qa.md#report-and-handoff) instead. So does a wave-feedback report, when the repository defines that round. These reports include their pictures inline.
 
 Each freeze takes the next freeze number, from 1, even when its heads did not change. A Cook gives the freeze number in `🍽️ Batch ready`, `🔀 Batch merging` and `Readiness withdrawn`, and lists the freeze's PRs and heads in the first two. Head Chef's `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat the freeze number of the ready they answer. Later messages give the range only if needed to identify a partial outcome.
 
@@ -329,7 +337,7 @@ Head Chef → Pascal, in Canadian French. At Align, send Align plan below, follo
 ⚠️ Conflit : <route rule> contre <repository rule> → <decision>, or omit
 Je veux <goal>, pour régler <problem>
 Planification <version> · Vague <wave> · planifiée <version ou inconnue> · validée <version ou inconnue> · <prête pour les agents, or pas prête : <n> points pour toi>
-Épic <E##> (Cook <b>) · <repository> · après <dependencies and blocker reason, or aucun> · en parallèle avec <parallel epics/Cooks, or aucun> · release <oui/non> · cook <Cook model> · revue <reviewer model>
+Épic <E##> (Cook <b>) · <repository> · après <dependencies and blocker reason, or aucun> · en parallèle avec <parallel epics/Cooks, or aucun> · release <oui/non> · cook <Cook model> · revue <Loop 1 et les deux modèles du conseil, paire si comparaison>
 - <task> : <acceptance criterion> → <evidence that will prove it>
 Démo <WNN-DEMO> (Cook <b>) · <repository> · après toutes les tâches de la vague · cook <Cook model>
 QA <q> : teste <tasks> · avant <epics/Cooks that wait on it, or aucun>
@@ -339,7 +347,7 @@ Pour toi : <Pascal-owned tasks>
 
 Head Chef messages Pascal only for an action in Asking Pascal, a requested status or these notices: Align plan, an incident, a merge outcome, a wave review's summary, withdrawal of a Pascal ask, QA start and QA end, each full QA report relayed inline, the wave demo record, the wave-end feedback round under [Wave feedback](sop/head-chef.md#wave-feedback) when the repository defines one, final report and kept folders after cleanup. It never relays that there is nothing to do. A merge or withdrawal notice has at most 3 lines: outcome, PR range and next step. The wave demo notice gives the first line of the record, the record link and the video folder. It shows the screenshots or captures inline when they exist, so that Pascal can review the demo quickly. The summary of a wave review has at most 5 lines: the closed wave and whether its exit criteria are met, the QA verdicts and the open findings, each change to the structure of the plan, the wave that is ready, and the plan PR.
 
-Head Chef records overrides, exceptional calls and authorizations in its Detail. Include it in next allowed message as one `<details>` block after any open `$feel-me` block, with summary `Detail · Head Chef <id4>`. Write settled asks in prose inside it. Message's line limit excludes Detail. For the final report, which summarizes the whole run across all executed waves (deduplicated by `<repo>:<epicId>`), use this template:
+Head Chef records overrides, exceptional calls and authorizations in its Detail. Include it in next allowed message as one `<details>` block after any open `$feel-me` block, with summary `Detail · Head Chef <id4>`. Write settled asks in prose inside it. When a [Neon comparison](#neon-comparison) was requested, include its results in that same Detail block in the final report, even if no pair qualified. For the final report, which summarizes the whole run across all executed waves (deduplicated by `<repo>:<epicId>`), use this template:
 
 ```text
 <⛳ or ⏹️> <done>/<epics> épics livrés : <one-line outcome>
