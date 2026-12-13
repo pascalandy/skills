@@ -14,7 +14,8 @@ Choose by effect, even for a one-line change.
 
 - **Review only** — Leave files unchanged. Check the requested scope against the [best practices](references/checklist.md). For a full review, cover every applicable practice and the instructions the target depends on
 - **Small edit** — If behavior stays the same, edit only the requested wording. Leave unrelated lines alone
-- **Behavior change** — Identify the decision that changes. Check the affected instructions, callers, and examples for conflicts. Cover each changed branch and one case that should stay the same. For example, run short reads locally by default. Delegate them when the caller explicitly requests it
+- **Behavior change** — Before editing, ask which instruction owns the decision. Who acts, what starts and stops the work, and which exceptions take precedence? Check callers, references, and examples for conflicts. Cover each changed branch and one case that should stay the same
+- **Terminology change** — Find the definition and search for both names. Check whether the same actor still makes the same decision under the same conditions. If the answer changes, follow the behavior checks too
 - **New skill or redesign** — Define the trigger, inputs, result, and stopping condition. Use the [best practices](references/checklist.md) to check the whole design. Test the decisions that matter most
 
 Write evaluation scenarios or run agent evaluations only on request. For comparisons, follow [Run evaluations](references/scripts-and-evals.md#run-evaluations) before editing. If the required baseline cannot run, leave the target unchanged, report the blocker, and stop.
