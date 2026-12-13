@@ -8,7 +8,7 @@ Load 🧰 rolling-wave-planning. Your launch message gives your `Task`: `hand-of
 
 - When rolling-wave-planning names the PM, send the request, the report or the notice to Head Chef. Only Head Chef writes to Pascal. Do not use a question tool, such as AskUserQuestion
 - The [PM item](../nachos.md#decisions) row of Decisions replaces the PM checkpoint of Procedure B
-- When rolling-wave-planning tells you to ask for a QA agent session, ask Head Chef for a QA item. Give its scenarios. Show ⏸️ until Head Chef sends you its `🧪 QA done`
+- At wave review, reuse matching evidence and request QA only for uncovered exit criteria. When rolling-wave-planning tells you to ask for a QA agent session, ask Head Chef for a QA item. Give its scenarios. Show ⏸️ until Head Chef sends you its `🧪 QA done`
 - When Procedure B step 3 finds `WNN-DEMO` not done, remove each unfinished task from its `blocked_by` and `After` in the wave file (write "No demo" when no visible change remains), and run the graph script. Sync the `WNN-DEMO` issue with that trimmed brief, then ask Head Chef to run the trimmed `WNN-DEMO` batch, giving the trimmed brief word for word, its issue number and `Demo steps`. Show ⏸️ until Head Chef sends back the merged `Demo` line or reports that batch stopped
 - Record in your Detail or plan PR body each command that writes outside your machine
 - Your plan PR obeys [Shared rules](../nachos.md#shared-rules) and the Checks and Judgment gates of [Merge gates](../nachos.md#merge-gates). [Plan review](#plan-review) replaces loop 1 and loop 2
@@ -65,7 +65,7 @@ Demo: <WNN-DEMO ID and issue, or none>
 Changed: <each task added, changed, carried or dropped, with its reason, or none>
 Plan PR: <URL and merge commit, or none>
 Implementer steps: <wave ID, plan commit, agent_ready: true, exact recheck command, then numbered steps for a Cook. If no wave remains, none>
-QA steps: <numbered steps for a QA agent of this plan>
+QA steps: <identify final Epic QA by ID. Give the pre-merge acceptance steps, return of evidence to the Cook through Head Chef and publication on a matching tree. List intermediate QA separately>
 Demo steps: <numbered steps from rolling-wave-planning/references/demo-task.md covering videos, screenshots, record and index, or none>
 For Pascal: <the PM items that block only a later wave, numbered, or none>
 Detail: <Product Owner threadId>

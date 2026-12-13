@@ -142,6 +142,10 @@ def _relatives(
 def _role(title: str) -> Role:
     role_title = re.sub(r"^[^\w]*", "", title)
 
+    epic_check = re.match(r"Cook · Epic Check (\d+)", role_title)
+    if epic_check:
+        return "production", "cook4-1", f"Cook · Epic Check {epic_check[1]}", "cooks"
+
     cook = re.match(r"Cook (\d+)\.(\d+)", role_title)
     if cook:
         batch, number = cook.groups()

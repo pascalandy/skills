@@ -1,29 +1,22 @@
-# CU1. Batches under one Head Chef
+# W123 · Numbered sequence diagram
 
-For Pascal designing the route in VS Code. The roles chart shows who talks to whom; the [Process](nachos.md#process) table of `nachos.md` gives the steps.
+This sequence gives **🍳 Cook · Epic Check 01** responsibility for verifying and merging an Epic. The agent number stays separate from the Epic ID. Cook 1 owns the E123 stack while Cook N works on an independent Epic. E124 is the next eligible Epic. Only the Product Owner closes issues for completed Epics at wave review.
 
-A CU is a use case showing the process between Pascal and the threads. When a role or a link between roles changes, update this chart. Agents executing SOPs do not read this file.
+[Editable HTML and SVG](epic-check.html) · [Full-resolution screenshot](epic-check.png)
 
-## Roles
+![W123. Cooks implement E123 and pass it to Epic Check. Epic Check gets both Loop 2 approvals, then Head Chef launches independent QA. After QA passes, Epic Check runs discretionary Full, corrects failures through QA again, merges under the gates and hands off. Head Chef continues at 0.3 with E124; the Product Owner closes the Epic at wave review.](epic-check.png)
 
-```mermaid
-flowchart LR
-    accTitle: Who talks to whom
-    accDescr: Pascal talks only to the Head Chef. The Head Chef launches the Product Owner, the Cooks, the QA agents and the Watchdog. A reviewer answers the Cook or the Product Owner that delegated it. The Watchdog wakes a thread whose last turn failed and alerts the Head Chef.
-    PM["Product Manager<br>Pascal, human in the loop"] <-->|"$feel-me questions, answers"| HC[Head Chef]
-    subgraph Roles
-        PO[Product Owner]
-        C[Cook]
-        R[Reviewer]
-        Q[QA agent]
-        W[Watchdog]
-    end
-    HC <-->|"plan tasks, PM items"| PO
-    HC <-->|"batches"| C
-    HC <-->|"QA items"| Q
-    C <-->|"loop 1, loop 2"| R
-    PO <-->|"plan reviews"| R
-    W -->|"failed turn, end without report"| HC
-```
+## Reading the sequence
 
-The chart omits optional tool-call delegates for Head Chef and Cooks, and Watchdog wakes after failed turns.
+- **2.3–2.5** cover Loop 1 for a high PR. The two [barrages](../../references/glossary.md#barrages) check the change and its blast radius
+- **3.1–3.4** hand off the same closing slot and worktree to Epic Check, then run both Loop 2 seats on the complete stack
+- **3.5–3.8** Head Chef launches independent QA after Loop 2. Once QA passes with evidence, Epic Check runs discretionary Full on the same candidate
+- **3.9–3.11** keep fixes with Epic Check, the sole writer after the hand-off. Refresh docs, tests and required reviews, then repeat QA before Full. A blocked run holds advancement
+- **3.12** merges only after all required gates pass on that revision. **4.1–4.5** compare actual landed work with the verified integration, publish QA evidence without replay, certify delivery and hand off. A mismatch holds closure
+- **5.1** Head Chef continues at 0.3 with E124 in the same wave. Only the Product Owner closes the Epic at wave review; F5 remains separate
+
+## Scope
+
+The [Nachos roles](nachos.md#roles) and [QA procedure](sop/head-chef.md#final-epic-qa) govern a run. The example follows the standard path. Mandatory earlier checks, recorded QA waivers and permitted fast-track skips follow the procedure.
+
+To refresh the screenshot, open the HTML in Chromium in dark mode at a viewport width of 924 CSS pixels and a device scale factor of 2. Capture the full page as `epic-check.png`. Check the literal Epic Check title, scoped green groups, red failure path, barrage labels and return arrows before replacing the image.

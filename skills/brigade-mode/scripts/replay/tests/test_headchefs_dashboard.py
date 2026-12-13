@@ -22,6 +22,20 @@ if TYPE_CHECKING:
 CLI = Path(__file__).resolve().parents[1] / "headchefs_dashboard.py"
 
 
+def test_epic_check_keeps_the_successor_in_production(tmp_path: Path) -> None:
+    with closing(_brigade(tmp_path / "statev2.sqlite")) as db:
+        db.execute(
+            "update orchestration_v2_projection_threads set title=? where thread_id='cook-b'",
+            ("🍳 Cook · Epic Check 01",),
+        )
+        db.commit()
+        chart = snapshot.capture(db, captured=_local("12:17"))["chefs"][0]["chart"]
+
+    assert chart.get("workers") == {"cooks": (45 + 12) * 60_000, "qa": 0}
+    production = next(row for row in chart["rows"] if row["style"] == "production")
+    assert "Cook · Epic Check 01" in {item["label"] for item in production["items"]}
+
+
 def test_cook_keeps_head_chef_active_without_entering_their_time_total(
     tmp_path: Path,
 ) -> None:
