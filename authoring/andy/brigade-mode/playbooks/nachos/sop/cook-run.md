@@ -49,7 +49,8 @@ Plan: <goal, every card's acceptance criteria and batch threat model>
 Evidence: <evidence you claim for the acceptance criteria in the subject>
 Docs: <doc layers, top docs PR or no-docs decision; loop 2 only>
 Epic: <for loop 2 only: the Outcome line of the epic from the Plan, and the PRs of the epic that earlier batches merged>. Check that the subject and those PRs together deliver this Outcome.
-Score: for loop 2 only, end your reply with a score out of 10 for the subject.
+Findings: for each stable ID give the Manic angle, severity, location, evidence, consequence and smallest fix. Distinguish observed results from predictions. Return CHANGES for any open blocker or should.
+Score: for loop 2 only, give a score out of 10 separately from the verdict. It never determines approval.
 Loop 1 ledgers: <each PR's loop 1 ledger; loop 2 only>
 Angles: read <absolute playbook path>/sop/manic-1.md and sop/manic-2.md for loop 1, or sop/manic-3.md and sop/manic-5.md for loop 2. Cover both assigned angles within this round's scope. Report what you checked even when you find nothing.
 Priority for loop 2: <first seat: manic-3, Epic Outcome and docs | second seat: manic-5, simplicity and tests>.
@@ -59,10 +60,18 @@ Rules: <rules.md path, plus additions>. Read and follow it.
 Work folder: <absolute path>
 ```
 
-4. Save each reviewer's reply verbatim in your work folder as `loop-<n>-<k>.md`, with the reviewed head SHA on its first line, then answer each round's findings as review-loop says, via [Fix](#fix). "The user" in review-loop is Head Chef: send a dispute with both sides and apply its decision under [Decisions](../nachos.md#decisions). Done when every reply is saved and every finding has a ledger outcome
-5. Loop 2 ends APPROVE only when both seats have no open `blocker` or `should` and each reaches `pass-score`. Write each seat's score for each round in the top PR using the score table of 🧰 council. Record rounds, ledger and outcome in Detail. At budget or dispute in either loop, pause before advancing. Give both positions to Head Chef under [Decisions](../nachos.md#decisions). Record the decision for this diff. Advance only if Head Chef documents that the gate purpose holds, or rework within remaining budget. Otherwise hold for replanning. Never relabel a dispute as approval or reset a spent budget. Permission to proceed to QA cannot authorize merge
+4. Save each reviewer's reply verbatim in your work folder as `loop-<n>-<k>.md`, with the reviewed head SHA on its first line, then answer each round's findings as review-loop says, via [Fix](#fix). "The user" in review-loop is Head Chef: send a dispute with both sides and apply its decision under [Decisions](../nachos.md#decisions). Use the [review ledger](#review-ledger) for both loops. Done when every reply is saved and every finding has a ledger outcome
+5. Require explicit APPROVE from each required reviewer and no open `blocker` or `should` in the combined ledger. Treat APPROVE with an open finding of either severity as CHANGES. A low or missing score alone never blocks or starts a round. For Loop 2 use only the score table format of 🧰 council on the top PR, recording `no score` for a missing score. At budget or dispute in either loop, pause before advancing. Give both positions to Head Chef under [Decisions](../nachos.md#decisions). Record the decision for this diff. Advance only if Head Chef documents that the gate purpose holds, or rework within remaining budget. Otherwise hold for replanning. Never relabel a dispute as approval or reset a spent budget. Permission to proceed to QA cannot authorize merge
 
 Each round reads its recorded SHAs → both loops can run at once. Apply fixes after their active rounds return. Failed or interrupted round is not approval: read its thread with `t3_thread_read` using its `childThreadId`, cancel it, confirm it stopped, start a fresh round with the ledger. Isolation failure goes to Head Chef for repair.
+
+### Review ledger
+
+In Detail, record the loop, round, base and head, seat, executed model and effort, verdict and review time when available. Mark unknown values explicitly. Keep one row per distinct defect.
+
+`ID | seat and original ID | Manic angle | severity | location and evidence | Cook decision and reason | fix SHA or PR edit | verification and status`
+
+Namespace local IDs by seat and subject. When reports describe the same defect, keep one ID with all sources and their original severities. Count the fix once. Preserve the ID across rounds and hand-offs. Close a finding only on evidence. Record unresolved findings and failed attempts even when no fix lands.
 
 ## Docs
 

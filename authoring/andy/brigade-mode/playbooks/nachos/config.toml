@@ -33,4 +33,3 @@ seats = [
   { instance = "codex", model = "astra" },
   { instance = "claudeAgent", model = "opus" },
 ] # Cook: one reviewer for each seat in each round
-pass-score = 8.5 # Cook: lowest score out of 10 that each seat gives for APPROVE

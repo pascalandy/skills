@@ -298,7 +298,7 @@ Before launching a role, use its entry in [config.toml](config.toml). Pascal's e
 
 ## Report
 
-Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the freeze number and frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its ledger of fixed, declined and disputed findings with reasons, each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. When a `Detail` exceeds what one message takes, e.g. `send_to_user`'s 4000 characters, post it as numbered parts, each starting `Detail · <role and id> (<k>/<n>)`. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
+Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the freeze number and frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its [review ledger](sop/cook-run.md#review-ledger), each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. When a `Detail` exceeds what one message takes, e.g. `send_to_user`'s 4000 characters, post it as numbered parts, each starting `Detail · <role and id> (<k>/<n>)`. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
 
 A Report message uses only its field set below. Max 8 lines and 1200 characters, excluding any [Asking Pascal](#asking-pascal) `$feel-me` block. A QA report uses [QA report and handoff](sop/qa.md#report-and-handoff) instead. So does a wave-feedback report, when the repository defines that round. These reports include their pictures inline.
 
@@ -314,7 +314,7 @@ For clock times in messages and Details, follow [Report times](../../SKILL.md#re
 🍽️ Batch ready · freeze <n> · Cook <b>.1 <id4>
 PR: #<n> <sha> · #<n> <sha>, checks <state>
 Gates: <the doubted gate or open hard stop and your recommendation, or all pass>
-Loops: loop 1 APPROVE on <n>/<high PRs> high PRs, <low PRs> low, loop 2 <end> at <each seat's score>; <fixed> fixed (<l1> by loop 1, <l2> by loop 2), <declined> declined
+Loops: loop 1 APPROVE on <n>/<high PRs> high PRs, <low PRs> low, loop 2 <end>, scores <each seat's score or no score>; <fixed> fixed (<l1> by loop 1, <l2> by loop 2), <declined> declined
 Not confirmed: <what and the command that would confirm it, or none>
 Confidence: <level, evidence and remaining risk>
 Detail: <Cook threadId, read with t3_thread_configure without arguments>
