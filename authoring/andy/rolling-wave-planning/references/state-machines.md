@@ -164,6 +164,8 @@ States in the wave file: `todo`, `done`, `dropped`, `carried→WNN`. A human tas
 
 ## QA task
 
+[Final epic QA](qa-task.md#final-epic-qa) tests the closing revision before merge. Its attempts do not assign the issue, release a dependency or set a verdict. Q2 and Q3 record the matching result after the verified issues close. Intermediate and single-task QA use Q2 before testing.
+
 States as a task. A `done` QA task has one verdict: `accepted`, `accepted-with-findings` or `rejected`. The first two are passing verdicts. A QA task that is not `done` has the verdict `—`.
 
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
@@ -208,6 +210,7 @@ States of the epic issue: open, open with `needs-replan`, and closed.
 2. Each QA task that is not `dropped` has a verdict
 3. Each `rejected` QA task has a re-QA task. When that re-QA task is `rejected` too, it has its own re-QA task. The last QA task of that chain has a passing verdict, or the PM waived it
 4. Each `qa-finding` issue is closed
+5. The [full check](wave-file.md#verification-scope) passed for the final revision of the epic. Verify the recorded revision and every required result again at closure. A new head or more work on the epic requires fresh proof. A fast pass alone cannot close the epic
 
 Only the PM can waive a QA task or a finding. The PO logs each waiver as a decision. A waiver stands for a passing verdict in conditions 2 and 3, and a waived finding is closed.
 
@@ -250,4 +253,5 @@ The models are in `scripts/tests/model/`, beside this skill. `Wave.tla` has two 
 - Run them with `just check --only rolling-wave-models` in the repository of this skill
 - Each scenario checks the invariants and the properties that its config names
 - `--next` is not in a model: fixtures test it. Its condition for Procedure B is the condition that `Wave.tla` checks with `RTransitive`
+- The actors check pre-merge evidence at Q2 and full-check evidence at E2. The models do not check commands, revisions or CI results
 - The models do not have: a QA session that ends, discoveries, more than one epic, more than one QA agent, two Product Owner sessions at the same time, the wave of a fix task whose reproduction fails, the independence of the QA session, the content of a brief, and the plan checks
