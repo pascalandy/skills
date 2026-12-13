@@ -164,21 +164,21 @@ States in the wave file: `todo`, `done`, `dropped`, `carried→WNN`. A human tas
 
 ## QA task
 
-[Final epic QA](qa-task.md#final-epic-qa) tests the closing revision before merge. Its attempts do not assign the issue, release a dependency or set a verdict. Q2 and Q3 record the matching result after the verified issues close. Intermediate and single-task QA use Q2 before testing.
+[Final epic QA](qa-task.md#final-epic-qa) proves the closing candidate before merge without changing the QA issue. Once tested issues close and the QA task is [ready](#ready), independent QA publishes matching evidence and verdict without repeating scenarios. Proof does not assign the issue, release a dependency or set a verdict. Intermediate and single-task QA use Q2 before testing.
 
 States as a task. A `done` QA task has one verdict: `accepted`, `accepted-with-findings` or `rejected`. The first two are passing verdicts. A QA task that is not `done` has the verdict `—`.
 
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|
 | Q1 | none → `todo` | PO | [Which QA tasks to plan](../SKILL.md#which-qa-tasks-to-plan), or a re-QA task after `rejected` | Sub-issue with the label `qa` | actor | `RReQa` |
-| Q2 | `todo` → in work | QA agent | The QA task is [ready](#ready). The session has no implementation context for the tasks that it tests | Assignee | `--ready` | `RQaBlocked` |
-| Q3 | in work → `done` with a verdict | QA agent | The report is on the issue. A `rejected` verdict has one finding or more | One verdict label. The issue closes, unless Q4 applies | graph | `RRejectedFinding` |
+| Q2 | `todo` → in work | QA agent | The QA issue is [ready](#ready). The independent agent claims it for publication of final QA or for ordinary testing | Assignee | `--ready` | `RQaBlocked` |
+| Q3 | in work → `done` with a verdict | QA agent | The report and findings are on the claimed issue. A `rejected` verdict has one finding or more | One verdict label. The issue closes, unless Q4 applies | graph | `RRejectedFinding` |
 | Q4 | `done` with `rejected` → its issue stays open | QA agent | A task names the QA task in `blocked_by` | The issue stays open, with `qa:rejected` | `--ready` | `RKeepOpen` |
 | Q5 | Q4 → issue closed | PO | The last QA task of its chain of re-QA tasks has a passing verdict, or the PM waived it | The issue closes | actor | `RPoCloses` |
 | Q6 | `todo` → `dropped` | PO | The PM waives the QA task, or its epic is dropped. The same commit removes it from each `blocked_by` | The issue closes as not planned | graph | `RDropCleans`, `RWaivedCounts` |
 | Q7 | `todo` → `carried→WNN` | PO, in a wave review | It has no verdict | The wave label changes | graph | `RCarry` |
 
-- A QA task in work that has no verdict goes back to `todo` as a task does: the Coordinator releases it (row T10 of [Task](#task))
+- Proof attempts do not change QA task state. A QA task in work that has no verdict goes back to `todo` as a task does: the Coordinator releases it (row T10 of [Task](#task))
 - The re-QA task of a `rejected` QA task is a later QA task of its epic, and its `verifies` names the fix tasks. It replaces the rejected QA task in each `blocked_by` that names it (`RReplace`)
 - A triage adds a task to the `verifies` of a QA task only while that QA task is `todo` and no QA agent has it. A verdict covers the tasks that the QA agent tested
 - A verdict never changes. A second test of the same work is a new QA task
@@ -204,15 +204,16 @@ When the PM waives the finding of a `rejected` QA task that has no re-QA task, t
 
 States of the epic issue: open, open with `needs-replan`, and closed.
 
-**Epic closure rule:** an epic closes when all these conditions are true:
+**Epic closure rule:** the Product Owner closes an Epic at wave review and reopens it whenever E5 applies. Closure requires all these conditions:
 
 1. Each task is `done` or `dropped`
 2. Each QA task that is not `dropped` has a verdict
 3. Each `rejected` QA task has a re-QA task. When that re-QA task is `rejected` too, it has its own re-QA task. The last QA task of that chain has a passing verdict, or the PM waived it
 4. Each `qa-finding` issue is closed
-5. The [full check](wave-file.md#verification-scope) passed for the final revision of the epic. Verify the recorded revision and every required result again at closure. A new head or more work on the epic requires fresh proof. A fast pass alone cannot close the epic
+5. Independent final QA passed (or Pascal waived the specified QA) and the [Full check](wave-file.md#verification-scope) passed on the final revision. Verify recorded revision, evidence, command and every required result again at closure. A new head or more work on the Epic requires fresh proof. A fast pass alone cannot close the Epic
+6. Each required QA record PR is merged, and its contents match the published evidence
 
-Only the PM can waive a QA task or a finding. The PO logs each waiver as a decision. A waiver stands for a passing verdict in conditions 2 and 3, and a waived finding is closed.
+Only the PM can waive a QA task or a finding. The PO logs each waiver as a decision. A waiver stands for a passing verdict in conditions 2 and 3; it never waives the Full check. A waived finding is closed.
 
 | ID | From → To | Actor | Guard | Signal | Held by | Rule |
 |---|---|---|---|---|---|---|
@@ -253,5 +254,5 @@ The models are in `scripts/tests/model/`, beside this skill. `Wave.tla` has two 
 - Run them with `just check --only rolling-wave-models` in the repository of this skill
 - Each scenario checks the invariants and the properties that its config names
 - `--next` is not in a model: fixtures test it. Its condition for Procedure B is the condition that `Wave.tla` checks with `RTransitive`
-- The actors check pre-merge evidence at Q2 and full-check evidence at E2. The models do not check commands, revisions or CI results
+- The model's Q2 is the QA issue claim after dependencies close. It does not model the pre-merge proof run, which leaves issue state untouched. E2 checks full-check evidence; models do not check commands, revisions or CI results
 - The models do not have: a QA session that ends, discoveries, more than one epic, more than one QA agent, two Product Owner sessions at the same time, the wave of a fix task whose reproduction fails, the independence of the QA session, the content of a brief, and the plan checks

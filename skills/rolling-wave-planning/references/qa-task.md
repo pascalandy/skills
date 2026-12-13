@@ -7,12 +7,20 @@ For any interruption after the GUI reservation and before the QA issue has its v
 
 ## Final epic QA
 
-The Coordinator requests this pass when the closing revision contains all in-scope tasks, including earlier merged work. The implementer runs the full check on the same revision. A PM waiver follows the existing waiver rules. Keep repository requirements for a deployed environment or separate checks.
+The Coordinator requests independent QA after the required reviews, when one pinned candidate includes all in-scope tasks and earlier deliveries. Keep the QA issue unclaimed until publication. The issue's `verifies` dependencies still protect downstream work. Keep the [repository's required ordering](wave-file.md#verification-scope).
 
-1. Before merge, use a fresh QA session with the brief, pinned revision, tree ID and test environment. Check independence, all `needs`, access, and coverage of each task in `verifies`. Work on a detached checkout of that revision. Leave the QA issue unclaimed and its verdict unset until [Ready](state-machines.md#ready) holds
-2. Use steps 1 and 4–8 of [QA task execution](#qa-task-execution) on this revision in place of the default branch. Verify every acceptance item and the cross-task scenarios. Capture the report and durable evidence as in step 10. Clean up, confirm evidence transfer and release the reservation as in steps 12–13. Defer issue writes. Report any blocker without a pass
-3. Send the verdict, tested SHA, tree ID, evidence and any reproductions through the Coordinator to the implementer. On failure, hold the merge. The implementer fixes the work, refreshes the full check and requests independent QA on the new revision. Keep each attempt. Escalate a scope change or two consecutive rejections to the PM. Never overwrite a published verdict
-4. Require a passing full check and a passing verdict on the same final revision before the closing merge. A recorded PM waiver can replace only the QA verdict. Keep all other gates. A change to the candidate invalidates both. Once the QA issue is ready, an independent QA agent performs steps 1–3, compares the landed tree with the tested tree and verifies that the scenarios, environment and evidence still match. For a match, publish the saved report and finish steps 9–15 without repeating tests, cleanup or transfers already completed. Include both SHAs. Keep required finding rechecks. If the result cannot be matched, hold closure and run steps 4–15 on the landed revision for the changed or unverified scope
+### Before merge
+
+1. Start a fresh QA session on the assigned machine with the brief, acceptance criteria, SHA, tree ID and environment. Exclude anyone who wrote or reviewed this work. Check the prerequisites and use a detached checkout of that revision. Reserve the GUI and relay the start notice as in [execution](#qa-task-execution) steps 1 and 5. Parallel agents need separate machines
+2. Test the scenarios, acceptance criteria, targeted checks and edge cases on that revision. Use the evidence and cleanup requirements of steps 10 and 12–13 below. Transfer the durable report, confirm readback and release the reservation. During this pass, including a failed prerequisite, make no issue writes. Send the result, reproductions, tested identity and evidence through the Coordinator to the closing implementer
+3. A blocker or missing evidence pauses the attempt until the Coordinator clears it. Preserve matching results on an infrastructure retry. On rejection, hold the merge and send the findings back for correction. Count one rejection per completed attempt across all agents. After two consecutive rejections or a scope change, stop for a PM decision through the Coordinator. Reset the counter only on a pass or a recorded decision authorizing another attempt. Keep this separate from published verdicts under E3/E4
+4. Only after every required QA result passes (`accepted` or `accepted-with-findings`) or the PM records a waiver for that scope, the closing implementer runs Full or verifies a still-valid required earlier result. Preserve outstanding findings. Require passing Full evidence on the final candidate even with a QA waiver. Before another QA pass after a fix, rerun fast checks, each available targeted check that failed and applicable reviews. A new head requires fresh QA and Full evidence in that order, subject to mandatory repository gates
+
+### After merge
+
+Compare the actual integration with the tested revision. Require matching trees on an unchanged base. For a permitted advance on unrelated paths, verify the predicted integration tree, identical change set, unchanged tested inputs, scenarios and environment. On uncertainty, hold closure and obtain fresh evidence for changed or unverified work. Keep any required post-merge testing. Do not claim that publishing a report satisfies such a test.
+
+Once [ready](state-machines.md#ready), an independent QA agent claims the issue, records both revisions, files remaining findings and publishes the saved report, verdict and issue state under steps 9 and 13–15. Read back the result. Pure publication repeats no GUI reservation, test or transfer. On interruption reconcile existing writes before retrying. Never overwrite a published verdict. Use a separate run for required finding reproductions on the default branch under step 11 and F5.
 
 ## QA task execution
 
@@ -28,7 +36,7 @@ For final epic QA, follow the sequence above. For intermediate or single-task QA
 6. Before you read a diff or a PR discussion, do each QA scenario on the default branch. Drive the `plan/qa.md` rows that the scenarios cite, in the order of their `After` column. When a verification skill exists, drive the app with it
 7. Run each acceptance item of each tested task, and the `Verify` command, on the default branch
 8. Examine the edge cases near the scenarios
-9. Open one issue for each finding, as [Findings and verdicts](../SKILL.md#findings-and-verdicts) says. A `rejected` verdict has one finding or more
+9. Record each finding in the report and open its issue, as [Findings and verdicts](../SKILL.md#findings-and-verdicts) says. A published `rejected` verdict has one finding or more
 10. Prepare the QA report and capture its evidence before cleanup. Keep the GUI reservation through the end notice. The report contains:
     - A summary of 3 lines for the PM: outcome and tested scope; verdict and failed steps; findings and next action
     - The scenarios that you ran

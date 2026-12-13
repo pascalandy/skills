@@ -143,7 +143,7 @@ gh issue list --state all --limit 1000 --json number,state,stateReason,labels,as
 ```
 
 - To make the first plan from a business case, follow **Procedure A**
-- When each task of the active wave is finished, dropped, stopped by a `needs-replan` or `0-impediment` label, or blocked, directly or through other tasks, by a stopped task or by a QA task, follow **Procedure B**. Do not wait for the QA tasks
+- When each task of the active wave is finished, dropped, stopped by a `needs-replan` or `0-impediment` label, or blocked, directly or through other tasks, by a stopped task or by a QA task, follow **Procedure B**. Do not wait for QA to review the wave, but keep any Epic open until its final QA and Full evidence meet the closure rule
 - When a `discovery`, `qa-finding` or `needs-replan` issue is open, follow **Procedure C**
 - To do a QA task, or to check again a finding that has the label `qa-recheck`, follow [QA task](references/qa-task.md)
 - To do a demo task, follow [Demo task](references/demo-task.md)
@@ -315,7 +315,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 16. Set the task limits and the QA limits again from the PR sizes and the rejection rate of the closed wave
 17. Update the wave table and `Next IDs` in `01-project.md`
 18. **Checkpoint:** show the PM the demo record of the closed wave first. Then show the QA verdicts, the open findings, the criteria that are not met, the verdicts of step 7 and the changes to the plan structure. Continue only when the PM approves. If the PM refuses, revise the plan and show the checkpoint again
-19. Sync the plan to GitHub. Check [verification scope](references/wave-file.md#verification-scope) and the other [epic closure conditions](references/state-machines.md#epic) before closing each epic issue. Do the actions of step 7
+19. Sync the plan to GitHub. Keep an Epic open until all [closure conditions](references/state-machines.md#epic), including independent final QA and current Full evidence, hold. The Product Owner alone closes it under E2/E5. Do the actions of step 7
 20. Commit, for example `plan: review W01, insert W01B, amend W02`
 21. [Hand off](#hand-off-a-wave) the new active wave
 
@@ -407,13 +407,13 @@ For each open `discovery` or `qa-finding` issue that has no task, the Product Ow
 
 ## Quality assurance
 
-The implementer owns the fast and full checks. The QA agent independently verifies each acceptance criterion and returns the verdict and evidence to the implementer through the Coordinator. CI and author checks cannot supply that verdict.
+The implementer owns the fast checks and Full. Independent QA verifies each acceptance criterion before discretionary Full and returns its verdict through the Coordinator. Mandatory repository gates keep their required order. The QA issue stays untouched until it is ready for publication.
 QA is a test by the QA agent, on the QA machine, with no implementation context.
 QA is not UAT: see [Actors](#actors).
 
 ### Which QA tasks to plan
 
-- **For each epic (default):** a final QA task tests all the tasks of the epic against the `Traces` of the epic. Plan [final epic QA](references/qa-task.md#final-epic-qa) on the combined revision before merge, alongside the full check. Give the QA brief the acceptance items, scenarios and expected results
+- **For each epic (default):** a final QA task tests all the tasks of the epic against the `Traces` of the epic. Plan [final epic QA](references/qa-task.md#final-epic-qa) on the combined candidate before merge. Give the QA brief the acceptance items, scenarios and expected results
   - At least one QA scenario of the final QA task goes through more than one task. The acceptance items of one task alone do not cover that scenario
 - **Intermediate:** when an epic has more than 5 tasks or more than 2 graph batches, add a QA task after its first slice that a user can see
 - **For one task (exception):** only for high risk, add a QA task with `"verifies": ["E04-T03"]` and the title `QA: <task title>`
@@ -477,7 +477,7 @@ QA proves the work to the agents. The demo task tells the PM what to watch: what
 Do these checkpoints in Procedure A and at each wave review. A mandatory checkpoint whose trigger is true adds its task, unless the PM waives it. An optional checkpoint adds its task only when the PM chooses it. Log each waiver as a decision.
 
 - **CI baseline** (always, the first task of W01): a chore task writes the agent file, a `justfile` and a lefthook pre-commit configuration.
-  - Document how to run [fast and full checks](references/wave-file.md#verification-scope). A new project can start with one complete `just check` for both. `just signoff` refuses a dirty tree, runs the required checks on the pushed HEAD, and posts a green status with `gh signoff`
+  - Document how to run [fast and full checks](references/wave-file.md#verification-scope), including the task-specific fallback when no fast recipe exists. `just signoff` refuses a dirty tree, runs the required checks on the pushed HEAD, and posts a green status with `gh signoff`
   - Each pre-commit hook calls a `just` recipe. Each recipe is one line. The logic is in scripts
   - Each agent task after the CI baseline is `blocked_by` it. Use task-specific proof for the baseline itself and for human tasks
 - **CI mature** (optional: when `just check` is slow, or the project has more than one contributor or makes releases, the PM chooses): `just check` selects checks from changed files, `--only NAME` runs one check and a separate command or flag runs the full suite. `just merge` squash-merges a PR only at the head SHA that has a green signoff. Add a GitHub Actions runner only for a mature private repository with more than one contributor or with releases
