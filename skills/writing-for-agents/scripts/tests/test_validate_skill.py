@@ -237,6 +237,58 @@ def test_warnings_fail(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     )
 
 
+@pytest.mark.parametrize("entry", ["[a](playbooks/a.md)", "`playbooks/a.md`"])
+def test_flat_route_checks_its_own_references(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], entry: str
+) -> None:
+    root = skill(
+        tmp_path,
+        f"Read {entry} and [shared](references/shared.md).\n",
+        files={
+            "playbooks/a.md": (
+                "[guide](../references/a/guide.md#start) and `references/a/detail.md`\n"
+                "[shared](../references/shared.md) and `../references/a/missing.md`\n"
+                "`references/<route>/example.md` and `other/references/test.md`\n"
+                "```\n`references/a/example.md`\n```\n"
+            ),
+            "references/shared.md": "# Shared",
+            "references/a/guide.md": "[detail](detail.md)",
+            "references/a/detail.md": "[guide](guide.md) and [gone](gone.md)",
+        },
+    )
+    code, findings = run(capsys, root)
+    assert code == 1
+    assert len(findings) == 2
+    assert "playbooks/a.md:2: error: BP_12" in findings[0]
+    assert "references/a/detail.md:1: error: BP_12" in findings[1]
+
+
+def test_another_route_cannot_adopt_an_orphan(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(
+        tmp_path,
+        "Read `playbooks/a.md` or [b](playbooks/b.md).",
+        files={
+            "playbooks/a.md": "`references/b/private.md`",
+            "playbooks/b.md": "# B",
+            "references/b/private.md": "# Private",
+        },
+    )
+    code, findings = run(capsys, root)
+    assert code == 1
+    assert len(findings) == 2
+    assert "playbooks/a.md:1: warning: BP_01" in findings[0]
+    assert "references/b/private.md:1: warning: BP_01" in findings[1]
+
+
+def test_inline_paths_in_ordinary_examples_are_not_links(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = skill(tmp_path, "Example: `references/example.md` and `docs/other.md`.")
+    assert run(capsys, root) == (0, [])
+
+
 @pytest.mark.parametrize(
     ("source", "target", "destination", "level"),
     [
