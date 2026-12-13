@@ -29,12 +29,12 @@ Choose actual rollout tiers from product analytics, user demand, support request
 
 ## Language selector and web UX details
 
-Core directives (endonyms without flags, locale precedence, `<html lang dir>`, CSS logical properties) live in `SKILL.md`. Details and tradeoffs:
+Core directives (`I18N_05`, `I18N_17`–`I18N_21`) live in [checklist.md](checklist.md). Details and tradeoffs:
 
 - **Why flags fail for languages:** Countries can be multilingual and languages span multiple countries. Reserve flags for regional store or country selectors
 - **Ordering tradeoffs:** No single sort order works cleanly across scripts. Alphabetical order by endonym or language tag works for short scannable lists; grouping by region or listing top product languages first helps long lists when combined with search
-- **Why GeoIP redirects fail:** IP geolocation does not determine language preference (travelers, multilingual countries, expats). Keep the switcher visible and persist explicit choices
-- **SEO metadata:** `lang` does not imply text direction. On public multilingual sites, publish reciprocal `hreflang` links pointing to each localized variant including self-references
+- **Why GeoIP redirects fail:** IP geolocation does not determine language preference for travelers, multilingual countries, or expats (see `I18N_18` in [checklist.md](checklist.md))
+- **Why metadata matters:** `lang` does not imply text direction, and search engines rely on explicit locale signals rather than guessing regional variants (see `I18N_19` in [checklist.md](checklist.md))
 
 ## Text expansion and pseudo-localization
 
@@ -43,4 +43,4 @@ Translated strings are often much longer than English source text:
 - **IBM UI expansion heuristic:** reserve +100–200% extra space for short US English strings up to 10 characters, tapering to +30% for strings over 70 characters
 - **Microsoft pseudo-localization heuristic:** expand English strings by ~40% during testing, adding accented characters and delimiters to catch truncation, hardcoded strings, and broken encodings (extreme cases can still reach 200–400%)
 
-Prefer flexible containers and wrapping labels over fixed pixel widths; pair with CSS logical properties (`margin-inline-start`, `padding-inline-end`, `text-align: start`) from `SKILL.md`.
+Apply these heuristics with the layout and logical-CSS rules (`I18N_20`, `I18N_21`) in [checklist.md](checklist.md).

@@ -17,7 +17,7 @@ Unicode CLDR (UTS #35) defines locale data inheritance from a locale to `root`. 
 - **`pt-PT` vs `pt-BR`:** CLDR's base `pt` holds Brazilian Portuguese data; both `pt-BR` and `pt-PT` truncate to `pt`, while CLDR sets `pt-PT` as the explicit parent of non-Brazilian Portuguese locales such as `pt-AO` and `pt-MZ`
 - **Chinese tags:** `likelySubtags` maps `zh -> zh-Hans-CN`, `zh-Hant -> zh-Hant-TW`, and `zh-HK -> zh-Hant-HK`. Maximize requested tags (for example `Intl.Locale#maximize()`, which resolves `zh-TW` to `zh-Hant-TW`) before matching against `zh-Hans` and `zh-Hant` catalogs
 
-CLDR locale-data inheritance governs formatting, not application string catalogs, so mirror the `likelySubtags` + `parentLocales` chain in catalog resolution (see `SKILL.md`):
+CLDR locale-data inheritance governs formatting, not application string catalogs, so mirror the `likelySubtags` + `parentLocales` chain in catalog resolution (`I18N_04` in [checklist.md](checklist.md)):
 
 - **i18next** supports sparse regional catalogs natively (missing keys in `fr-CA` fall back to `fr` and then the configured fallback chain)
 - **FormatJS / React Intl** falls back from a missing locale message to the descriptor's `defaultMessage`; regional catalog cascades such as `fr-CA -> fr` must be composed by the application or build step
@@ -59,7 +59,7 @@ Keep complete sentences inside plural and select branches when practical so tran
 
 ### Minimal catalog, sparse override, and interchange schema
 
-Use stable semantic message IDs (not English source strings) and named placeholders so translations keep their identity when copy changes:
+Example key-based catalog, sparse override, and XLIFF 2.1 interchange schema (`I18N_08`–`I18N_12` in [checklist.md](checklist.md)):
 
 Base catalog (`fr.json`, ICU MessageFormat):
 
@@ -89,8 +89,4 @@ XLIFF 2.1 interchange mapping (`unit id` preserves the catalog key):
 </unit>
 ```
 
-Validate catalogs in CI:
-
-- **Placeholder parity:** Every translation must reference the exact named placeholder set defined in the source-language message
-- **Plural and matcher syntax:** Parse every ICU/MF2 message; require an `other` branch on ICU `plural` and `select` arguments, and an all-`*` catch-all variant on MF2 matchers (plain labels need no fallback branch)
-- **Sparse override integrity:** Reject any key in a regional override file (such as `fr-CA.json`) that does not exist in its base catalog (`fr.json`), and enforce the no cross-script fallback rule from `SKILL.md`
+For CI catalog validation rules (placeholder parity, format syntax, sparse override integrity, and script isolation), follow `I18N_07` and `I18N_23` in [checklist.md](checklist.md).
