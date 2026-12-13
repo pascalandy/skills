@@ -17,6 +17,8 @@ plans, unless the user explicitly requests Deep. Keep a calling workflow's
 assigned reviewers and approval rules, including brigade council seats.
 Run one reviewer at a time per seat. Reviewers never delegate.
 Keep a ledger of finding IDs, severity, outcome and usage if returned.
+For each Deep finding, record the focus that raised it and any fix or
+rebuttal with its evidence. Keep blockers and shoulds open until verified.
 
 Count a round only when a reviewer returns a valid verdict. Retries and
 fallbacks stay in that round. Use the mode's `max_rounds` as the total cap.
@@ -32,10 +34,8 @@ configuration and identify the field.
 
 ### Standard
 
-Use one model throughout. Review the full subject in round 1. Stop early
-on nits alone. Declined nits and comment, wording or format-only fixes
-need no new round unless wording is the goal. Without a user cap, extend
-to `extended_max_rounds` only for security, permissions, auth, data loss
+Use one model throughout. Review the full subject in round 1. Without a user
+cap, extend to `extended_max_rounds` only for security, permissions, auth, data loss
 or state/concurrency while a blocker or should stays open with evidence.
 
 A loader skill gives the reviewer, T3 driver, effort option and native route.
@@ -161,7 +161,7 @@ blocker = the subject misses its goal. should = a real gap that will bite. nit =
 
 Empirically verify each finding yourself. Then judge its severity.
 Treat another path, rare case or small cost as a nit unless the assigned
-Deep focus covers it. Keep that focus when rechecking the finding.
+Deep focus covers it.
 
 - Agree: smallest fix. Prefer delete or narrow over new lock, cache,
   helper, option, or section. Fix the case that happened. For code, add one
@@ -174,23 +174,32 @@ If review grew the subject, cut first. Do not agree just to end the loop.
 
 ## 4. Next round
 
-Stop for a persistent dispute or exhausted budget as in step 5. Otherwise,
-if a mandatory Deep entry remains, run it from step 2.
+First, if a mandatory Deep entry remains, run its independent full review
+from step 2. Apply the following rules only after all full reviews.
 
-After the required full reviews, recheck only if a blocker or should is
-open, the subject changed in substance, or approval does not cover the
-current subject. Repeat step 2.
-Send the round 1 brief, the ledger (`fixed:` / `disagree:` / `declined:` +
-evidence), and the change since last round. Tell the reviewer: open ids and
-changed parts only. Mark each old id `resolved` or `still open: <reason>`.
+1. If no blocker or should is open, declined nits and cosmetic changes
+   (comments, wording or formatting outside the goal) need no recheck.
+   They preserve an existing approval. If CHANGES covers only declined nits
+   and nothing substantive changed, stop and report nits only, without claiming APPROVE.
+2. Stop for approval, persistent dispute or exhausted budget as in step 5.
+   Otherwise recheck only open blockers or shoulds, substantive changes
+   and parts the approval does not cover.
+3. Start the recheck as in step 2. Send the round 1 brief, changes since
+   the last round and the ledger (`fixed:` / `disagree:` / `declined:` with
+   evidence). Include each open finding's original focus if any, and the
+   changes addressing it even from earlier rounds. Ask the reviewer to
+   apply that focus, check only open IDs and relevant changes, and mark
+   each open ID `resolved` or `still open: <reason>`.
 
 ## 5. Stop and report
 
 Agreed: all required reviews completed, APPROVE on the current subject,
 no blocker or should open and no concern of your own. Count an approval
-on the last allowed round. Otherwise stop as stuck if an item stays
-disputed after two replies or the budget ends. Show both sides in 2-3
-lines each. The user decides. Budget end is not approval.
+on the last allowed round. Stop as stuck if the budget runs out before
+resolution or an item remains disputed after two replies. In Deep, count
+only rebuttals a rechecker read and explicitly rejected for that ID.
+Independent full reviews cannot count toward this limit. Show both sides
+in 2-3 lines each. The user decides. Budget end is not approval.
 
 Change only the subject's local files. Do not commit, push, or post.
 
