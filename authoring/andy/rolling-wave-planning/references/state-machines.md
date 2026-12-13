@@ -74,7 +74,7 @@ A task, a QA task or the demo task is ready when all these conditions are true:
 1. Its issue is open, has no `0-impediment` label and no `needs-replan` label, and no executor has it
 2. Each `blocked_by` and each `verifies` of its graph block is closed as completed. An issue that is closed as not planned is not a finished blocker: wait for the plan commit that removes it or replaces it
 3. Each QA task in its `blocked_by` also has a passing verdict label
-4. Its wave is active. For agent work, including QA, each human task is closed and no wave or epic executor is `tbd`
+4. Its wave is active and its [validation](versions.md) is current for this revision and release. For agent work, including QA, each human task is closed and no wave or epic executor is `tbd`
 
 The graph script answers these conditions from the graph file and from the issue states, with no network call:
 
@@ -121,7 +121,7 @@ gh issue list --state all --limit 1000 --json number,state,stateReason,labels,as
 - A finding that has `qa-recheck` waits for QA, and is not due
 - A task that is `todo` in the wave file and closed on GitHub is not a `sync` item: GitHub owns that state, and each procedure starts with a read of it
 - `waits` gives what holds the plan and that no procedure resolves: an open human task, a `tbd` item, an epic that has `needs-replan`, and a heading that names an issue of a different repository. When no procedure is due and no executor can work, it gives each open ID with its reason
-- `ready` gives the IDs that `--ready` answers as `ready`. `complete` is true when each non-parked wave is `implemented` or `dropped`
+- `validation` gives the active wave’s validation state or `null`. When it is `revalidate`, recheck the selected wave first. `ready` gives the IDs that `--ready` answers as `ready`. `complete` is true when each non-parked wave is `implemented` or `dropped`
 - `taken` gives each ID that `--ready` answers as `taken`, with its issue and who has it. The Coordinator reconciles this list with current owners and pending transfers before using T10
 - It fails when `--hitl` fails, and when the `active` wave has no graph file
 
@@ -136,7 +136,7 @@ Use [Statuses](../SKILL.md#statuses) for planning, parking and legacy names. Cha
 | W3 | Set `active: true` | Coordinator | First open queue row, ready and approved to start, no other wave active | Task, QA and demo issues | `--hitl` | `ROrder` |
 | W4 | Active → `implemented`, clear flag | Coordinator at review | The results and transfers passed the [checkpoint rule](../SKILL.md#actors). Each task is `done`, `dropped` or `carried→WNN`. Demo is `done` | Closed issues keep their label | graph | `RCarry`, `RCheckpoint` |
 | W5 | Inactive `draft` or `ready` → `dropped` | Coordinator at review | Bucket (d), outside parking, decision ID | Close epic issues as not planned | actor | |
-| W6 | Hand-off: `agent_ready` false → true | Coordinator | The wave is `active`. No human task is open. No `tbd` item remains | The Coordinator tells the PM | `--hitl`, `--ready` | `RAgentReady` |
+| W6 | Hand-off: `agent_ready` false → true | Coordinator | The wave is active with current [validation](versions.md). No human task is open. No `tbd` item remains | The Coordinator tells the PM | `--hitl`, `--ready` | `RAgentReady` |
 | W7 | Inactive `ready` → `draft` | Coordinator | A change invalidates the plan. Keep its details and record the gap | Preserve issue links | actor | |
 
 - **Last wave:** when no non-parked wave follows the active wave, the wave review first adds a wave at the end for each carried task and each discovery that has the verdict Holds or Stale. With no such work, the project is complete: no wave is `active` (`RLastWave`)

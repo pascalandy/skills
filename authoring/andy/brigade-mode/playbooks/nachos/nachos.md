@@ -133,7 +133,7 @@ Invoking this route is Pascal's "full send" request: it decides that a batch mer
 
 | Choice | Rule | Decides |
 |---|---|---|
-| Wave plan | Head Chef follows [Planning](sop/head-chef.md#planning) for hand-off, triage and wave review. Only Head Chef and plan reviewers load 🧰 rolling-wave-planning. Give each other role its steps in the brief. Launch only after `--hitl` confirms `agent_ready: true` on the published plan | Head Chef |
+| Wave plan | Head Chef follows [Planning](sop/head-chef.md#planning) for hand-off, triage and wave review. Only Head Chef and plan reviewers load 🧰 rolling-wave-planning. Give each other role its steps in the brief. Launch only after `--hitl` confirms `validation: current` and `agent_ready: true` on the published plan | Head Chef |
 | PM item | For the initial plan and wave review, apply Pascal’s existing authorization only within scope. Ask about unresolved blockers for the current decision or the next wave to start. Preserve all hard stops, explicit refusals and PM-only waivers. Keep later items by wave for `Reste pour toi` without pausing | Head Chef |
 | Parallel or serial | Give each epic one batch, so that loop 2 reads one epic. Split an epic across batches only when a blocker or a common file makes it necessary. Run two batches in parallel when no blocker connects their cards in either direction and the batches change no common file. This rule applies also to two batches of one repository. If in doubt, run them in series. Stay within `max-parallel`. A batch has one Cook, which implements its cards in Plan's order. A card blocked by a card of another batch goes to a later batch, which launches once the blocking batch is delivered | Head Chef |
 | Epic Check | After implementation, required docs and Loop 1, Head Chef replaces the closing Cook with a fresh Cook in the same slot. The successor runs the required reviews, requests independent QA, then runs discretionary Full after QA passes. It fixes failures, preserves all required checks and merges under the existing gates | Epic Check Cook; Head Chef controls hand-off and QA |
@@ -328,7 +328,7 @@ Head Chef → Pascal, in Canadian French. At Align, send Align plan below, follo
 ```text
 ⚠️ Conflit : <route rule> contre <repository rule> → <decision>, or omit
 Je veux <goal>, pour régler <problem>
-Vague : <wave> · <prête pour les agents, or pas prête : <n> points pour toi>
+Planification <version> · Vague <wave> · planifiée <version ou inconnue> · validée <version ou inconnue> · <prête pour les agents, or pas prête : <n> points pour toi>
 Épic <E##> (Cook <b>) · <repository> · après <dependencies and blocker reason, or aucun> · en parallèle avec <parallel epics/Cooks, or aucun> · release <oui/non> · cook <Cook model> · revue <reviewer model>
 - <task> : <acceptance criterion> → <evidence that will prove it>
 Démo <WNN-DEMO> (Cook <b>) · <repository> · après toutes les tâches de la vague · cook <Cook model>

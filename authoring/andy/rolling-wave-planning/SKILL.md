@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use to create and maintain a rolling-wave plan, capture ideas, prepare waves, triage findings, report progress and sync plan/ to GitHub. In Nachos, Head Chef coordinates the plan. An agent working one task follows its brief instead."
 kind: "dev"
-version: "4.9.0"
+version: "5.0.0"
 ---
 
 # Rolling Wave Planning
@@ -77,7 +77,7 @@ The initial task limits are: one module or at most 8 files, approximately 400 ch
 
 Keep `dropped` only for an abandoned wave, with a reason and a decision ID.
 
-**Execution.** Any number of waves can be `ready`. Set `active: true` only on the one selected for execution, and write `ready (active)` in its table row. Otherwise omit the flag. Follow row order in `01-project.md`. Only the first open wave in the queue can be active. A plan can wait without an active wave. Agents still need [hand-off](#hand-off-a-wave) and task readiness.
+**Execution.** Any number of waves can be `ready`. Set `active: true` only on the one selected for execution, and write `ready (active)` in its table row. Otherwise omit the flag. Follow row order in `01-project.md`. Only the first open wave in the queue can be active. Apply the [version checks](references/versions.md) before launch. A plan can wait without an active wave. Agents still need [hand-off](#hand-off-a-wave) and task readiness.
 
 **Parking.** W800–W899 (including letter suffixes) stay `draft`, outside the queue. Skip them for activation, carry and project completion. To plan a parked idea for delivery, link it to a regular wave, move the scope there and keep the parking record. Preserve existing IDs.
 
@@ -85,9 +85,9 @@ Keep `dropped` only for an abandoned wave, with a reason and a decision ID.
 
 ## Prepare a wave
 
-1. For “add this idea” or an outline request, record the idea as a draft in the table and wave file, preserve any ready work and stop. For “plan this wave”, prepare it in full now. Apply this to each requested wave even while another runs
+1. For “add this idea” or an outline request, record the idea as a draft with its [creation version](references/versions.md) in the table and wave file, preserve any ready work and stop. For “plan this wave”, prepare it in full now. Apply this to each requested wave even while another runs
 2. Use the [wave template](references/wave-file.md). Write the goal, exit criteria, epics with traces, current problem and outcome, full task briefs, subtasks where useful, acceptance checks, dependencies, QA for each epic and one demo. Resolve design choices from the discussion and repository
-3. Set the candidate to `ready` in the wave file and table. Generate and check the [graph](#dependency-graph), then run the [plan checks](#plan-checks). If a decision or required part is missing and you cannot resolve it, keep the work as `draft` and tell the PM exactly what is missing. A defined human task can wait for execution
+3. Set the candidate to `ready` in the wave file and table. Generate and check the [graph](#dependency-graph), then run the [plan checks](#plan-checks). After they pass, record preparation with [`--prepare`](references/versions.md). If a decision or required part is missing and you cannot resolve it, keep the work as `draft` and tell the PM exactly what is missing. A defined human task can wait for execution
 4. Keep the status in sync across the table, wave and graph. For a standalone planning request, sync according to [GitHub sync](references/github-sync.md) and commit the plan with its graphs. In Procedures A and B, use their sync and commit steps. Preparing a future wave leaves the active wave unchanged. Recheck any ready wave affected by a change. If it can no longer pass, restore the missing detail or return the inactive wave to draft with the reason
 
 [State machines](references/state-machines.md) gives the states of a task, a QA task, a finding and an epic. For each permitted change of a state, it gives the actor, the guard and the GitHub signal. It also gives the invariants of a plan, the conditions that make a task ready, and the **epic closure rule**. Read it before you change a state, or close or open an issue of the plan.
@@ -150,7 +150,7 @@ gh issue list --state all --limit 1000 --json number,state,stateReason,labels,as
   | uv run <this-skill-folder>/scripts/plan_graph.py --next plan/waves
 ```
 
-- When `--next` returns `plan`, prepare the first open queue row and select it for hand-off once approved
+- When `--next` reports `validation: revalidate`, [revalidate](references/versions.md) before execution. When it returns `plan`, prepare the first open queue row and select it for hand-off once approved
 - To make the first plan from a business case, follow **Procedure A**
 - When each task of the active wave is finished, dropped, stopped by a `needs-replan` or `0-impediment` label, or blocked, directly or through other tasks, by a stopped task or by a QA task, follow **Procedure B**. Pending QA alone does not delay review. When the execution route has a stricter review trigger, the Coordinator applies it. Keep each epic open until all closure conditions hold
 - When a `discovery`, `qa-finding` or `needs-replan` issue is open, follow **Procedure C**
@@ -199,7 +199,7 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_02 Task limits** (§Levels): Each task is in the task limits of `01-project.md`
 - [ ] **RWP_03 Brief rules** (§Rules): Each brief obeys the brief rules in [Wave file](references/wave-file.md)
 - [ ] **RWP_04 Epic outcome** (§Levels): For each epic of a ready wave, if each task of the epic that is not `dropped`, in all waves, is done, the `Outcome (FMO)` of the epic is true. Each epic of a ready wave has `Traces`
-- [ ] **RWP_05 Executor** (§Levels): No brief has `tbd`. A wave file with `skill_version` 3.0.0 or later gives the `Executor` of the wave, of each epic entry and of each brief
+- [ ] **RWP_05 Executor** (§Levels): No brief has `tbd`. A wave file created with 3.0.0 or later gives the `Executor` of the wave, of each epic entry and of each brief
 - [ ] **RWP_07 IDs** (§IDs): No ID is renumbered or used again. `Next IDs` is current. Each carried task obeys ID rule 5
 - [ ] **RWP_08 Files** (§Files, §Pick the procedure): No wave file is deleted, no graph file is edited by hand, and the business case is unchanged. Each plan file follows its template
 - [ ] **RWP_09 Success criteria** (§Procedure A): The exit criteria of at least one wave cover each success criterion
@@ -214,7 +214,6 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_19 Maturity review** (§Maturity checkpoints): Each mandatory checkpoint whose trigger is true, and each optional checkpoint that the PM chose, has its task, or a decision logs the waiver of the PM. Until its trigger is true, the verification loop is a scope bullet of a `draft` wave
 - [ ] **RWP_20 QA playbook** (§Maturity checkpoints): For each `FR-NN` and `NFR-NN` that an epic of a ready wave traces, a QA scenario cites the ID, or a decision logs the waiver of the PM
 - [ ] **RWP_21 Traps** (§Traps): Each `Traps` line has the form `Want: … Not: …` and names an effort sink inside the deliverable
-- [ ] **RWP_22 Version** (§Version): Each new wave file records the current skill version in `skill_version`
 - [ ] **RWP_23 Demo** (§Demo): Each ready wave has one demo task `WNN-DEMO` with `Executor: agent`. Its `blocked_by` names each task of the wave and no QA task. Its `After` lists each change that a user can see, or says why the wave changed nothing that a user can see. `qa.md` has a `## Demo` section
 - [ ] **RWP_24 States** (§Statuses): Each state that the change wrote is a permitted change of [State machines](references/state-machines.md). `plan_graph.py --hitl plan/waves` answers `{"ok":true,…}`
 - [ ] **RWP_26 CI baseline** (§Maturity checkpoints): W01 starts with the CI baseline unless the PM waived it in a decision. Each later agent task is `blocked_by` that baseline when present
@@ -222,11 +221,13 @@ Report one line with only the IDs that you checked, such as `RWP: Pass: RWP_01�
 - [ ] **RWP_28 Epic QA** ([Final epic QA](references/qa-task.md#final-epic-qa)): The final QA brief covers the combined revision, acceptance criteria, verdict recipient and correction loop. Closure uses the matching results
 - [ ] **RWP_29 Wave readiness** (§Statuses): Each wave requested for implementation planning is `ready` or names what prevents it. Parked waves stay `draft`. Only the first open queue row may have `active: true`
 - [ ] **RWP_30 Epic hand-off** ([Epic hand-off](references/wave-file.md#epic-hand-off)): Each epic can reach a combined candidate without waiting for its own final QA. The Coordinator can identify the work, verification, exceptions and evidence needed for delivery
+- [ ] **RWP_31 Version** ([Versions](references/versions.md)): New waves record creation. Preserve past preparation. Record current validation after full checks and require it at hand-off
 
 IDs never change and are never used again. To change the meaning of an item, move its line under `#### Voided` with `void <date>, replaced by RWP_NN`. Give the new item the next free ID.
 
 #### Voided
 
+- **RWP_22 Version** (§Version): Each new wave file records the current skill version in `skill_version`. Void 2026-12-13, replaced by RWP_31
 - **RWP_25 Detail by status** (§Statuses): Each wave has the detail of its status. Only the active wave has open tasks. One wave is `active`, or the project is complete. At most one wave is `planned`. Void 2026-12-12, replaced by RWP_29
 - **RWP_18 CI baseline** (§Maturity checkpoints): The first task of W01 is the CI baseline, or a decision logs the waiver of the PM. Each agent task after it is `blocked_by` it and has `just check` in `Verify`. Void 2026-12-12, replaced by RWP_26 and RWP_27
 - **RWP_06 Detail by status** (§Statuses): Each wave has the detail of its status. Only the active wave has tasks. One wave is `active`, and at most one wave is `planned`. Void 2026-12-05, replaced by RWP_25
@@ -234,11 +235,11 @@ IDs never change and are never used again. To change the meaning of an item, mov
 ### Dependency graph
 
 - **Source:** the wave header, epic entries and briefs, including the graph block at the end of each brief. Only the Coordinator writes them, as [Wave file](references/wave-file.md) says
-- **Graph file:** `plan/waves/<wave file name>.graph.json`, beside the wave file. The graph script writes one [graph v2](references/graph-v2.schema.json) per wave with briefs.
+- **Graph file:** `plan/waves/<wave file name>.graph.json`, beside the wave file. The graph script writes one [current graph](references/graph.schema.json) per wave with briefs.
 
   | Key | Content |
   |---|---|
-  | `schema_version`, `wave`, `executor` | Graph format (2), wave ID and wave executor |
+  | `schema_version`, `wave`, `executor` | Shared planning release, wave ID and executor. [Version history](references/versions.md) also travels with the graph |
   | `epic_count`, `epics` | Number of distinct local epics and their entries by ID, including continuations. Each entry lists `tasks` and `qa` in graph order, `final_qa` IDs, executor and, when given, title, `continued_from` and `full_check` |
   | `status`, `active`, `tbd` | The status, the active flag for a ready wave, and each wave or epic of it that has the executor `tbd` |
   | `issues`, `unread` | The issue number of each ID of the wave, and of each blocker in a different wave file. `unread` has each heading whose issue is not written as `→ #57` |
@@ -255,7 +256,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 
 - It answers `{"ok":true,"file":"…","epic_count":2}`, with `changes` when it wrote the graph file
 - It fails and writes nothing when a brief has no valid graph block, a `todo` brief lacks a required line of the [brief rules](references/wave-file.md#brief-rules), an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, an `Executor` breaks a rule of [Levels](#levels), or the states of the wave file break an invariant of [State machines](references/state-machines.md). The last line of stderr lists each error with its correction. Correct the wave file and run it again
-- With `--check`, it writes nothing and fails when the graph file differs from the current output. Regenerate unversioned graphs (implicit v1) from Markdown to upgrade. The execution commands still accept matching v1 graphs of older waves. Readers that need the new fields must use v2. Reject unknown versions. Keep the original `skill_version`
+- With `--check`, it writes nothing and fails when the graph differs from current output. Generating or comparing a graph never validates a wave for execution
 - Prefer short, independent chains to long serial chains across epics. Report the longest chain, the number of `batches`, in the hand-off
 - With `--hitl plan/waves`, the script checks wave order, status, activation, the table, executors, `Next IDs` and each new-format ready graph without writing. It reports normalized `status`, `active`, `executor`, `unresolved` and `agent_ready`. Only the active wave can return `agent_ready: true`. Open human tasks and `tbd` executors prevent it. A carried task counts in its receiving wave
 - To check which IDs are [ready](references/state-machines.md#ready), pipe the issue states into `--ready`:
@@ -267,7 +268,6 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 
 - For `--next`, see [Pick the procedure](#pick-the-procedure)
 - `--ready` and `--next` refuse a terminal on stdin and time out on a stalled pipe; run `uv run <this-skill-folder>/scripts/plan_graph.py --help` for options such as `--timeout`
-- A wave file with `skill_version` 3.0.0 or later must give each `Executor`. In an older wave file, the script reports a missing wave or epic `Executor` as `unknown`
 
 ## Procedure B: review a wave
 
@@ -327,9 +327,9 @@ When no wave is active, recheck the first open non-parked wave and its dependenc
 If no wave is active, [activate the first eligible wave](#activate-a-wave). Stop if it cannot start and report why. Perform the steps below only for the active wave.
 
 1. Get the issue states of the wave, as step 1 of Procedure B says. Get each carried task by the issue number of its heading (`→ #NN`)
-2. Write the states in the wave file. Run the graph script, and commit the change, such as `plan: hand off W02`
+2. Write the states in the wave file. Automatically [revalidate the selected wave](references/versions.md), including a legacy active wave. Hold on failure. Commit changes together, such as `plan: hand off W02`
 3. Run `uv run <this-skill-folder>/scripts/plan_graph.py --hitl plan/waves`
-4. If the wave has `agent_ready: false`, show the PM its unresolved items by ID, and stop
+4. If the wave has `agent_ready: false`, show the PM its version gaps or unresolved items by ID, and stop
 5. When the PM closes a human task, or when you resolve a `tbd` item, do this procedure again from step 1
 6. When the wave has `agent_ready: true`, prepare the [epic hand-off](references/wave-file.md#epic-hand-off). Report any gaps before assigning the affected work. Tell the PM which work can start
 
@@ -340,17 +340,17 @@ The status report tells the PM what agents can implement and which decisions the
 1. If a wave is active, get its issue states as step 1 of Procedure B says. Otherwise omit the first tree and explain what is next
 2. Run `uv run <this-skill-folder>/scripts/plan_graph.py --hitl plan/waves`
 3. Lead with `upcoming_epic_count` from `--hitl` (distinct known epics in regular draft and ready waves, including the active wave), then `epic_count` (also includes implemented waves). Both exclude parked and dropped waves. These are planning counts, independent of GitHub closure. A continuation counts once per wave and once in each applicable project total. Never sum the rows. Name `draft_waves` as provisional, even when no epic is defined yet
-4. Write the report in the form of the example. Done when each open task of the active wave is in the tree and each 🙋 cites an item of the list
+4. Include the shared release and [per-wave versions](references/versions.md) in every report. Done when each open task of the active wave is in the tree and each 🙋 cites an item of the list
 
 ````markdown
 # ACME: implement the plan
 
-**5 known epics ahead · 7 in the project**. W03 and W05 are drafts. Their counts can change.
+**5 known epics ahead · 7 in the project · Planning <release>**. W03 and W05 are drafts. Their counts can change.
 
 Plan: `plan/` on `main` of `acme/app`. The active wave is W02, and it is ready for agents. Each task below has its brief in `plan/waves/W02-user-onboarding.md` and on its issue. The `blocked by` links of each issue give the order.
 
 ```
-W02 user-onboarding (ready, active) · 2 epics · agents can start
+W02 user-onboarding (ready, active) · 2 epics · planned 4.9.0 · validated <release> · current · agents can start
 ├── E03 Users sign in with a password (#41)
 │   ├── E03-T01 (#56) Session table
 │   ├── E03-T02 (#57) Login endpoint
@@ -368,7 +368,7 @@ W02 user-onboarding (ready, active) · 2 epics · agents can start
 
 ```
 W03 billing (draft, missing provider decision) · 1 known epic · 🙋 item 1
-W04 reporting (ready) · 2 epics
+W04 reporting (ready) · 2 epics · planned 4.9.0 · validated 4.9.0 · revalidate before launch
 W05 admin-console (draft, `tbd`) · no epics defined yet · 🙋 item 2
 W801 data export (draft, parked) · excluded
 ```
@@ -496,4 +496,4 @@ A trap is work inside the deliverable that uses effort but adds no value. When a
 
 ## Version
 
-The `version` in the frontmatter of this file changes with the skill. Its first number changes when the format of a brief changes. Each wave file records the version in `skill_version` when the Coordinator creates the file.
+This file owns the common release. Follow [Versions](references/versions.md) for history, automatic revalidation and release changes.

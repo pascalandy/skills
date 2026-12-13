@@ -13,15 +13,15 @@ If the repository offers only a full suite, put a targeted test or a task-specif
 
 Inspect the selection of each `Verify` command. A default check can expand to the full suite. Give discretionary Full to the closing implementer once and keep the targeted checks with QA. If the repository requires Full before opening a PR or as a prerequisite for a QA criterion, record the exception and run it when due. Preserve required post-merge QA, signoff and CI. Reuse a result only if the repository accepts its receipt for that exact revision.
 
-Keep the complete `Full check` on one line in each epic entry, including a continuation. Keep each `Verify` on one line. Mark only a final QA brief with `- Final epic QA:` and give the instructions on that line. For ready waves created with 4.8.0 or later, the graph script requires the Full check and an explicit final marker when the epic has QA. A [carried fix](../SKILL.md#findings-and-verdicts) that needs only a reproduction check can still have no new QA brief.
+Keep the complete `Full check` on one line in each epic entry, including a continuation. Keep each `Verify` on one line. Mark only a final QA brief with `- Final epic QA:` and give the instructions on that line. For ready waves created with 4.8.0 or later and for every current preparation or revalidation, the graph script requires the Full check and an explicit final marker when the epic has QA. A [carried fix](../SKILL.md#findings-and-verdicts) that needs only a reproduction check can still have no new QA brief.
 
-Plan [final epic QA](qa-task.md#final-epic-qa) for the combined candidate. In a ready wave created with 4.8.0 or later, each pending final QA must list all local `todo` and `done` tasks of its epic in `verifies`. Include earlier deliveries in the acceptance criteria. Use intermediate QA for a dependency within the epic. Waiting for the final verdict there would prevent the candidate from being built. Give QA expected behavior without implementation context.
+Plan [final epic QA](qa-task.md#final-epic-qa) for the combined candidate. During preparation and revalidation, each pending final QA must list all local `todo` and `done` tasks of its epic in `verifies`. Include earlier deliveries in the acceptance criteria. Use intermediate QA for a dependency within the epic. Waiting for the final verdict there would prevent the candidate from being built. Give QA expected behavior without implementation context.
 
 During wave review, verify proof and publication against the [epic closure rule](state-machines.md#epic). Keep the epic open if evidence is missing, failed or stale. Record what the implementer must rerun before another QA pass.
 
 ## Epic hand-off
 
-Include the published plan revision, active wave, `--hitl` command and result, wave epic count and separate demo ID and issue. For each in-scope epic, follow the graph’s `epics` and `issues` entries. Identify the tasks in dependency order, blockers, affected paths, prerequisites, fast checks and Full evidence. Separate final QA IDs from intermediate QA. Use the briefs for acceptance criteria, scenarios and evidence transfer. Check node states and original entries for continuations. Resolve missing metadata from older plans and repository rules. Verify recorded waivers and any finding-only recheck. An empty `final_qa` list grants no waiver.
+Include the [planning release and validation result](versions.md), published plan revision, active wave, `--hitl` command and result, wave epic count and separate demo ID and issue. For each in-scope epic, follow the graph’s `epics` and `issues` entries. Identify the tasks in dependency order, blockers, affected paths, prerequisites, fast checks and Full evidence. Separate final QA IDs from intermediate QA. Use the briefs for acceptance criteria, scenarios and evidence transfer. Check node states and original entries for continuations. Resolve missing metadata from older plans and repository rules. Verify recorded waivers and any finding-only recheck. An empty `final_qa` list grants no waiver.
 
 When Brigade Mode runs Nachos, use this mapping in the hand-off. Keep the execution roles, session IDs and PR assignments out of the plan and graph.
 
@@ -34,7 +34,7 @@ When Brigade Mode runs Nachos, use this mapping in the hand-off. Keep the execut
 
 The example uses a repository with separate fast and full recipes. Substitute the commands and CI requirements of the target repository.
 
-Use the full template for a ready wave. For drafts keep known sections and decisions. Use ordinary notes for unfinished briefs. Add issue numbers as they become available.
+Use the full template for a ready wave. Follow [Versions](versions.md) to record planning and validation. For drafts keep known sections and decisions. Use ordinary notes for unfinished briefs. Add issue numbers as they become available.
 
 ````markdown
 ---
@@ -43,7 +43,7 @@ project: ACME
 status: ready   # draft | ready | implemented | dropped
 active: true    # omit unless selected for execution
 label: wave:W02
-skill_version: "4.9.0"   # the `version` of this skill when the Coordinator created this file
+created_with: "<release>"   # copy the version from plan_graph.py --release at creation
 executor: agent   # agent | human | tbd
 ---
 
