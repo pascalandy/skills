@@ -894,6 +894,44 @@ class PublicationSafety(unittest.TestCase):
                     Mock(), Mock(), g, rows, request, {"coordinator": "chef"}, False
                 )
 
+    def test_verdict_requires_the_scope_at_claim(self):
+        from unittest.mock import Mock
+
+        from execution import qa_scope
+        from project_graph import canonical
+        from quality import quality_event
+
+        g = project()
+        key = "E01-QA1"
+        claimed = qa_scope(g, "E01", [], key)
+        claim = {
+            "seq": 0,
+            "on": key,
+            "request": {"target": key, "key": "claim"},
+            "result": {"kind": "claim", "scope": claimed},
+        }
+        comment = {"author": "coordinator", "text": "RWP " + canonical(claim)}
+        rows = {key: {"comments": [comment]}}
+        request = {
+            "target": key,
+            "key": "v1",
+            "kind": "verdict",
+            "actor": "qa",
+            "evidence": "proof",
+            "payload": {"revision": "a" * 40, "verdict": "accepted", "findings": []},
+        }
+        g["tasks"]["E01-T02"]["acceptance"] = ["New requirement"]
+        with self.assertRaisesRegex(ValueError, "QA scope changed"):
+            quality_event(Mock(), Mock(), g, rows, request, {}, True)
+
+        # Intermediate QA covers only the named deliveries.
+        g["tasks"][key].update(final=False, verifies=["E01-T01"])
+        partial = qa_scope(g, "E01", [], key)
+        g["tasks"]["E01-T02"]["acceptance"] = ["Other work"]
+        self.assertEqual(partial, qa_scope(g, "E01", [], key))
+        g["tasks"]["E01-T01"]["acceptance"] = ["Changed contract"]
+        self.assertNotEqual(partial, qa_scope(g, "E01", [], key))
+
     def test_reopening_overlap_holds_only_conflicting_work(self):
         from execution import holds_for
         from project_graph import wave_input

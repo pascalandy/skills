@@ -4,34 +4,16 @@ import plan_graph as legacy
 from beads_cli import Workspace
 from beads_projection import execution_snapshot, update
 from events import close, delivery, revision
-from execution import fix_state, last, ledger
+from execution import fix_state, last, ledger, qa_scope
 from plan_ref import Repo
 from project_graph import (
     Data,
-    canonical,
     counted_epics,
     current,
     has_consumer,
     require,
-    sha,
     successor_map,
 )
-
-
-def scope(g: Data, epic: str, events: list[Data]) -> str:
-    """Bind proof to the Epic's definition and deliveries. Findings gate closure separately."""
-    tasks = {k: t for k, t in g["tasks"].items() if k.startswith(epic + "-")}
-    inputs = [
-        {k: v for k, v in g["epics"][epic].items() if k != "next"},
-        tasks,
-        [
-            e
-            for e in events
-            if e["request"]["target"].startswith(epic + "-T")
-            and e["result"]["kind"] in ("complete", "seed", "drop", "reopen")
-        ],
-    ]
-    return sha(canonical(inputs).encode())
 
 
 def ancestor(repo: Repo, older: str, newer: str) -> bool:
@@ -124,7 +106,7 @@ def epic_closable(g: Data, rows: Data, epic: str, repo: Repo) -> list[str]:
     final = False
     occ = current(g)
     replaced = successor_map(g)
-    fingerprint = scope(g, epic, events)
+    fingerprint = qa_scope(g, epic, events)
     for key, t in g["tasks"].items():
         if not key.startswith(epic + "-"):
             continue
@@ -205,7 +187,7 @@ def quality_event(
         "actor": actor,
         "evidence": req["evidence"],
         "key": req["key"],
-        "scope": scope(g, epic, events),
+        "scope": qa_scope(g, epic, events, k),
     }
     if kind in ("permission", "waive"):
         require(actor == auth["coordinator"], "Coordinator required")
@@ -252,6 +234,10 @@ def quality_event(
                 or (outcome == "rejected" and rejection_count(events, epic, kind) >= 1)
             )
             return result
+        require(
+            last(events, k, "claim").get("scope") == result["scope"],
+            f"{k}: QA scope changed, release and claim again",
+        )
         require(
             assigned
             and outcome in legacy.VERDICTS

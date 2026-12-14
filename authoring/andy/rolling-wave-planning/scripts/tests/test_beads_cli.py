@@ -317,7 +317,10 @@ class Live(unittest.TestCase):
     def test_adaptor_publish(self) -> None:
         graph = self.bootstrap()
         initial = ("--expected-head", "absent")
-        self.cli("--publish-project", graph, *initial, "--dry-run")
+        preview = self.cli("--publish-project", graph, *initial, "--dry-run")
+        self.assertFalse(preview["agent_ready"])
+        self.assertEqual(preview["ready"], [])
+        self.assertTrue(preview["operations"])
         self.assertFalse(git(self.root, "ls-remote", "origin", "refs/heads/rwp/*"))
         result = self.cli("--publish-project", graph, *initial)
         head = result["head"]
@@ -375,6 +378,16 @@ class Live(unittest.TestCase):
             "unrelated change during planning",
         )
         git(self.root, "push", "origin", "main")
+        preview = self.cli(
+            "--stage-project", graph, "--expected-head", reserve["head"], "--dry-run"
+        )
+        self.assertFalse(preview["agent_ready"])
+        self.assertEqual(preview["ready"], [])
+        self.assertNotIn({"procedure": "hand-off"}, preview.get("due", []))
+        self.assertFalse(any(w["agent_ready"] for w in preview.get("waves", [])))
+        self.assertFalse(
+            git(self.root, "ls-remote", "origin", "refs/heads/plan-review/*")
+        )
         stage = self.cli("--stage-project", graph, "--expected-head", reserve["head"])
         self.assertEqual(
             git(self.root, "rev-parse", stage["candidate"] + "^"), reserve["head"]
@@ -913,7 +926,7 @@ class Live(unittest.TestCase):
             "--publish-project", self.graph, "--expected-head", "absent"
         )["head"]
 
-    def assign(self, key: str, actor: str) -> dict:
+    def assign(self, key: str, actor: str, *, fail: str = "") -> dict:
         request = {
             "key": key + "-" + actor + "-" + self.head,
             "target": key,
@@ -936,8 +949,10 @@ class Live(unittest.TestCase):
             "--session-log",
             self.auth["session_log"],
             request=request,
+            fail=fail,
         )
-        self.head = data["head"]
+        if not fail:
+            self.head = data["head"]
         return data
 
     def event(
@@ -1126,6 +1141,32 @@ class Live(unittest.TestCase):
             row = execution_snapshot(g, br.inventory())[key]
             self.assertEqual(row["status"], "closed")
             self.assertEqual(row["description"], "- Evidence: " + report["evidence"])
+
+    def test_registry_must_match_project_for_claim_event_and_replay(self):
+        self.start()
+        key = "E01-T01"
+        self.auth["project"] = "OTHER"
+        self.assign(key, "alice", fail="registry")
+        self.assertEqual(self.cli("--route-project", self.root)["head"], self.head)
+        self.auth["project"] = "ACME"
+        self.assign(key, "alice")
+        step = {"step": key + "-S1", "commit": "1" * 40}
+        self.auth["project"] = "OTHER"
+        self.event(key, "alice", "step", step, fail="registry")
+        self.assertEqual(self.cli("--route-project", self.root)["head"], self.head)
+        self.auth["project"] = "ACME"
+        base = self.head
+        self.event(key, "alice", "step", step)
+        self.auth["project"] = "OTHER"
+        self.registry_path.write_text(json.dumps(self.auth))
+        self.cli(
+            "--record-event",
+            self.graph,
+            "--expected-head",
+            base,
+            request=self.request,
+            fail="registry",
+        )
 
     def test_adaptor_trace(self) -> None:
         self.start()
@@ -1683,12 +1724,26 @@ class Live(unittest.TestCase):
         self.implemented()
         self.assertEqual(self.outcome["ready"], ["E01-QA1", "W01-DEMO"])
         qa = "E01-QA1"
-        self.assign(qa, "qa")
+        claim = self.assign(qa, "qa")
+        original = self.graph.read_bytes()
+        graph = json.loads(original)
+        graph["epics"]["E01"]["outcome"] = "Support a third language"
+        self.graph.write_text(json.dumps(graph))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        self.cli(
+            "--publish-project",
+            self.graph,
+            "--expected-head",
+            self.head,
+            fail="scope claimed by qa",
+        )
+        self.graph.write_bytes(original)
         head = git(self.root, "rev-parse", "HEAD")
         payload = {"revision": head, "verdict": "rejected", "findings": []}
         self.event(qa, "qa", "verdict", payload, fail="linked finding")
         payload["verdict"] = "accepted"
         result = self.event(qa, "qa", "verdict", payload)
+        self.assertEqual(result["result"]["scope"], claim["result"]["scope"])
         self.assertEqual(result["closure"]["E01"], ["Full check"])
         result = self.event(
             "E01",
@@ -2504,6 +2559,11 @@ class Diff(unittest.TestCase):
         self.assertEqual(plan_beads_changes(g, prior, observed), [])
         task = observed[ids["E01-T01"]]
         task["assignee"] = "alice"
+        outcome = g["epics"]["E01"]["outcome"]
+        g["epics"]["E01"]["outcome"] = "Support a third language"
+        with self.assertRaisesRegex(ValueError, "E01:.*alice"):
+            plan_beads_changes(g, prior, observed)
+        g["epics"]["E01"]["outcome"] = outcome
         for o in g["occurrences"]:
             if o["id"].startswith("E01-"):
                 o["wave"] = "W02"

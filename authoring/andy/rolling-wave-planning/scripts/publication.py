@@ -306,7 +306,9 @@ def wave_review_due(g: Data, rows: Data, work: set[str], holds: Data) -> bool:
             return work <= held
 
 
-def inventory(g: Data, rows: Data, status: Data) -> Data:
+def inventory(g: Data, rows: Data, status: Data, *, preview: bool = False) -> Data:
+    if preview:
+        return {"agent_ready": False, "ready": [], "due": [], "complete": False}
     occ = current(g)
     waves = []
     for w in g["waves"]:
@@ -447,12 +449,8 @@ def check_local(root: Path, previous: dict[str, bytes]) -> None:
 
 
 def review_file(repo: Repo) -> Path:
-    auth = registry(repo.root)
+    registry(repo.root, repo.pointer["project"])
     path = Path(os.environ["RWP_REGISTRY"])
-    require(
-        auth["coordinator"] and auth["project"] == repo.pointer["project"],
-        "wrong Coordinator registry",
-    )
     return path.with_name(path.name + ".review")
 
 
@@ -477,7 +475,7 @@ def nachos_gate(
 ) -> Data | None:
     """A pending plan owns the sole writer until both reviews and exact tree acceptance."""
     state = review_state(repo)
-    auth = registry(repo.root)
+    auth = registry(repo.root, repo.pointer["project"])
     if state:
         require(
             state["coordinator"] == auth["coordinator"],
@@ -709,7 +707,9 @@ def run_locked(args: argparse.Namespace) -> Data:
         if accepted and mode == "stage-project":
             return accepted
     request: Data = {}
+    auth: Data = {}
     if not planning and not reading:
+        auth = registry(root, repo.pointer["project"], args.session_log)
         request = parse(
             legacy.read_stdin(
                 sys.stdin, flag="--" + mode, target=path, timeout=args.timeout
@@ -813,7 +813,7 @@ def run_locked(args: argparse.Namespace) -> Data:
                 return {
                     "head": base,
                     "changes": [["accept", base]],
-                    **inventory(g, rows, status),
+                    **inventory(g, rows, status, preview=args.dry_run),
                 }
             if reading:
                 closure = {
@@ -901,15 +901,13 @@ def run_locked(args: argparse.Namespace) -> Data:
             if old:
                 reconcile_triage(br, g, old, planned)
         if mode == "record-event":
-            answer = record_event(
-                br, g, m, request, registry(root, args.session_log), repo
-            )
+            answer = record_event(br, g, m, request, auth, repo)
         if mode == "claim-project":
             if not args.session_log:
                 raise legacy.UsageError(
                     "give --session-log from the protected run registry"
                 )
-            answer = claim(br, g, m, request, base, registry(root, args.session_log))
+            answer = claim(br, g, m, request, base, auth)
             if answer.get("bead"):
                 answer = {
                     **answer,
@@ -954,7 +952,9 @@ def run_locked(args: argparse.Namespace) -> Data:
             "head": repo.head,
             "result": answer,
             "closure": closure,
-            **inventory(g, rows, status),
+            **inventory(
+                g, rows, status, preview=args.dry_run or mode == "stage-project"
+            ),
         }
         publish = {
             **views,
@@ -990,7 +990,9 @@ def run_locked(args: argparse.Namespace) -> Data:
                     "pending": commit,
                     "candidate_graph": sha(encode(g)),
                     "tree": repo.text("rev-parse", commit + "^{tree}"),
-                    "coordinator": registry(root)["coordinator"],
+                    "coordinator": registry(root, repo.pointer["project"])[
+                        "coordinator"
+                    ],
                 }
                 repo.push(commit, ref, create=True)
                 save_review(repo, state)

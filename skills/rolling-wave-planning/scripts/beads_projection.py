@@ -218,15 +218,14 @@ def plan_beads_changes(g: Data, prior: Data, inventory: Data) -> list[Data]:
                     f"{key}: scope claimed by {row.get('assignee')}",
                 )
                 if name == "parent":
-                    require(
-                        old["label"] == "rwp-epic"
-                        and not any(
-                            r.get("assignee") and r["status"] != "closed"
-                            for k, r in actual.items()
-                            if k.startswith(key + "-")
-                        ),
-                        f"{key}: unsafe parent change",
-                    )
+                    require(old["label"] == "rwp-epic", f"{key}: unsafe parent change")
+                if old["label"] == "rwp-epic" and name != "title":
+                    for child, item in actual.items():
+                        if child.startswith(key + "-") and item["status"] != "closed":
+                            require(
+                                not item.get("assignee"),
+                                f"{key}: unsafe {name} change, scope claimed by {item.get('assignee')} on {child}",
+                            )
                 op("patch", key, name, observed, target[name])
     for key, target in desired.items():
         old = owned.get(key, {}).get("edges", {})

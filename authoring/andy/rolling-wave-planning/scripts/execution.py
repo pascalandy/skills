@@ -6,7 +6,16 @@ from pathlib import Path
 import plan_graph as legacy
 from beads_cli import Workspace
 from beads_projection import execution_snapshot, update
-from project_graph import Data, canonical, current, dependencies, parse, require, valid
+from project_graph import (
+    Data,
+    canonical,
+    current,
+    dependencies,
+    parse,
+    require,
+    sha,
+    valid,
+)
 
 PREFIX = "RWP "
 
@@ -126,9 +135,13 @@ def protected(path: Path, root: Path) -> bytes:
     return path.read_bytes()
 
 
-def registry(root: Path, log: Path | None = None) -> Data:
+def registry(root: Path, project: str, log: Path | None = None) -> Data:
     path = Path(os.environ.get("RWP_REGISTRY", ""))
     record = parse(protected(path, root))
+    require(
+        record.get("project") == project and record.get("coordinator"),
+        "wrong Coordinator registry",
+    )
     record.pop("proof", None)
     if log is not None:
         require(str(log) == record["session_log"], "untrusted session log")
@@ -335,6 +348,25 @@ def verify_needs(
     return all(p["exit"] == 0 for p in request["needs"])
 
 
+def qa_scope(g: Data, epic: str, events: list[Data], key: str = "") -> str:
+    """Bind proof to the Epic's definition and deliveries. Findings gate closure separately."""
+    tasks = {k: t for k, t in g["tasks"].items() if k.startswith(epic + "-")}
+    if key in tasks and tasks[key]["kind"] == "qa" and not tasks[key]["final"]:
+        tasks = {k: tasks[k] for k in [key, *tasks[key]["verifies"]]}
+    inputs = [
+        {k: v for k, v in g["epics"][epic].items() if k != "next"},
+        tasks,
+        [
+            e
+            for e in events
+            if e["request"]["target"] in tasks
+            and e["request"]["target"].startswith(epic + "-T")
+            and e["result"]["kind"] in ("complete", "seed", "drop", "reopen")
+        ],
+    ]
+    return sha(canonical(inputs).encode())
+
+
 def claim(
     br: Workspace, g: Data, m: Data, request: Data, head: str, auth: Data
 ) -> Data:
@@ -366,6 +398,8 @@ def claim(
         f"{k}: claim failed readback",
     )
     result: Data = {}
+    if g["tasks"][k]["kind"] == "qa":
+        result["scope"] = qa_scope(g, k.split("-")[0], events, k)
     if k.endswith("-DEMO"):
         previous = last(events, k, "claim")
         result["scope"] = (
