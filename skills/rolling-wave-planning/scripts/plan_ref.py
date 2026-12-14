@@ -9,8 +9,10 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import plan_graph as legacy
-from beads_cli import TRACKED
-from project_graph import Data, parse, require, sha
+from beads_cli import TRACKED, workspace
+from beads_projection import execution_snapshot
+from execution import ledger
+from project_graph import Data, current, parse, require, sha
 from projections import BUSINESS, GRAPH, MANIFEST
 
 ABSENT = "absent"
@@ -121,13 +123,8 @@ class Repo:
                 and set(markers) == {POINTER},
                 "unverified rollback",
             )
-            archived, _ = verify_pair(self.files(self.head, "plan", ".beads"))
-            require(
-                archived["project"]["slug"] == p["project"]
-                and "plan/01-project.md"
-                in self.files(self.default, "plan/01-project.md"),
-                "restore and reconcile legacy inputs first",
-            )
+            self.verify_rollback()
+            self.verify_remote()
             return "legacy"
         require(
             p["backend"] == "beads"
@@ -139,6 +136,64 @@ class Repo:
             "invalid backend or reader",
         )
         return "beads"
+
+    def verify_rollback(self) -> None:
+        files = self.files(self.head, "plan", ".beads")
+        archived, manifest = verify_pair(files)
+        slug = self.pointer["project"]
+        require(archived["project"]["slug"] == slug, "wrong rollback project")
+        with workspace(slug, {k: files[k] for k in TRACKED}, self.timeout) as br:
+            rows = execution_snapshot(archived, br.inventory())
+        require(
+            {k: row["id"] for k, row in rows.items()} == manifest["bindings"],
+            "rollback binding drift",
+        )
+        require(
+            all(row["status"] != "in_progress" for row in rows.values()),
+            "finish or release active claims before rollback",
+        )
+        events = [
+            e["request"] for e in ledger(rows) if e["request"].get("kind") != "seed"
+        ]
+        require(
+            self.pointer.get("recovery_events", []) == [e["key"] for e in events],
+            "review recovery events in ledger order before rollback",
+        )
+        restored = self.files(self.default, "plan/01-project.md", "plan/waves")
+        require(
+            "plan/01-project.md" in restored,
+            "restore and reconcile legacy inputs first",
+        )
+        # Check the reviewed default branch even when the caller is pinned to another tree.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, data in restored.items():
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+            try:
+                report = legacy.hitl(root / "plan/waves")
+            except legacy.ScriptError as exc:
+                raise ValueError(f"invalid legacy inventory: {exc}") from exc
+            require(
+                all(w["validation"] != "incompatible" for w in report["waves"]),
+                "incompatible legacy inventory",
+            )
+            states = {}
+            for wave in legacy.wave_files(root / "plan/waves"):
+                briefs, _ = legacy.briefs_in(wave.read_text(encoding="utf-8"))
+                for key, brief in briefs.items():
+                    if not legacy.is_carried(brief):
+                        states[key] = brief["state"]
+            frozen = current(archived)
+            for key in sorted({e["target"] for e in events} & archived["tasks"].keys()):
+                # Later legacy work may finish a released task. Never lose a frozen outcome.
+                expected = "dropped" if frozen[key]["state"] == "dropped" else "done"
+                require(
+                    key in states
+                    and (rows[key]["status"] != "closed" or states[key] == expected),
+                    f"{key}: reconcile legacy inventory with frozen execution",
+                )
 
     def verify_remote(self) -> None:
         refs = self.refs()

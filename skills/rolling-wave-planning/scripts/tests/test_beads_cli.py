@@ -941,7 +941,14 @@ class Live(unittest.TestCase):
         return data
 
     def event(
-        self, key: str, actor: str, kind: str, payload: dict, fail: str = ""
+        self,
+        key: str,
+        actor: str,
+        kind: str,
+        payload: dict,
+        fail: str = "",
+        *,
+        needs: list | None = None,
     ) -> dict:
         from project_graph import canonical, sha
 
@@ -953,6 +960,8 @@ class Live(unittest.TestCase):
             "payload": payload,
             "evidence": "https://example.org/run",
         }
+        if needs is not None:
+            self.request["needs"] = needs
         self.auth["proofs"][self.request["key"]] = {
             "head": self.head,
             "sha256": sha(canonical(self.request).encode()),
@@ -963,6 +972,7 @@ class Live(unittest.TestCase):
             self.graph,
             "--expected-head",
             self.head,
+            *(["--session-log", self.auth["session_log"]] if needs is not None else []),
             request=self.request,
             fail=fail,
         )
@@ -981,6 +991,66 @@ class Live(unittest.TestCase):
                 "merged": git(self.root, "rev-parse", "HEAD"),
             }
         }
+
+    def test_human_needs_per_event(self):
+        from publication import encode
+        from test_plan_graph import project
+
+        self.registry_path, self.auth = self.registry()
+        self.graph = self.bootstrap()
+        g = project()
+        key = "E01-T01"
+        check = {"what": "Signoff", "check": "test -f approved.txt"}
+        g["waves"][0]["executor"] = g["epics"]["E01"]["executor"] = "human"
+        g["tasks"][key].update(executor="human", human="pat", needs=[check])
+        self.graph.write_bytes(encode(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        self.head = self.cli(
+            "--publish-project", self.graph, "--expected-head", "absent"
+        )["head"]
+        for n in (1, 2, 3):
+            kind = "step" if n < 3 else "complete"
+            payload = (
+                {"step": key + f"-S{n}", "commit": "e" * 40}
+                if n < 3
+                else {"outcome": "checked", "accepted": True}
+            )
+            request = f"{kind}-{key}-{self.head}"
+            self.auth["sessions"]["pat"] = {
+                "id": "pat-run",
+                "live": True,
+                "target": key,
+                "request": request,
+            }
+            self.event(key, "pat", kind, payload, fail="needs")
+
+            cases = [
+                ("failed", "pat", 1, "failed needs"),
+                ("wrong", "alice", 0, "untrusted needs"),
+            ]
+            if n > 1:
+                cases.append(("ok1", "pat", 0, "untrusted needs"))
+            cases.append((f"ok{n}", "pat", 0, ""))
+            for token, actor, code, error in cases:
+                proof = {
+                    "evidence": token,
+                    "executor": actor,
+                    "session": "pat-run",
+                    "request": request,
+                    "target": key,
+                    "head": self.head,
+                    "check": check["check"],
+                    "exit": code,
+                }
+                Path(self.auth["session_log"]).write_text(json.dumps(proof) + "\n")
+                self.event(
+                    key,
+                    "pat",
+                    kind,
+                    payload,
+                    fail=error,
+                    needs=[dict(check, exit=code, evidence=token)],
+                )
 
     def test_human_completion_respects_validation_and_gates(self):
         from publication import encode
@@ -1221,16 +1291,20 @@ class Live(unittest.TestCase):
             "revision": self.head,
             "successor": "bob",
         }
+        self.event(key, "chef", "transfer", proof, fail="transfer log")
+        proof["transfer_log"] = "run/checked"
+        self.event(key, "chef", "transfer", proof, fail="outgoing session")
+        self.auth["sessions"]["alice"].update(live=False, id="another-session")
+        self.event(key, "chef", "transfer", proof, fail="outgoing session")
+        self.auth["sessions"]["alice"]["id"] = "session-alice"
         self.event(key, "chef", "transfer", proof)
         self.assertEqual(
             retry(), {"current": False, "assignee": "bob", "session": "session-bob"}
         )
-        self.event(
-            key,
-            "chef",
-            "release",
-            dict(proof, session="session-bob", branch="work", transfer="none"),
-        )
+        end = dict(proof, session="session-bob", branch="work", transfer="none")
+        self.event(key, "chef", "release", end, fail="outgoing session")
+        self.auth["sessions"]["bob"]["live"] = False
+        self.event(key, "chef", "release", end)
         self.assertEqual(retry(), {"current": False, "assignee": None, "session": None})
         self.assign(key, "alice")
         self.assertFalse(retry()["current"])
@@ -1768,6 +1842,8 @@ class Live(unittest.TestCase):
             "branch": "demo",
             "transfer": "none",
         }
+        self.auth["sessions"]["first"]["live"] = False
+        proof["transfer_log"] = "demo/release"
         self.event(key, "chef", "release", proof)
         original = self.graph.read_bytes()
         del g["waves"][0]["demo_scope"]
@@ -2059,6 +2135,63 @@ class Live(unittest.TestCase):
                 )
             self.cli("--route-project", self.root, fail="schema_version")
 
+    def test_rollback_checks_remote_inventory_and_history(self):
+        from publication import encode
+        from test_plan_graph import acme_plan
+
+        self.start()
+        key = "E01-T01"
+        self.assign(key, "alice")
+        claim_key = self.auth["sessions"]["alice"]["request"]
+        frozen = self.head
+        pointer = self.root / ".rwp.json"
+        original = pointer.read_bytes()
+        p = dict(
+            json.loads(original), backend="legacy", reconciled=True, frozen_head=frozen
+        )
+        pointer.write_bytes(encode(p))
+        git(self.root, "commit", "-qm", "premature rollback", "--", ".rwp.json")
+        git(self.root, "push", "origin", "main")
+        self.cli("--route-project", self.root, fail="active claims")
+        pointer.write_bytes(original)
+        git(self.root, "commit", "-qm", "resume", "--", ".rwp.json")
+        git(self.root, "push", "origin", "main")
+        self.auth["sessions"]["alice"]["live"] = False
+        self.event(
+            key,
+            "chef",
+            "release",
+            {
+                "session": "session-alice",
+                "terminal": True,
+                "watches_released": True,
+                "branch": "work",
+                "transfer": "none",
+                "transfer_log": "run/checked",
+            },
+        )
+        wave, _ = acme_plan(self.root / "restored")
+        wave.write_text(wave.read_text().replace("E04", "E01"))
+        self.cli("--prepare", wave)
+        shutil.copytree(wave.parents[1], self.graph.parent, dirs_exist_ok=True)
+
+        def route(fail=""):
+            pointer.write_bytes(encode(p))
+            git(self.root, "add", ".rwp.json", "plan/01-project.md", "plan/waves")
+            git(self.root, "commit", "-qm", "review recovery")
+            git(self.root, "push", "origin", "main")
+            return self.cli("--route-project", self.root, fail=fail)
+
+        route("unverified rollback")
+        p["frozen_head"] = self.head
+        route("recovery events")
+        p["recovery_events"] = [claim_key]
+        route("recovery events")
+        p["recovery_events"] = [claim_key, self.request["key"]]
+        self.assertEqual(route()["backend"], "legacy")
+        shutil.rmtree(self.graph.parent / "waves")
+        route("legacy inventory")
+
     def test_adaptor_release(self) -> None:
         import test_plan_graph
         from publication import encode
@@ -2233,6 +2366,7 @@ class Live(unittest.TestCase):
                 p = json.loads(pointer.read_bytes())
                 p.update(backend="legacy", reconciled=True, frozen_head=head)
                 pointer.write_bytes(encode(p))
+                self.cli("--prepare", legacy)
                 shutil.copytree(root / "legacy/plan", path.parent, dirs_exist_ok=True)
                 git(
                     self.root,

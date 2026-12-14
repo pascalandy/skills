@@ -2,9 +2,19 @@
 
 import re
 
+import plan_graph as legacy
 from beads_cli import Workspace
 from beads_projection import create_node, execution_snapshot, update
-from execution import append, fix_state, holds_for, last, ledger, release, replay
+from execution import (
+    append,
+    fix_state,
+    holds_for,
+    last,
+    ledger,
+    release,
+    replay,
+    verify_needs,
+)
 from plan_ref import Repo
 from project_graph import Data, canonical, current, dependencies, require, sha
 
@@ -180,8 +190,12 @@ def record_event(
         and row["status"] == "in_progress"
     )
     result = {"kind": kind, "actor": actor, "evidence": req["evidence"]}
+    human = t.get("executor") == "human"
+    require(
+        "needs" not in req or (human and kind in ("step", "complete") and t["needs"]),
+        "unexpected needs evidence",
+    )
     if kind in ("step", "complete"):
-        human = t.get("executor") == "human"
         require(
             t.get("kind") == "task"
             and (
@@ -210,6 +224,11 @@ def record_event(
                 ),
                 f"{k}: check Wave validation, holds and prerequisite outcomes",
             )
+            if t["needs"]:
+                require(
+                    verify_needs(t["needs"], events, req, actor, repo.head, auth),
+                    f"{k}: failed needs check",
+                )
     if kind in ("discovery", "qa-finding"):
         require(
             assigned or (kind == "discovery" and actor == auth["coordinator"]),
@@ -228,6 +247,18 @@ def record_event(
         require(
             actor == auth["coordinator"] and k in g["tasks"], "Coordinator required"
         )
+        if kind in ("transfer", "release") and row["status"] == "in_progress":
+            require(
+                isinstance(p.get("transfer_log"), str) and p["transfer_log"].strip(),
+                "missing checked transfer log",
+            )
+            outgoing = auth["sessions"].get(owner["assignee"], {})
+            require(
+                outgoing.get("live") is False
+                and outgoing["id"] == owner["session"]
+                and outgoing["target"] == k,
+                "verify outgoing session has ended",
+            )
         if kind == "resolve-impediment":
             require(
                 row["status"] in ("open", "deferred")
@@ -258,6 +289,8 @@ def record_event(
                 and row["assignee"] == owner["assignee"]
                 and session["live"] is True
                 and session["target"] == k
+                and legacy.is_text(session.get("id"))
+                and session["id"] != owner["session"]
                 and p["revision"],
                 "incomplete transfer",
             )

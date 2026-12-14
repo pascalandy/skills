@@ -129,6 +129,7 @@ def protected(path: Path, root: Path) -> bytes:
 def registry(root: Path, log: Path | None = None) -> Data:
     path = Path(os.environ.get("RWP_REGISTRY", ""))
     record = parse(protected(path, root))
+    record.pop("proof", None)
     if log is not None:
         require(str(log) == record["session_log"], "untrusted session log")
         proof = {}
@@ -285,39 +286,36 @@ def reconcile(
     return {"ready": ready, "holds": holds}
 
 
-def claim(
-    br: Workspace, g: Data, m: Data, request: Data, head: str, auth: Data
-) -> Data:
-    rows = execution_snapshot(g, br.inventory())
-    events = ledger(rows)
-    if prior := replay(events, request):
-        return prior
-    k, actor = request["target"], request["executor"]
-    session = auth["sessions"][actor]
+def verify_needs(
+    checks: list[Data],
+    events: list[Data],
+    request: Data,
+    actor: str,
+    head: str,
+    auth: Data,
+) -> bool:
+    k = request["target"]
+    session = auth["sessions"].get(actor, {})
     require(
-        session["live"] is True
+        session.get("live") is True
+        and legacy.is_text(session.get("id"))
         and session["target"] == k
-        and request["head"] == head
         and session["request"] == request["key"],
-        "untrusted claim",
+        "untrusted needs session",
     )
-    require(
-        k in g["tasks"]
-        and not rows[k].get("assignee")
-        and rows[k]["status"] in ("open", "deferred"),
-        f"{k}: unavailable",
-    )
-    checks = g["tasks"][k]["needs"]
     used = {n["evidence"] for e in events for n in e["request"].get("needs", [])}
     require(
-        isinstance(request["needs"], list) and len(checks) == len(request["needs"]),
+        isinstance(request.get("needs"), list) and len(checks) == len(request["needs"]),
         f"{k}: missing needs evidence",
     )
     for need, proof in zip(checks, request["needs"], strict=True):
         token = proof["evidence"]
-        actual = auth["proof"].get(token)
+        actual = auth.get("proof", {}).get(token)
         require(
-            type(proof["exit"]) is int
+            legacy.is_text(token)
+            and type(proof["exit"]) is int
+            and isinstance(actual, dict)
+            and type(actual.get("exit")) is int
             and {x: proof[x] for x in need} == need
             and token not in used
             and actual
@@ -334,9 +332,29 @@ def claim(
             f"{k}: untrusted needs proof",
         )
         used.add(token)
+    return all(p["exit"] == 0 for p in request["needs"])
+
+
+def claim(
+    br: Workspace, g: Data, m: Data, request: Data, head: str, auth: Data
+) -> Data:
+    rows = execution_snapshot(g, br.inventory())
+    events = ledger(rows)
+    if prior := replay(events, request):
+        return prior
+    k, actor = request["target"], request["executor"]
+    session = auth["sessions"][actor]
+    require(request["head"] == head, "untrusted claim")
+    require(
+        k in g["tasks"]
+        and not rows[k].get("assignee")
+        and rows[k]["status"] in ("open", "deferred"),
+        f"{k}: unavailable",
+    )
+    passed = verify_needs(g["tasks"][k]["needs"], events, request, actor, head, auth)
     status = reconcile(br, g, m, passing=k)
     require(k in status["ready"], f"{k}: held or blocked")
-    if any(p["exit"] for p in request["needs"]):
+    if not passed:
         result = append(br, rows, request, {"kind": "needs", "held": True})
         reconcile(br, g, m)
         return result

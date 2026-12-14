@@ -894,7 +894,9 @@ def run_locked(args: argparse.Namespace) -> Data:
             if old:
                 reconcile_triage(br, g, old, planned)
         if mode == "record-event":
-            answer = record_event(br, g, m, request, registry(root), repo)
+            answer = record_event(
+                br, g, m, request, registry(root, args.session_log), repo
+            )
         if mode == "claim-project":
             if not args.session_log:
                 raise legacy.UsageError(
