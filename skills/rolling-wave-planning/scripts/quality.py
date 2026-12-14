@@ -6,18 +6,69 @@ from beads_projection import execution_snapshot, update
 from events import close, delivery, revision
 from execution import last, ledger
 from plan_ref import Repo
-from project_graph import Data, canonical, current, dependencies, require, sha
+from project_graph import (
+    Data,
+    canonical,
+    current,
+    dependencies,
+    require,
+    sha,
+    successor_map,
+)
 
 
-def scope(g: Data, epic: str) -> str:
-    return sha(
-        canonical(
-            {
-                k: v
-                for k, v in g["tasks"].items()
-                if k.startswith(epic + "-") and v["kind"] == "task"
-            }
-        ).encode()
+def scope(g: Data, epic: str, events: list[Data]) -> str:
+    tasks = {k: t for k, t in g["tasks"].items() if k.startswith(epic + "-")}
+    inputs = [
+        {k: v for k, v in g["epics"][epic].items() if k != "next"},
+        tasks,
+        {k: r for k, r in g["reports"].items() if k.startswith(epic + "-F")},
+        [g["project"][k] for k in ("source_sha256", "qa", "qa_environment")],
+        [
+            e
+            for e in events
+            if e["request"]["target"].startswith(epic + "-T")
+            and e["result"]["kind"] in ("complete", "seed", "drop", "reopen")
+        ],
+    ]
+    return sha(canonical(inputs).encode())
+
+
+def ancestor(repo: Repo, older: str, newer: str) -> bool:
+    try:
+        repo.git("merge-base", "--is-ancestor", revision(older), revision(newer))
+    except ValueError:
+        return False
+    return True
+
+
+def covers_delivery(
+    repo: Repo, g: Data, epic: str, events: list[Data], tested: str
+) -> bool:
+    """Keep proof across unrelated default-branch changes, including record PRs."""
+    if not tested or not ancestor(repo, tested, repo.default):
+        return False
+    merged = set()
+    for event in events:
+        request, result = event["request"], event["result"]
+        if not request["target"].startswith(epic + "-T"):
+            continue
+        if result["kind"] == "seed":
+            merged.update(p["merged"] for p in request["issue"]["prs"] if p["merged"])
+        elif result["kind"] == "complete" and "pr" in result:
+            merged.add(result["pr"]["merged"])
+    if not all(ancestor(repo, commit, tested) for commit in merged):
+        return False
+    changed = repo.git(
+        "diff", "--no-renames", "--name-only", "-z", tested, repo.default, "--"
+    )
+    return not any(
+        legacy.overlap(touch, path.decode(errors="surrogateescape"))
+        for path in changed.split(b"\0")
+        if path
+        for key, task in g["tasks"].items()
+        if key.startswith(epic + "-T")
+        for touch in task["touches"]
     )
 
 
@@ -27,6 +78,7 @@ def decision(g: Data, key: str, p: Data) -> None:
         and any(
             d["id"] == p["decision"]
             and d["status"] == "accepted"
+            and d.get("pm_approved") is True
             and key in d["targets"]
             for d in g["decisions"]
         ),
@@ -57,34 +109,13 @@ def rejection_count(events: list[Data], epic: str, kind: str) -> int:
     return count
 
 
-def successor_map(g: Data) -> Data:
-    out = {}
-    for k, t in g["tasks"].items():
-        if "replaces" not in t:
-            continue
-        prev = t["replaces"]
-        require(
-            prev in g["tasks"]
-            and prev.startswith(k.split("-")[0] + "-QA")
-            and int(prev.split("QA")[1]) < int(k.split("QA")[1])
-            and prev not in out,
-            f"{k}: invalid QA successor",
-        )
-        require(
-            not any(prev in dependencies(b) for b in g["tasks"].values()),
-            f"{prev}: rewrite all consumers to {k}",
-        )
-        out[prev] = k
-    return out
-
-
-def epic_closable(g: Data, rows: Data, epic: str, head: str) -> list[str]:
+def epic_closable(g: Data, rows: Data, epic: str, repo: Repo) -> list[str]:
     events = ledger(rows)
     missing = []
     final = False
     occ = current(g)
     replaced = successor_map(g)
-    fingerprint = scope(g, epic)
+    fingerprint = scope(g, epic, events)
     for key, t in g["tasks"].items():
         if not key.startswith(epic + "-"):
             continue
@@ -113,18 +144,21 @@ def epic_closable(g: Data, rows: Data, epic: str, head: str) -> list[str]:
                 final
                 or waived
                 or (
-                    result.get("revision") == head
-                    and result.get("scope") == fingerprint
+                    result.get("scope") == fingerprint
+                    and covers_delivery(
+                        repo, g, epic, events, result.get("revision", "")
+                    )
                     and independent(events, epic, result["actor"])
                 )
             )
-        if (
-            g["project"]["policy"]["record_pr"]
-            and not waived
-            and last(events, key, "record-pr").get("verdict_key")
-            != result.get("key", "")
-        ):
-            missing.append(key + " record PR")
+        if g["project"]["policy"]["record_pr"] and not waived:
+            record = last(events, key, "record-pr")
+            if (
+                record.get("verdict_key") != result.get("key", "")
+                or not ancestor(repo, result["revision"], record["pr"]["merged"])
+                or not ancestor(repo, record["pr"]["merged"], repo.default)
+            ):
+                missing.append(key + " record PR")
     if not final:
         missing.append("independent final QA")
     for k, row in rows.items():
@@ -132,8 +166,8 @@ def epic_closable(g: Data, rows: Data, epic: str, head: str) -> list[str]:
             missing.append(k + " finding")
     full = last(events, epic, "full")
     if (
-        full.get("revision") != head
-        or full.get("scope") != fingerprint
+        full.get("scope") != fingerprint
+        or not covers_delivery(repo, g, epic, events, full.get("revision", ""))
         or full.get("command") != g["epics"][epic]["full"]
         or full.get("exit") != 0
     ):
@@ -161,7 +195,7 @@ def quality_event(
         "actor": actor,
         "evidence": req["evidence"],
         "key": req["key"],
-        "scope": scope(g, epic),
+        "scope": scope(g, epic, events),
     }
     if kind in ("permission", "waive"):
         require(actor == auth["coordinator"], "Coordinator required")
@@ -252,7 +286,12 @@ def quality_event(
             and p["matches_evidence"] is True,
             "wrong QA record",
         )
-        result.update(pr=delivery(repo, g, p), verdict_key=p["verdict_key"])
+        pr = delivery(repo, g, p)
+        require(
+            ancestor(repo, last(events, k, "verdict")["revision"], pr["merged"]),
+            "record predates verdict",
+        )
+        result.update(pr=pr, verdict_key=p["verdict_key"])
     elif kind == "recheck":
         require(
             k.startswith(epic + "-F")
@@ -261,9 +300,25 @@ def quality_event(
             and type(p["passed"]) is bool,
             "invalid reproduction",
         )
-        fix = g["reports"].get(k, {}).get("fix")
+        require(
+            k in g["reports"]
+            and "needs-replan" not in rows[k].get("labels", [])
+            and rows[k]["status"] != "closed",
+            f"{k}: require current triage",
+        )
+        fix = g["reports"][k].get("fix")
         if p["passed"]:
-            require(not fix or rows[fix]["status"] == "closed", "unfinished fix")
+            require(
+                not fix
+                or (
+                    rows[fix]["status"] == "closed"
+                    and last(events, fix, "complete", "seed", "drop", "reopen").get(
+                        "kind"
+                    )
+                    in ("complete", "seed")
+                ),
+                "unfinished fix",
+            )
             close(br, rows, k, req["key"])
         elif fix and any(
             w["active"] and w["id"] == current(g)[fix]["wave"] for w in g["waves"]
@@ -287,7 +342,7 @@ def last_report(events: list[Data], key: str) -> Data:
     return next((e["result"] for e in events if e["result"].get("id") == key), {})
 
 
-def reconcile_epics(br: Workspace, g: Data, head: str) -> Data:
+def reconcile_epics(br: Workspace, g: Data, repo: Repo) -> Data:
     rows = execution_snapshot(g, br.inventory())
     events = ledger(rows)
     successors = successor_map(g)
@@ -312,7 +367,7 @@ def reconcile_epics(br: Workspace, g: Data, head: str) -> Data:
             rows[old]["status"] = "closed"
     reasons = {}
     for epic in g["epics"]:
-        reasons[epic] = epic_closable(g, rows, epic, head)
+        reasons[epic] = epic_closable(g, rows, epic, repo)
         closed = rows[epic]["status"] == "closed"
         if reasons[epic] and closed:
             br.call("reopen", rows[epic]["id"])
@@ -324,7 +379,29 @@ def reconcile_epics(br: Workspace, g: Data, head: str) -> Data:
                 if r.get("parent") == rows[epic]["id"] and r["status"] != "closed"
             ]
             if not children:
-                close(br, rows, epic, "E2 verified " + head)
+                close(br, rows, epic, "E2 verified " + repo.default)
             else:
                 reasons[epic].append("open children")
     return reasons
+
+
+def reconcile_triage(br: Workspace, g: Data, old: Data, rows: Data) -> None:
+    for k, r in g["reports"].items():
+        if (
+            "needs-replan" not in rows[k].get("labels", [])
+            or rows[k]["status"] == "closed"
+        ):
+            continue
+        previous = old["reports"].get(k)
+        if previous == r:
+            continue
+        fix = r.get("fix")
+        require(
+            r["kind"] == "finding"
+            and fix
+            and fix not in old["tasks"]
+            and rows[fix]["status"] != "closed"
+            and r["decision"] != (previous or {}).get("decision"),
+            f"{k}: F7 requires new fix and triage decision",
+        )
+        update(br, rows[k]["id"], "--remove-label", "needs-replan")

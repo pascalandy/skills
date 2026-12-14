@@ -4,9 +4,9 @@ import re
 
 from beads_cli import Workspace
 from beads_projection import create_node, execution_snapshot, update
-from execution import append, last, ledger, release, replay
+from execution import append, holds_for, last, ledger, release, replay
 from plan_ref import Repo
-from project_graph import Data, canonical, current, require, sha
+from project_graph import Data, canonical, current, dependencies, require, sha
 
 
 def links(g: Data, key: str, uid: str, head: str) -> str:
@@ -77,7 +77,7 @@ def report(br: Workspace, g: Data, m: Data, rows: Data, req: Data) -> Data:
     require(payload["summary"] and payload["summary"].strip(), "missing report summary")
     node = {
         "title": key,
-        "description": "- Evidence: " + payload["summary"],
+        "description": "- Evidence: " + req["evidence"],
         "parent": epic,
         "edges": {origin: "related"},
         "type": "bug" if kind == "finding" else "task",
@@ -102,6 +102,45 @@ def report(br: Workspace, g: Data, m: Data, rows: Data, req: Data) -> Data:
         },
         on=key,
     )
+
+
+def check_reports(g: Data, old: Data | None, rows: Data) -> None:
+    events = ledger(rows)
+    previous = old["reports"] if old else {}
+    require(previous.keys() <= g["reports"].keys(), "lost report disposition")
+    for k, r in g["reports"].items():
+        if k in previous and rows[k]["status"] == "closed":
+            require(previous[k] == r, f"{k}: closed report history")
+        source = next((e["result"] for e in events if e["result"].get("id") == k), None)
+        migrated = k in g.get("migration", {}).get("issues", {})
+        if migrated:
+            source = previous.get(k, r)
+        require(
+            source
+            and all(
+                source[x] == r[x]
+                for x in ("kind", "origin", "wave", "epic", "evidence")
+            ),
+            f"{k}: changed or missing report evidence",
+        )
+        require(
+            any(
+                d["id"] == r["decision"]
+                and d["status"] == "accepted"
+                and (
+                    k in d["targets"]
+                    or (migrated and r["evidence"] in d.get("legacy", ""))
+                )
+                for d in g["decisions"]
+            ),
+            f"{k}: missing accepted triage decision",
+        )
+
+
+def close_discoveries(br: Workspace, g: Data, rows: Data) -> None:
+    for k, r in g["reports"].items():
+        if r["kind"] == "discovery" and rows[k]["status"] != "closed":
+            close(br, rows, k, r["decision"])
 
 
 def verify_event(auth: Data, req: Data, repo: Repo) -> None:
@@ -153,7 +192,8 @@ def record_event(
             successor = p["successor"]
             session = auth["sessions"][successor]
             require(
-                p["terminal"] is True
+                row["status"] == "in_progress"
+                and p["terminal"] is True
                 and p["watches_released"] is True
                 and p["acknowledged"] is True
                 and p["session"] == owner["session"]
@@ -207,7 +247,7 @@ def record_event(
         require(
             t.get("kind") == "task"
             and (
-                assigned
+                (assigned and not human)
                 or (
                     human
                     and actor == t.get("human")
@@ -219,6 +259,14 @@ def record_event(
             ),
             "claim or designated person required",
         )
+        if human:
+            require(
+                row["status"] != "closed"
+                and not set(holds_for(g, rows).get(k, []))
+                - {"human", "designated person"}
+                and all(rows[dep]["status"] == "closed" for dep in dependencies(t)),
+                f"{k}: check Wave validation, holds and prerequisite outcomes",
+            )
         require(
             all(rows[s["id"]]["status"] == "closed" for s in t["steps"]),
             "unfinished steps",
