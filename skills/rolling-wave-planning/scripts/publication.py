@@ -22,11 +22,14 @@ from plan_ref import ABSENT, Repo, verify_pair
 from project_graph import (
     Data,
     canonical,
+    counted_epics,
     counters,
     current,
+    dependencies,
     parse,
     require,
     sha,
+    successor_map,
     valid,
     validate_project,
     wave_input,
@@ -48,7 +51,7 @@ def prepare(g: Data, wid: str, prepare: bool) -> None:
     w["validation_sha256"] = wave_input(g, w)
 
 
-def evolution(old: Data, g: Data) -> None:
+def evolution(old: Data, g: Data, events: list[Data]) -> None:
     require(
         old["project"]["slug"] == g["project"]["slug"]
         and old["project"]["repository"] == g["project"]["repository"],
@@ -62,6 +65,55 @@ def evolution(old: Data, g: Data) -> None:
             and all(w[k] == waves[w["id"]][k] for k in ("created_with", "slug")),
             f"{w['id']}: immutable creation or slug",
         )
+        if w["status"] in ("implemented", "dropped"):
+            require(
+                waves[w["id"]]["status"] == w["status"], f"{w['id']}: terminal Wave"
+            )
+        demo = w["id"] + "-DEMO"
+        if "demo_scope" in w:
+            require(
+                waves[w["id"]].get("demo_scope") == w["demo_scope"],
+                f"{demo}: frozen demo scope changed",
+            )
+        if last(events, demo, "claim"):
+            require(
+                g["tasks"][demo]["blocked_by"] == old["tasks"][demo]["blocked_by"],
+                f"{demo}: frozen demo dependencies changed",
+            )
+    successors = successor_map(g)
+    occurrences = current(g)
+    for rejected, successor in successor_map(old).items():
+        require(
+            successors.get(rejected) == successor, f"{rejected}: changed QA history"
+        )
+    for key, task in old["tasks"].items():
+        if key not in occurrences or occurrences[key]["state"] == "dropped":
+            if task["kind"] == "qa":
+                require(
+                    not last(events, key, "verdict", "seed").get("verdict"),
+                    f"{key}: cannot drop a recorded verdict",
+                )
+            continue
+        for dep in dependencies(task):
+            if old["tasks"][dep]["kind"] != "qa":
+                continue
+            outcome = last(events, dep, "seed", "verdict", "waive")
+            if (
+                dep in successors
+                or outcome.get("verdict") == "rejected"
+                or (
+                    "replaces" in old["tasks"][dep]
+                    and outcome.get("kind") != "waive"
+                    and outcome.get("verdict") not in legacy.PASSING
+                )
+            ):
+                replacement = dep
+                while replacement in successors:
+                    replacement = successors[replacement]
+                require(
+                    replacement in dependencies(g["tasks"][key]),
+                    f"{key}: missing QA successor {replacement}",
+                )
     for prefix, number in counters(old).items():
         require(counters(g).get(prefix, 0) >= number, f"{prefix}: regressed counter")
     require(
@@ -102,6 +154,7 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
         "historical provenance mismatch",
     )
     refs = migration["issues"]
+    occurrences = current(g)
     order = [k for batch in validate_project(g) for k in batch]
     for k in sorted(
         refs, key=lambda key: order.index(key) if key in order else len(order)
@@ -113,6 +166,11 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
         verdict = next(
             (v[3:] for v in issue["labels"] if v in legacy.VERDICT_LABELS), None
         )
+        if verdict and g["tasks"].get(k, {}).get("kind") == "qa":
+            require(
+                occurrences[k]["state"] != "dropped",
+                f"{k}: cannot drop a recorded verdict",
+            )
         dropped = issue["state_reason"] in ("duplicate", "not_planned")
         kind = "drop" if dropped else "seed"
         if issue["state"] == "closed" and g["tasks"].get(k, {}).get("kind") == "qa":
@@ -191,6 +249,31 @@ def snapshot(g: Data, rows: Data, digest: str) -> Data:
     }
 
 
+def wave_review_due(g: Data, rows: Data, work: set[str], holds: Data) -> bool:
+    """Review once all remaining work waits on QA or stopped work."""
+    held = {
+        k
+        for k, t in g["tasks"].items()
+        if rows[k]["status"] != "closed"
+        and (
+            t["kind"] == "qa"
+            or set(holds.get(k, [])) & {"stop", "needs-replan", "needs"}
+        )
+    }
+    while True:
+        before = len(held)
+        for key in work - held:
+            waiting = {
+                d
+                for d in dependencies(g["tasks"][key])
+                if rows[d]["status"] != "closed"
+            }
+            if waiting and waiting <= held and not rows[key].get("assignee"):
+                held.add(key)
+        if len(held) == before:
+            return work <= held
+
+
 def inventory(g: Data, rows: Data, status: Data) -> Data:
     occ = current(g)
     waves = []
@@ -231,6 +314,7 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
         for k, r in rows.items()
         if r.get("assignee") and r["status"] != "closed"
     ]
+    epics = counted_epics(g)
     due = []
     waits = list(active.get("unresolved", []))
     triage = [
@@ -245,7 +329,7 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
     ]
     waits.extend(
         {"id": k, "why": "PM decision"}
-        for k in g["epics"]
+        for k in sorted(epics)
         if "needs-replan" in rows[k].get("labels", [])
     )
     if triage:
@@ -265,13 +349,26 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
             and t["kind"] != "qa"
             and rows[k]["status"] != "closed"
         }
-        if not active["agent_ready"]:
+        if active["validation"] == "current" and wave_review_due(
+            g, rows, work, status.get("holds", {})
+        ):
+            due.append({"procedure": "B"})
+        elif not active["agent_ready"]:
             if not waits:
                 due.append({"procedure": "sync"})
-        elif not work:
-            due.append({"procedure": "B"})
         elif status["ready"]:
             due.append({"procedure": "hand-off"})
+        elif not taken and not waits:
+            for k in sorted(work):
+                reasons = list(status.get("holds", {}).get(k, []))
+                reasons.extend(
+                    f"waits for {d}"
+                    for d in dependencies(g["tasks"][k])
+                    if rows[d]["status"] != "closed"
+                )
+                waits.append(
+                    {"id": k, "why": ", ".join(reasons) or "check Beads blockers"}
+                )
     due.sort(
         key=lambda item: ["sync", "C", "B", "plan", "hand-off"].index(item["procedure"])
     )
@@ -281,15 +378,8 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
         "waves": waves,
         "active": active.get("wave"),
         "agent_ready": active.get("agent_ready", False),
-        "epic_count": len(g["epics"]),
-        "upcoming_epic_count": len(
-            {
-                e
-                for w in g["waves"]
-                if w["status"] in ("ready", "draft")
-                for e in w["epics"]
-            }
-        ),
+        "epic_count": len(epics),
+        "upcoming_epic_count": len(counted_epics(g, upcoming=True)),
         "taken": taken,
         "due": due,
         "waits": waits,
@@ -297,7 +387,7 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
         and not pending
         and not taken
         and not triage
-        and all(rows[k]["status"] == "closed" for k in g["epics"]),
+        and all(rows[k]["status"] == "closed" for k in epics),
     }
 
 
@@ -577,7 +667,6 @@ def run_locked(args: argparse.Namespace) -> Data:
     if not bootstrap and MANIFEST in previous:
         old, prior = verify_pair(previous)
         validate_project(old)
-        evolution(old, g)
         check_local(root, previous)
         require(
             prior["receipts"]
@@ -625,7 +714,9 @@ def run_locked(args: argparse.Namespace) -> Data:
                     **inventory(g, rows, status),
                 }
             if reading:
-                closure = {e: epic_closable(g, rows, e, repo) for e in g["epics"]}
+                closure = {
+                    e: epic_closable(g, rows, e, repo) for e in sorted(counted_epics(g))
+                }
                 summary = inventory(g, rows, status)
                 if any(closure.values()):
                     summary["complete"] = False
@@ -645,6 +736,8 @@ def run_locked(args: argparse.Namespace) -> Data:
         if planning:
             check_reports(g, old, rows)
             history = ledger(rows)
+            if old:
+                evolution(old, g, history)
             for o in g["occurrences"]:
                 if o["state"] == "done":
                     require(

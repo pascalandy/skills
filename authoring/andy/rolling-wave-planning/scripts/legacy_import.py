@@ -533,6 +533,10 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
         (refs or "done" in migration["states"].values()) and not data
     )
     if data and export:
+        mapped = set(refs.values())
+        for n, issue in data["issues"].items():
+            if issue["state"] == "open" and set(issue["labels"]) & legacy.TRIAGE_LABELS:
+                require(n in mapped, f"#{n}: map unresolved triage before migration")
         for k, n in refs.items():
             require(n in data["issues"], f"{k}: unresolved #{n}")
             issue = data["issues"][n]

@@ -287,15 +287,19 @@ def claim(
         row.get("assignee") == actor and row["status"] == "in_progress",
         f"{k}: claim failed readback",
     )
+    result: Data = {}
+    if k.endswith("-DEMO"):
+        previous = last(events, k, "claim")
+        result["scope"] = (
+            previous["scope"] if previous else demo_scope(g, k.split("-")[0])
+        )
     return append(
         br,
         rows,
         request,
         {
             "kind": "claim",
-            **(
-                {"scope": demo_scope(g, k.split("-")[0])} if k.endswith("-DEMO") else {}
-            ),
+            **result,
             "assignee": actor,
             "session": session["id"],
             "bead": uid,

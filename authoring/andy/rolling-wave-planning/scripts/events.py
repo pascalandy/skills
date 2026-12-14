@@ -174,6 +174,31 @@ def record_event(
         and row["status"] == "in_progress"
     )
     result = {"kind": kind, "actor": actor, "evidence": req["evidence"]}
+    if kind in ("step", "complete"):
+        human = t.get("executor") == "human"
+        require(
+            t.get("kind") == "task"
+            and (
+                (assigned and not human)
+                or (
+                    human
+                    and actor == t.get("human")
+                    and any(
+                        w["active"] and w["id"] == current(g)[k]["wave"]
+                        for w in g["waves"]
+                    )
+                )
+            ),
+            "claim or designated person required",
+        )
+        if human:
+            require(
+                row["status"] != "closed"
+                and not set(holds_for(g, rows).get(k, []))
+                - {"human", "designated person"}
+                and all(rows[dep]["status"] == "closed" for dep in dependencies(t)),
+                f"{k}: check Wave validation, holds and prerequisite outcomes",
+            )
     if kind in ("discovery", "qa-finding"):
         require(
             assigned or (kind == "discovery" and actor == auth["coordinator"]),
@@ -222,7 +247,6 @@ def record_event(
                 f"{k}: stop current assignment first",
             )
     elif kind == "step":
-        require(assigned and t.get("kind") == "task", "claimed task required")
         pending = [s["id"] for s in t["steps"] if rows[s["id"]]["status"] != "closed"]
         require(pending and pending[0] == p["step"], "steps must close in order")
         result.update(step=p["step"], commit=revision(p["commit"]))
@@ -243,35 +267,11 @@ def record_event(
         )
         close(br, rows, k, req["key"])
     elif kind == "complete":
-        human = t.get("executor") == "human"
-        require(
-            t.get("kind") == "task"
-            and (
-                (assigned and not human)
-                or (
-                    human
-                    and actor == t.get("human")
-                    and any(
-                        w["active"] and w["id"] == current(g)[k]["wave"]
-                        for w in g["waves"]
-                    )
-                )
-            ),
-            "claim or designated person required",
-        )
-        if human:
-            require(
-                row["status"] != "closed"
-                and not set(holds_for(g, rows).get(k, []))
-                - {"human", "designated person"}
-                and all(rows[dep]["status"] == "closed" for dep in dependencies(t)),
-                f"{k}: check Wave validation, holds and prerequisite outcomes",
-            )
         require(
             all(rows[s["id"]]["status"] == "closed" for s in t["steps"]),
             "unfinished steps",
         )
-        if human or t.get("no_pr"):
+        if t["executor"] == "human" or t.get("no_pr"):
             require(p["outcome"] and p["accepted"] is True, "missing accepted outcome")
             result["outcome"] = p["outcome"]
         else:
@@ -293,7 +293,7 @@ def reconcile_waves(br: Workspace, g: Data) -> None:
         demo = wid + "-DEMO"
         if "demo_scope" in w:
             require(
-                last(events, demo, "claim", "release").get("scope") == w["demo_scope"],
+                last(events, demo, "claim").get("scope") == w["demo_scope"],
                 f"{demo}: unverified claim scope",
             )
         if w["status"] == "implemented":

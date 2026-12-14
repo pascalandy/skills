@@ -9,6 +9,7 @@ from plan_ref import Repo
 from project_graph import (
     Data,
     canonical,
+    counted_epics,
     current,
     dependencies,
     require,
@@ -102,6 +103,12 @@ def rejection_count(events: list[Data], epic: str, kind: str) -> int:
     return count
 
 
+def verdict_key(result: Data) -> str:
+    if result.get("kind") == "seed" and result.get("verdict") in legacy.VERDICTS:
+        return f"legacy-{result['number']}"
+    return result.get("key", "") if result.get("kind") == "verdict" else ""
+
+
 def epic_closable(g: Data, rows: Data, epic: str, repo: Repo) -> list[str]:
     events = ledger(rows)
     missing = []
@@ -124,6 +131,17 @@ def epic_closable(g: Data, rows: Data, epic: str, repo: Repo) -> list[str]:
             ):
                 missing.append(key + " delivery")
             continue
+        proof_key = verdict_key(result)
+        if g["project"]["policy"]["record_pr"] and proof_key:
+            record = last(events, key, "record-pr")
+            tested = result.get("revision") or record.get("revision")
+            if (
+                record.get("verdict_key") != proof_key
+                or not tested
+                or not ancestor(repo, tested, record["pr"]["merged"])
+                or not ancestor(repo, record["pr"]["merged"], repo.default)
+            ):
+                missing.append(key + " record PR")
         if key in replaced:
             if result.get("verdict") != "rejected":
                 missing.append(key + " rejection")
@@ -142,14 +160,6 @@ def epic_closable(g: Data, rows: Data, epic: str, repo: Repo) -> list[str]:
                     and independent(events, epic, result["actor"])
                 )
             )
-        if g["project"]["policy"]["record_pr"] and not waived:
-            record = last(events, key, "record-pr")
-            if (
-                record.get("verdict_key") != result.get("key", "")
-                or not ancestor(repo, result["revision"], record["pr"]["merged"])
-                or not ancestor(repo, record["pr"]["merged"], repo.default)
-            ):
-                missing.append(key + " record PR")
     if not final:
         missing.append("independent final QA")
     for k, row in rows.items():
@@ -277,18 +287,21 @@ def quality_event(
         )
         result.update(revision=p["revision"], command=p["command"], exit=p["exit"])
     elif kind == "record-pr":
+        verdict = last(events, k, "verdict", "seed", "waive")
         require(
-            p["verdict_key"]
-            and last(events, k, "verdict").get("key") == p["verdict_key"]
+            g["tasks"].get(k, {}).get("kind") == "qa"
+            and p["verdict_key"]
+            and verdict_key(verdict) == p["verdict_key"]
             and p["matches_evidence"] is True,
             "wrong QA record",
         )
         pr = delivery(repo, g, p)
+        tested = verdict.get("revision") or p.get("revision")
         require(
-            ancestor(repo, last(events, k, "verdict")["revision"], pr["merged"]),
+            tested and ancestor(repo, tested, pr["merged"]),
             "record predates verdict",
         )
-        result.update(pr=pr, verdict_key=p["verdict_key"])
+        result.update(pr=pr, verdict_key=p["verdict_key"], revision=tested)
     elif kind == "recheck":
         require(
             k.startswith(epic + "-F")
@@ -351,8 +364,15 @@ def reconcile_epics(br: Workspace, g: Data, repo: Repo) -> Data:
         require(rejected.get("verdict") == "rejected", f"{old}: missing rejection")
         for finding in rejected.get("findings", []):
             fix = g["reports"].get(finding, {}).get("fix")
+            verified = g["tasks"][new]["verifies"]
+            # F7 may have assigned a later fix after this successor was recorded.
+            historical = last(events, new, "verdict", "seed").get("verdict")
             require(
-                (fix and fix in g["tasks"][new]["verifies"])
+                (fix and fix in verified)
+                or (
+                    historical
+                    and any(g["tasks"][t].get("fixes") == finding for t in verified)
+                )
                 or last(events, finding, "waive"),
                 f"{new}: missing fix or waiver for {finding}",
             )
@@ -366,7 +386,7 @@ def reconcile_epics(br: Workspace, g: Data, repo: Repo) -> Data:
             close(br, rows, old, "successor " + final)
             rows[old]["status"] = "closed"
     reasons = {}
-    for epic in g["epics"]:
+    for epic in sorted(counted_epics(g)):
         reasons[epic] = epic_closable(g, rows, epic, repo)
         closed = rows[epic]["status"] == "closed"
         if reasons[epic] and closed:

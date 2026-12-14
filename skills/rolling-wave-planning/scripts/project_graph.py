@@ -103,6 +103,17 @@ def dependencies(brief: Data) -> list[str]:
     return brief.get("verifies", [b["id"] for b in brief.get("blocked_by", [])])
 
 
+def counted_epics(g: Data, *, upcoming: bool = False) -> set[str]:
+    return {
+        e
+        for w in g["waves"]
+        if not legacy.PARKED.fullmatch(w["id"])
+        and w["status"] != "dropped"
+        and (not upcoming or w["status"] in ("ready", "draft"))
+        for e in w["epics"]
+    }
+
+
 def current(g: Data) -> Data:
     return {o["id"]: o for o in g["occurrences"] if o["state"] != "carried"}
 

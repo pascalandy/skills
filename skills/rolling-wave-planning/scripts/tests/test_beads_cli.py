@@ -684,7 +684,7 @@ class Live(unittest.TestCase):
         g["waves"][0]["executor"] = g["epics"]["E01"]["executor"] = "human"
         first, second = "E01-T01", "E01-T02"
         for key in (first, second):
-            g["tasks"][key].update(executor="human", human="pat", steps=[])
+            g["tasks"][key].update(executor="human", human="pat")
         self.graph.write_bytes(encode(g))
         self.cli("--prepare-project", self.graph, "--wave", "W01")
         self.head = self.cli(
@@ -692,6 +692,12 @@ class Live(unittest.TestCase):
         )["head"]
         proof = {"outcome": "checked", "accepted": True}
         self.event(second, "pat", "complete", proof, fail="prerequisite")
+        steps = [{"step": first + f"-S{n}", "commit": str(n) * 40} for n in (1, 2)]
+        self.event(first, "alice", "step", steps[0], fail="designated")
+        self.event(first, "pat", "step", steps[1], fail="order")
+        self.event(first, "pat", "step", steps[0])
+        self.event(first, "pat", "complete", proof, fail="unfinished steps")
+        self.event(first, "pat", "step", steps[1])
         self.event(first, "pat", "complete", proof)
         self.event(second, "pat", "complete", proof)
 
@@ -1089,6 +1095,51 @@ class Live(unittest.TestCase):
         self.assertIn(finding + " finding", result["closure"]["E01"])
         self.assertEqual(result["ready"], ["W01-DEMO"])
 
+    def test_demo_scope_survives_release(self):
+        from publication import encode
+
+        self.implemented()
+        key = "W01-DEMO"
+        scope = self.assign(key, "first")["result"]["scope"]
+        g = json.loads(self.graph.read_bytes())
+        g["waves"][0]["demo_scope"] = scope
+        g["epics"]["E01"]["next"].update(task=5, qa=3)
+        g["tasks"]["E01-T04"] = dict(
+            g["tasks"]["E01-T02"], title="Later work", touches=["src/later"]
+        )
+        g["tasks"]["E01-QA2"] = dict(
+            g["tasks"]["E01-QA1"], verifies=[*scope, "E01-T04"]
+        )
+        for k in ("E01-T04", "E01-QA2"):
+            g["occurrences"].append({"id": k, "wave": "W01", "state": "live"})
+        self.graph.write_bytes(encode(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        self.head = self.cli(
+            "--publish-project", self.graph, "--expected-head", self.head
+        )["head"]
+        proof = {
+            "session": "session-first",
+            "terminal": True,
+            "watches_released": True,
+            "branch": "demo",
+            "transfer": "none",
+        }
+        self.event(key, "chef", "release", proof)
+        original = self.graph.read_bytes()
+        del g["waves"][0]["demo_scope"]
+        g["tasks"][key]["blocked_by"].append({"id": "E01-T04", "why": "late addition"})
+        self.graph.write_bytes(encode(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        self.cli(
+            "--publish-project",
+            self.graph,
+            "--expected-head",
+            self.head,
+            fail="frozen demo",
+        )
+        self.graph.write_bytes(original)
+        self.assertEqual(self.assign(key, "second")["result"]["scope"], scope)
+
     def test_adaptor_demo(self) -> None:
         self.implemented()
         demo = "W01-DEMO"
@@ -1215,6 +1266,27 @@ class Live(unittest.TestCase):
             "preview_only": False,
             "export_sha256": sha(archive.read_bytes()),
         }
+        # A completed verdict may stay open for its successor, but cannot be erased at cutover.
+        invalid = json.loads(encode(g))
+        dropped = next(o for o in invalid["occurrences"] if o["id"] == qa)
+        dropped.clear()
+        dropped.update(id=qa, wave="W01", state="dropped", reason="superseded")
+        invalid["tasks"]["E01-QA2"] = dict(brief, replaces=qa)
+        invalid["occurrences"].append({"id": "E01-QA2", "wave": "W01", "state": "live"})
+        invalid["epics"]["E01"]["next"]["qa"] += 1
+        path.write_bytes(encode(invalid))
+        self.cli("--prepare-project", path, "--wave", "W01")
+        self.cli(
+            "--publish-project",
+            path,
+            "--expected-head",
+            "absent",
+            "--issue-export",
+            str(archive),
+            fail="recorded verdict",
+        )
+        self.assertFalse(git(self.root, "ls-remote", "origin", "refs/heads/rwp/*"))
+
         path.write_bytes(encode(g))
         self.cli("--prepare-project", path, "--wave", "W01")
         first = self.cli(

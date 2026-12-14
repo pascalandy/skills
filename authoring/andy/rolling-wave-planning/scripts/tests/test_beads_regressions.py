@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 
 from test_plan_graph import project
@@ -37,6 +38,33 @@ class Planning(unittest.TestCase):
         g["tasks"]["E01-T02"]["blocked_by"][0]["id"] = "E01-T01"
         validate_project(g, preparing="W01")
 
+    def test_terminal_waves_and_replacement_edges_survive_replanning(self):
+        from publication import evolution
+
+        old = project()
+        for status in ("implemented", "dropped"):
+            original = deepcopy(old)
+            original["waves"][0].update(status=status, active=False)
+            with self.assertRaisesRegex(ValueError, "terminal"):
+                evolution(original, old, [])
+        old["tasks"]["E01-T02"]["blocked_by"] = [{"id": "E01-QA1", "why": "gate"}]
+        revised = deepcopy(old)
+        revised["tasks"]["E01-QA2"] = dict(old["tasks"]["E01-QA1"], replaces="E01-QA1")
+        edge = revised["tasks"]["E01-T02"]["blocked_by"]
+        edge.clear()
+        with self.assertRaisesRegex(ValueError, "E01-T02.*E01-QA2"):
+            evolution(old, revised, [])
+        no_successor = deepcopy(old)
+        no_successor["tasks"]["E01-T02"]["blocked_by"] = []
+        rejection = {
+            "request": {"target": "E01-QA1"},
+            "result": {"kind": "verdict", "verdict": "rejected"},
+        }
+        with self.assertRaisesRegex(ValueError, "E01-T02.*E01-QA1"):
+            evolution(old, no_successor, [rejection])
+        edge.append({"id": "E01-QA2", "why": "gate"})
+        evolution(old, revised, [])
+
 
 class Migration(unittest.TestCase):
     def setUp(self):
@@ -62,6 +90,16 @@ class Migration(unittest.TestCase):
         return convert(
             self.root, tree(self.root), json.dumps(data).encode() if export else None
         )
+
+    def test_unmapped_triage_is_refused(self):
+        extra = dict(self.issues[0], number=999, state="OPEN", stateReason="")
+        self.issues.append(extra)
+        for label in ("qa-finding", "discovery"):
+            extra["labels"] = [label]
+            with self.assertRaisesRegex(ValueError, "#999.*triage"):
+                self.convert(export=True)
+        extra["labels"] = ["unrelated"]
+        self.convert(export=True)
 
     def test_done_in_continued_epic(self):
         text = self.path.read_text()
@@ -241,3 +279,214 @@ class Quality(unittest.TestCase):
         self.assertNotIn(triage, inventory(g, rows, {"ready": []})["due"])
         rows[k]["labels"].append("needs-replan")
         self.assertIn(triage, inventory(g, rows, {"ready": []})["due"])
+
+
+class Scheduling(unittest.TestCase):
+    def test_review_propagates_stops_and_reports_unresolved_waits(self):
+        from project_graph import wave_input
+        from publication import inventory
+
+        g = project()
+        w = g["waves"][0]
+        w["validated_with"] = g["schema_version"]
+        w["validation_sha256"] = wave_input(g, w)
+        rows = {k: {"status": "open"} for k in [*g["tasks"], "E01"]}
+        status = {"ready": [], "holds": {"E01-T01": ["stop"]}}
+        self.assertIn({"procedure": "B"}, inventory(g, rows, status)["due"])
+        status["holds"] = {"E01-T01": ["operator"]}
+        result = inventory(g, rows, status)
+        self.assertFalse(result["due"])
+        self.assertTrue(
+            any(
+                item["id"] == "E01-T01" and "operator" in item["why"]
+                for item in result["waits"]
+            )
+        )
+        g["tasks"]["E01-T01"]["blocked_by"] = [{"id": "E01-QA1", "why": "must pass"}]
+        g["tasks"]["E01-QA1"]["verifies"] = []
+        w["validation_sha256"] = wave_input(g, w)
+        self.assertIn(
+            {"procedure": "B"}, inventory(g, rows, {"ready": ["E01-QA1"]})["due"]
+        )
+
+    def test_failed_needs_and_stopped_human_trigger_review(self):
+        from project_graph import wave_input
+        from publication import inventory
+
+        g = project()
+        w = g["waves"][0]
+        w["validated_with"] = g["schema_version"]
+        rows = {k: {"status": "open"} for k in [*g["tasks"], "E01"]}
+        for executor, reason in (("agent", "needs"), ("human", "stop")):
+            g["tasks"]["E01-T01"]["executor"] = executor
+            w["validation_sha256"] = wave_input(g, w)
+            status = {"ready": [], "holds": {"E01-T01": [reason]}}
+            self.assertIn({"procedure": "B"}, inventory(g, rows, status)["due"])
+            w["validation_sha256"] = "0" * 64
+            self.assertNotIn({"procedure": "B"}, inventory(g, rows, status)["due"])
+
+    def test_parked_and_dropped_membership_does_not_block_completion(self):
+        from publication import inventory
+
+        g = project()
+        g["waves"][0].update(status="implemented", active=False)
+        g["waves"][1].update(id="W800", epics=["E01", "E02"])
+        g["epics"]["E02"] = deepcopy(g["epics"]["E01"])
+        rows = {k: {"status": "closed"} for k in [*g["tasks"], "E01"]}
+        rows["E02"] = {"status": "deferred"}
+        for wid, state in (("W800", "draft"), ("W02", "dropped")):
+            g["waves"][1].update(id=wid, status=state)
+            result = inventory(g, rows, {"ready": []})
+            self.assertEqual(
+                (result["epic_count"], result["upcoming_epic_count"]), (1, 0)
+            )
+            self.assertTrue(result["complete"])
+            rows["E01"]["status"] = "deferred"
+            self.assertFalse(inventory(g, rows, {"ready": []})["complete"])
+            rows["E01"]["status"] = "closed"
+
+
+class HistoricalQA(unittest.TestCase):
+    def test_dropping_qa_cannot_hide_a_record(self):
+        from publication import evolution
+
+        g = project()
+        old = "E01-QA1"
+        revised = deepcopy(g)
+        revised["tasks"]["E01-QA2"] = dict(g["tasks"][old], replaces=old)
+        for o in revised["occurrences"]:
+            if o["id"] == old:
+                o.update(state="dropped", reason="replaced")
+        for kind in ("seed", "verdict"):
+            event = {
+                "request": {"target": old},
+                "result": {"kind": kind, "verdict": "rejected"},
+            }
+            with self.assertRaisesRegex(ValueError, "recorded verdict"):
+                evolution(g, revised, [event])
+
+    def test_record_obligations_include_replaced_qa(self):
+        from unittest.mock import Mock
+
+        from project_graph import canonical
+        from quality import epic_closable
+
+        g = project()
+        g["project"]["policy"]["record_pr"] = True
+        old, new = "E01-QA1", "E01-QA2"
+        g["tasks"][new] = dict(g["tasks"][old], replaces=old)
+        g["occurrences"].append({"id": new, "wave": "W01", "state": "live"})
+        rows = {k: {"status": "closed", "comments": []} for k in [*g["tasks"], "E01"]}
+        event = {
+            "seq": 0,
+            "on": old,
+            "request": {"target": old, "key": "attempt"},
+            "result": {
+                "kind": "verdict",
+                "verdict": "rejected",
+                "key": "attempt",
+                "revision": "a" * 40,
+            },
+        }
+        rows[old]["comments"].append(
+            {"author": "coordinator", "text": "RWP " + canonical(event)}
+        )
+        self.assertIn(old + " record PR", epic_closable(g, rows, "E01", Mock()))
+
+    def test_historical_record_requires_matching_verdict_and_revision(self):
+        from unittest.mock import Mock
+
+        from project_graph import canonical
+        from quality import epic_closable, quality_event
+
+        g = project()
+        g["project"]["policy"]["record_pr"] = True
+        qa = "E01-QA1"
+        rows = {k: {"status": "closed", "comments": []} for k in [*g["tasks"], "E01"]}
+        seed = {
+            "seq": 0,
+            "on": qa,
+            "request": {"target": qa, "key": "legacy-45"},
+            "result": {"kind": "seed", "verdict": "accepted", "number": 45},
+        }
+        rows[qa]["comments"].append(
+            {"author": "coordinator", "text": "RWP " + canonical(seed)}
+        )
+        repo = Mock(default="b" * 40)
+        pr = {
+            "repository": "example/acme",
+            "number": 4,
+            "url": "https://github.com/example/acme/pull/4",
+            "head": "a" * 40,
+            "reviewed": "a" * 40,
+            "merged": "b" * 40,
+        }
+        payload = {
+            "verdict_key": "legacy-45",
+            "revision": "a" * 40,
+            "matches_evidence": True,
+            "pr": pr,
+        }
+        request = {
+            "actor": "recorder",
+            "kind": "record-pr",
+            "key": "qa-proof",
+            "evidence": "verified",
+            "target": qa,
+            "payload": payload,
+        }
+        self.assertIn(qa + " record PR", epic_closable(g, rows, "E01", repo))
+        with self.assertRaisesRegex(ValueError, "wrong QA record"):
+            quality_event(
+                Mock(),
+                repo,
+                g,
+                rows,
+                dict(request, payload=dict(payload, verdict_key="legacy-46")),
+                {},
+                False,
+            )
+        proof = quality_event(Mock(), repo, g, rows, request, {}, False)
+        record = {"seq": 1, "on": qa, "request": request, "result": proof}
+        rows[qa]["comments"].append(
+            {"author": "coordinator", "text": "RWP " + canonical(record)}
+        )
+        missing = epic_closable(g, rows, "E01", repo)
+        self.assertNotIn(qa + " record PR", missing)
+        self.assertIn("independent final QA", missing)
+
+    def test_historical_successor_keeps_the_original_fix_after_f7(self):
+        from unittest.mock import Mock, patch
+
+        from quality import reconcile_epics
+
+        g = project()
+        old, new, finding = "E01-QA1", "E01-QA2", "E01-F01"
+        g["tasks"][new] = dict(g["tasks"][old], replaces=old)
+        g["tasks"]["E01-T01"]["fixes"] = finding
+        g["reports"][finding] = {"fix": "E01-T04"}
+        events = [
+            {
+                "request": {"target": old},
+                "result": {
+                    "kind": "verdict",
+                    "verdict": "rejected",
+                    "findings": [finding],
+                },
+            },
+            {
+                "request": {"target": new},
+                "result": {"kind": "verdict", "verdict": "accepted"},
+            },
+        ]
+        rows = {old: {"status": "closed"}, "E01": {"status": "deferred"}}
+        with (
+            patch("quality.execution_snapshot", return_value=rows),
+            patch("quality.ledger", return_value=events),
+            patch("quality.epic_closable", return_value=["fresh final QA"]),
+        ):
+            verdict = reconcile_epics(Mock(), g, Mock())
+            self.assertEqual(verdict["E01"], ["fresh final QA"])
+            del g["tasks"]["E01-T01"]["fixes"]
+            with self.assertRaisesRegex(ValueError, "missing fix"):
+                reconcile_epics(Mock(), g, Mock())
