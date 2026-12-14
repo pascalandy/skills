@@ -174,6 +174,7 @@ def acme_plan(root: Path, *, carry: bool = False) -> tuple[Path, str]:
         "Test",
         "- Procedure: qa\n- QA scenarios:\n  - [ ] FR-01 Choose Français\n"
         "- Final epic QA: combined\n- Context: Languages\n- Traces: FR-01\n"
+        "- Output after the QA issue is ready: Relay the verdict and scenario results.\n"
         "- Record owner: local\n- Evidence handoff: report\n- Ready review: Coordinator",
     )
     body += "## Demo\n" + fill(
@@ -471,6 +472,10 @@ class Adaptor(unittest.TestCase):
             self.assertTrue(result["migration"]["preview_only"])
             g = json.loads((root / "copy/plan/project.graph.json").read_bytes())
             self.assertEqual(g["tasks"]["E04-T01"]["after"], "Français")
+            self.assertEqual(
+                g["tasks"]["E04-QA1"]["output"],
+                "Relay the verdict and scenario results.",
+            )
             self.assertFalse(g["waves"][0]["active"])
             self.assertNotIn("backend", g)
             self.assertEqual(before, tree(root / "plan"))

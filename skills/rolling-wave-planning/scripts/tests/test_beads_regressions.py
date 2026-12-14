@@ -339,10 +339,27 @@ class Migration(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "completion proof"):
             self.convert(export=True)
 
+    def test_legacy_qa_output_survives_conversion_and_rendering(self):
+        from projections import render_project
+
+        field = "- Output after the QA issue is ready: "
+        source = self.path.read_text()
+        line = next(line for line in source.splitlines() if line.startswith(field))
+        g = self.convert(export=True)
+        brief = g["tasks"]["E04-QA1"]
+        self.assertEqual(brief["output"], line.removeprefix(field))
+        self.assertEqual(brief["evidence"], "report")
+        self.assertIn(line, brief["legacy"])
+        self.assertIn(
+            brief["output"], render_project(g)["plan/waves/W02-languages.md"].decode()
+        )
+        self.path.write_text(source.replace(line + "\n", ""))
+        self.assertNotIn("output", self.convert()["tasks"]["E04-QA1"])
+
     def test_unmapped_lines(self):
         text = self.path.read_text()
         for mark, line in [
-            ("- Context:", "- Output after the QA issue is ready: relay"),
+            ("- Context:", "- Unknown QA output: relay"),
             ("- Problem:", "free prose"),
             ("#### E04-T01", "  stray"),
             ("## Epics", "## Learnings\n- loose text"),

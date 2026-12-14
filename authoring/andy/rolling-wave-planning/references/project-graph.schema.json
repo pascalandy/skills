@@ -253,6 +253,7 @@
         "context": {"$ref": "#/$defs/text"},
         "traces": {"$ref": "#/$defs/text"},
         "environment": {"$ref": "#/$defs/text"},
+        "output": {"$ref": "#/$defs/text"},
         "evidence": {"$ref": "#/$defs/text"},
         "record_owner": {"$ref": "#/$defs/text"},
         "scenarios": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 1},

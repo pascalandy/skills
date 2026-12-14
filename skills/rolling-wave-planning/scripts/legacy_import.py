@@ -17,6 +17,7 @@ from project_graph import (
 
 SHA = r"[a-f0-9]{40}"
 BUSINESS = "00-business-case.md"
+QA_OUTPUT = "Output after the QA issue is ready"
 
 
 def historical(raw: bytes) -> Data:
@@ -193,7 +194,13 @@ def check_wave(file: Path, text: str, wid: str, epics: Data, briefs: Data) -> No
                     allowed.add("Reason")
                 if kind == "qa":
                     allowed.update(
-                        ("Context", "Final epic QA", "Evidence handoff", "Record owner")
+                        (
+                            "Context",
+                            "Final epic QA",
+                            QA_OUTPUT,
+                            "Evidence handoff",
+                            "Record owner",
+                        )
                     )
                 else:
                     allowed.update(("Contract", "Out of scope"))
@@ -286,6 +293,7 @@ def read_brief(key: str, b: Data, raw: str, p: Data) -> Data:
             "scenarios": checklist,
             "final": bool(f.get("Final epic QA")),
             "environment": p["qa_environment"],
+            **({"output": f[QA_OUTPUT]} if QA_OUTPUT in f else {}),
             "evidence": f["Evidence handoff"],
             "record_owner": f["Record owner"],
         }

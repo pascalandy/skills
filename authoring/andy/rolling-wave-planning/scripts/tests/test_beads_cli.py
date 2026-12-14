@@ -314,6 +314,89 @@ class Live(unittest.TestCase):
             self.assertIn(fail, result.stderr)
         return json.loads(result.stderr.splitlines()[-1] if fail else result.stdout)
 
+    def opt_in_graph(self, workflow):
+        from publication import encode
+        from test_plan_graph import project
+
+        root = self.root
+        graph = root / "plan/project.graph.json"
+        graph.parent.mkdir()
+        (graph.parent / "00-business-case.md").write_bytes(b"BC")
+        git(root, "init", "-q", "--bare", "-b", "main", "origin.git")
+        git(root, "remote", "add", "origin", str(root / "origin.git"))
+        g = project()
+
+        def approve():
+            graph.write_bytes(encode(g))
+            self.cli("--prepare-project", graph, "--wave", "W01")
+            git(root, "add", "plan")
+            git(root, "commit", "-qm", "approve graph")
+            git(root, "push", "-q", "origin", "main")
+            return graph.read_bytes()
+
+        stale = approve()
+        g["tasks"]["E01-T01"]["acceptance"].append("Persist the choice")
+        approved = approve()
+        graph.rename(root / "saved")
+        git(root, "add", "-u", "plan")
+        (root / ".rwp.json").write_bytes(
+            encode(
+                {
+                    "backend": "beads",
+                    "project": "ACME",
+                    "plan_ref": "refs/heads/rwp/ACME",
+                    "minimum_reader": g["schema_version"],
+                    "workflow": workflow,
+                }
+            )
+        )
+        git(root, "add", ".rwp.json")
+        git(root, "commit", "-qm", "enable Beads")
+        git(root, "commit", "--allow-empty", "-qm", "unrelated update")
+        git(root, "push", "-q", "origin", "main")
+        return graph, stale, approved
+
+    def test_nachos_checks_approved_graph_at_reservation_and_staging(self):
+        self.registry()
+        graph, stale, approved = self.opt_in_graph("nachos")
+        graph.write_bytes(stale)
+        self.cli(
+            "--stage-project", graph, "--expected-head", "absent", fail="approved graph"
+        )
+        self.assertFalse(git(self.root, "ls-remote", "origin", "refs/heads/rwp/*"))
+        graph.write_bytes(approved)
+        base = self.cli("--stage-project", graph, "--expected-head", "absent")["head"]
+        graph.write_bytes(stale)
+        self.cli(
+            "--stage-project", graph, "--expected-head", base, fail="approved graph"
+        )
+        self.assertFalse(
+            git(self.root, "ls-remote", "origin", "refs/heads/plan-review/*")
+        )
+        graph.write_bytes(approved)
+        self.assertIn(
+            "candidate", self.cli("--stage-project", graph, "--expected-head", base)
+        )
+
+    def test_opt_in_uses_last_approved_graph(self):
+        root = self.root
+        graph, stale, approved = self.opt_in_graph("standalone")
+        graph.write_bytes(stale)
+        self.cli(
+            "--publish-project",
+            graph,
+            "--expected-head",
+            "absent",
+            fail="approved graph",
+        )
+        self.assertFalse(git(root, "ls-remote", "origin", "refs/heads/rwp/*"))
+        graph.write_bytes(approved)
+        published = self.cli("--publish-project", graph, "--expected-head", "absent")
+        fresh = root / "fresh"
+        git(root, "clone", "-q", "-b", "rwp/ACME", str(root / "origin.git"), str(fresh))
+        self.assertEqual((fresh / "plan/project.graph.json").read_bytes(), approved)
+        self.assertEqual(self.cli("--route-project", fresh)["head"], published["head"])
+
     def test_adaptor_publish(self) -> None:
         graph = self.bootstrap()
         initial = ("--expected-head", "absent")

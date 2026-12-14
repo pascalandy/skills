@@ -60,6 +60,31 @@ def encode(data: Data) -> bytes:
     return (canonical(data) + "\n").encode()
 
 
+def verify_initial_graph(repo: Repo, g: Data) -> None:
+    """Bind the first Beads publication to the graph removed from the default branch."""
+    require(
+        repo.text("rev-parse", "--is-shallow-repository") == "false",
+        "fetch full history to verify the approved graph",
+    )
+    removed = repo.text(
+        "log",
+        "--first-parent",
+        "--no-renames",
+        "-1",
+        "--format=%H",
+        repo.default,
+        "--",
+        GRAPH,
+    )
+    if removed:
+        # The pointer and the graph cannot coexist. The last change removed it.
+        approved = parse(repo.files(removed + "^1", GRAPH)[GRAPH])
+        require(
+            sha(encode(g)) == sha(encode(approved)),
+            f"restore the approved graph from {removed}^1 before Beads activation",
+        )
+
+
 def prepare(g: Data, wid: str, prepare: bool) -> None:
     validate_project(g, preparing=wid)
     g["schema_version"] = legacy.release()
@@ -693,6 +718,8 @@ def run_locked(args: argparse.Namespace) -> Data:
     planning = mode in ("publish-project", "stage-project")
     nachos = repo.pointer.get("workflow") == "nachos"
     require(mode != "stage-project" or nachos, "staging requires Nachos")
+    if planning and repo.head == ABSENT:
+        verify_initial_graph(repo, g)
     accepted = None
     if nachos:
         require(
@@ -767,6 +794,9 @@ def run_locked(args: argparse.Namespace) -> Data:
             bootstrap or (nachos and repo.head == review_state(repo).get("baseline")),
             "unexpected bootstrap base",
         )
+        if not bootstrap:
+            # Nachos reserves the branch before staging the actual candidate.
+            verify_initial_graph(repo, g)
         for name, data in previous.items():
             require(
                 name == BUSINESS
