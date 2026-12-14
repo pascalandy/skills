@@ -777,3 +777,19 @@ class PublicationSafety(unittest.TestCase):
             self.assertEqual(holds[successor], ["taken"])
         rows[successor]["status"] = "closed"
         self.assertNotIn(fix, holds_for(g, rows))
+
+    def test_reopening_overlap_survives_canonical_serialization(self):
+        from execution import holds_for
+        from project_graph import canonical
+        from publication import prepare
+
+        g = project()
+        g["tasks"]["E01-T01"]["touches"] = ["src/**"]
+        g["tasks"] = dict(reversed(g["tasks"].items()))
+        prepare(g, "W01", True)
+        rows: dict = {k: {"status": "open"} for k in [*g["tasks"], "E01"]}
+        rows["E01-T02"].update(status="in_progress", assignee="alice")
+        rows["E01-T03"].update(status="in_progress", assignee="bob")
+        original = holds_for(g, rows)
+        self.assertEqual(original, holds_for(json.loads(canonical(g)), rows))
+        self.assertEqual(original["E01-T01"], ["overlap E01-T02", "overlap E01-T03"])

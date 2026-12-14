@@ -127,13 +127,13 @@ def holds_for(g: Data, rows: Data) -> Data:
     events = ledger(rows)
     occ = current(g)
     holds = {}
-    writers = {
-        k: task["touches"]
+    writers = sorted(
+        (k, task["touches"])
         for k, task in g["tasks"].items()
         if task.get("touches")
         and rows[k]["status"] == "in_progress"
         and rows[k].get("assignee")
-    }
+    )
     for w in g["waves"]:
         wid = w["id"]
         local = [k for k, o in occ.items() if o["wave"] == wid]
@@ -168,7 +168,7 @@ def holds_for(g: Data, rows: Data) -> Data:
             if row.get("assignee") or row["status"] == "in_progress":
                 reasons.append("taken")
             else:
-                for owner, paths in writers.items():
+                for owner, paths in writers:
                     if any(
                         legacy.overlap(path, other)
                         for path in t.get("touches", [])
