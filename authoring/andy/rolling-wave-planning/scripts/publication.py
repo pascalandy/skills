@@ -723,11 +723,12 @@ def run_locked(args: argparse.Namespace) -> Data:
         rows = execution_snapshot(g, inv)
         if old:
             require(not plan_beads_changes(old, prior, inv), "published bindings drift")
-            # Audit the accepted export under its publisher, then gate dispatch under this reader.
             publisher = prior.get("reader_release", old["schema_version"])
             require(publisher == old["schema_version"], "reader release drift")
-            status = reconcile(br, old, prior, write=False, reader=publisher)
-            if publisher != legacy.release():
+            if publisher == legacy.release():
+                status = reconcile(br, old, prior, write=False)
+            else:
+                # A different reader may compute different holds. Keep dispatch closed until republished.
                 status = {"ready": [], "holds": holds_for(old, rows)}
             if accepted:
                 require(old == g and previous[BUSINESS] == source, "unreviewed inputs")

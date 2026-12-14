@@ -126,7 +126,7 @@ def by_id(rows: list[Data]) -> Data:
     return result
 
 
-def wave_input(g: Data, w: Data, reader: str | None = None) -> str:
+def wave_input(g: Data, w: Data) -> str:
     occ = [o for o in g["occurrences"] if o["wave"] == w["id"]]
     ids = {o["id"] for o in occ if o["state"] != "carried"}
     todo = list(ids)
@@ -142,7 +142,7 @@ def wave_input(g: Data, w: Data, reader: str | None = None) -> str:
         if k not in ("next", "retired", "source_head")
     }
     inputs = [
-        reader or legacy.release(),
+        legacy.release(),
         project,
         {
             k: v
@@ -161,12 +161,11 @@ def wave_input(g: Data, w: Data, reader: str | None = None) -> str:
     return sha(canonical(inputs).encode())
 
 
-def valid(g: Data, w: Data, reader: str | None = None) -> bool:
-    version = reader or legacy.release()
+def valid(g: Data, w: Data) -> bool:
     return (
         w["status"] == "ready"
-        and w["validated_with"] == version
-        and w.get("validation_sha256") == wave_input(g, w, version)
+        and w["validated_with"] == legacy.release()
+        and w.get("validation_sha256") == wave_input(g, w)
     )
 
 

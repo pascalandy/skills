@@ -1594,6 +1594,7 @@ class Live(unittest.TestCase):
         from test_plan_graph import SCRIPT
 
         self.start()
+        self.event("E01-T02", "chef", "hold", {"reason": "await operator"})
         pin = ("--expected-head", self.head)
         graph = json.loads(self.graph.read_bytes())
         version = graph["schema_version"]
@@ -1606,6 +1607,19 @@ class Live(unittest.TestCase):
                 package,
                 ignore=shutil.ignore_patterns("__pycache__", ".ruff_cache"),
             )
+            # Simulate a reader that renamed one reason without changing its meaning.
+            rules = package / "scripts/execution.py"
+            rules.write_text(
+                rules.read_text().replace(
+                    'reasons.append("operator")', 'reasons.append("operator pause")'
+                )
+            )
+            with patch.object(
+                test_plan_graph, "SCRIPT", package / "scripts/plan_graph.py"
+            ):
+                self.cli(
+                    "--project-ready", self.graph, *pin, fail="hold manifest drift"
+                )
             for name in (
                 "SKILL.md",
                 "references/graph.schema.json",
@@ -1645,6 +1659,7 @@ class Live(unittest.TestCase):
                 published = self.cli("--publish-project", self.graph, *pin)
                 self.assertNotEqual(published["head"], self.head)
                 self.assertEqual(published["ready"], ["E01-T01"])
+                self.assertEqual(published["holds"]["E01-T02"], ["operator pause"])
                 self.assertTrue(
                     self.cli(
                         "--project-ready",
