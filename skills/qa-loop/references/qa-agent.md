@@ -24,7 +24,7 @@ Run this preflight before any scenario. At the first failure, reply `VERDICT: BL
 
 ## 2. Launch
 
-Get the brief's commit as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. When the commit is not the brief's, reply `VERDICT: BLOCKED` and stop. Then start the app. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
+Get the brief's commit as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. For a project build export, verify the build ID against the brief's commit with the project command. If the identity is missing or differs from the brief, reply `VERDICT: BLOCKED` and stop. Then start the app. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
 
 ## 3. Scenarios
 

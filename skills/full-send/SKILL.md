@@ -98,6 +98,11 @@ Ask the user.
 Full confidence means all of these are true on the latest commit:
 
 - Your proof covers every change in the diff.
+- An independent reviewer returned APPROVE on the current change. If the
+  user explicitly waives this review and the repository permits it, record
+  the waiver and the revision it covers. A waiver supplies no verdict.
+  Recheck after a fix. Green checks, signoff, an exhausted review budget
+  and CHANGES with nits alone never count as approval.
 - Required checks are green.
 - Review bots have finished, and each finding is fixed or dismissed with a
   written reason.

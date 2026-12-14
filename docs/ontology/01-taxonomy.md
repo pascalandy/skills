@@ -63,7 +63,7 @@
 - Signoff
   - Def: the green `signoff` status that a project's recipe, such as `just signoff`, posts after it runs the checks
   - Is not: an approval that the user gives in the conversation
-  - Note: `oem`, section Tools and utilities; the merge rule of a repository lives in its `AGENTS.md`
+  - Note: `oem`, section GitHub; the merge rule of a repository lives in its `AGENTS.md`
 - Stack
   - Def: a chain of branches on a trunk, where each branch has one pull request based on the branch below
   - Note: `gh-stack`
@@ -89,7 +89,7 @@
   - Note: `show-me-your-work`, section Independent review of the trail
 - Review verdict
   - Def: a reviewer’s answer for one round on a specific subject, such as a diff or a plan
-  - Is not: a QA verdict on a running build, the author’s proof or the outcome of the full review loop
+  - Is not: a QA verdict on a running build, the author’s proof or the outcome of the full review loop or a waiver of review
   - Note: `review-loop`, section Start the reviewer, uses `APPROVE` or `CHANGES`
 - Verification run
   - Def: one execution of a project’s verification skill
@@ -128,8 +128,8 @@
   - Is not: a grooming Sub-task, which is a GitHub sub-issue
   - Note: `rolling-wave-planning`, section Levels
 - Task
-  - Def: the work of one agent session, delivered in one pull request
-  - Note: `rolling-wave-planning`, section Levels, which sets the task limits
+  - Def: a unit of work sized for one agent session and one pull request
+  - Note: `rolling-wave-planning`, sections Actors and Levels. A successor can take over the same task. A task without a pull request records its result on its issue
 - Wave
   - Def: one goal and one result that a person can see or measure; a wave can be draft, ready or implemented. Several waves can be ready. Only the active one executes
   - Note: `rolling-wave-planning`, section Levels

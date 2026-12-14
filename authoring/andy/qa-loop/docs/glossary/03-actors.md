@@ -19,6 +19,7 @@
   - Responsibilities:
     - runs every scenario before it reads any diff
     - opens each file it cites before it reports
+    - in a wave plan, publishes the verdict under the plan’s QA procedure
   - Limit: changes no code, makes no commit, starts no subagent and answers no login or permission prompt
 - Code reviewer
   - Role: reads the diff from a base commit, in `review-loop`, and cites `file:line`
