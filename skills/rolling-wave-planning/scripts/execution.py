@@ -70,6 +70,23 @@ def last(events: list[Data], key: str, *kinds: str) -> Data:
     )
 
 
+def fix_state(events: list[Data], key: str) -> str | None:
+    """Track delivery and T9 even when QA records the reopen on the finding."""
+    state = None
+    for event in events:
+        result = event["result"]
+        kind = result["kind"]
+        direct = event["request"]["target"] == key
+        if direct and kind in ("complete", "seed", "drop"):
+            state = kind
+        elif state in ("complete", "seed") and (
+            (direct and kind == "reopen")
+            or (kind == "recheck" and result.get("reopened") == key)
+        ):
+            state = "reopened"
+    return state
+
+
 def assignment_status(rows: Data, request: Data, answer: Data) -> Data:
     """A replay confirms historical delivery, but the owner can already have changed."""
     k = request["target"]

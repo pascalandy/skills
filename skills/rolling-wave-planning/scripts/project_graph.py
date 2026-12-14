@@ -188,6 +188,13 @@ def counters(g: Data) -> Data:
     return counts
 
 
+def has_consumer(g: Data, qa: str) -> bool:
+    return any(
+        o["state"] != "dropped" and qa in dependencies(g["tasks"][k])
+        for k, o in current(g).items()
+    )
+
+
 def successor_map(g: Data) -> Data:
     out = {}
     for k, t in g["tasks"].items():
@@ -202,7 +209,7 @@ def successor_map(g: Data) -> Data:
             f"{k}: invalid QA successor",
         )
         require(
-            not any(prev in dependencies(b) for b in g["tasks"].values()),
+            not has_consumer(g, prev),
             f"{prev}: rewrite all consumers to {k}",
         )
         out[prev] = k

@@ -5,7 +5,15 @@ import tempfile
 from pathlib import Path
 
 import plan_graph as legacy
-from project_graph import Data, canonical, parse, require, sha, validate_project
+from project_graph import (
+    Data,
+    canonical,
+    current,
+    parse,
+    require,
+    sha,
+    validate_project,
+)
 
 SHA = r"[a-f0-9]{40}"
 BUSINESS = "00-business-case.md"
@@ -211,6 +219,25 @@ def qa_waiver(g: Data, key: str) -> bool:
     )
 
 
+def check_triage(g: Data, issues: dict[int, Data]) -> None:
+    mapped = {number: key for key, number in g["migration"]["issues"].items()}
+    for number, issue in issues.items():
+        if issue["state"] != "open":
+            continue
+        key = mapped.get(number, "")
+        report = g["reports"].get(key, {}).get("kind")
+        for label in legacy.TRIAGE_LABELS.intersection(issue["labels"]):
+            require(
+                (label == "qa-finding" and report == "finding")
+                or (label == "discovery" and report == "discovery")
+                or (
+                    label == "needs-replan"
+                    and (key in g["epics"] or report == "finding")
+                ),
+                f"#{number}: resolve or map {label} triage before migration",
+            )
+
+
 def historical_verdict(g: Data, key: str, issue: Data) -> str | None:
     if g["tasks"].get(key, {}).get("kind") != "qa":
         return None
@@ -220,7 +247,12 @@ def historical_verdict(g: Data, key: str, issue: Data) -> str | None:
     else:
         require(
             (len(labels) == 1 and issue["state_reason"] in (None, "completed"))
-            or (not labels and qa_waiver(g, key)),
+            or (not labels and qa_waiver(g, key))
+            or (
+                not labels
+                and issue["state_reason"] in ("not_planned", "duplicate")
+                and current(g)[key]["state"] == "dropped"
+            ),
             f"{key}: missing or conflicting verdict or scoped PM waiver",
         )
     return next((label[3:] for label in labels), None)
@@ -561,16 +593,17 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
         (refs or "done" in migration["states"].values()) and not data
     )
     if data and export:
-        mapped = set(refs.values())
-        for n, issue in data["issues"].items():
-            if issue["state"] == "open" and set(issue["labels"]) & legacy.TRIAGE_LABELS:
-                require(n in mapped, f"#{n}: map unresolved triage before migration")
+        check_triage(g, data["issues"])
         for k, n in refs.items():
             require(n in data["issues"], f"{k}: unresolved #{n}")
             issue = data["issues"][n]
             verdict = historical_verdict(g, k, issue)
             if issue["state"] == "closed":
-                if g["tasks"].get(k, {}).get("kind") == "qa" and not verdict:
+                if (
+                    g["tasks"].get(k, {}).get("kind") == "qa"
+                    and not verdict
+                    and qa_waiver(g, k)
+                ):
                     continue
                 if issue["state_reason"] in ("not_planned", "duplicate"):
                     require(
@@ -583,7 +616,11 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
                             for o in g["occurrences"]
                         )
                         or any(
-                            k in d["targets"]
+                            (
+                                k in d["targets"]
+                                or d["id"] == g["reports"].get(k, {}).get("decision")
+                            )
+                            and d["status"] == "accepted"
                             and re.search(
                                 "waiv|drop|replac", d["legacy"], re.IGNORECASE
                             )

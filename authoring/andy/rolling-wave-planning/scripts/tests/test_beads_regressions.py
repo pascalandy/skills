@@ -38,6 +38,19 @@ class Planning(unittest.TestCase):
         g["tasks"]["E01-T02"]["blocked_by"][0]["id"] = "E01-T01"
         validate_project(g, preparing="W01")
 
+    def test_dropped_consumer_keeps_its_original_gate(self):
+        from project_graph import successor_map
+
+        g = project()
+        task = "E01-T02"
+        g["tasks"][task]["blocked_by"] = [{"id": "E01-QA1", "why": "gate"}]
+        g["tasks"]["E01-QA2"] = dict(g["tasks"]["E01-QA1"], replaces="E01-QA1")
+        item = next(o for o in g["occurrences"] if o["id"] == task)
+        with self.assertRaisesRegex(ValueError, "rewrite all consumers"):
+            successor_map(g)
+        item.update(state="dropped", reason="out of scope")
+        self.assertEqual(successor_map(g), {"E01-QA1": "E01-QA2"})
+
     def test_terminal_waves_and_replacement_edges_survive_replanning(self):
         from publication import evolution
 
@@ -192,6 +205,68 @@ class Migration(unittest.TestCase):
         g = self.convert()
         self.assertEqual(list(g["reports"]), ["E04-F01"])
         self.assertEqual(g["reports"]["E04-F01"]["decision"], "D001")
+
+    def test_legacy_dispositions_match_mapped_reports(self):
+        self.path.write_text(
+            self.path.read_text().replace(
+                "- Today:", "- Fixes finding: #7\n- Today:", 1
+            )
+            + "\n## Discoveries\n- E04-T02, issue #80: off scope\n"
+        )
+        decisions = self.root / "decisions.md"
+        text = decisions.read_text()
+        decisions.write_text(
+            text.replace("French", "Waive #7")
+            + text.replace("D001", "D002").replace("French", "Drop #80")
+        )
+        summary = self.root / "01-project.md"
+        summary.write_text(summary.read_text().replace("D002", "D003"))
+        for n in (7, 80):
+            self.issues.append(
+                dict(
+                    self.issues[0], number=n, state="CLOSED", stateReason="NOT_PLANNED"
+                )
+            )
+        reports = self.convert(export=True)["reports"]
+        self.assertEqual(reports["E04-F01"]["decision"], "D001")
+        self.assertEqual(reports["E04-X01"]["decision"], "D002")
+        decisions.write_text(
+            decisions.read_text().replace("Drop #80", "Investigate #80")
+        )
+        with self.assertRaisesRegex(ValueError, "missing disposition"):
+            self.convert(export=True)
+
+    def test_open_triage_must_match_the_record_kind(self):
+        task = next(i for i in self.issues if i["number"] == 41)
+        for label in ("qa-finding", "discovery", "needs-replan"):
+            task["labels"] = [label]
+            with (
+                self.subTest(label=label),
+                self.assertRaisesRegex(ValueError, "#41.*triage"),
+            ):
+                self.convert(export=True)
+        task["labels"] = []
+        next(i for i in self.issues if i["number"] == 4)["labels"] = ["needs-replan"]
+        self.convert(export=True)
+
+    def test_dropped_qa_does_not_require_a_waiver(self):
+        text = self.path.read_text()
+        before, after = text.split("#### E04-QA1", 1)
+        self.path.write_text(
+            before
+            + "#### E04-QA1"
+            + after.replace("State: todo", "State: dropped", 1).replace(
+                "- Procedure: qa", "- Reason: Epic dropped\n- Procedure: qa", 1
+            )
+        )
+        issue = next(i for i in self.issues if i["number"] == 45)
+        issue.update(state="CLOSED", stateReason="NOT_PLANNED")
+        graph = self.convert(export=True)
+        self.assertEqual(
+            next(o for o in graph["occurrences"] if o["id"] == "E04-QA1")["state"],
+            "dropped",
+        )
+        self.assertFalse(any(d.get("pm_approved") for d in graph["decisions"]))
 
     def test_done_task_cannot_be_seeded_as_a_drop(self):
         self.path.write_text(
@@ -593,6 +668,26 @@ class HistoricalQA(unittest.TestCase):
             del g["tasks"]["E01-T01"]["fixes"]
             with self.assertRaisesRegex(ValueError, "missing fix"):
                 reconcile_epics(Mock(), g, Mock())
+
+    def test_retry_permission_and_epic_permission_have_separate_counters(self):
+        from quality import rejection_count
+
+        def entry(kind, **fields):
+            return {
+                "request": {"target": "E01-QA1"},
+                "result": dict(kind=kind, **fields),
+            }
+
+        events = [
+            entry("verdict", verdict="rejected"),
+            entry("candidate-qa", verdict="rejected"),
+        ]
+        retry = entry("permission", retry="c2")
+        decision = entry("permission", retry=None)
+        self.assertEqual(rejection_count([*events, retry], "E01", "verdict"), 1)
+        self.assertEqual(rejection_count([*events, retry], "E01", "candidate-qa"), 0)
+        self.assertEqual(rejection_count([*events, decision], "E01", "candidate-qa"), 1)
+        self.assertEqual(rejection_count([*events, decision], "E01", "verdict"), 0)
 
     def test_seeded_rejection_counts_as_published_only(self):
         from quality import rejection_count

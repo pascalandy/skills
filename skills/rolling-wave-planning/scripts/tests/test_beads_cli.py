@@ -726,6 +726,61 @@ class Live(unittest.TestCase):
             self.assertEqual([rows[k]["status"] for k in refs], ["closed"] * len(refs))
             self.assertEqual(last(ledger(rows), qa, "waive")["kind"], "waive")
 
+        g["decisions"][0].pop("pm_approved")
+        next(o for o in g["occurrences"] if o["id"] == qa).update(
+            state="dropped", reason="Epic dropped"
+        )
+        with workspace("ACME") as br:
+            apply_beads_changes(br, g, {}, br.inventory())
+            seed(br, g, archive)
+            rows = execution_snapshot(g, br.inventory())
+            self.assertEqual(last(ledger(rows), qa, "drop", "waive")["kind"], "drop")
+
+    def test_retry_keeps_epic_replan_label(self):
+        from beads_cli import workspace
+        from beads_projection import apply_beads_changes, execution_snapshot, update
+        from plan_ref import Repo
+        from quality import quality_event
+        from test_plan_graph import project
+
+        g = project()
+        g["decisions"][0]["pm_approved"] = True
+        with workspace("ACME") as br:
+            m = apply_beads_changes(br, g, {}, br.inventory())
+            uid = m["bindings"]["E01"]
+            update(br, uid, "--add-label", "needs-replan")
+            payload = {"decision": "D001", "pm_approved": True, "retry": "candidate-2"}
+            req = {
+                "key": "allow",
+                "target": "E01",
+                "kind": "permission",
+                "actor": "chef",
+                "evidence": "decision",
+                "payload": payload,
+            }
+            repo = Repo(self.root, 30)
+            quality_event(
+                br,
+                repo,
+                g,
+                execution_snapshot(g, br.inventory()),
+                req,
+                {"coordinator": "chef"},
+                False,
+            )
+            self.assertIn("needs-replan", br.show(uid)["labels"])
+            del payload["retry"]
+            quality_event(
+                br,
+                repo,
+                g,
+                execution_snapshot(g, br.inventory()),
+                req,
+                {"coordinator": "chef"},
+                False,
+            )
+            self.assertNotIn("needs-replan", br.show(uid)["labels"])
+
     def test_seeded_successor_closes_rejected_gate(self):
         from beads_cli import workspace
         from beads_projection import apply_beads_changes
@@ -1346,11 +1401,131 @@ class Live(unittest.TestCase):
         done = self.event(key, "qa", "recheck", {"revision": rev, "passed": True})
         self.assertEqual(done["closure"]["E01"], [])
 
+    def imported_fix(self, state):
+        from project_graph import sha
+        from publication import encode
+
+        self.registry_path, self.auth = self.registry()
+        self.graph = self.bootstrap()
+        g = json.loads(self.graph.read_bytes())
+        fix, finding = "E01-T01", "E01-F01"
+        g["epics"]["E01"]["next"]["finding"] = 2
+        g["decisions"][0]["targets"].append(finding)
+        g["reports"][finding] = {
+            "kind": "finding",
+            "wave": "W01",
+            "epic": "E01",
+            "origin": fix,
+            "fix": fix,
+            "decision": "D001",
+            "evidence": "#7",
+        }
+        brief = g["tasks"][fix]
+        brief.update(fixes=finding, steps=[])
+        occurrence = next(o for o in g["occurrences"] if o["id"] == fix)
+        rev = git(self.root, "rev-parse", "HEAD")
+        issue = {
+            "number": 41,
+            "state": "closed",
+            "state_reason": "completed",
+            "labels": [],
+            "comments": [],
+            "prs": [],
+            "title": "Fix",
+            "body": "",
+            "assignees": [],
+        }
+        if state == "done":
+            occurrence.update(
+                state=state, title=brief["title"], snapshot=brief, revision=rev
+            )
+            issue["prs"] = [self.pr(41)["pr"]]
+        else:
+            occurrence.update(state=state, reason="cancelled")
+            issue["state_reason"] = "not_planned"
+        report = dict(
+            issue,
+            number=7,
+            state="open",
+            state_reason=None,
+            labels=["qa-finding"],
+            prs=[],
+        )
+        export = self.root / "history.json"
+        export.write_bytes(
+            encode(
+                {
+                    "head": rev,
+                    "repository": "example/acme",
+                    "complete": True,
+                    "issues": [issue, report],
+                }
+            )
+        )
+        g["migration"] = {
+            "head": rev,
+            "export_sha256": sha(export.read_bytes()),
+            "source": {},
+            "indexes": {},
+            "preview_only": False,
+            "states": {fix: state},
+            "issues": {fix: 41, finding: 7},
+        }
+        g["epics"]["E01"]["exception"] = "Approved two-task follow-up"
+        self.graph.write_bytes(encode(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        self.head = self.cli(
+            "--publish-project",
+            self.graph,
+            "--expected-head",
+            "absent",
+            "--issue-export",
+            str(export),
+        )["head"]
+        return fix, finding, rev
+
+    def test_dropped_fix_stays_closed(self):
+        fix, finding, rev = self.imported_fix("dropped")
+        self.event(
+            finding,
+            "qa",
+            "recheck",
+            {"revision": rev, "passed": False},
+            fail="unfinished fix",
+        )
+        self.event(fix, "chef", "reopen", {"reason": "follow up"}, fail="active fix")
+        self.assertNotIn(
+            fix,
+            self.cli("--publish-project", self.graph, "--expected-head", self.head)[
+                "ready"
+            ],
+        )
+
+    def test_accepted_history_survives_reopened_fix(self):
+        fix, finding, rev = self.imported_fix("done")
+        self.event(finding, "qa", "recheck", {"revision": rev, "passed": False})
+        g = json.loads(self.graph.read_bytes())
+        g["waves"][1]["title"] = "Amended draft"
+        self.graph.write_text(json.dumps(g))
+        result = self.cli("--publish-project", self.graph, "--expected-head", self.head)
+        self.assertIn(fix, result["ready"])
+        self.head = result["head"]
+        self.assign(fix, "alice")
+        self.event(fix, "alice", "complete", self.pr(42))
+        self.event(fix, "chef", "reopen", {"reason": "QA reproduced"})
+        self.assertIn(
+            fix,
+            self.cli("--publish-project", self.graph, "--expected-head", self.head)[
+                "ready"
+            ],
+        )
+
     def test_f7_requires_new_fix_and_keeps_implemented_history(self):
         from copy import deepcopy
 
         from beads_cli import workspace
         from beads_projection import apply_beads_changes, execution_snapshot, update
+        from execution import append
         from plan_ref import Repo
         from quality import quality_event, reconcile_triage
         from test_plan_graph import project
@@ -1396,6 +1571,12 @@ class Live(unittest.TestCase):
                 )
             self.assertEqual(br.show(ids[old_fix])["assignee"], "alice")
             br.call("close", ids[old_fix], "--reason", "delivered")
+            append(
+                br,
+                execution_snapshot(g, br.inventory()),
+                {"target": old_fix, "key": "delivery", "kind": "complete"},
+                {"kind": "complete", "actor": "alice"},
+            )
             update(br, ids[key], "--add-label", "qa-recheck")
             result = quality_event(
                 br, repo, g, execution_snapshot(g, br.inventory()), request, {}, False

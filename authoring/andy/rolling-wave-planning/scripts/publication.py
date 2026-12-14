@@ -20,6 +20,7 @@ from execution import (
     append,
     assignment_status,
     claim,
+    fix_state,
     holds_for,
     last,
     ledger,
@@ -27,7 +28,13 @@ from execution import (
     registry,
     replay,
 )
-from legacy_import import historical, historical_verdict, import_legacy
+from legacy_import import (
+    check_triage,
+    historical,
+    historical_verdict,
+    import_legacy,
+    qa_waiver,
+)
 from plan_ref import ABSENT, Repo, verify_pair
 from project_graph import (
     Data,
@@ -36,6 +43,7 @@ from project_graph import (
     counters,
     current,
     dependencies,
+    has_consumer,
     parse,
     require,
     sha,
@@ -172,6 +180,7 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
         and export["head"] == migration["head"],
         "historical provenance mismatch",
     )
+    check_triage(g, export["issues"])
     refs = migration["issues"]
     occurrences = current(g)
     order = [k for batch in validate_project(g) for k in batch]
@@ -194,6 +203,7 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
             issue["state"] == "closed"
             and g["tasks"].get(k, {}).get("kind") == "qa"
             and not verdict
+            and qa_waiver(g, k)
         ):
             kind = "waive"
         require(
@@ -216,9 +226,7 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
         for label in issue["labels"]:
             require(not label.startswith("rwp-"), f"#{n}: reserved label")
             br.call("update", uid, "--add-label", label)
-        gated_rejection = verdict == "rejected" and any(
-            k in dependencies(task) for task in g["tasks"].values()
-        )
+        gated_rejection = verdict == "rejected" and has_consumer(g, k)
         if (
             issue["state"] == "closed"
             and not gated_rejection
@@ -838,6 +846,16 @@ def run_locked(args: argparse.Namespace) -> Data:
                 if o["state"] == "done":
                     require(
                         rows.get(o["id"], {}).get("status") == "closed"
+                        # T9 reopens delivery without changing the accepted snapshot.
+                        or (
+                            old is not None
+                            and o in old["occurrences"]
+                            and g["tasks"][o["id"]].get("fixes")
+                            and any(
+                                w["active"] and w["id"] == o["wave"] for w in g["waves"]
+                            )
+                            and fix_state(history, o["id"]) == "reopened"
+                        )
                         # Q4 keeps a rejected QA gate open until its successor passes.
                         or (
                             g["tasks"][o["id"]]["kind"] == "qa"

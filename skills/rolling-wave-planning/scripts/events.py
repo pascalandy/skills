@@ -4,7 +4,7 @@ import re
 
 from beads_cli import Workspace
 from beads_projection import create_node, execution_snapshot, update
-from execution import append, holds_for, last, ledger, release, replay
+from execution import append, fix_state, holds_for, last, ledger, release, replay
 from plan_ref import Repo
 from project_graph import Data, canonical, current, dependencies, require, sha
 
@@ -267,6 +267,8 @@ def record_event(
             require(
                 t.get("fixes")
                 and row["status"] == "closed"
+                and current(g)[k]["state"] != "dropped"
+                and fix_state(events, k) in ("complete", "seed")
                 and any(
                     w["id"] == current(g)[k]["wave"] and w["active"] for w in g["waves"]
                 ),

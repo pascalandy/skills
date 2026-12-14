@@ -4,14 +4,14 @@ import plan_graph as legacy
 from beads_cli import Workspace
 from beads_projection import execution_snapshot, update
 from events import close, delivery, revision
-from execution import last, ledger
+from execution import fix_state, last, ledger
 from plan_ref import Repo
 from project_graph import (
     Data,
     canonical,
     counted_epics,
     current,
-    dependencies,
+    has_consumer,
     require,
     sha,
     successor_map,
@@ -94,7 +94,9 @@ def rejection_count(events: list[Data], epic: str, kind: str) -> int:
         result = e["result"]
         if e["request"]["target"].split("-")[0] != epic:
             continue
-        if result["kind"] == "permission":
+        if result["kind"] == "permission" and (kind == "candidate-qa") == bool(
+            result.get("retry")
+        ):
             break
         seeded = (
             kind == "verdict"
@@ -234,9 +236,12 @@ def quality_event(
                 and g["tasks"][k]["final"],
                 "invalid candidate attempt",
             )
-            previous = last(events, k, "candidate-qa", "permission")
-            permitted = last(events, epic, "permission").get("retry") == previous.get(
-                "key", ""
+            previous = last(events, k, "candidate-qa")
+            permitted = any(
+                event["request"]["target"] == epic
+                and event["result"]["kind"] == "permission"
+                and event["result"].get("retry") == previous.get("key", "")
+                for event in events
             )
             require(
                 not previous.get("paused") or permitted,
@@ -284,9 +289,7 @@ def quality_event(
         if outcome == "rejected" and rejection_count(events, epic, kind) >= 1:
             result["needs_replan"] = True
             update(br, rows[epic]["id"], "--add-label", "needs-replan")
-        if outcome != "rejected" or not any(
-            k in dependencies(t) for t in g["tasks"].values()
-        ):
+        if outcome != "rejected" or not has_consumer(g, k):
             close(br, rows, k, req["key"])
     elif kind == "full":
         require(
@@ -331,14 +334,16 @@ def quality_event(
             covers_delivery(repo, epic, events, p["revision"], [fix] if fix else None),
             "invalid reproduction revision",
         )
-        require(not fix or rows[fix]["status"] == "closed", "unfinished fix")
+        require(
+            not fix
+            or (
+                rows[fix]["status"] == "closed"
+                and current(g)[fix]["state"] != "dropped"
+                and fix_state(events, fix) in ("complete", "seed")
+            ),
+            "unfinished fix",
+        )
         if p["passed"]:
-            require(
-                not fix
-                or last(events, fix, "complete", "seed", "drop", "reopen").get("kind")
-                in ("complete", "seed"),
-                "unfinished fix",
-            )
             close(br, rows, k, req["key"])
         elif fix and any(
             w["active"] and w["id"] == current(g)[fix]["wave"] for w in g["waves"]
@@ -353,7 +358,7 @@ def quality_event(
         raise ValueError(f"unsupported event {kind}")
     if kind == "permission":
         result["retry"] = p.get("retry")
-        if "needs-replan" in rows[epic].get("labels", []):
+        if not result["retry"] and "needs-replan" in rows[epic].get("labels", []):
             update(br, rows[epic]["id"], "--remove-label", "needs-replan")
     return result
 
