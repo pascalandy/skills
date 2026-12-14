@@ -913,14 +913,20 @@ class PublicationSafety(unittest.TestCase):
 
     def test_accepted_decisions_follow_task_scope(self):
         from execution import qa_scope
-        from project_graph import mandate_decisions
+        from project_graph import mandate_decisions, wave_input
+        from projections import render_project
 
         g = project()
         key = "E01-T02"
         before = mandate_decisions(g, {key})
         original = qa_scope(g, "E01", [])
+        wave = g["waves"][0]
+        digest = wave_input(g, wave)
+        link = b"[D002](../decisions.md#d002)"
+        view = "plan/waves/W01-languages.md"
         decision: dict = dict(g["decisions"][0], id="D002", status="proposed")
         g["decisions"].append(decision)
+        g["project"]["next"]["decision"] += 1
         self.assertEqual(mandate_decisions(g, {key}), before)
         self.assertEqual(qa_scope(g, "E01", []), original)
         decision["status"] = "accepted"
@@ -929,9 +935,13 @@ class PublicationSafety(unittest.TestCase):
                 decision["targets"] = [target]
                 self.assertNotEqual(mandate_decisions(g, {key}), before)
                 self.assertNotEqual(qa_scope(g, "E01", []), original)
+                self.assertNotEqual(wave_input(g, wave), digest)
+                self.assertIn(link, render_project(g)[view])
         decision["targets"] = ["W02"]
         self.assertEqual(mandate_decisions(g, {key}), before)
         self.assertEqual(qa_scope(g, "E01", []), original)
+        self.assertEqual(wave_input(g, wave), digest)
+        self.assertNotIn(link, render_project(g)[view])
 
     def test_verdict_requires_the_scope_at_claim(self):
         from unittest.mock import Mock

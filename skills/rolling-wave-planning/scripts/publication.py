@@ -332,6 +332,10 @@ def wave_review_due(g: Data, rows: Data, work: set[str], holds: Data) -> bool:
             return work <= held
 
 
+def ready_waves_valid(g: Data) -> bool:
+    return all(valid(g, w) for w in g["waves"] if w["status"] == "ready")
+
+
 def inventory(g: Data, rows: Data, status: Data, *, preview: bool = False) -> Data:
     if preview:
         return {"agent_ready": False, "ready": [], "due": [], "complete": False}
@@ -364,7 +368,7 @@ def inventory(g: Data, rows: Data, status: Data, *, preview: bool = False) -> Da
                 else "revalidate"
                 if w["status"] == "ready"
                 else w["status"],
-                "agent_ready": w["active"] and valid(g, w) and not unresolved,
+                "agent_ready": w["active"] and ready_waves_valid(g) and not unresolved,
                 **{k: w[k] for k in legacy.HISTORY},
             }
         )
@@ -814,10 +818,14 @@ def run_locked(args: argparse.Namespace) -> Data:
             require(not plan_beads_changes(old, prior, inv), "published bindings drift")
             publisher = prior.get("reader_release", old["schema_version"])
             require(publisher == old["schema_version"], "reader release drift")
-            if publisher == legacy.release():
+            if publisher == legacy.release() and ready_waves_valid(old):
                 status = reconcile(br, old, prior, write=False)
             else:
-                # A different reader may compute different holds. Keep dispatch closed until republished.
+                # An older receipt may omit a decision. Rebuild holds only on republication.
+                require(
+                    planning or reading,
+                    "revalidate and publish with this reader before execution",
+                )
                 status = {"ready": [], "holds": holds_for(old, rows)}
             if accepted:
                 require(old == g, "unreviewed inputs")
@@ -869,11 +877,6 @@ def run_locked(args: argparse.Namespace) -> Data:
                     response["assignment"] = assignment_status(rows, request, answer)
                 return response
         require(repo.head == args.expected_head, "stale request")
-        if not planning:
-            require(
-                g["schema_version"] == legacy.release(),
-                "revalidate and publish with this reader before execution",
-            )
         if planning:
             g["schema_version"] = legacy.release()
             check_reports(g, old, rows)
@@ -925,7 +928,7 @@ def run_locked(args: argparse.Namespace) -> Data:
                 if w["status"] == "ready":
                     validate_project(g, preparing=w["id"])
             require(
-                all(valid(g, w) for w in g["waves"] if w["status"] == "ready"),
+                ready_waves_valid(g),
                 "stale validation, prepare or revalidate each ready wave",
             )
         m = apply_beads_changes(br, g, prior, inv)

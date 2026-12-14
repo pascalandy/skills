@@ -7,6 +7,7 @@ from typing import Any
 from project_graph import (
     Data,
     canonical,
+    decision_scope,
     dependencies,
     require,
     sha,
@@ -44,12 +45,8 @@ def render_wave(
 ) -> tuple[bytes, bytes]:
     wid = w["id"]
     occ = [o for o in g["occurrences"] if o["wave"] == wid]
-    ids = [o["id"] for o in occ if o["state"] != "carried"]
-    decisions = [
-        d["id"]
-        for d in g["decisions"]
-        if set(d["targets"]).intersection([wid, *ids, *w["epics"]])
-    ]
+    ids = {o["id"] for o in occ if o["state"] != "carried"}
+    _, decisions = decision_scope(g, ids, w)
     header = (
         "Unverified offline preview"
         if snapshot is None
@@ -60,7 +57,9 @@ def render_wave(
         header,
         fields(w, "epics"),
         "Decisions "
-        + ", ".join(f"[{d}](../decisions.md#{d.lower()})" for d in decisions),
+        + ", ".join(
+            f"[{d['id']}](../decisions.md#{d['id'].lower()})" for d in decisions
+        ),
     ]
     for e in [*w["epics"], wid]:
         group = [o for o in occ if o["id"].startswith(e + "-")]

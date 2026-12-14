@@ -126,7 +126,10 @@ def by_id(rows: list[Data]) -> Data:
     return result
 
 
-def with_prerequisites(g: Data, keys: set[str]) -> set[str]:
+def decision_scope(
+    g: Data, keys: set[str], wave: Data | None = None
+) -> tuple[set[str], list[Data]]:
+    """Collect work and its prerequisites, then select decisions in plan order."""
     ids = set(keys)
     todo = list(ids)
     while todo:
@@ -134,15 +137,19 @@ def with_prerequisites(g: Data, keys: set[str]) -> set[str]:
             if key not in ids:
                 ids.add(key)
                 todo.append(key)
-    return ids
+    targets = ids | {"PROJECT"} | {k.split("-")[0] for k in ids}
+    targets.update(o["wave"] for k, o in current(g).items() if k in ids)
+    targets.update(step["id"] for k in ids for step in g["tasks"][k].get("steps", []))
+    if wave is not None:
+        # Even a Wave with no current work can list Epics and have Decisions.
+        targets.add(wave["id"])
+        targets.update(wave["epics"])
+    return ids, [d for d in g["decisions"] if targets.intersection(d["targets"])]
 
 
 def mandate_decisions(g: Data, keys: set[str]) -> Data:
     """Accepted decisions governing the work, its steps and prerequisites."""
-    ids = with_prerequisites(g, keys)
-    targets = ids | {"PROJECT"} | {k.split("-")[0] for k in ids}
-    targets.update(o["wave"] for k, o in current(g).items() if k in ids)
-    targets.update(step["id"] for k in ids for step in g["tasks"][k].get("steps", []))
+    _, decisions = decision_scope(g, keys)
     # The Wave review itself records approval after QA. Scope changes are separate.
     checkpoints = {
         (w.get("checkpoint"), w["id"])
@@ -151,17 +158,17 @@ def mandate_decisions(g: Data, keys: set[str]) -> Data:
     }
     return {
         d["id"]: d
-        for d in g["decisions"]
+        for d in decisions
         if d["status"] == "accepted"
-        and targets.intersection(d["targets"])
         and (len(d["targets"]) != 1 or (d["id"], d["targets"][0]) not in checkpoints)
     }
 
 
 def wave_input(g: Data, w: Data) -> str:
     occ = [o for o in g["occurrences"] if o["wave"] == w["id"]]
-    ids = with_prerequisites(g, {o["id"] for o in occ if o["state"] != "carried"})
-    targets = ids | set(w["epics"]) | {w["id"], "PROJECT"}
+    ids, decisions = decision_scope(
+        g, {o["id"] for o in occ if o["state"] != "carried"}, w
+    )
     project = {
         k: v
         for k, v in g["project"].items()
@@ -181,7 +188,7 @@ def wave_input(g: Data, w: Data) -> str:
             e: {k: v for k, v in g["epics"][e].items() if k != "next"}
             for e in w["epics"]
         },
-        [d for d in g["decisions"] if targets.intersection(d["targets"])],
+        decisions,
         {k: v for k, v in g["reports"].items() if v["wave"] == w["id"]},
     ]
     return sha(canonical(inputs).encode())

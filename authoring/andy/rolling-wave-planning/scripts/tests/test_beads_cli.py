@@ -1251,6 +1251,35 @@ class Live(unittest.TestCase):
             fail="registry",
         )
 
+    def test_subtask_decision_requires_revalidation_before_claim(self):
+        self.start()
+        g = json.loads(self.graph.read_bytes())
+        d = dict(
+            g["decisions"][0],
+            id="D002",
+            targets=["E01-T01"],
+            consequences="Require German",
+        )
+        g["decisions"].append(d)
+        g["project"]["next"]["decision"] += 1
+        pin = ("--expected-head", self.head)
+        for target in ("E01-T01", "E01-T01-S1"):
+            with self.subTest(target=target):
+                d["targets"] = [target]
+                self.graph.write_text(json.dumps(g))
+                self.cli("--publish-project", self.graph, *pin, fail="stale validation")
+                self.assertEqual(
+                    self.cli("--route-project", self.root)["head"], self.head
+                )
+
+        self.cli("--revalidate-project", self.graph, "--wave", "W01")
+        self.head = self.cli("--publish-project", self.graph, *pin)["head"]
+        markdown = git(
+            self.root / "origin.git", "show", self.head + ":plan/waves/W01-languages.md"
+        )
+        self.assertIn("[D002](../decisions.md#d002)", markdown)
+        self.assertEqual(self.assign("E01-T01", "alice")["result"]["assignee"], "alice")
+
     def test_accepted_decision_cannot_change_claimed_work(self):
         self.start()
         self.assign("E01-T01", "alice")
@@ -2315,6 +2344,42 @@ class Live(unittest.TestCase):
         second = self.cli("--publish-project", path, "--expected-head", first["head"])
         self.assertNotEqual(first["head"], second["head"])
         self.assertNotIn(qa, second["ready"])
+
+    def test_revalidate_published_receipt_missing_subtask_decision(self):
+        from argparse import Namespace
+
+        from publication import run_project
+
+        self.start()
+        g = json.loads(self.graph.read_bytes())
+        g["decisions"].append(
+            dict(g["decisions"][0], id="D002", targets=["E01-T01-S1"])
+        )
+        g["project"]["next"]["decision"] += 1
+        self.graph.write_text(json.dumps(g))
+        # Simulate the prior reader, which kept the original receipt for this edit.
+        args = Namespace(
+            project_mode="publish-project",
+            path=str(self.graph),
+            dry_run=False,
+            expected_head=self.head,
+            issue_export=None,
+            timeout=30,
+        )
+        with patch(
+            "project_graph.wave_input", return_value=g["waves"][0]["validation_sha256"]
+        ):
+            self.head = run_project(args)["head"]
+        pin = ("--expected-head", self.head)
+        read = self.cli("--project-next", self.graph, *pin)
+        self.assertEqual(read["waves"][0]["validation"], "revalidate")
+        self.assertFalse(read["agent_ready"])
+        self.assertEqual(read["ready"], [])
+        self.assign("E01-T01", "alice", fail="revalidate")
+        self.cli("--revalidate-project", self.graph, "--wave", "W01")
+        self.assertEqual(
+            self.cli("--publish-project", self.graph, *pin)["ready"], ["E01-T01"]
+        )
 
     def test_reader_upgrade_revalidates_published_holds(self):
         import test_plan_graph
