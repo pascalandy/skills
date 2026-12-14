@@ -3,7 +3,6 @@
 import json
 import os
 import pty
-import re
 import shutil
 import stat
 import subprocess
@@ -87,11 +86,15 @@ def qa(brief_id, verifies, state="todo", verdict="—"):
 
 
 def brief(brief_id, block, line):
-    return f"#### {brief_id}: title → #1\n{line}\n\n```json\n{json.dumps(block)}\n```\n"
+    link = f" → #{ISSUES[brief_id]}" if brief_id in ISSUES else ""
+    return (
+        f"#### {brief_id}: title{link}\n{line}\n\n```json\n{json.dumps(block)}\n```\n"
+    )
 
 
 # The issue of each ID that the `--next` tests write
 ISSUES = {
+    "E03-T09": 39,
     "E03-T01": 31,
     "E03-T02": 32,
     "E03-QA1": 35,
@@ -147,6 +150,141 @@ class PlanGraph(unittest.TestCase):
         answer = json.loads(result.stderr.splitlines()[-1])
         self.assertFalse(answer["ok"])
         return " ".join(answer["errors"])
+
+    def test_acme_preserves_parallel_work_and_refuses_a_hidden_brief(self):
+        body = (FIXTURES / "W02-languages.md").read_text()
+        graph = self.certify(body)
+        self.assertEqual(
+            graph["batches"],
+            [["E04-T01"], ["E04-T02", "E04-T03"], ["E04-QA1", "W02-DEMO"]],
+        )
+        path = self.waves / "W02-x.md"
+        out = path.with_suffix(".graph.json")
+        self.assertIn("Français", path.read_text())
+        before = out.read_bytes()
+        run_script("--check", str(path), check=True)
+        for level in ("###", "#####"):
+            path.write_text(
+                body
+                + f"\n{level} E04-T04: extra → #44\n- Kind: feature · State: todo\n"
+            )
+            result = run_script("--prepare", str(path))
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("brief heading", result.stderr)
+            self.assertEqual(out.read_bytes(), before)
+
+    def test_graph_integrity_at_the_markdown_boundary(self):
+        body = self.closing_wave()
+        for bad in (
+            body.replace("#### E04-T01", "### E04-T01"),
+            body.replace("#### E04-T01", "##### E04-T01"),
+            body + "## Notes\n~~~text\n#### E04-T08: lost\n",
+            body.replace("- Today:", "- Kind: feature · State: done\n- Today:", 1),
+            body.replace("E04", "E０４"),
+            body.replace("Kind: qa · State: todo", "Kind: qa · State: dropped"),
+            body.replace("### E04:", "### E05:"),
+            body.replace("→ #42", "→ #41"),
+        ):
+            with self.subTest(change=bad[:160]):
+                self.fails(head=bad)
+        self.assertIn("brief heading", self.fails(head=body + "### E04-T08: unseen\n"))
+        self.fails(task("E04-T01"), head="---\nid: banana\n---\n")
+        self.fails(task("E04-T01"), head="---\nexecutor: tbd\n---\n")
+        self.fails(task("E04-T01"), qa("E05-QA1", ["E04-T01"]))
+        self.fails(task("E04-T01", ["W02-DEMO"]), task("W02-DEMO", touches=[]))
+        duplicate = task("E04-T01", executor="agent") * 2
+        self.run_on(duplicate, head=wave(status="draft"))
+        self.assertIn("E04-T01", self.hitl_errors())
+
+    def test_graph_integrity_of_parallel_writes(self):
+        for path in (
+            "src/./a.ts",
+            "src//a.ts",
+            "././src/a.ts",
+            "./**",
+            "src/sub/../a.ts",
+            "/src/a.ts",
+        ):
+            with self.subTest(path=path):
+                self.fails(task("E04-T01"), task("E04-T02", touches=[path]))
+        self.passes(task("E04-T01"), task("E04-T02", touches=["src/abc.ts"]))
+        self.passes(task("E04-T01"), task("E04-T02", ["E04-T01"], ["./src//a.ts"]))
+
+    def test_graph_integrity_across_waves(self):
+        earlier = self.waves / "W01-x.md"
+        later = self.waves / "W02-x.md"
+        body = self.closing_wave().replace(
+            '"blocked_by": []', '"blocked_by": [{"id":"E03-T01","why":"contrat"}]'
+        )
+        head = wave(status="implemented").replace("W02", "W01").replace("E04", "E03")
+        previous = head + task("E03-T01", state="done", executor="agent")
+        earlier.write_text(previous)
+        self.table(
+            ("W01", "contrat", "implemented"), ("W02", "écran", "ready (active)")
+        )
+        graph = self.certify(body)
+        self.assertEqual(graph["batches"][0], ["E04-T02"])
+        self.assertEqual(graph["issues"]["E03-T01"], 31)
+        earlier.write_text(previous.replace("#31", "#32"))
+        updated = json.loads(run_script(str(later), check=True).stdout)
+        self.assertEqual(updated["validation"], "revalidate")
+        self.assertFalse(self.hitl()["W02"]["agent_ready"])
+        self.certify(body)
+        earlier.write_text(
+            previous.replace(
+                '"blocked_by": []', '"blocked_by": [{"id":"E04-T02","why":"cycle"}]'
+            )
+        )
+        self.assertIn("cycle", self.fails(head=body))
+        earlier.write_text(previous.replace("implemented", "draft"))
+        self.table(("W02", "écran", "ready (active)"), ("W01", "contrat", "draft"))
+        self.assertIn("later", self.fails(head=body))
+
+    def test_graph_receipt_tracks_only_relevant_decisions(self):
+        log = self.waves.parent / "decisions.md"
+        path = self.waves / "W02-x.md"
+        log.write_text(
+            "## D001: Français\n- Affects: E04-T02\n## D002: Other\n- Affects: W03\n"
+        )
+        self.certify(self.closing_wave())
+        log.write_text(log.read_text().replace("Other", "Unrelated"))
+        run_script("--check", str(path), check=True)
+        log.write_text(log.read_text().replace("Français", "English"))
+        self.assertEqual(
+            json.loads(run_script(str(path), check=True).stdout)["validation"],
+            "revalidate",
+        )
+
+    def test_graph_integrity_rejects_closed_transfer_loops(self):
+        for name, target in (("W02", "W03"), ("W03", "W02")):
+            path = self.waves / f"{name}-x.md"
+            path.write_text(
+                wave(status="implemented").replace("W02", name)
+                + task("E04-T01", state="carried→" + target, executor="agent")
+            )
+        for mode in ("--next", "--hitl"):
+            reply = run_script(mode, str(self.waves), input="[]")
+            self.assertEqual(reply.returncode, 1)
+            self.assertIn("E04-T01", reply.stderr)
+        self.assertEqual(run_script(str(path)).returncode, 1)
+
+    def test_graph_integrity_recovers_only_damaged_output(self):
+        self.passes(head=self.closing_wave())
+        path = self.waves / "W02-x.md"
+        output = path.with_suffix(".graph.json")
+        expected = output.read_bytes()
+        for data in (b"{", b"\xff"):
+            output.write_bytes(data)
+            for mode in ("--check", "--revalidate"):
+                self.assertEqual(run_script(mode, str(path)).returncode, 1)
+            run_script("--repair", "--dry-run", str(path), check=True)
+            self.assertEqual(output.read_bytes(), data)
+            run_script("--repair", str(path), check=True)
+            self.assertEqual(output.read_bytes(), expected)
+        future = b'{"schema_version":"99.0.0"}'
+        output.write_bytes(future)
+        self.assertEqual(run_script("--repair", str(path)).returncode, 1)
+        self.assertEqual(output.read_bytes(), future)
 
     def test_batches_follow_the_blockers_and_a_qa_task_gates_only_its_dependents(self):
         answer = self.passes(
@@ -269,7 +407,9 @@ class PlanGraph(unittest.TestCase):
 
     def test_a_qa_task_of_another_wave_file_gates_and_its_state_counts(self):
         (self.waves / "W01-y.md").write_text(
-            qa("E03-QA1", ["E03-T01"]) + task("E03-T02", state="dropped")
+            task("E03-T01", state="done")
+            + qa("E03-QA1", ["E03-T01"])
+            + task("E03-T02", state="dropped")
         )
         answer = self.passes(task("E04-T01", blocked_by=["E03-QA1"]))
         self.assertEqual(answer["gates"], {"E03-QA1": ["E04-T01"]})
@@ -572,11 +712,11 @@ class PlanGraph(unittest.TestCase):
                 "E03-T09",
                 {"id": "E03-T09", "blocked_by": [], "needs": [], "touches": ["a"]},
                 "- Kind: feature · State: done",
-            ).replace("→ #1", "→ #41")
+            ).replace("→ #39", "→ #41")
         )
-        human = task("E04-T02", touches=["b"], executor="human").replace("#1", "#58")
+        human = task("E04-T02", touches=["b"], executor="human").replace("#42", "#58")
         answer = self.passes(
-            task("E04-T01", ["E03-T09"], executor="agent").replace("#1", "#57"),
+            task("E04-T01", ["E03-T09"], executor="agent").replace("#41", "#57"),
             human,
             head=wave(executor="human", epic="human"),
         )
@@ -589,11 +729,11 @@ class PlanGraph(unittest.TestCase):
         (self.waves / "W00-a.md").write_text(
             wave(status="done").replace("W02", "W00").replace("E04", "E03")
             + task("E03-T09", state="carried→W01", executor="agent").replace(
-                "#1", "#40"
+                "#39", "#40"
             )
         )
         self.run_on(
-            task("E04-T01", ["E03-T09"], executor="agent").replace("#1", "#57"),
+            task("E04-T01", ["E03-T09"], executor="agent").replace("#41", "#57"),
             human,
             head=wave(executor="human", epic="human"),
         )
@@ -868,7 +1008,7 @@ class PlanGraph(unittest.TestCase):
         source = self.closing_wave().replace("4.8.0", "4.7.0")
         path.write_text(source)
         run_script(str(path), check=True)
-        listed = json.dumps([{"number": 1, **OPEN}])
+        listed = json.dumps([issue("E04-T02")])
 
         def launch(expected):
             self.assertEqual(self.hitl()["W02"]["agent_ready"], bool(expected))
@@ -914,7 +1054,7 @@ class PlanGraph(unittest.TestCase):
     def test_legacy_active_stays_held_until_current_validation(self):
         path = self.waves / "W02-x.md"
         graph = path.with_suffix(".graph.json")
-        listed = [{"number": 1, **OPEN}]
+        listed = [issue("E04-T02")]
 
         def launches(expected):
             self.assertEqual(self.hitl()["W02"]["agent_ready"], bool(expected))
@@ -973,6 +1113,7 @@ class PlanGraph(unittest.TestCase):
                 self.closing_wave()
                 .replace("W02", name)
                 .replace("E04", epic)
+                .replace("→ #4", f"→ #{epic[-1]}")
                 .replace("active: true\n", "")
             )
             run_script("--prepare", str(path), check=True)
@@ -1017,7 +1158,12 @@ class PlanGraph(unittest.TestCase):
             name = f"W0{version + 2}"
             epic = f"E0{version + 5}"
             path = self.waves / f"{name}-x.md"
-            path.write_text(self.prepared().replace("W02", name).replace("E04", epic))
+            path.write_text(
+                self.prepared()
+                .replace("W02", name)
+                .replace("E04", epic)
+                .replace("→ #4", f"→ #{epic[-1]}")
+            )
             run_script(str(path), check=True)
             graph = path.with_suffix(".graph.json")
             data = json.loads(graph.read_text())
@@ -1150,7 +1296,7 @@ class PlanGraph(unittest.TestCase):
         earlier = body[body.index("#### E04-T01") : body.index("#### E04-QA1")].replace(
             "T01", "T02"
         )
-        earlier = earlier.replace("src/a.ts", "src/b.ts")
+        earlier = earlier.replace("src/a.ts", "src/b.ts").replace("#41", "#42")
         body = body.replace(
             '"blocked_by": []', '"blocked_by": [{"id":"E04-T02","why":"first"}]'
         )
@@ -1182,8 +1328,6 @@ class PlanGraph(unittest.TestCase):
             "\n\n```json", "\n- Procedure: test\n- QA scenarios:\n  - [ ] y\n```json"
         )
         body = body.replace("#### E04-QA1", middle + "#### E04-QA1")
-        for name, number in ISSUES.items():
-            body = body.replace(f"{name}: title → #1", f"{name}: title → #{number}")
         graph = self.certify(body)
         self.assertEqual(graph["gates"], {"E04-QA2": ["E04-T01"]})
         self.assertEqual(graph["epics"]["E04"]["qa"], ["E04-QA2", "E04-QA1"])
@@ -1298,7 +1442,12 @@ class PlanGraph(unittest.TestCase):
                 "- Procedure: test", "- Final epic QA: combined\n- Procedure: test"
             )
         )
-        later = self.prepared().replace("W02", "W04").replace("E04", "E06")
+        later = (
+            self.prepared()
+            .replace("W02", "W04")
+            .replace("E04", "E06")
+            .replace("→ #4", "→ #6")
+        )
         for name, content in (("W02-x.md", first), ("W04-z.md", later)):
             result = self.run_on(name=name, head=content)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -1312,7 +1461,7 @@ class PlanGraph(unittest.TestCase):
         report = self.hitl()
         self.assertTrue(report["W02"]["agent_ready"])
         self.assertFalse(report["W04"]["agent_ready"])
-        answer, _ = self.next({"number": 1, **OPEN})
+        answer, _ = self.next(issue("E04-T01"))
         self.assertEqual((answer["active"], answer["ready"]), ("W02", ["E04-T01"]))
         graph = self.waves / "W04-z.graph.json"
         result = run_script(
@@ -1796,17 +1945,10 @@ class PlanGraph(unittest.TestCase):
     def plan(self, *briefs, w01=(), executor="agent"):
         """A plan with W01 `done` and W02 `active`, each ID with its own issue."""
 
-        def numbered(text):
-            return re.sub(r"(E0\d-(?:T|QA)\d+|W0\d-DEMO)(: title → #)1", number, text)
-
-        def number(found):
-            name = found[1]
-            return f"{name}{found[2]}{ISSUES[name]}"
-
         first = wave(status="done").replace("W02", "W01").replace("E04", "E03")
-        (self.waves / "W01-y.md").write_text(numbered(first + "\n".join(w01)))
+        (self.waves / "W01-y.md").write_text(first + "\n".join(w01))
         path = self.waves / "W02-x.md"
-        path.write_text(numbered(wave(executor, executor) + "\n".join(briefs)))
+        path.write_text(wave(executor, executor) + "\n".join(briefs))
         self.table(("W01", "x", "done"), ("W02", "x", "active"))
         written = run_script(str(path))
         self.assertEqual(written.returncode, 0, written.stderr)
@@ -1920,6 +2062,8 @@ class PlanGraph(unittest.TestCase):
             task("E04-T01", executor="agent"),
             task("E04-T02", touches=["b"], state="dropped", executor="agent"),
             task("E04-T03", touches=["c"], state="done", executor="agent"),
+            "### E03 (continued from W01) → #1\n\n"
+            + task("E03-T02", touches=["e"], executor="agent"),
             w01=[
                 task("E03-T01", state="done", executor="agent"),
                 task("E03-T02", touches=["b"], state="carried→W02", executor="agent"),
@@ -1927,12 +2071,6 @@ class PlanGraph(unittest.TestCase):
                 qa("E03-QA2", ["E03-T01"], state="done", verdict="accepted"),
             ],
         )
-        (self.waves / "W02-x.md").write_text(
-            (self.waves / "W02-x.md").read_text()
-            + "### E03 (continued from W01) → #1\n\n"
-            + task("E03-T02", touches=["e"], executor="agent").replace("#1", "#32")
-        )
-        run_script(str(self.waves / "W02-x.md"), check=True)
         _, due = self.next(
             issue("E04-T01"),
             issue("E04-T02"),

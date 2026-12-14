@@ -24,7 +24,7 @@
     "gates"
   ],
   "properties": {
-    "schema_version": { "const": "5.0.0" },
+    "schema_version": { "const": "5.1.0" },
     "created_with": { "$ref": "#/$defs/release" },
     "planned_with": { "$ref": "#/$defs/release" },
     "validated_with": { "$ref": "#/$defs/release" },

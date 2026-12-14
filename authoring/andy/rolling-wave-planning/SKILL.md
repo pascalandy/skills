@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use to create and maintain a rolling-wave plan, capture ideas, prepare waves, triage findings, report progress and sync plan/ to GitHub. In Nachos, Head Chef coordinates the plan. An agent working one task follows its brief instead."
 kind: "dev"
-version: "5.0.0"
+version: "5.1.0"
 ---
 
 # Rolling Wave Planning
@@ -256,6 +256,7 @@ uv run <this-skill-folder>/scripts/plan_graph.py plan/waves/W02-user-onboarding.
 
 - It answers `{"ok":true,"file":"…","epic_count":2}`, with `changes` when it wrote the graph file
 - It fails and writes nothing when a brief has no valid graph block, a `todo` brief lacks a required line of the [brief rules](references/wave-file.md#brief-rules), an ID is unknown or dropped, the graph has a cycle, two parallel tasks that are `todo` have a common path in `touches`, an `Executor` breaks a rule of [Levels](#levels), or the states of the wave file break an invariant of [State machines](references/state-machines.md). The last line of stderr lists each error with its correction. Correct the wave file and run it again
+- If a graph is unreadable, verify the source wave and run `plan_graph.py --repair <wave.md>`. This rebuilds the graph without renewing validation. For an unsupported version, use a compatible reader
 - With `--check`, it writes nothing and fails when the graph differs from current output. Generating or comparing a graph never validates a wave for execution
 - Prefer short, independent chains to long serial chains across epics. Report the longest chain, the number of `batches`, in the hand-off
 - With `--hitl plan/waves`, the script checks wave order, status, activation, the table, executors, `Next IDs` and each new-format ready graph without writing. It reports normalized `status`, `active`, `executor`, `unresolved` and `agent_ready`. Only the active wave can return `agent_ready: true`. Open human tasks and `tbd` executors prevent it. A carried task counts in its receiving wave
