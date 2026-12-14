@@ -70,6 +70,29 @@ def last(events: list[Data], key: str, *kinds: str) -> Data:
     )
 
 
+def assignment_status(rows: Data, request: Data, answer: Data) -> Data:
+    """A replay confirms historical delivery, but the owner can already have changed."""
+    k = request["target"]
+    row = rows[k]
+    entry = next(
+        item
+        for item in reversed(ledger(rows))
+        if item["request"]["target"] == k
+        and item["result"]["kind"] in ("claim", "transfer", "release")
+    )
+    owner = entry["result"]
+    active = row["status"] == "in_progress" and owner.get("assignee") == row.get(
+        "assignee"
+    )
+    return {
+        "current": active
+        and entry["request"]["key"] == request["key"]
+        and owner.get("session") == answer["session"],
+        "assignee": row.get("assignee") if active else None,
+        "session": owner.get("session") if active else None,
+    }
+
+
 def protected(path: Path, root: Path) -> bytes:
     require(
         path.is_absolute()
@@ -104,6 +127,13 @@ def holds_for(g: Data, rows: Data) -> Data:
     events = ledger(rows)
     occ = current(g)
     holds = {}
+    writers = {
+        k: task["touches"]
+        for k, task in g["tasks"].items()
+        if task.get("touches")
+        and rows[k]["status"] == "in_progress"
+        and rows[k].get("assignee")
+    }
     for w in g["waves"]:
         wid = w["id"]
         local = [k for k, o in occ.items() if o["wave"] == wid]
@@ -137,6 +167,14 @@ def holds_for(g: Data, rows: Data) -> Data:
                 reasons.append("dropped")
             if row.get("assignee") or row["status"] == "in_progress":
                 reasons.append("taken")
+            else:
+                for owner, paths in writers.items():
+                    if any(
+                        legacy.overlap(path, other)
+                        for path in t.get("touches", [])
+                        for other in paths
+                    ):
+                        reasons.append("overlap " + owner)
             if set(row.get("labels", [])).intersection(legacy.STOP_LABELS) or any(
                 s.startswith(legacy.WIP_PREFIX) for s in row.get("labels", [])
             ):

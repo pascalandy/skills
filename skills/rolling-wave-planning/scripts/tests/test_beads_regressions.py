@@ -46,14 +46,14 @@ class Planning(unittest.TestCase):
             original = deepcopy(old)
             original["waves"][0].update(status=status, active=False)
             with self.assertRaisesRegex(ValueError, "terminal"):
-                evolution(original, old, [])
+                evolution(original, old, [], "a" * 40)
         old["tasks"]["E01-T02"]["blocked_by"] = [{"id": "E01-QA1", "why": "gate"}]
         revised = deepcopy(old)
         revised["tasks"]["E01-QA2"] = dict(old["tasks"]["E01-QA1"], replaces="E01-QA1")
         edge = revised["tasks"]["E01-T02"]["blocked_by"]
         edge.clear()
         with self.assertRaisesRegex(ValueError, "E01-T02.*E01-QA2"):
-            evolution(old, revised, [])
+            evolution(old, revised, [], "a" * 40)
         no_successor = deepcopy(old)
         no_successor["tasks"]["E01-T02"]["blocked_by"] = []
         rejection = {
@@ -61,9 +61,9 @@ class Planning(unittest.TestCase):
             "result": {"kind": "verdict", "verdict": "rejected"},
         }
         with self.assertRaisesRegex(ValueError, "E01-T02.*E01-QA1"):
-            evolution(old, no_successor, [rejection])
+            evolution(old, no_successor, [rejection], "a" * 40)
         edge.append({"id": "E01-QA2", "why": "gate"})
-        evolution(old, revised, [])
+        evolution(old, revised, [], "a" * 40)
 
 
 class Migration(unittest.TestCase):
@@ -466,7 +466,7 @@ class HistoricalQA(unittest.TestCase):
                 "result": {"kind": kind, "verdict": "rejected"},
             }
             with self.assertRaisesRegex(ValueError, "recorded verdict"):
-                evolution(g, revised, [event])
+                evolution(g, revised, [event], "a" * 40)
 
     def test_record_obligations_include_replaced_qa(self):
         from unittest.mock import Mock
@@ -687,3 +687,93 @@ class HistoricalQA(unittest.TestCase):
             ]
         )
         validate_project(g)
+
+
+class PublicationSafety(unittest.TestCase):
+    def test_completed_snapshot_binds_brief_and_revision(self):
+        from publication import evolution
+
+        old = project()
+        key = "E01-T02"
+        base = "a" * 40
+        for field in ("acceptance", "blocked_by", "revision", "unchanged"):
+            g = deepcopy(old)
+            brief = deepcopy(g["tasks"][key])
+            item = next(o for o in g["occurrences"] if o["id"] == key)
+            item.update(
+                state="done", title=brief["title"], snapshot=brief, revision=base
+            )
+            if field == "unchanged":
+                evolution(old, g, [], base)
+                continue
+            if field == "revision":
+                item["revision"] = "b" * 40
+            else:
+                brief[field] = [] if field == "blocked_by" else ["wrong"]
+            with (
+                self.subTest(field=field),
+                self.assertRaisesRegex(ValueError, "completion snapshot"),
+            ):
+                evolution(old, g, [], base)
+
+    def test_recorded_verdict_waiver_cannot_erase_record_obligation(self):
+        from unittest.mock import Mock
+
+        from project_graph import canonical
+        from quality import quality_event
+
+        g = project()
+        k = "E01-QA1"
+        g["project"]["policy"]["record_pr"] = True
+        g["decisions"][0].update(targets=[k], pm_approved=True)
+        request = {
+            "kind": "waive",
+            "key": "waive",
+            "target": k,
+            "actor": "chef",
+            "evidence": "approved",
+            "payload": {"decision": "D001", "pm_approved": True},
+        }
+        for verdict in ("accepted", "rejected"):
+            if verdict == "rejected":
+                g["tasks"]["E01-QA2"] = dict(g["tasks"][k], replaces=k)
+            event = {
+                "seq": 0,
+                "on": k,
+                "request": {"target": k, "key": "v1"},
+                "result": {"kind": "verdict", "key": "v1", "verdict": verdict},
+            }
+            rows = {
+                k: {
+                    "status": "closed",
+                    "comments": [
+                        {"author": "coordinator", "text": "RWP " + canonical(event)}
+                    ],
+                }
+            }
+            with (
+                self.subTest(verdict=verdict),
+                self.assertRaisesRegex(ValueError, "recorded verdict"),
+            ):
+                quality_event(
+                    Mock(), Mock(), g, rows, request, {"coordinator": "chef"}, False
+                )
+
+    def test_reopening_overlap_holds_only_conflicting_work(self):
+        from execution import holds_for
+        from project_graph import wave_input
+
+        g = project()
+        w = g["waves"][0]
+        fix, successor = "E01-T01", "E01-T02"
+        rows = {k: {"status": "open"} for k in [*g["tasks"], "E01"]}
+        rows[successor].update(status="in_progress", assignee="alice")
+        w["validated_with"] = g["schema_version"]
+        for pattern, held in (("src/0", True), ("src/**", True), ("src/other", False)):
+            g["tasks"][successor]["touches"] = [pattern]
+            w["validation_sha256"] = wave_input(g, w)
+            holds = holds_for(g, rows)
+            self.assertEqual(fix in holds, held)
+            self.assertEqual(holds[successor], ["taken"])
+        rows[successor]["status"] = "closed"
+        self.assertNotIn(fix, holds_for(g, rows))

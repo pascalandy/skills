@@ -18,6 +18,7 @@ from events import (
 )
 from execution import (
     append,
+    assignment_status,
     claim,
     holds_for,
     last,
@@ -61,7 +62,7 @@ def prepare(g: Data, wid: str, prepare: bool) -> None:
     w["validation_sha256"] = wave_input(g, w)
 
 
-def evolution(old: Data, g: Data, events: list[Data]) -> None:
+def evolution(old: Data, g: Data, events: list[Data], base: str) -> None:
     require(
         old["project"]["slug"] == g["project"]["slug"]
         and old["project"]["repository"] == g["project"]["repository"],
@@ -129,6 +130,14 @@ def evolution(old: Data, g: Data, events: list[Data]) -> None:
     require(
         set(old["project"]["retired"]) <= set(g["project"]["retired"]), "lost tombstone"
     )
+    for item in g["occurrences"]:
+        if item["state"] == "done" and item not in old["occurrences"]:
+            k = item["id"]
+            require(
+                item["revision"] == base
+                and item["snapshot"] == old["tasks"].get(k) == g["tasks"][k],
+                f"{k}: completion snapshot must match the accepted brief and revision",
+            )
     for o in old["occurrences"]:
         if o["state"] != "live":
             require(o in g["occurrences"], f"{o['id']}: changed historical occurrence")
@@ -453,7 +462,9 @@ def save_review(repo: Repo, entry: Data) -> None:
     os.replace(f.name, path)
 
 
-def nachos_gate(repo: Repo, mode: str, graph: Data, dry: bool) -> Data | None:
+def nachos_gate(
+    repo: Repo, mode: str, graph: Data, dry: bool, *, reserve: bool = False
+) -> Data | None:
     """A pending plan owns the sole writer until both reviews and exact tree acceptance."""
     state = review_state(repo)
     auth = registry(repo.root)
@@ -463,6 +474,35 @@ def nachos_gate(repo: Repo, mode: str, graph: Data, dry: bool) -> Data | None:
             "another Coordinator owns the plan",
         )
     if mode == "stage-project":
+        if reserve or state.get("reserving"):
+            require(
+                not state.get("pending")
+                and not state.get("accepted")
+                and not state.get("recovery_base"),
+                "cannot reserve an existing review",
+            )
+            if repo.head == ABSENT:
+                require(not state.get("baseline"), "reserved ref disappeared")
+                if not dry:
+                    save_review(
+                        repo,
+                        {"coordinator": auth["coordinator"], "reserving": repo.default},
+                    )
+                    repo.push(repo.default, repo.ref, create=True)
+                baseline = repo.default
+            else:
+                baseline = state.get("reserving") or state.get("baseline")
+                require(baseline == repo.head, "stale Nachos reservation")
+                repo.verify_remote()
+            state = {"coordinator": auth["coordinator"], "baseline": baseline}
+            if not dry:
+                save_review(repo, state)
+            if reserve:
+                return {
+                    "head": baseline,
+                    "changes": [["reserve", repo.ref]],
+                    "agent_ready": False,
+                }
         if state.get("pending"):
             abandon = auth.get("abandon_review", {})
             require(
@@ -478,23 +518,19 @@ def nachos_gate(repo: Repo, mode: str, graph: Data, dry: bool) -> Data | None:
                     {
                         k: v
                         for k, v in state.items()
-                        if k in ("coordinator", "baseline", "accepted", "graph")
+                        if k
+                        in (
+                            "coordinator",
+                            "baseline",
+                            "accepted",
+                            "graph",
+                            "recovery_base",
+                        )
                     },
                 )
             return {
                 "head": repo.head,
                 "changes": [["abandon", state["pending"]]],
-                "agent_ready": False,
-            }
-        if repo.head == ABSENT:
-            if not dry:
-                repo.push(repo.default, repo.ref, create=True)
-                save_review(
-                    repo, {"coordinator": auth["coordinator"], "baseline": repo.default}
-                )
-            return {
-                "head": repo.default,
-                "changes": [["reserve", repo.ref]],
                 "agent_ready": False,
             }
         if state.get("accepted"):
@@ -504,7 +540,9 @@ def nachos_gate(repo: Repo, mode: str, graph: Data, dry: bool) -> Data | None:
                 sha(encode(current_graph)) == state["graph"], "unapproved Nachos plan"
             )
         require(
-            state.get("baseline") == repo.head or state.get("accepted"),
+            state.get("baseline") == repo.head
+            or state.get("accepted")
+            or state.get("recovery_base") == repo.head,
             "unreserved Nachos baseline",
         )
         return None
@@ -645,10 +683,13 @@ def run_locked(args: argparse.Namespace) -> Data:
     if nachos:
         require(
             repo.head == args.expected_head
+            or (mode == "stage-project" and args.expected_head == ABSENT)
             or mode in ("claim-project", "record-event"),
             "stale Nachos head",
         )
-        accepted = nachos_gate(repo, mode, g, args.dry_run)
+        accepted = nachos_gate(
+            repo, mode, g, args.dry_run, reserve=args.expected_head == ABSENT
+        )
         if accepted and mode == "stage-project":
             return accepted
     reading = mode in ("project-ready", "project-next", "project-hitl")
@@ -667,13 +708,15 @@ def run_locked(args: argparse.Namespace) -> Data:
     base = repo.default if bootstrap else repo.head
     previous = repo.files(base, "plan", ".beads")
     source = repo.files(repo.default, BUSINESS)[BUSINESS]
+    recovering = bool(accepted and previous.get(BUSINESS) != source)
     require(
         (root / BUSINESS).resolve() == root / BUSINESS
-        and (root / BUSINESS).read_bytes() == source,
+        and (root / BUSINESS).read_bytes()
+        in ([source, previous[BUSINESS]] if recovering else [source]),
         "use reviewed default-branch business case bytes",
     )
     require(
-        sha(source) == g["project"]["source_sha256"],
+        recovering or sha(source) == g["project"]["source_sha256"],
         "review changed business case and revalidate",
     )
     old = None
@@ -731,8 +774,25 @@ def run_locked(args: argparse.Namespace) -> Data:
                 # A different reader may compute different holds. Keep dispatch closed until republished.
                 status = {"ready": [], "holds": holds_for(old, rows)}
             if accepted:
-                require(old == g and previous[BUSINESS] == source, "unreviewed inputs")
+                require(old == g, "unreviewed inputs")
                 repo.verify_remote()
+                if recovering:
+                    # The verified merge is a base for a correction, never an execution grant.
+                    if not args.dry_run:
+                        save_review(
+                            repo,
+                            {
+                                "coordinator": accepted["coordinator"],
+                                "recovery_base": base,
+                            },
+                        )
+                    return {
+                        "head": base,
+                        "recovery_base": base,
+                        "changes": [["recover", base]],
+                        "ready": [],
+                        "agent_ready": False,
+                    }
                 if not args.dry_run:
                     save_review(repo, accepted)
                 return {
@@ -758,7 +818,10 @@ def run_locked(args: argparse.Namespace) -> Data:
                             g, request["target"], answer["bead"], answer["head"]
                         ),
                     }
-                return {"head": base, "result": answer}
+                response = {"head": base, "result": answer}
+                if answer.get("kind") == "claim":
+                    response["assignment"] = assignment_status(rows, request, answer)
+                return response
         require(repo.head == args.expected_head, "stale request")
         if not planning:
             require(
@@ -770,7 +833,7 @@ def run_locked(args: argparse.Namespace) -> Data:
             check_reports(g, old, rows)
             history = ledger(rows)
             if old:
-                evolution(old, g, history)
+                evolution(old, g, history, base)
             for o in g["occurrences"]:
                 if o["state"] == "done":
                     require(
@@ -873,8 +936,12 @@ def run_locked(args: argparse.Namespace) -> Data:
             GRAPH: encode(g),
             MANIFEST: encode(m),
         }
-        if prior and all(
-            v == previous.get(k) for k, v in publish.items() if k != MANIFEST
+        if (
+            prior
+            and all(v == previous.get(k) for k, v in publish.items() if k != MANIFEST)
+            and not (
+                mode == "stage-project" and review_state(repo).get("recovery_base")
+            )
         ):
             repo.verify_remote()
             return result

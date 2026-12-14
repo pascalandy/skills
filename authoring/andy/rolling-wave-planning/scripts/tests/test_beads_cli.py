@@ -475,7 +475,10 @@ class Live(unittest.TestCase):
                 run_project(args)
 
         failed_push()
-        self.assertFalse(review.exists())
+        self.assertEqual(
+            json.loads(review.read_bytes())["reserving"],
+            git(self.root, "rev-parse", "HEAD"),
+        )
         base = args.expected_head = run_project(args)["head"]
         reserved = review.read_bytes()
         failed_push()
@@ -505,6 +508,151 @@ class Live(unittest.TestCase):
         args.expected_head = new
         with self.assertRaisesRegex(ValueError, "pending"):
             run_project(args)
+
+    def test_nachos_reservation_survives_interruption(self):
+        from argparse import Namespace
+
+        from plan_ref import Repo
+        from publication import run_project
+
+        self.registry()
+        graph = self.bootstrap("nachos")
+        args = Namespace(
+            project_mode="stage-project",
+            path=str(graph),
+            dry_run=False,
+            expected_head="absent",
+            issue_export=None,
+            timeout=30,
+        )
+        push = Repo.push
+
+        def interrupt(repo, *args, **kwargs):
+            push(repo, *args, **kwargs)
+            raise InterruptedError("lost after reserve")
+
+        with patch.object(Repo, "push", interrupt), self.assertRaises(InterruptedError):
+            run_project(args)
+        base = git(self.root, "rev-parse", "HEAD")
+        git(self.root, "commit", "--allow-empty", "-qm", "another delivery")
+        git(self.root, "push", "origin", "main")
+        self.assertEqual(run_project(args)["head"], base)
+        args.expected_head = base
+        self.assertEqual(run_project(args)["base"], base)
+
+    def test_nachos_source_changed_after_review(self):
+        from project_graph import sha
+        from publication import encode
+
+        path, auth = self.registry()
+        graph = self.bootstrap("nachos")
+        reserve = self.cli("--stage-project", graph, "--expected-head", "absent")
+
+        def merge(base):
+            staged = self.cli("--stage-project", graph, "--expected-head", base)
+            head = staged["candidate"]
+            git(self.root, "push", "origin", head + ":refs/heads/rwp/ACME")
+            auth["plan_review"] = {
+                "head": head,
+                "candidate": head,
+                "reviews": [1, 2],
+                "signoff": True,
+                "checks": True,
+                "judgment": True,
+                "merged": True,
+            }
+            path.write_text(json.dumps(auth))
+            return head
+
+        first = merge(reserve["head"])
+        source = graph.parent / "00-business-case.md"
+        source.write_bytes(b"New approved scope")
+        git(self.root, "add", "plan/00-business-case.md")
+        git(self.root, "commit", "-qm", "update business case")
+        git(self.root, "push", "origin", "main")
+        recovery = self.cli("--publish-project", graph, "--expected-head", first)
+        self.assertFalse(recovery["agent_ready"])
+        self.assertEqual(recovery["ready"], [])
+        self.assertEqual(recovery["recovery_base"], first)
+        self.cli("--project-ready", graph, "--expected-head", first, fail="unapproved")
+        g = json.loads(graph.read_bytes())
+        g["project"]["source_sha256"] = sha(source.read_bytes())
+        graph.write_bytes(encode(g))
+        self.cli("--prepare-project", graph, "--wave", "W01")
+        second = merge(first)
+        self.cli("--project-ready", graph, "--expected-head", second, fail="unapproved")
+        self.assertTrue(
+            self.cli("--publish-project", graph, "--expected-head", second)[
+                "agent_ready"
+            ]
+        )
+
+    def test_resolve_imported_stop_independently(self):
+        from project_graph import sha
+        from publication import encode
+
+        self.registry_path, self.auth = self.registry()
+        self.graph = self.bootstrap()
+        g = json.loads(self.graph.read_bytes())
+        key = "E01-T01"
+        issue = {
+            "number": 41,
+            "state": "open",
+            "state_reason": None,
+            "title": "Picker",
+            "body": "Task",
+            "labels": ["0-impediment", "feature"],
+            "assignees": [],
+            "prs": [],
+            "comments": [],
+        }
+        archive = self.root / "history.json"
+        archive.write_bytes(
+            encode(
+                {
+                    "repository": "example/acme",
+                    "head": "a" * 40,
+                    "complete": True,
+                    "issues": [issue],
+                }
+            )
+        )
+        g["migration"] = {
+            "issues": {key: 41},
+            "states": {key: "todo"},
+            "source": {},
+            "indexes": {},
+            "head": "a" * 40,
+            "preview_only": False,
+            "export_sha256": sha(archive.read_bytes()),
+        }
+        self.graph.write_bytes(encode(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        initial = self.cli(
+            "--publish-project",
+            self.graph,
+            "--expected-head",
+            "absent",
+            "--issue-export",
+            str(archive),
+        )
+        self.head = initial["head"]
+        self.assertIn("stop", initial["holds"][key])
+        uid = json.loads(git(self.root, "show", self.head + ":plan/publication.json"))[
+            "bindings"
+        ][key]
+        self.event(key, "chef", "hold", {"reason": "separate hold"})
+        self.event(
+            key, "alice", "resolve-impediment", {"reason": "done"}, fail="Coordinator"
+        )
+        outcome = self.event(
+            key, "chef", "resolve-impediment", {"reason": "upstream restored"}
+        )
+        self.assertEqual(outcome["holds"][key], ["operator"])
+        self.assertEqual(
+            self.event(key, "chef", "resume", {"reason": "approved"})["ready"], [key]
+        )
+        self.assertEqual(self.assign(key, "alice")["result"]["bead"], uid)
 
     def test_seed_closed_reports_and_waiver(self):
         from beads_cli import workspace
@@ -977,6 +1125,66 @@ class Live(unittest.TestCase):
             request=self.request,
             fail="dirty projection",
         )
+
+    def test_replay_reports_live_owner_and_session(self):
+        self.start()
+        key = "E01-T01"
+        base = self.head
+        first = self.assign(key, "alice")
+        claim = {
+            "key": self.auth["sessions"]["alice"]["request"],
+            "target": key,
+            "executor": "alice",
+            "head": base,
+            "needs": [],
+        }
+
+        def retry():
+            replay = self.cli(
+                "--claim-project",
+                self.graph,
+                "--expected-head",
+                base,
+                "--session-log",
+                self.auth["session_log"],
+                request=claim,
+            )
+            self.assertEqual(replay["result"], first["result"])
+            return replay["assignment"]
+
+        self.assertTrue(retry()["current"])
+        self.auth["sessions"]["bob"] = {
+            "target": key,
+            "id": "session-bob",
+            "live": True,
+        }
+        proof = {
+            "session": "session-alice",
+            "terminal": True,
+            "watches_released": True,
+            "acknowledged": True,
+            "revision": self.head,
+            "successor": "bob",
+        }
+        self.event(key, "chef", "transfer", proof)
+        self.assertEqual(
+            retry(), {"current": False, "assignee": "bob", "session": "session-bob"}
+        )
+        self.event(
+            key,
+            "chef",
+            "release",
+            dict(proof, session="session-bob", branch="work", transfer="none"),
+        )
+        self.assertEqual(retry(), {"current": False, "assignee": None, "session": None})
+        self.assign(key, "alice")
+        self.assertFalse(retry()["current"])
+        for n in (1, 2):
+            self.event(
+                key, "alice", "step", {"step": key + f"-S{n}", "commit": str(n) * 40}
+            )
+        self.event(key, "alice", "complete", self.pr(1))
+        self.assertEqual(retry(), {"current": False, "assignee": None, "session": None})
 
     def test_evidence_must_cover_delivery_and_belong_to_main(self):
         self.implemented()

@@ -213,6 +213,10 @@ def quality_event(
                 k.startswith((epic + "-QA", epic + "-F")),
                 "only QA or findings may be waived",
             )
+            require(
+                not last(events, k, "verdict", "seed").get("verdict"),
+                f"{k}: cannot waive a recorded verdict",
+            )
             if rows[k]["status"] != "closed":
                 close(br, rows, k, p["decision"])
         else:

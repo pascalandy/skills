@@ -217,11 +217,33 @@ def record_event(
         )
         require(kind != "qa-finding" or t.get("kind") == "qa", "finding requires QA")
         return report(br, g, m, rows, req)
-    if kind in ("hold", "resume", "release", "transfer", "reopen"):
+    if kind in (
+        "hold",
+        "resume",
+        "release",
+        "transfer",
+        "reopen",
+        "resolve-impediment",
+    ):
         require(
             actor == auth["coordinator"] and k in g["tasks"], "Coordinator required"
         )
-        if kind == "release":
+        if kind == "resolve-impediment":
+            require(
+                row["status"] in ("open", "deferred")
+                and not row.get("assignee")
+                and "0-impediment" in row.get("labels", [])
+                and p["reason"].strip()
+                and any(
+                    e["request"]["target"] == k
+                    and e["request"]["kind"] == "seed"
+                    and "0-impediment" in e["request"]["issue"]["labels"]
+                    for e in events
+                ),
+                f"{k}: no unresolved imported impediment",
+            )
+            update(br, row["id"], "--remove-label", "0-impediment")
+        elif kind == "release":
             release(br, row, p, owner)
             result.update(branch=p["branch"], previous=owner)
         elif kind == "transfer":
