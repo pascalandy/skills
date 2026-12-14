@@ -396,6 +396,12 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
         local = [
             i for i, o in occ.items() if o["wave"] == key and o["state"] != "dropped"
         ]
+        if w["status"] == "dropped":
+            for k in local:
+                require(
+                    occ[k]["state"] != "live",
+                    f"{key}: resolve live item {k} before dropping the Wave",
+                )
         ordinary = {i for i in local if tasks[i]["kind"] == "task"}
         if w["status"] != "ready":
             continue

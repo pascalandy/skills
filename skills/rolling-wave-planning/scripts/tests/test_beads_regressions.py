@@ -6,6 +6,22 @@ from test_plan_graph import project
 
 
 class Planning(unittest.TestCase):
+    def test_dropped_wave_requires_a_disposition_for_each_live_item(self):
+        from project_graph import validate_project
+
+        g = project()
+        g["waves"][0].update(status="dropped", active=False)
+        for item in g["occurrences"]:
+            item.update(state="dropped", reason="Scope cancelled")
+        validate_project(g)
+        for item in g["occurrences"]:
+            with self.subTest(key=item["id"]):
+                item["state"] = "live"
+                del item["reason"]
+                with self.assertRaisesRegex(ValueError, f"W01:.*{item['id']}"):
+                    validate_project(g)
+                item.update(state="dropped", reason="Scope cancelled")
+
     def test_receipt_excludes_epic_counters_only(self):
         from project_graph import wave_input
 
