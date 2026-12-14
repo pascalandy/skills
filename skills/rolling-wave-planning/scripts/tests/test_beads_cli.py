@@ -194,6 +194,74 @@ class Live(unittest.TestCase):
             uid = prior["bindings"][key]
             self.assertEqual(br.show(uid)["dependencies"], old[uid]["dependencies"])
 
+    def test_adaptor_ready(self) -> None:
+        from beads_cli import workspace
+        from beads_projection import apply_beads_changes
+        from execution import claim, reconcile
+        from project_graph import wave_input
+        from test_plan_graph import project
+
+        g = project()
+        k = "E01-T01"
+        g["tasks"][k]["needs"] = [{"what": "French", "check": "test -f fr.json"}]
+        w = g["waves"][0]
+        w["validated_with"] = g["schema_version"]
+        w["validation_sha256"] = wave_input(g, w)
+        with workspace("ACME") as br:
+            m = apply_beads_changes(br, g, {}, br.inventory())
+            self.assertEqual(reconcile(br, g, m)["ready"], [k])
+
+            def request(code: int) -> dict:
+                head = str(code) * 40
+                key = f"claim-{code}"
+                auth = {
+                    "sessions": {
+                        "alice": {"live": True, "id": "s", "target": k, "request": key}
+                    },
+                    "proof": {
+                        key: {
+                            "evidence": key,
+                            "executor": "alice",
+                            "session": "s",
+                            "request": key,
+                            "target": k,
+                            "head": head,
+                            "check": "test -f fr.json",
+                            "exit": code,
+                        }
+                    },
+                }
+                return claim(
+                    br,
+                    g,
+                    m,
+                    {
+                        "target": k,
+                        "executor": "alice",
+                        "head": head,
+                        "key": key,
+                        "needs": [
+                            {
+                                "what": "French",
+                                "check": "test -f fr.json",
+                                "exit": code,
+                                "evidence": key,
+                            }
+                        ],
+                    },
+                    head,
+                    auth,
+                )
+
+            self.assertTrue(request(1)["held"])
+            self.assertEqual(reconcile(br, g, m)["ready"], [])
+            files = br.flush()
+        with workspace("ACME", files) as br:
+            self.assertEqual(reconcile(br, g, m, write=False)["holds"][k], ["needs"])
+            self.assertEqual(request(0)["assignee"], "alice")
+            self.assertEqual(request(0)["assignee"], "alice")
+            self.assertEqual(reconcile(br, g, m)["ready"], [])
+
 
 class Diff(unittest.TestCase):
     def test_adaptor_diff(self) -> None:
