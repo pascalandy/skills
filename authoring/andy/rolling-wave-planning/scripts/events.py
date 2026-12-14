@@ -1,0 +1,220 @@
+"""Verified execution events, delivery receipts and operator interventions."""
+
+import re
+
+from beads_cli import Workspace
+from beads_projection import create_node, execution_snapshot, update
+from execution import append, last, ledger, release, replay
+from plan_ref import Repo
+from project_graph import Data, canonical, current, require, sha
+
+
+def links(g: Data, key: str, uid: str, head: str) -> str:
+    root = f"https://github.com/{g['project']['repository']}/blob/{head}"
+    return f"RWP {g['project']['slug']} {key}\nBead {uid}\n{root}/plan/project.graph.json\n{root}/.beads/issues.jsonl"
+
+
+def revision(value: str) -> str:
+    require(re.fullmatch("[0-9a-f]{40}", value), "expected a full commit SHA")
+    return value
+
+
+def delivery(repo: Repo, g: Data, p: Data) -> Data:
+    pr = p["pr"]
+    require(
+        pr["repository"] == g["project"]["repository"]
+        and type(pr["number"]) is int
+        and pr["number"] > 0
+        and pr["url"] == f"https://github.com/{pr['repository']}/pull/{pr['number']}"
+        and revision(pr["head"]) == pr["reviewed"]
+        and pr["merged"],
+        "missing PR or reviewed head proof",
+    )
+    repo.git("merge-base", "--is-ancestor", revision(pr["merged"]), repo.default)
+    return pr
+
+
+def close(br: Workspace, rows: Data, k: str, reason: str) -> None:
+    uid = rows[k]["id"]
+    require(rows[k]["status"] != "closed", f"{k}: already closed")
+    result = br.call("close", uid, "--reason", reason, key=k)
+    require(
+        [r["id"] for r in result] == [uid]
+        and br.show(uid)["status"] == "closed",
+        f"{k}: closure refused",
+    )
+
+
+def drop_work(br: Workspace, g: Data, rows: Data) -> None:
+    for k, o in current(g).items():
+        if o["state"] != "dropped" or rows[k]["status"] == "closed":
+            continue
+        require(not rows[k].get("assignee"), f"{k}: stop assignment before drop")
+        event = {"target": k, "key": "drop-" + k, "kind": "drop", "reason": o["reason"]}
+        append(br, rows, event, {"kind": "drop", "reason": o["reason"]})
+        for step in g["tasks"][k].get("steps", []):
+            if rows[step["id"]]["status"] != "closed":
+                close(br, rows, step["id"], event["key"])
+        close(br, rows, k, event["key"])
+        rows.update(execution_snapshot(g, br.inventory()))
+
+
+def report(br: Workspace, g: Data, m: Data, rows: Data, req: Data) -> Data:
+    origin = req["target"]
+    payload = req["payload"]
+    wave = current(g)[origin]["wave"]
+    epic = payload.get("epic", origin.split("-")[0])
+    require(
+        epic in g["epics"]
+        and epic in next(w["epics"] for w in g["waves"] if w["id"] == wave),
+        "report requires target Epic",
+    )
+    kind = "finding" if req["kind"] == "qa-finding" else "discovery"
+    prefix = epic + ("-F" if kind == "finding" else "-X")
+    number = g["epics"][epic]["next"][kind]
+    while f"{prefix}{number:02}" in rows:
+        number += 1
+    key = f"{prefix}{number:02}"
+    require(payload["summary"] and payload["summary"].strip(), "missing report summary")
+    node = {
+        "title": key,
+        "description": "- Evidence: " + payload["summary"],
+        "parent": epic,
+        "edges": {origin: "related"},
+        "type": "bug" if kind == "finding" else "task",
+        "label": "rwp-" + kind,
+    }
+    uid = create_node(br, g, key, node, m["bindings"])
+    br.call("dep", "add", uid, rows[origin]["id"], "--type", "related")
+    m["bindings"][key] = uid
+    m["owned"][key] = node
+    rows[key] = br.show(uid)
+    return append(
+        br,
+        rows,
+        req,
+        {
+            "id": key,
+            "kind": kind,
+            "origin": origin,
+            "wave": wave,
+            "epic": epic,
+            "evidence": req["evidence"],
+        },
+        on=key,
+    )
+
+
+def verify_event(auth: Data, req: Data, repo: Repo) -> None:
+    proof = auth["proofs"].get(req["key"])
+    require(
+        req["actor"]
+        and req["evidence"]
+        and isinstance(req["payload"], dict)
+        and proof
+        and proof["head"] == repo.head
+        and proof["sha256"] == sha(canonical(req).encode()),
+        "missing authenticated event or stale proof",
+    )
+
+
+def record_event(
+    br: Workspace, g: Data, m: Data, req: Data, auth: Data, repo: Repo
+) -> Data:
+    rows = execution_snapshot(g, br.inventory())
+    events = ledger(rows)
+    if prior := replay(events, req):
+        return prior
+    verify_event(auth, req, repo)
+    k, kind, actor, p = (req[x] for x in ("target", "kind", "actor", "payload"))
+    row = rows[k]
+    t = g["tasks"].get(k, {})
+    owner = last(events, k, "claim", "transfer")
+    assigned = (
+        row.get("assignee") == actor
+        and owner.get("assignee") == actor
+        and row["status"] == "in_progress"
+    )
+    result = {"kind": kind, "actor": actor, "evidence": req["evidence"]}
+    if kind in ("discovery", "qa-finding"):
+        require(
+            assigned or (kind == "discovery" and actor == auth["coordinator"]),
+            f"{k}: unauthorized reporter",
+        )
+        require(kind != "qa-finding" or t.get("kind") == "qa", "finding requires QA")
+        return report(br, g, m, rows, req)
+    if kind in ("hold", "resume", "release", "transfer", "reopen"):
+        require(
+            actor == auth["coordinator"] and k in g["tasks"], "Coordinator required"
+        )
+        if kind == "release":
+            release(br, row, p, owner)
+            result.update(branch=p["branch"], previous=owner)
+        elif kind == "transfer":
+            successor = p["successor"]
+            session = auth["sessions"][successor]
+            require(
+                p["terminal"] is True
+                and p["watches_released"] is True
+                and p["acknowledged"] is True
+                and p["session"] == owner["session"]
+                and row["assignee"] == owner["assignee"]
+                and session["live"] is True
+                and session["target"] == k
+                and p["revision"],
+                "incomplete transfer",
+            )
+            update(br, row["id"], "--assignee", successor)
+            result.update(assignee=successor, session=session["id"])
+        elif kind == "reopen":
+            require(
+                t.get("fixes")
+                and row["status"] == "closed"
+                and any(
+                    w["id"] == current(g)[k]["wave"] and w["active"] for w in g["waves"]
+                ),
+                "T9 requires active fix",
+            )
+            br.call("reopen", row["id"])
+            update(br, row["id"], "--assignee=")
+        else:
+            require(
+                not row.get("assignee") and row["status"] != "closed" and p["reason"],
+                f"{k}: stop current assignment first",
+            )
+    elif kind == "step":
+        require(assigned and t.get("kind") == "task", "claimed task required")
+        pending = [s["id"] for s in t["steps"] if rows[s["id"]]["status"] != "closed"]
+        require(pending and pending[0] == p["step"], "steps must close in order")
+        result.update(step=p["step"], commit=revision(p["commit"]))
+        close(br, rows, p["step"], p["commit"])
+    elif kind == "complete":
+        human = t.get("executor") == "human"
+        require(
+            t.get("kind") == "task"
+            and (
+                assigned
+                or (
+                    human
+                    and actor == t.get("human")
+                    and any(
+                        w["active"] and w["id"] == current(g)[k]["wave"]
+                        for w in g["waves"]
+                    )
+                )
+            ),
+            "claim or designated person required",
+        )
+        require(
+            all(rows[s["id"]]["status"] == "closed" for s in t["steps"]),
+            "unfinished steps",
+        )
+        if human or t.get("no_pr"):
+            require(p["outcome"] and p["accepted"] is True, "missing accepted outcome")
+            result["outcome"] = p["outcome"]
+        else:
+            result["pr"] = delivery(repo, g, p)
+        close(br, rows, k, req["key"])
+    else:
+        raise ValueError(f"unsupported event {kind}")
+    return append(br, rows, req, result)

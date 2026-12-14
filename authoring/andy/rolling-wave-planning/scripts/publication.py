@@ -8,6 +8,7 @@ from pathlib import Path
 import plan_graph as legacy
 from beads_cli import EXPORT, TRACKED, Workspace, workspace
 from beads_projection import apply_beads_changes, execution_snapshot, plan_beads_changes
+from events import drop_work, links, record_event
 from execution import append, claim, ledger, reconcile, registry, replay
 from legacy_import import historical, import_legacy
 from plan_ref import ABSENT, Repo, verify_pair
@@ -527,6 +528,13 @@ def run_locked(args: argparse.Namespace) -> Data:
                 repo.verify_remote()
                 return {"head": base, **inventory(g, rows, status)}
             if request and (answer := replay(ledger(rows), request)):
+                if answer.get("bead"):
+                    answer = {
+                        **answer,
+                        "pr_body": links(
+                            g, request["target"], answer["bead"], answer["head"]
+                        ),
+                    }
                 return {"head": base, "result": answer}
         require(repo.head == args.expected_head, "stale request")
         if planning:
@@ -541,12 +549,21 @@ def run_locked(args: argparse.Namespace) -> Data:
         if not old:
             seed(br, g, args.issue_export)
         answer = {}
+        if planning:
+            drop_work(br, g, execution_snapshot(g, br.inventory()))
+        if mode == "record-event":
+            answer = record_event(br, g, m, request, registry(root), repo)
         if mode == "claim-project":
             if not args.session_log:
                 raise legacy.UsageError(
                     "give --session-log from the protected run registry"
                 )
             answer = claim(br, g, m, request, base, registry(root, args.session_log))
+            if answer.get("bead"):
+                answer = {
+                    **answer,
+                    "pr_body": links(g, request["target"], answer["bead"], base),
+                }
         status = reconcile(br, g, m)
         outputs = br.flush()
         rows = execution_snapshot(g, br.inventory())

@@ -2512,6 +2512,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "revalidate-project": "validate a ready wave without changing planning history",
         "stage-project": "stage a Nachos candidate for sequential plan reviews",
         "publish-project": "publish approved intent to the dedicated plan ref",
+        "record-event": "publish one verified keyed JSON event from stdin",
         "claim-project": "read a keyed JSON claim on stdin and publish its result",
         "project-ready": "reconcile the pinned Beads frontier",
         "project-next": "show Coordinator procedures at the pinned revision",

@@ -416,6 +416,116 @@ class Live(unittest.TestCase):
         )
         self.assertEqual(self.cli("--route-project", self.root)["head"], accepted)
 
+    def start(self) -> None:
+        self.registry_path, self.auth = self.registry()
+        self.graph = self.bootstrap()
+        self.head = self.cli(
+            "--publish-project", self.graph, "--expected-head", "absent"
+        )["head"]
+
+    def assign(self, key: str, actor: str) -> dict:
+        request = {
+            "key": key + "-" + actor + "-" + self.head,
+            "target": key,
+            "executor": actor,
+            "head": self.head,
+            "needs": [],
+        }
+        self.auth["sessions"][actor] = {
+            "live": True,
+            "target": key,
+            "id": "session-" + actor,
+            "request": request["key"],
+        }
+        self.registry_path.write_text(json.dumps(self.auth))
+        data = self.cli(
+            "--claim-project",
+            self.graph,
+            "--expected-head",
+            self.head,
+            "--session-log",
+            self.auth["session_log"],
+            request=request,
+        )
+        self.head = data["head"]
+        return data
+
+    def event(
+        self, key: str, actor: str, kind: str, payload: dict, fail: str = ""
+    ) -> dict:
+        from project_graph import canonical, sha
+
+        self.request = {
+            "key": kind + "-" + key + "-" + self.head,
+            "target": key,
+            "actor": actor,
+            "kind": kind,
+            "payload": payload,
+            "evidence": "https://example.org/run",
+        }
+        self.auth["proofs"][self.request["key"]] = {
+            "head": self.head,
+            "sha256": sha(canonical(self.request).encode()),
+        }
+        self.registry_path.write_text(json.dumps(self.auth))
+        data = self.cli(
+            "--record-event",
+            self.graph,
+            "--expected-head",
+            self.head,
+            request=self.request,
+            fail=fail,
+        )
+        if not fail:
+            self.head = data["head"]
+        return data
+
+    def pr(self, n: int) -> dict:
+        return {
+            "pr": {
+                "repository": "example/acme",
+                "number": n,
+                "url": f"https://github.com/example/acme/pull/{n}",
+                "head": "e" * 40,
+                "reviewed": "e" * 40,
+                "merged": git(self.root, "rev-parse", "HEAD"),
+            }
+        }
+
+    def test_adaptor_trace(self) -> None:
+        self.start()
+        first = self.head
+        key = "E01-T01"
+        claim = self.assign(key, "alice")
+        self.assertIn(first + "/plan/project.graph.json", claim["result"]["pr_body"])
+        self.event(key, "alice", "complete", self.pr(1), fail="unfinished steps")
+        self.event(
+            key,
+            "alice",
+            "step",
+            {"step": key + "-S2", "commit": "a" * 40},
+            fail="order",
+        )
+        self.event(key, "alice", "step", {"step": key + "-S1", "commit": "a" * 40})
+        g = json.loads(self.graph.read_bytes())
+        g["waves"][1]["title"] = "Copy revised"
+        self.graph.write_text(json.dumps(g))
+        result = self.cli("--publish-project", self.graph, "--expected-head", self.head)
+        self.head = result["head"]
+        self.assertEqual(result["taken"], [{"id": key, "assignee": "alice"}])
+        self.event(key, "alice", "step", {"step": key + "-S2", "commit": "b" * 40})
+        stale = self.pr(1)
+        stale["pr"]["reviewed"] = "f" * 40
+        self.event(key, "alice", "complete", stale, fail="reviewed head")
+        base = self.head
+        result = self.event(key, "alice", "complete", self.pr(1))
+        self.assertEqual(result["ready"], ["E01-T02", "E01-T03"])
+        replay = self.cli(
+            "--record-event", self.graph, "--expected-head", base, request=self.request
+        )
+        self.assertEqual(replay["result"], result["result"])
+        self.assertEqual(replay["head"], self.head)
+
 
 class Diff(unittest.TestCase):
     def test_adaptor_diff(self) -> None:
