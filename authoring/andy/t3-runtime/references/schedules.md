@@ -2,7 +2,7 @@
 
 ## Recurring work
 
-For recurring agent jobs managed in dotfiles, use `t3-jobs` before creating or changing the schedule.
+For new and existing recurring agent jobs, including procedures still stored in T3, use `t3-jobs` before creating or changing the task. Temporary schedules for an active thread follow the rules below.
 
 The thread responsible for the objective owns the schedule. Record its ID and stopping condition. Pause it when the objective pauses. Before settling, delete it or record which thread takes it over.
 

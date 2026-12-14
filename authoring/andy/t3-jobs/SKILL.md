@@ -28,20 +28,22 @@ Exécute intégralement ~/projects/dotfiles/docs/jobs/example-watch.md sur OM1.
 
 Décris dans le fichier le résultat attendu, les sources, les accès permis, les contrôles et leurs preuves, les reprises, la condition d’arrêt et le traitement des erreurs. Précise le comportement du fil et les alertes autorisées. Pour une veille, compare les derniers constats vérifiés, y compris les tickets fermés. Si la référence manque, indique la limite sans présenter un écart comme nouveau.
 
-Inscris les règles de rapport ci-dessous dans la procédure pour que l’agent puisse l’exécuter seul. Respecte les exceptions explicites de Pascal. Vérifie les permissions avant d’ajouter une publication, une alerte ou une dépense.
+Précise dans la procédure ce que Pascal autorise à publier. Pour une veille, limite la publication au ticket de rapport sauf accord explicite. Avant d’ajouter une publication, une alerte ou une dépense, vérifie que Pascal l’a autorisée. Une retouche à une job sans ticket ne suffit pas à autoriser sa publication.
+
+Intègre les règles suivantes à chaque procédure qui publie un rapport. Vérifie que le dépôt de suivi est privé. Pour un dépôt public, exige une autorisation explicite et retire les identifiants de compte et d’exécution, les noms internes, les chemins et les références privées. Utilise alors une référence opaque stable pour retrouver le ticket.
 
 ## Rapport de chaque exécution
 
 Effectue toute l’analyse. Réserve la concision au message final en français canadien.
 
 - Crée un ticket GitHub par exécution, même en cas d’échec ou sans changement, dans le dépôt de suivi convenu, par défaut `pascalandy/executive-assistant`. Utilise le label `veille` pour une veille
-- Identifie le passage par la job, l’heure de début avec décalage UTC et l’identifiant d’exécution T3. À la reprise ou après une réponse incertaine, retrouve le ticket ouvert ou fermé de ce passage avant toute création
+- Dans le dépôt privé, identifie le passage par la job, l’heure de début avec décalage UTC et l’identifiant d’exécution T3. À la reprise ou après une réponse incertaine, retrouve le ticket ouvert ou fermé de ce passage avant toute création
 - Consigne en français le verdict, l’analyse, les constats, les sources, les preuves, les recommandations et les limites. Écarte les secrets et le contenu privé des sessions
 - Ferme le ticket après rédaction. Relis-le et vérifie son contenu, son label, son état fermé et sa date de fermeture. Conserve son URL réelle. La fermeture atteste la rédaction du rapport
 
 Choisis le premier cas applicable. Remplace `URL` par le lien réel.
 
-1. ⚪ Contrôle nécessaire incomplet, publication ou fermeture non confirmée. Dis ce qui empêche de conclure et si Pascal doit intervenir. Ajoute le lien disponible
+1. ⚪ Contrôle nécessaire incomplet, publication, relecture ou fermeture non confirmée, contenu ou label incorrect. Commence par ⚪, dis ce qui empêche de conclure et si Pascal doit intervenir. Ajoute `[Rapport](URL)` si disponible
 2. 🟠 Décision ou action requise. En deux ou trois puces au maximum, commence par 🟠, classe les décisions par priorité, recommande une option et donne la raison essentielle. Termine par `[Rapport](URL)`
 3. Tout est vérifié et aucune intervention n’est requise. Réponds sur une seule ligne, exactement ainsi
 
@@ -51,8 +53,11 @@ Choisis le premier cas applicable. Remplace `URL` par le lien réel.
 
 ## Vérifier et activer
 
-1. Lance `just jobs` et les contrôles du dépôt. Vérifie aussi que le chemin de la ligne T3 correspond au fichier, que l’index reprend son champ `procedure` et que les trois issues du rapport sont sans ambiguïté. Utilise `file-pr` pour livrer le changement. Si la fusion attend, conserve la tâche actuelle et indique ce qui reste à activer
-2. Après la fusion autorisée, compare le fichier déployé sur om1 à la version fusionnée. Si le fichier est absent ou différent, suspends la bascule. Une modification du corps seul peut ne demander aucune écriture T3
-3. Relis la tâche avant toute écriture. En cas de modification concurrente, refais la comparaison. Avec `schedule_task`, passe l’ID existant et uniquement les champs à changer. Pour une création autorisée, vérifie une dernière fois l’absence de la tâche au créneau prévu. Après une réponse incertaine, relis l’état avant de réessayer
-4. Relis la tâche par ID. Compare le texte exact à la ligne déployée, vérifie les paramètres conservés et convertis `nextRunAt` dans le fuseau prévu pour une tâche active. Si la vérification échoue, corrige seulement ton changement quand l’état le permet. Sinon, signale l’écart et son effet
-5. Distingue la configuration vérifiée du succès d’une exécution. Pour confirmer le résultat, rapproche une exécution du ticket fermé et du sommaire. Attends le passage prévu si aucun essai réel n’est autorisé
+1. Lance `just jobs` et les contrôles du dépôt. Compare le chemin de la ligne T3 au fichier et le résumé de l’index au champ `procedure`. Vérifie que `weekly-collect` reconnaît l’exécuteur, le nom et les créneaux T3. Utilise `file-pr` pour livrer le changement
+2. Avant toute création ou modification dans T3, attends la fusion autorisée et vérifie que le fichier déployé sur om1 correspond à la version fusionnée. Si cette étape reste en attente, indique ce qui manque et arrête. Une modification du corps seul peut ne demander aucune écriture T3
+3. Relis les tâches juste avant d’écrire. Si une personne a modifié le texte ou un champ visé, arrête sans écrire. Réconcilie les consignes dans dotfiles et reprends les contrôles. Demande à Pascal de trancher seulement si le conflit demeure
+4. Applique le cas pertinent avec `schedule_task`. Après une réponse incertaine, relis l’état avant de réessayer
+   - **Modification**. Garde la tâche et son `scheduledTaskId`. Envoie seulement les champs à changer. Omets `schedule` si l’horaire reste le même. Sinon, reconstruis l’objet complet en conservant les paramètres inchangés, dont `weekdays`
+   - **Création autorisée**. Recherche le titre et la procédure sur tous les créneaux, y compris les tâches suspendues. Un créneau supplémentaire doit être voulu. Utilise un fil dont le modèle correspond à l’exécuteur prévu. Passe explicitement `projectId`, `title`, `schedule`, `prompt` sur une ligne, `bindToCurrentThread` et `freshSession`. Pour un fil dédié créé au premier passage, utilise respectivement `false` et `true`. Pour un nouveau fil à chaque passage, utilise `false` pour les deux
+5. Relis la tâche par ID. Compare le texte exact à la ligne déployée, vérifie les paramètres conservés et convertis `nextRunAt` dans le fuseau prévu pour une tâche active. Si la vérification échoue, corrige seulement ton changement quand l’état le permet. Sinon, signale l’écart et son effet
+6. Distingue la configuration vérifiée du succès d’une exécution. Pour confirmer le résultat, rapproche une exécution du ticket fermé et du sommaire. Attends le passage prévu si aucun essai réel n’est autorisé
