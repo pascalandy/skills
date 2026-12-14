@@ -39,7 +39,7 @@ Check `uv --version` ([install uv](https://docs.astral.sh/uv/getting-started/ins
 uv run scripts/validate_skill.py <absolute-path-to-target-skill>
 ```
 
-A clean run prints `{"ok":true}`. Findings, including warnings, cause exit 1. Read the findings in the last line of stderr. Explain any warnings you keep. Report unrelated errors separately. The validator checks structure in the main file and directly linked Markdown files. It cannot verify agent behavior.
+A clean run prints `{"ok":true}`. Findings, including warnings, cause exit 1. Read the findings in the last line of stderr. Explain any warnings you keep. Report unrelated errors separately. The validator checks the main file, its direct Markdown links and [references reached through playbooks](references/writing-levers.md#bp_01-progressive-disclosure). It cannot verify agent behavior.
 
 ## Consult only as needed
 

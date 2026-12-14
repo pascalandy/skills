@@ -4,7 +4,7 @@ Use the relevant practices for a focused review and all applicable practices for
 
 ## Any agent document
 
-- [ ] **BP_01 Progressive disclosure** — Keep common steps in the main file. Link optional guidance directly and say when to read it. Cross-links are fine when the target is already directly reachable (validator checks reference links)
+- [ ] **BP_01 Progressive disclosure** — Keep common steps in the main file. Link optional guidance from the main file or its [owning playbook](writing-levers.md#bp_01-progressive-disclosure). Say when to read it. Check for orphan references and links into another route’s private files
 - [ ] **BP_02 One place per meaning** — Give each rule one owner. Refer to the owner's instructions where needed
 - [ ] **BP_03 One term per concept** — Use the same name throughout
 - [ ] **BP_04 Leading words** — Prefer a familiar, precise term over a new label
@@ -15,7 +15,7 @@ Use the relevant practices for a focused review and all applicable practices for
 - [ ] **BP_22 Workflows** — Order dependent steps and name decision branches. Use a checklist when tracking progress or recovery matters
 - [ ] **BP_23 Completion criteria** — State the observable result and any intermediate condition needed to prevent premature action
 - [ ] **BP_11 Feedback loops** — Define which checks to repeat after a fix and when to stop
-- [ ] **BP_12 Links resolve** — Use forward slashes and verify destinations (validator checks local links and backslashes)
+- [ ] **BP_12 Links resolve** — Use forward slashes. Check local Markdown links and explicit playbook paths in backticks
 
 ## Skills
 
