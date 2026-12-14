@@ -90,6 +90,12 @@ def test_build_and_check(root: Path, capsys: pytest.CaptureFixture[str]):
         ("", "missing skills"),
         (BASE + "\n" + BASE, "entries"),
         (BASE + '\n"demo-mode/write" = {defines=["plan"]}', "already defined"),
+        (BASE + '\n"demo-mode/write" = {uses=["Lost"]}', "no definition"),
+        (
+            BASE.replace("Plan", "Decision log")
+            + '\n"demo-mode/write" = {defines=["decision  LOG"]}',
+            "already defined",
+        ),
         (BASE + '\n"other/write" = {}', "unknown assignments"),
         (BASE + '\n"demo-mode/gone" = {}', "unknown assignments"),
         (BASE.replace('"sdlc"', '"sdlc","sdlc"'), "duplicate domains"),

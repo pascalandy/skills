@@ -91,6 +91,10 @@ def invalid(key: str, reason: str) -> ScriptError:
     )
 
 
+def normalized(term: str) -> str:
+    return " ".join(term.casefold().split())
+
+
 def terms(key: str, field: str, values: Any) -> list[str]:
     if not isinstance(values, list) or any(
         not isinstance(value, str)
@@ -101,7 +105,7 @@ def terms(key: str, field: str, values: Any) -> list[str]:
         for value in values
     ):
         raise invalid(key, f"invalid {field}, expected a list of nonblank terms")
-    if len({" ".join(value.casefold().split()) for value in values}) != len(values):
+    if len({normalized(value) for value in values}) != len(values):
         raise invalid(key, f"duplicate {field}")
     return values
 
@@ -209,12 +213,16 @@ def catalog() -> list[Entry]:
     owners: dict[str, str] = {}
     for key, entry in entries.items():
         for concept in entry.defines:
-            owner = owners.setdefault(concept.casefold(), key)
+            owner = owners.setdefault(normalized(concept), key)
             if owner != key:
                 raise invalid(
                     key,
                     f"{concept} already defined by {owner}. Qualify distinct meanings",
                 )
+    for key, entry in entries.items():
+        for concept in entry.uses:
+            if normalized(concept) not in owners:
+                raise invalid(key, f"no definition for {concept}")
     return list(entries.values())
 
 
