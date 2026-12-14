@@ -13,7 +13,15 @@ kind: "dev"
 
 ## Publish a change
 
-By default, split work into PRs of one logical change each, understandable and reviewable on its own. Keep bulky reports and logs that belong in the repository in separate PRs from functional changes. Update a matching open PR only with work inside its logical change; open a separate PR for anything else, using `$gh-stack` for dependent PRs. Follow the steps below for each PR.
+1. **Decide how to split the work.** Inspect committed and pending changes in scope and any related open PRs. Follow any split the user or workflow specifies. Otherwise prefer small PRs, each with one logical change a reviewer can assess on its own.
+   - Update an open PR only for the same logical change. Put other work in separate PRs
+   - Keep inseparable changes in one PR. Give independent changes separate PRs
+   - If one reviewable change depends on another, stack their PRs. Give unrelated dependency chains separate stacks
+   - Keep bulky reports and logs that belong in the repository in separate PRs from functional changes
+2. Before choosing branches, tell the user the plan and why in one short line, even for a single PR. Proceed without waiting for approval of the plan
+3. For each stack, invoke `$gh-stack` before branch setup unless the user or workflow specifies another stacking procedure. Skip only operations the stack procedure handles. Keep the per-PR checks and writing rules
+
+### For each PR
 
 1. Use the requested or workflow base, such as the preceding stack layer. Otherwise use the repository’s default branch. Look for an open PR matching both repositories and both branches. Resolve conflicting targets before proceeding
 2. Use `$commit` for remaining in-scope changes. Before opening a new PR, rebase onto the latest target base. Review `git diff <base>...HEAD` even when individual commits passed checks. Resolve scope and privacy issues before pushing
