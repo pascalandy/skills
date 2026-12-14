@@ -225,7 +225,21 @@ class Diff(unittest.TestCase):
         self.assertEqual(plan_beads_changes(g, prior, observed), [])
         task = observed[ids["E01-T01"]]
         task["assignee"] = "alice"
+        for o in g["occurrences"]:
+            if o["id"].startswith("E01-"):
+                o["wave"] = "W02"
+        with self.assertRaisesRegex(ValueError, "unsafe parent change"):
+            plan_beads_changes(g, prior, observed)
+        task["status"] = "closed"
+        self.assertEqual(
+            [op["field"] for op in plan_beads_changes(g, prior, observed)], ["parent"]
+        )
+        for o in g["occurrences"]:
+            o["wave"] = "W01"
         g["tasks"]["E01-T01"]["title"] = "Rename"
+        with self.assertRaisesRegex(ValueError, "closed history"):
+            plan_beads_changes(g, prior, observed)
+        task["status"] = "open"
         self.assertEqual(
             [op["field"] for op in plan_beads_changes(g, prior, observed)], ["title"]
         )
