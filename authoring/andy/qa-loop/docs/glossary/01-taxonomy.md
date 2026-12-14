@@ -49,6 +49,10 @@
 - GUI session
   - Def: the desktop session in which the QA agent can operate and capture a visible surface
   - Is not: an SSH connection to the QA machine
+- Issue publication
+  - Def: recording the QA report, verdict and state on the assigned issue
+  - Is not: evidence transfer, which only delivers copies
+  - Note: For final Epic QA, the plan requires a matching integration and a claim on the ready issue before publication
 - QA machine
   - Def: the machine where the QA agent runs and the app is tested
   - Note: The default QA role names a candidate. It establishes neither the presence of a project clone nor access to a GUI session. The coordination host can be a different machine

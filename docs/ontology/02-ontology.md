@@ -23,6 +23,7 @@
 - Each **Task** has one **Brief**, and the brief that starts its implementer contains it
 - A **Subtask** is a step inside the **PR** of its **Task**
 - A **QA task** tests the work of one **Epic**
+- A final **QA task** tests a candidate before merge. Publishing the result on its **Issue** requires a matching integration and a **Ready** task
 - Each **Wave** has one **Demo task**
 - The dependency graph of a **Wave** groups task IDs into **Graph batch** entries
 - Only a **Ready** **Task** can start

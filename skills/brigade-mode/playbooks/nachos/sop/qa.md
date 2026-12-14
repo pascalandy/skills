@@ -8,7 +8,7 @@ Load the `qa-loop` skill. Its `references/qa-agent.md` and `references/drivers.m
 
 Read the phase in the brief. Apply these exceptions before the general workflow.
 
-- **Before merge:** test the assigned closing SHA on a detached checkout. Confirm the tree ID, all prerequisites and independence. Verify each acceptance criterion, targeted checks and Epic scenarios. Leave discretionary Full for the closing Cook. Include the SHA, tree ID and evidence for every criterion in your report. Give reproductions instead of issue URLs. Defer issue assignments, comments, labels, findings and closures. Complete cleanup and transfer, then send the report to Head Chef for the Cook. A failure holds the merge
+- **Before merge:** test the assigned closing SHA on the checkout or verified export in the brief. Confirm prerequisites and independence. Match a checkout to the assigned SHA and tree ID. For an export, match the project build ID to the assigned SHA and check the tree ID if the build exposes it. Block on a mismatch or missing build identity. Verify each acceptance criterion, targeted checks and Epic scenarios. Leave discretionary Full for the closing Cook. Report the brief’s SHA and tree ID, the identity you verified and evidence for each criterion. Give reproductions instead of issue URLs. Defer issue assignments, comments, labels, findings and closures. Complete cleanup and transfer, then send the report to Head Chef for the Cook. A failure holds the merge
 - **Publish:** once the issue is ready, confirm the [verified integration](cook-closing.md#merge-gate-and-merge), scenarios and environment match the saved evidence. On mismatch or missing evidence, report the gap and stop. Otherwise record both SHAs, publish the saved report and verdict under the plan's QA procedure and send confirmation to Head Chef. File remaining findings and retain required finding rechecks. Skip the test workflow and completed transfers
 
 For accepted-with-findings, complete publication separately from F5: independent QA runs the required F5 reproduction on the default branch without replaying the already published suite. Keep rejection re-QA on the required new candidate chain. Never overwrite a published verdict.
@@ -25,7 +25,7 @@ Copy and check off this workflow:
 
 ## Test
 
-1. Read the QA item and project rules without implementation context. Stop and tell Head Chef if you wrote or reviewed the changes, a detached worktree differs from the assigned SHA, or you lack the reserved local GUI session for visible work. SSH is not enough. You alone operate that session from preflight through cleanup. Delegate nothing
+1. Read the QA item and project rules without implementation context. Stop and tell Head Chef if you wrote or reviewed the changes, the checkout or project build ID fails to prove the assigned SHA, or you lack the reserved local GUI session for visible work. SSH is not enough. You alone operate that session from preflight through cleanup. Delegate nothing
 2. For GUI work, send Head Chef `QA <run> starting now: please don't use <QA machine>`. For other work, send `QA <run> starting: <nonvisual scope>`. Put the run folder under the durable QA disk root of your brief, outside worktrees and caches. Confirm any required run ID with Head Chef before installation. Apply project isolation to every launch, including version checks. Run setup and each scenario once, as steps 1 to 4 of `qa-agent.md` say. Run each scenario with a visible part from the GUI session, never through SSH. Done when every scenario has a result or an explicit blocker
 3. Read back the evidence and write `qa.json` and the gallery `index.html`, as step 5 of `qa-agent.md` says. Cite those durable artifacts, never a `target/` or cache path. For QA that is wholly nonvisual, keep the run record and write `no visual evidence: <reason>` instead of pictures and videos. A visible part requires the GUI pass. Done when each result has readable durable evidence or its nonvisual reason
 4. Before merge, record reproductions only and go to step 5. Otherwise check for duplicates. Then file each finding as one issue with 🧰 label-for-issues, with its reproduction, its expected result and its actual result. Done when each finding has an issue URL or a recorded duplicate
@@ -58,7 +58,7 @@ Next: <findings and next action, or none>
 
 Include the results and evidence in the report.
 
-- Give one line per scenario, the commands and their output, and the finding URLs
+- Give one line per scenario, the commands and their output, and reproductions before merge or finding URLs after publication
 - For visual QA, include up to 6 key captures inline and a `What each picture shows` table. Include each video as step 5 of `qa-loop` describes. Link to the gallery
 - For wholly nonvisual QA, include the reason from Test step 3 with the summary and the record
 - If Head Chef assigned a record Cook, include the relay path, repository destination and verification recipe

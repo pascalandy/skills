@@ -44,9 +44,9 @@ QA loop:
 
 State the goal and what is out of scope in 1-2 sentences. Then pin three things.
 
-**Commit.** Outside a plan, the head of the change, before the merge. In a wave plan or a brigade, the default branch after the merge. Run the project's checks on that commit first, and send only a build that passes them.
+**Commit.** Outside a plan, the head of the change, before the merge. In a wave plan or brigade, test the pinned closing candidate for final Epic QA before merge. Publish the saved verdict only after the plan verifies the integration and QA claims the ready issue. Test intermediate and single-task QA on the default branch after merge. Run the project's checks on that commit first, and send only a build that passes them.
 
-**Launch.** The commands that get that commit on the QA machine, then build and start the app from an empty state, with disposable data. Push the commit first. The QA agent gets it in a checkout of its own, such as a detached worktree, and leaves the existing clones as they are. Take the build and start commands from the project's verification skill (`verify-<app>`), else from the `Setup` table of the QA map, else from the project's `AGENTS.md`.
+**Launch.** The commands that get that commit on the QA machine, then build and start the app from an empty state, with disposable data. Push the commit first. Use a separate checkout unless the project requires a build export. For an export, include the project's command to match the build ID to the assigned commit. Leave existing clones untouched. Take the build and start commands from the project's verification skill (`verify-<app>`), else from the `Setup` table of the QA map, else from the project's `AGENTS.md`.
 
 **Scenarios.** The current graph of the project's [QA map](references/qa-map.md). When the project has no QA map, write the scenarios that this goal needs. Each scenario is the exact steps a user does and a result the user can see, never "works correctly". When the goal includes an error or a refusal a user can hit, one scenario covers it. A scenario keeps its QA map ID, such as `export`, in the brief, in the evidence file names and in the report. Without a QA map, number the scenarios `S1`, `S2`.
 
@@ -82,7 +82,7 @@ The QA agent replies in the format that `qa-agent.md` gives: a verdict, one line
 1. Check the report against its evidence before you trust it. Fetch the files it names from the QA machine to a local folder outside the repository, and open them. A capture or a transcript that does not show what its line claims voids that line: the scenario becomes `not run`
 2. Check the verdict against the rule in [qa-agent.md](references/qa-agent.md#7-report). A verdict that breaks the rule is not acceptance
 3. Answer each finding:
-   - The evidence shows the failure: agree. Outside a plan, make the smallest fix on a new commit. In a wave plan or a brigade, the plan owns the fix: send the finding to its triage, and stop after this round
+   - The evidence shows the failure: agree. Outside a plan, make the smallest fix on a new commit. For final Epic QA before merge, return reproductions through the Coordinator to the closing implementer without writing to issues. For merged work in a plan or brigade, send findings to plan triage. In both cases stop after this round
    - The evidence is ambiguous: reproduce the steps on the QA machine, or decline with that reason
    - The scenario is wrong, not the app: correct the scenario, and say why in the ledger
    - You disagree: say why, with evidence
@@ -109,7 +109,7 @@ Done when the new round has its reply, or no round is needed.
 ## 5. Stop and report
 
 - **Accepted**: `ACCEPTED` on the current commit, with no concern of your own
-- **Rejected**: in a wave plan or a brigade, the plan owns the fix, and the findings went to its triage
+- **Rejected**: in a plan or brigade, the closing implementer received pre-merge reproductions through the Coordinator or plan triage received findings on merged work
 - **Stuck**: a finding stays disputed after two replies, or the budget ends. For a dispute, show both sides in 2-3 lines each. List each finding that is still open. The PM decides
 - **Blocked**: the QA machine, a driver or the launch failed. Say what is needed
 
@@ -144,4 +144,4 @@ Done when the PM has the report and, when this skill owns the demo, the demo.
 
 The author’s proof comes from checks and a real run before both reviews. Reusing that proof supplies neither the code reviewer’s verdict on the diff nor the QA agent’s verdict on the running build.
 
-Outside a plan, a change is ready to merge when both reviews approve the same commit. A fix after either review restarts both on the new commit. The commit of the promotion restarts neither, because it only moves the accepted rows of the QA map and fills `Accepted at`. Prove it with `git diff <accepted commit> HEAD`, which must show those rows alone. Any other change to the QA map, such as a `Setup` step, restarts QA.
+Outside a plan, both reviews approve the same commit before merge. Only an explicit user waiver permitted by the repository can excuse code review for that revision. Record it separately from the QA verdict. A fix after either review restarts both on the new commit. The commit of the promotion restarts neither, because it only moves the accepted rows of the QA map and fills `Accepted at`. Prove it with `git diff <accepted commit> HEAD`, which must show those rows alone. Any other change to the QA map, such as a `Setup` step, restarts QA.
