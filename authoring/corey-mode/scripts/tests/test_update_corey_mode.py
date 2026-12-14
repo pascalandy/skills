@@ -601,14 +601,18 @@ def test_missing_handwritten_file_is_a_clean_failure(
 
 
 def test_repairs_only_known_broken_ad_links(upstream: Path, package: Path) -> None:
-    write(
-        upstream / "skills/ad-creative/SKILL.md",
-        "[rules](../../ads/references/meta-decision-system.md#scale)",
-    )
+    rules = "[rules](../../ads/references/meta-decision-system.md#scale)"
+    positioning = "Use [positioning](../../positioning/SKILL.md) twice.\n" * 2
+    write(upstream / "skills/ad-creative/SKILL.md", rules)
     write(upstream / "skills/ads/references/meta-decision-system.md", "Scale")
     source = upstream / "skills/ads/references/creative-research-automation.md"
-    write(source, "Use [positioning](../../positioning/SKILL.md) twice.\n" * 2)
+    write(source, positioning)
+    write(upstream / "skills/alpha/SKILL.md", rules)
+    write(upstream / "skills/alpha/references/other.md", positioning)
     success(update(upstream, package))
+    alpha = package / "playbooks/alpha"
+    assert (alpha / "alpha.md").read_text() == rules
+    assert (alpha / "references/other.md").read_text() == positioning
     ads = package / "playbooks/ads/references"
     creative = package / "playbooks/ad-creative/ad-creative.md"
     assert (
@@ -616,6 +620,14 @@ def test_repairs_only_known_broken_ad_links(upstream: Path, package: Path) -> No
         == "[rules](../ads/references/meta-decision-system.md#scale)"
     )
     assert (ads / source.name).read_text() == "Use positioning twice.\n" * 2
+
     write(upstream / "skills/positioning/SKILL.md", "Positioning")
+    write(upstream / "ads/references/meta-decision-system.md", "External guide")
     success(update(upstream, package))
-    assert "../../positioning/positioning.md" in (ads / source.name).read_text()
+    assert (
+        creative.read_text()
+        == f"[rules]({BLOB}/ads/references/meta-decision-system.md#scale)"
+    )
+    assert (ads / source.name).read_text() == positioning.replace(
+        "SKILL.md", "positioning.md"
+    )
