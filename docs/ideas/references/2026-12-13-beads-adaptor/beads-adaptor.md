@@ -76,7 +76,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### Spawn owners
 
-Use the four Epic milestones in order of their first tasks. PR13 precedes PR14 to serialize changes to the same reader. Demo execution remains independent of QA. Their boundaries group related outcomes. Only hard edges determine task readiness.
+Use the four Epics in order of their first tasks. PR13 precedes PR14 to serialize changes to the same reader. Demo execution remains independent of QA. Their boundaries group related outcomes. Only hard edges determine task readiness.
 
 - [ ] E01 makes the current behavior reproducible and the graph valid, covering PR01 through PR04
 - [ ] E02 preserves existing plans and computes changes without writes, covering PR05 through PR08
@@ -247,6 +247,8 @@ Require `schema_version`, `backend`, `project`, `decisions`, `waves`, `epics`, `
 Require `backend` equal to `beads`. Keep user text as UTF-8, lists ordered, unknown history null, booleans typed and empty values distinct from absent values.
 
 Model `blocked_by` as objects with `id` and `why`, `needs` as `what` and `check`, `verifies` as IDs. Keep the existing touches shape.
+
+Give each Epic separate monotone counters for findings (`E01-F01`) and discoveries (`E01-X01`). Keep reporting Task or demo, Wave, target Epic, evidence, triage decision, any fix Task and original repository and issue number on imported records. Store accepted triage links in the graph. Untriaged reports live in Beads until Procedure C. Retain retired keys and reject reuse.
 
 Use a strict JSON Schema document plus Python validation in the next change. Keep the deployed script dependency-free. Test both representations against the same examples.
 
@@ -498,7 +500,11 @@ Retain raw unmatched content in a diagnostic outside the destination. Abort prom
 
 Resolve issue numbers using a supplied complete historical export when switching existing execution. Require open and closed records, labels, comments, assignees and linked PR proof.
 
-Use `--issue-export PATH` for a UTF-8 JSON object with `repository` in owner/repo form, `head` as the historical full commit SHA, `complete` true and `issues` as an array. Each issue has a unique integer `number`, string `title`, `body`, `state` (open or closed), string arrays `labels` and `assignees`, `comments` with author, date and body, and `prs` with repository, number, head, merged SHA or null and URL. Reject unresolved references, incomplete pagination or conflicting provenance. Preserve the raw dated export outside tracked outputs.
+Use `--issue-export PATH` for a UTF-8 JSON object with `repository` in owner/repo form, `head` as the historical full commit SHA, `complete` true and `issues` as an array. Each issue has a unique integer `number`, string `title`, `body`, `state` (open or closed), required `state_reason` (completed, not_planned, duplicate or null), string arrays `labels` and `assignees`, `comments` with author, date and body, and `prs` with repository, number, head, merged SHA or null and URL. Reject unresolved references, incomplete pagination or conflicting provenance. Preserve the raw dated export outside tracked outputs.
+
+Normalize provider `stateReason` to lowercase. Null on a closed record follows the legacy completed default only with matching completion evidence. Treat duplicate and not_planned as non-delivery. Require the corresponding replacement, drop or waiver decision. Reject inconsistent pairs. In lane 9 include both a completed blocker and a waived QA record. Only completion satisfies a delivery dependency.
+
+Resolve `Fixes finding: #NN` and each `## Discoveries` reference by repository and number. Map once to Epic-scoped F and X keys such as `E01-F01` and `E01-X01`. Preserve the original references, task links and unresolved reports. Refuse an absent Epic or ambiguous match.
 
 Refuse active claims, ambiguous issue links or missing execution history at cutover. Allow an offline planning preview without making that preview executable.
 
@@ -749,7 +755,7 @@ Join by permanent external reference and plan only fields owned by Rolling Wave.
 
 Use `rwp:<PROJECT>:<ID>` as the external key. Reserve `PROJECT` for the root. The key for a task never contains the wave, title, physical ID or mutable slug.
 
-Require a bijection between the last manifest and observed managed keys. Check closed and retired keys before planning creates. Fail on a missing previously published ID.
+For the initial empty managed store compare against an empty manifest. Require a bijection between the last manifest and observed managed keys. Check closed and retired keys before planning creates. Fail on a missing previously published ID.
 
 Compare the last managed field and edge values with both current intent and observed state. Reject conflicting manual changes to managed data. Preserve unrelated data.
 
@@ -935,7 +941,7 @@ On T10 require proof that the prior writer ended and no transfer is pending. Cle
 
 Any unfinished human task holds the entire Wave for agents. Bind needs evidence to the authenticated reporting session matching the proposed executor, task, expected SHA and one-use claim request. Reject free-form actor assertions.
 
-Expose `--claim-project GRAPH --expected-head SHA` with a single request on stdin. Example for a Task with one declared need, using the actual accepted SHA in the command and in the request in place of SHA.
+Build an internal claim handler with a request and trusted session lookup. PR11 exposes `--claim-project GRAPH --expected-head SHA --session-log PATH` with one JSON request on stdin. Only the Coordinator selects the protected log outside the candidate. Reject caller-controlled log paths. Use UTF-8 JSONL records keyed by evidence with executor, session, request key, target, head, check and exit status. Verify the session against the live run registry. Example for a Task with one declared need, using the actual accepted SHA in the command and in the request in place of SHA.
 
 ```json
 
@@ -1023,21 +1029,31 @@ Expose one verified Git revision to all readers. Separate CLI calls and filesyst
 
 ### Implementation contract
 
-Implement `--preview-project`, `--publish-project`, `--project-ready` and `--import-legacy` as proposed mutually exclusive modes. Take a graph path except for legacy import, which takes a directory, `--output` and optional `--issue-export PATH`. Route PR10's `--claim-project` through the same publication writer.
+Implement `--preview-project`, `--publish-project`, `--project-ready` and `--import-legacy` as proposed mutually exclusive modes. Take a graph path except for legacy import, which takes a directory, `--output` and optional `--issue-export PATH`. Expose PR10's `--claim-project GRAPH --expected-head SHA --session-log PATH` through the same publication writer with the Coordinator's trusted session lookup.
 
 Run `uv run "$R/scripts/plan_graph.py" --import-legacy legacy/plan --output candidate --issue-export evidence/issues.json` in a disposable ACME checkout. Require `candidate/plan/project.graph.json` and a complete migration report before preparing the Wave. A plan with issue references and no export stays preview-only.
 
 Define the publication manifest here from PR08 bindings, PR10 holds and content receipts. Require explicit expected published SHA and a clean candidate based on that revision. Use a dedicated protected-by-convention plan ref `refs/heads/rwp/<PROJECT>` and one Coordinator writer.
 
+Freeze legacy writers before cutover. Merge a reviewed `.rwp.json` pointer on the default branch containing backend `beads`, project key, plan ref and minimum reader release. Retire the legacy plan as execution input and disable old launchers. A pointer without a valid published manifest holds all dispatch. Fresh readers fetch the default branch and named ref before routing. A missing pointer with a matching remote plan ref or managed artifacts is an error.
+
+Build and test code from the current default branch. Use the separate ref only for planning and execution data. Reject changed paths outside plan/ and the managed .beads export in a publication candidate. Compare the default branch's `plan/00-business-case.md` bytes with the manifest before each write and dispatch. On change freeze dispatch, import only that file from the reviewed default commit into the next planning candidate, record its source SHA and digest, renew affected receipts and require plan review. Never merge unrelated code into the plan ref.
+
 Prepare a temporary Git worktree from that commit, copy only the reviewed input changes, reconstruct execution from the approved export, then validate, diff, apply, render and read back.
 
-Publish by normal fast-forward push from that base. A sibling update cannot fast-forward. After uncertain delivery fetch the ref, compare ancestry and event keys and reconcile before retry.
+For standalone plans approved by the PM and execution-only events publish by normal fast-forward push from that base. For Nachos planning hold the sole writer through review. Target the plan ref with a candidate PR and require both sequential Plan reviews, signoff and the repository merge gates. `--publish-project` verifies the merged candidate tree and records the accepted remote revision in the run registry. It must never push around this gate. Reject a changed base or tree and repeat review on substantive drift. A sibling update cannot fast-forward. After uncertain delivery fetch the ref, compare ancestry and event keys and reconcile before retry.
 
-Bootstrap with `--expected-head absent` from the checked default branch and an empty managed store or reviewed migration. Push the new plan ref with `git push --force-with-lease=refs/heads/rwp/ACME: origin HEAD:refs/heads/rwp/ACME` for project ACME. A competing creator must fail. Never force an existing ref.
+Bootstrap with `--expected-head absent` from the checked default branch and an empty managed store or reviewed migration. Push the new plan ref with `git push --force-with-lease=refs/heads/rwp/ACME: origin HEAD:refs/heads/rwp/ACME` for project ACME. A competing creator must fail. Never force an existing ref. For Nachos create only a baseline at the pinned default SHA this way. Keep it non-executable. Use that base for the initial candidate PR. Treat a verified, manifest-free baseline matching the reserved bootstrap operation as resumable only by its Coordinator.
+
+For a new project with no history use an empty store and skip seeding. Only for a reviewed migration with historical issues, seed execution once in the unpublished initial candidate after PR09 builds identities and edges. Verify the PR05 export digest and repository against the reviewed migration. Use br comments and labels to retain historical text, authors, dates, verdicts, findings and PR evidence, keyed by original source and occurrence. Keep approved metadata only. Close completed prerequisites and children before consumers and parents. Apply drop and waiver reasons separately, preserving holds until reviewed edges agree. Keep rejected gating QA open as required by Q4.
+
+Recompute holds and reconcile readiness before publication. Never seed over a published store. On failure rebuild the disposable candidate from the same verified inputs. In lane 10 check a completed prerequisite releases its successor, a dropped one does not and a second checkout has exactly one copy of each event.
 
 Expose `--prepare-project` and `--revalidate-project` on the reviewed candidate, requiring an explicit Wave ID and the existing plan checks. Only preparation changes planned_with. No output mode can grant approval.
 
 Provide `--project-hitl` and `--project-next` over the same accepted snapshot. Keep legacy `--hitl`, `--next` and `--ready` unchanged. Preserve inventory counts, active and current flags, `agent_ready`, due, waits, taken and complete.
+
+For Procedure C select unresolved discoveries and QA findings awaiting triage even when their Beads are deferred. Route Epic needs-replan to a PM wait, honor deferrals, exclude pending qa-recheck and route F7 back to triage. Match accepted Task links and Wave decisions by immutable ID to prevent duplicate work.
 
 Test the existing priority of sync, Procedure C, Procedure B, plan and hand-off. Require a Coordinator announcement of the accepted revision and `agent_ready` before dispatch. An empty queue alone never means completion.
 
@@ -1122,6 +1138,8 @@ Keep traceability through squash merges and later replans. A Git object cannot i
 ### Implementation contract
 
 Add `--record-event` with a graph path, `--expected-head` and one JSON object on stdin. Use the PR11 writer and record the unique event key, actor, target, kind, payload and evidence.
+
+Handle `discovery` and `qa-finding` events from verified reporters. Allocate the next Epic X or F key across the graph and accepted Beads under the single writer. Create a deferred task or bug under that Epic with `rwp-discovery` or `rwp-finding`. Require an explicit target Epic for a Wave demo. Preserve event key, origin, Wave and evidence. Replays return the same ID. Procedure C records deferral or adds a linked Task through plan review, updating final QA and unclaimed demo coverage. Test duplicate submission and exactly one triage action.
 
 Check the event key against published history. Same key and same canonical payload returns the original result. Same key with changed payload fails. Keep execution events in Bead comments.
 
@@ -1215,7 +1233,7 @@ For candidate QA pause on missing evidence. Count consecutive completed rejectio
 
 Tie rejection to at least one finding ID. Record the tested revision and independent actor. A rejected issue alone can never release a consumer through native close semantics.
 
-Keep a successor chain ending in pass or explicit scoped PM waiver. Resolve a gate to the live successor in the execution projection. Preserve its original semantic target in the graph.
+Keep a successor chain ending in pass or explicit scoped PM waiver. Apply RReplace in the canonical graph. Set `replaces` on the new QA record and rewrite every affected `blocked_by` to its successor, preserving reasons. Update `verifies` with the fixes. Preserve prior IDs in history. While waiting for reviewed replacement hold consumers, keep the rejected gate open and block dispatch on stale validation. In lane 4 revalidate and compare rendered Markdown, graph and native edges before retiring the previous gate.
 
 Require no unresolved findings, all implementation outcomes, the final independent result, matching Full command and results, and required merged record PRs before closing the Epic.
 
@@ -1307,6 +1325,8 @@ If triage adds work before claim, include the new task. After claim retain the c
 
 At carry, trim unfinished blockers, publish, then evaluate the demo from that accepted revision. A carried Epic keeps its original identity and its historical membership.
 
+In lane 10 also review a final Wave with no successor while an Epic awaits a required QA record PR. After PM approval persist `wave.status = "implemented"` in the graph. Leave its Wave Bead deferred until every child closes or moves by approved carry. On each reconciliation close eligible containers bottom-up without force. Verify the pending Epic closes only on full E2 evidence and the Wave Bead then closes without a second review.
+
 Keep demo delivery, Epic closure and PM wave approval as separate facts. Require the existing wave-review rules for each terminal transition and prevent automatic activation by code merge alone.
 
 **You see.**
@@ -1387,9 +1407,13 @@ Route both standalone and Brigade work through the same backend choice. A leftov
 
 ### Implementation contract
 
-Read the project marker before choosing an execution backend. A missing marker selects legacy only when there is no graph-first manifest or managed workspace. Ambiguous state stops.
+Read `.rwp.json` at fetched origin/HEAD before every launch and resume. Fetch its `refs/heads/rwp/<PROJECT>`, pin its SHA and use that revision for plan, demo and execution reads, including `--project-ready`. Use current default-branch code for implementation. An unmarked legacy project requires confirmed absence of the pointer, project plan ref and managed artifacts. For explicit rollback require the reviewed legacy marker and exact frozen ref and SHA described in PR16. Missing access, mixed or incomplete state stops before any issue calls.
+
+Prepare Nachos plan PRs against the pinned plan ref under the Coordinator lock. Require Plan review 1 then 2 with the existing fix and re-review rules, signoff, merge gates and PR11 merged-tree verification before hand-off. Exercise a fresh checkout, an unapproved candidate, a changed business case on main and a stale hand-off. All but a verified current pair must stop.
 
 Choose one Coordinator. In Nachos that role belongs to Head Chef. Executors report through that writer. Give each Cook the public brief, repo instructions, selected ID and accepted revision.
+
+Audit `../brigade-mode/playbooks/nachos/nachos.md` and the shared launch, closure, triage and permission rules. Retain the legacy launch anchor or update `../brigade-mode/scripts/tests/model/WaveCycle.mutations.toml` with the equivalent rule. Cover both routes in `../brigade-mode/scripts/tests/test_demo_ready.py` and run `just check --only brigade-models` from the repository root.
 
 Audit `planning.md`, `cook-run.md`, `cook-closing.md`, `qa.md` and `head-chef.md` under the Nachos SOP. Replace issue-specific reads, mutations and completion assumptions on the opted-in route.
 
@@ -1465,6 +1489,7 @@ Move the shared major only when both consumers and a recovery route are ready. M
 
 - [ ] Use `SKILL.md` for the primary change and retain its targeted diff
 - [ ] Check `../brigade-mode/SKILL.md` against the result and record the agreement or include the corresponding contract update
+- [ ] Update `scripts/plan_graph.py`, `scripts/tests/test_plan_graph.py`, `references/graph.schema.json` and `references/project-graph.schema.json`. Preserve `references/graph-v5.schema.json`
 - [ ] Cover this case in `scripts/tests/test_beads_cli.py` under the test name `test_adaptor_release`
 
 **Build.**
@@ -1475,13 +1500,17 @@ Move the shared major only when both consumers and a recovery route are ready. M
 
 ### Implementation contract
 
-Re-read `references/versions.md`. Bump the authored Rolling Wave header once. Run `uv run scripts/plan_graph.py --sync-version` from that package to derive the other release locations.
+Re-read `references/versions.md`. Before bumping, archive the exact 5.0.0 wave schema in `references/graph-v5.schema.json` and test its historical reader. Extend `release_files()` to compare and synchronize both current schema_version constants and the Brigade header. Change the test fixture to copy the project schema too. Assert the dry run names all three derived files, leaves the archive untouched and returns zero changes on repetition after sync.
+
+Bump the authored Rolling Wave header once. Run `uv run scripts/plan_graph.py --sync-version` from that package to derive the other release locations.
 
 Check `--release` and `--brigade-version` with matching and mismatched readers. Keep fixtures for v1, integer v2 and the prior major. Reject an unknown future major without mutation.
 
 Use an isolated installed copy for the rehearsal. Start with one active branch, a draft, a legacy issue export and a small language picker. Approve a rename, then move unfinished work to a later wave.
 
 Compare all permanent IDs, owned links, comments, verdicts and PR evidence in a second checkout. Prove release refusal on drift and verify opt-out before any live conversion.
+
+Before claims, roll back by freezing writers, archiving the verified export and plan history, restoring legacy inputs and changing the pointer through a reviewed default-branch PR to explicit legacy mode with the archived ref and SHA. Accept that ref only as frozen history. Require exact readback and a reconciled legacy inventory before re-enabling legacy writes.
 
 For a rollback after claims, freeze dispatch, export current history and reconcile new events into a reviewed recovery revision. Never restore an obsolete snapshot over newer execution.
 
@@ -1536,7 +1565,7 @@ The review gate below concerns operator approval. Independent technical review a
 - [ ] Verify the 16 landed PRs against the tracking Task IDs and actual default-branch commits
 - [ ] Rebuild the execution store from the accepted Git tree in a clean location and compare identifiers, comments, parents, blockers and readiness
 - [ ] Require a complete proof bundle for every checked box and an empty list of outstanding operator gates
-- [ ] Close each milestone after its children. Check the ready list and all remaining open records before closing the root
+- [ ] Close each Epic and Wave after its children. Check the ready list and all remaining open records before closing the root
 - [ ] Have the Coordinator update late stack merges and deliver the final report with release, migration, rollback and known limitations
 
 ## Appendix A. Prototype evidence
@@ -1678,18 +1707,20 @@ Keep a local decision log with timestamp, phase, decision, reason, evidence and 
 | --- | --- | --- | --- |
 | `PROJECT` | none | epic | Deferred container with project summary |
 | `D001` | Project | task | Deferred decision with related targets |
-| `W01` | Project | epic | Deferred queue milestone |
+| `W01` | Project | epic | Deferred container until all children close or move |
 | `E01` | Wave | epic | Current Wave parent with earlier memberships in the graph |
 | `E01-T01` | Epic | task | One claim and one implementation PR |
 | `E01-T01-S1` | Task | task | Deferred commit step closed by its Task owner through the Coordinator |
 | `E01-QA1` | Epic | task | Independent QA evidence and verdict |
 | `W01-DEMO` | Wave | task | Demonstration of committed implementation scope |
-| Finding | Epic | bug | Deferred triage record with an immutable key and a linked fix |
+| `E01-F01` | Epic | bug | Deferred QA finding with a linked fix and `rwp-finding` |
+| `E01-X01` | Epic | task | Deferred discovery with reporter, evidence and `rwp-discovery` |
 
 Reserve `rwp-<kind>` labels for distinction. Prefix all external references with the immutable project key. Keep human-readable names in titles and briefs.
 Store decision status, date, context, alternatives, rationale, consequences, target IDs and supersession. A replacement decision receives a new ID and retains its predecessor.
-Keep next counters for Wave, Epic, Decision, finding, Task, QA and Subtask in their respective scopes. Validate against retired as well as current IDs.
+Keep next counters for Wave, Epic, Decision, finding, discovery, Task, QA and Subtask in their respective scopes. Validate against retired as well as current IDs.
 Store the project's objective, stakeholders, acceptance measures, constraints, exclusions, open questions, QA environment, limits and policy in the graph.
+The graph owns Wave review status. An implemented Wave can have an open Epic pending QA evidence. Keep its Bead deferred until the last child closes or moves. Never force closure or infer Wave status from this container.
 Store each Wave's goal, ordered exit criteria, owner class, stage, selection, slug, release history and membership. Allow partial drafts and forbid hand-off of drafts.
 Give each Epic traces, current problem, intended outcome, executor, verification scope and Full check requirements.
 Include in every executable brief the current state, desired result, traces, contract, acceptance checks, verification commands, exclusions, traps, executor, file scope and prerequisites.
