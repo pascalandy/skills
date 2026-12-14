@@ -95,6 +95,104 @@ def section(text: str, heading: str) -> str:
     return text.partition("## " + heading + "\n")[2].split("\n## ")[0].strip()
 
 
+def check_wave(file: Path, text: str, wid: str, epics: Data, briefs: Data) -> None:
+    """Reject prose outside the fields and sections consumed by convert."""
+    entries = {b["line"]: b for b in (*epics.values(), *briefs.values())}
+    section_name = ""
+    field = ""
+    entry = None
+    fenced = False
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        if number == 1 and line == "---":
+            section_name = "front"
+            continue
+        if fenced:
+            fenced = line.strip() != "```"
+            continue
+        if section_name == "front":
+            if line == "---":
+                section_name = ""
+                continue
+            mapped = line.partition(":")[0] in {
+                "id",
+                "project",
+                "status",
+                "active",
+                "label",
+                "executor",
+                "skill_version",
+                "validation_sha256",
+                *legacy.HISTORY,
+            }
+        elif number in entries:
+            entry = entries[number]
+            field = ""
+            continue
+        elif line.startswith("#"):
+            entry = None
+            section_name = line
+            mapped = line.startswith(f"# {wid}: ") or line in {
+                "## Goal",
+                "## Exit criteria",
+                "## Epics",
+                "## Demo",
+                "## Discoveries",
+                "## Changes since original plan",
+                "## Learnings",
+            }
+        elif entry is None:
+            mapped = section_name in ("## Goal", "## Exit criteria") or (
+                section_name == "## Discoveries"
+                and re.match(r"^- (E\d+-(?:T|QA)\d+|W\d+-DEMO), issue #\d+\b", line)
+            )
+        elif line.strip() == "```json" and "blocks" in entry:
+            fenced = True
+            continue
+        elif match := legacy.FIELD.match(line):
+            field = match["name"]
+            if "continued" in entry:
+                allowed = {"Traces", "Problem", "Outcome", "Executor", "Full check"}
+            else:
+                kind = "qa" if entry["qa"] else "demo" if entry["wave"] else "task"
+                allowed = {
+                    "Kind",
+                    "Ready review",
+                    "Traps",
+                    "Traces",
+                    *legacy.REQUIRED_LINES[kind],
+                }
+                if entry["state"] == "dropped":
+                    allowed.add("Reason")
+                if kind == "qa":
+                    allowed.update(
+                        ("Context", "Final epic QA", "Evidence handoff", "Record owner")
+                    )
+                else:
+                    allowed.update(("Contract", "Out of scope"))
+                    if kind == "task":
+                        allowed.update(("Steps", "Fixes finding"))
+                        if entry["executor"] == "human":
+                            allowed.add("Human")
+            mapped = field in allowed
+        else:
+            mapped = field in {"Steps", "Acceptance", "QA scenarios"} and re.match(
+                r"^\s+- \[[ xX]\] .+", line
+            )
+        require(mapped, f"{file}:{number}: unmapped {line}")
+
+
+def qa_waiver(g: Data, key: str) -> bool:
+    return any(
+        key in d["targets"]
+        and d["status"] == "accepted"
+        and d.get("pm_approved") is True
+        and re.fullmatch("PM approved waiver", d["consequences"], re.IGNORECASE)
+        for d in g["decisions"]
+    )
+
+
 def read_brief(key: str, b: Data, raw: str, p: Data) -> Data:
     block, errors = legacy.graph_of(key, b)
     require(not errors, f"{key}: {errors}")
@@ -108,6 +206,8 @@ def read_brief(key: str, b: Data, raw: str, p: Data) -> Data:
         "review": f["Ready review"],
         "executor": "agent" if b["qa"] else b["executor"],
     }
+    if t["executor"] == "human":
+        t["human"] = f["Human"]
     if "Traps" in f:
         t["traps"] = f["Traps"]
     checklist = re.findall(r"^\s+- \[[ xX]\] (.+)$", raw, re.MULTILINE)
@@ -244,6 +344,11 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
                 "alternatives": [],
                 "status": "accepted",
                 "legacy": entry,
+                **(
+                    {"pm_approved": True}
+                    if re.fullmatch("PM approved waiver", d["Decision"], re.IGNORECASE)
+                    else {}
+                ),
             }
         )
     queue = re.findall(r"(?m)^\|\s*\[?(W\d+[A-Z]?)\b", summary)
@@ -281,6 +386,7 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
         epics = legacy.epics_in(text)
         briefs, malformed = legacy.briefs_in(text)
         require(not malformed, f"{file}: malformed headings {malformed}")
+        check_wave(file, text, wid, epics, briefs)
         status = legacy.LEGACY.get(front["status"], front["status"])
         row = {
             "id": wid,
@@ -333,11 +439,8 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
                         "next": {"task": 1, "qa": 1, "finding": 1, "discovery": 1},
                     }
                 continue
-            for offset, line in enumerate(raw.split("```json")[0].splitlines()[1:], 1):
-                require(
-                    not line.strip() or line.startswith(("- ", "  ")),
-                    f"{file}:{start + offset}: unmapped {line}",
-                )
+            if b.get("executor") == "human":
+                require(lines(raw).get("Human"), f"{file}:{start}: missing Human owner")
             if b.get("after"):
                 raise ValueError(
                     f"{file}:{b['after']}: unmapped {text.splitlines()[b['after'] - 1]}"
@@ -345,14 +448,15 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
             t = read_brief(k, b, raw, p)
             state = b["state"]
             o = {"id": k, "wave": wid, "state": "live"}
-            if state.startswith("carried"):
+            if state == "done" or state.startswith("carried"):
                 o.update(
-                    state="carried",
+                    state="done",
                     title=t["title"],
                     snapshot=t,
-                    destination=state.split("→")[1],
                     revision=data.get("head", sha(files["waves/" + file.name])),
                 )
+            if state.startswith("carried"):
+                o.update(state="carried", destination=state.split("→")[1])
             elif state == "dropped":
                 o.update(state="dropped", reason=lines(raw)["Reason"])
             else:
@@ -410,6 +514,19 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
             require(n in data["issues"], f"{k}: unresolved #{n}")
             issue = data["issues"][n]
             if issue["state"] == "closed":
+                if g["tasks"].get(k, {}).get("kind") == "qa":
+                    labels = set(issue["labels"]) & legacy.VERDICT_LABELS
+                    require(
+                        (
+                            len(labels) == 1
+                            and labels <= legacy.PASSING_LABELS
+                            and issue["state_reason"] in (None, "completed")
+                        )
+                        or (not labels and qa_waiver(g, k)),
+                        f"{k}: missing passing verdict or scoped PM waiver",
+                    )
+                    if not labels:
+                        continue
                 if issue["state_reason"] in ("not_planned", "duplicate"):
                     require(
                         any(
