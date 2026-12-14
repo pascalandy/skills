@@ -25,6 +25,7 @@ from project_graph import (
     wave_input,
 )
 from projections import BUSINESS, GRAPH, MANIFEST, render_project, write_views
+from quality import epic_closable, reconcile_epics
 
 
 def encode(data: Data) -> bytes:
@@ -191,8 +192,14 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
         for k, r in rows.items()
         if set(r.get("labels", [])) & {"rwp-finding", "rwp-discovery"}
         and r["status"] != "closed"
-        and k not in g["reports"]
+        and "qa-recheck" not in r.get("labels", [])
+        and (k not in g["reports"] or "needs-replan" in r.get("labels", []))
     ]
+    waits.extend(
+        {"id": k, "why": "PM decision"}
+        for k in g["epics"]
+        if "needs-replan" in rows[k].get("labels", [])
+    )
     if triage:
         due.append({"procedure": "C", "items": sorted(triage)})
     pending = [
@@ -217,6 +224,9 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
             due.append({"procedure": "B"})
         elif status["ready"] and not taken:
             due.append({"procedure": "hand-off"})
+    due.sort(
+        key=lambda item: ["sync", "C", "B", "plan", "hand-off"].index(item["procedure"])
+    )
     return {
         **status,
         "version": legacy.release(),
@@ -526,7 +536,13 @@ def run_locked(args: argparse.Namespace) -> Data:
                 }
             if reading:
                 repo.verify_remote()
-                return {"head": base, **inventory(g, rows, status)}
+                return {
+                    "head": base,
+                    "closure": {
+                        e: epic_closable(g, rows, e, repo.default) for e in g["epics"]
+                    },
+                    **inventory(g, rows, status),
+                }
             if request and (answer := replay(ledger(rows), request)):
                 if answer.get("bead"):
                     answer = {
@@ -564,6 +580,7 @@ def run_locked(args: argparse.Namespace) -> Data:
                     **answer,
                     "pr_body": links(g, request["target"], answer["bead"], base),
                 }
+        closure = reconcile_epics(br, g, repo.default)
         status = reconcile(br, g, m)
         outputs = br.flush()
         rows = execution_snapshot(g, br.inventory())
@@ -592,7 +609,12 @@ def run_locked(args: argparse.Namespace) -> Data:
             generated={k: sha(v) for k, v in views.items()},
             export={k: sha(v) for k, v in outputs.items()},
         )
-        result = {"head": repo.head, "result": answer, **inventory(g, rows, status)}
+        result = {
+            "head": repo.head,
+            "result": answer,
+            "closure": closure,
+            **inventory(g, rows, status),
+        }
         publish = {
             **views,
             **outputs,

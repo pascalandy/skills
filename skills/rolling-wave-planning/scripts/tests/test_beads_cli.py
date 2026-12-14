@@ -526,6 +526,74 @@ class Live(unittest.TestCase):
         self.assertEqual(replay["result"], result["result"])
         self.assertEqual(replay["head"], self.head)
 
+    def implemented(self) -> None:
+        self.start()
+        for n in (1, 2, 3):
+            key = f"E01-T0{n}"
+            self.assign(key, "alice")
+            if n == 1:
+                for j in (1, 2):
+                    self.event(
+                        key,
+                        "alice",
+                        "step",
+                        {"step": key + f"-S{j}", "commit": str(j) * 40},
+                    )
+            self.outcome = self.event(key, "alice", "complete", self.pr(n))
+
+    def test_adaptor_qa(self) -> None:
+        self.implemented()
+        self.assertEqual(self.outcome["ready"], ["E01-QA1", "W01-DEMO"])
+        qa = "E01-QA1"
+        self.assign(qa, "qa")
+        head = git(self.root, "rev-parse", "HEAD")
+        payload = {"revision": head, "verdict": "rejected", "findings": []}
+        self.event(qa, "qa", "verdict", payload, fail="linked finding")
+        payload["verdict"] = "accepted"
+        result = self.event(qa, "qa", "verdict", payload)
+        self.assertEqual(result["closure"]["E01"], ["Full check"])
+        result = self.event(
+            "E01",
+            "alice",
+            "full",
+            {"command": "just full", "revision": head, "exit": 0},
+        )
+        self.assertEqual(result["closure"]["E01"], [])
+        self.assertEqual(result["ready"], ["W01-DEMO"])
+        from beads_cli import TRACKED, workspace
+        from plan_ref import Repo
+
+        repo = Repo(self.root, 30)
+        repo.fetch()
+        with workspace("ACME", repo.files(self.head, *TRACKED)) as br:
+            self.assertEqual(
+                next(
+                    r["status"]
+                    for r in br.inventory().values()
+                    if r["external_ref"] == "rwp:ACME:E01"
+                ),
+                "closed",
+            )
+
+    def test_rejection_and_triage(self) -> None:
+        self.implemented()
+        qa = "E01-QA1"
+        head = git(self.root, "rev-parse", "HEAD")
+        payload = {"revision": head, "verdict": "rejected", "findings": []}
+        for i in range(2):
+            result = self.event(qa, "test" + str(i), "candidate-qa", payload)
+            self.assertEqual(result["result"]["paused"], i == 1)
+        self.event(qa, "qa", "candidate-qa", payload, fail="paused")
+        self.assign(qa, "qa")
+        report = self.event(qa, "qa", "qa-finding", {"summary": "English appeared"})
+        finding = report["result"]["id"]
+        self.assertEqual(finding, "E01-F01")
+        self.assertEqual(report["due"][0], {"procedure": "C", "items": [finding]})
+        payload["findings"] = [finding]
+        result = self.event(qa, "qa", "verdict", payload)
+        self.assertIn(finding + " finding", result["closure"]["E01"])
+        self.assertEqual(result["ready"], ["W01-DEMO"])
+
 
 class Diff(unittest.TestCase):
     def test_adaptor_diff(self) -> None:

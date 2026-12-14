@@ -39,8 +39,7 @@ def close(br: Workspace, rows: Data, k: str, reason: str) -> None:
     require(rows[k]["status"] != "closed", f"{k}: already closed")
     result = br.call("close", uid, "--reason", reason, key=k)
     require(
-        [r["id"] for r in result] == [uid]
-        and br.show(uid)["status"] == "closed",
+        [r["id"] for r in result] == [uid] and br.show(uid)["status"] == "closed",
         f"{k}: closure refused",
     )
 
@@ -216,5 +215,7 @@ def record_event(
             result["pr"] = delivery(repo, g, p)
         close(br, rows, k, req["key"])
     else:
-        raise ValueError(f"unsupported event {kind}")
+        from quality import quality_event
+
+        result = quality_event(br, repo, g, rows, req, auth, assigned)
     return append(br, rows, req, result)

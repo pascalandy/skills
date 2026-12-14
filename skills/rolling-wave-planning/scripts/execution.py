@@ -129,6 +129,8 @@ def holds_for(g: Data, rows: Data) -> Data:
             if row["status"] == "closed":
                 continue
             reasons = list(shared)
+            if "needs-replan" in rows.get(k.split("-")[0], {}).get("labels", []):
+                reasons.append("needs-replan")
             if t["executor"] == "human":
                 reasons.append("designated person")
             if occ[k]["state"] == "dropped":

@@ -1,0 +1,330 @@
+"""QA verdicts, independent proof and the Epic closure gate."""
+
+import plan_graph as legacy
+from beads_cli import Workspace
+from beads_projection import execution_snapshot, update
+from events import close, delivery, revision
+from execution import last, ledger
+from plan_ref import Repo
+from project_graph import Data, canonical, current, dependencies, require, sha
+
+
+def scope(g: Data, epic: str) -> str:
+    return sha(
+        canonical(
+            {
+                k: v
+                for k, v in g["tasks"].items()
+                if k.startswith(epic + "-") and v["kind"] == "task"
+            }
+        ).encode()
+    )
+
+
+def decision(g: Data, key: str, p: Data) -> None:
+    require(
+        p["pm_approved"] is True
+        and any(
+            d["id"] == p["decision"]
+            and d["status"] == "accepted"
+            and key in d["targets"]
+            for d in g["decisions"]
+        ),
+        f"{key}: missing scoped PM decision",
+    )
+
+
+def independent(events: list[Data], epic: str, actor: str) -> bool:
+    return not any(
+        e["request"]["target"].startswith(epic + "-T")
+        and actor in (e["result"].get("actor"), e["result"].get("assignee"))
+        for e in events
+    )
+
+
+def rejection_count(events: list[Data], epic: str, kind: str) -> int:
+    count = 0
+    for e in reversed(events):
+        result = e["result"]
+        if e["request"]["target"].split("-")[0] != epic:
+            continue
+        if result["kind"] == "permission":
+            break
+        if result["kind"] == kind and result.get("verdict") != "infrastructure":
+            if result["verdict"] != "rejected":
+                break
+            count += 1
+    return count
+
+
+def successor_map(g: Data) -> Data:
+    out = {}
+    for k, t in g["tasks"].items():
+        if "replaces" not in t:
+            continue
+        prev = t["replaces"]
+        require(
+            prev in g["tasks"]
+            and prev.startswith(k.split("-")[0] + "-QA")
+            and int(prev.split("QA")[1]) < int(k.split("QA")[1])
+            and prev not in out,
+            f"{k}: invalid QA successor",
+        )
+        require(
+            not any(prev in dependencies(b) for b in g["tasks"].values()),
+            f"{prev}: rewrite all consumers to {k}",
+        )
+        out[prev] = k
+    return out
+
+
+def epic_closable(g: Data, rows: Data, epic: str, head: str) -> list[str]:
+    events = ledger(rows)
+    missing = []
+    final = False
+    occ = current(g)
+    replaced = successor_map(g)
+    fingerprint = scope(g, epic)
+    for key, t in g["tasks"].items():
+        if not key.startswith(epic + "-"):
+            continue
+        result = last(
+            events, key, "complete", "seed", "verdict", "waive", "drop", "reopen"
+        )
+        if occ[key]["state"] == "dropped" and result.get("kind") == "drop":
+            continue
+        if t["kind"] == "task":
+            if rows[key]["status"] != "closed" or result.get("kind") not in (
+                "complete",
+                "seed",
+            ):
+                missing.append(key + " delivery")
+            continue
+        if key in replaced:
+            if result.get("verdict") != "rejected":
+                missing.append(key + " rejection")
+            continue
+        waived = result.get("kind") == "waive"
+        if not waived and result.get("verdict") not in legacy.PASSING:
+            missing.append(key + " verdict")
+            continue
+        if t["final"]:
+            final = (
+                final
+                or waived
+                or (
+                    result.get("revision") == head
+                    and result.get("scope") == fingerprint
+                    and independent(events, epic, result["actor"])
+                )
+            )
+        if (
+            g["project"]["policy"]["record_pr"]
+            and not waived
+            and last(events, key, "record-pr").get("verdict_key")
+            != result.get("key", "")
+        ):
+            missing.append(key + " record PR")
+    if not final:
+        missing.append("independent final QA")
+    for k, row in rows.items():
+        if k.startswith(epic + "-F") and row["status"] != "closed":
+            missing.append(k + " finding")
+    full = last(events, epic, "full")
+    if (
+        full.get("revision") != head
+        or full.get("scope") != fingerprint
+        or full.get("command") != g["epics"][epic]["full"]
+        or full.get("exit") != 0
+    ):
+        missing.append("Full check")
+    if "needs-replan" in rows[epic].get("labels", []):
+        missing.append("PM decision")
+    return missing
+
+
+def quality_event(
+    br: Workspace,
+    repo: Repo,
+    g: Data,
+    rows: Data,
+    req: Data,
+    auth: Data,
+    assigned: bool,
+) -> Data:
+    k, kind, actor, p = (req[x] for x in ("target", "kind", "actor", "payload"))
+    epic = k.split("-")[0]
+    require(epic in g["epics"], "unknown Epic")
+    events = ledger(rows)
+    result = {
+        "kind": kind,
+        "actor": actor,
+        "evidence": req["evidence"],
+        "key": req["key"],
+        "scope": scope(g, epic),
+    }
+    if kind in ("permission", "waive"):
+        require(actor == auth["coordinator"], "Coordinator required")
+        decision(g, k, p)
+        if kind == "waive":
+            require(
+                k.startswith((epic + "-QA", epic + "-F")),
+                "only QA or findings may be waived",
+            )
+            if rows[k]["status"] != "closed":
+                close(br, rows, k, p["decision"])
+        else:
+            require(k == epic, "permission targets an Epic")
+    elif kind in ("verdict", "candidate-qa"):
+        require(
+            g["tasks"][k]["kind"] == "qa" and independent(events, epic, actor),
+            "independent QA required",
+        )
+        outcome = p["verdict"]
+        result.update(verdict=outcome, revision=revision(p["revision"]))
+        if kind == "candidate-qa":
+            require(
+                outcome in legacy.VERDICTS | {"infrastructure"}
+                and g["tasks"][k]["final"],
+                "invalid candidate attempt",
+            )
+            previous = last(events, k, "candidate-qa", "permission")
+            permitted = last(events, epic, "permission").get("retry") == previous.get(
+                "key", ""
+            )
+            require(
+                not previous.get("paused") or permitted,
+                "candidate paused for PM decision",
+            )
+            result["paused"] = bool(
+                p.get("scope_change")
+                or (outcome == "rejected" and rejection_count(events, epic, kind) >= 1)
+            )
+            return result
+        require(
+            assigned
+            and outcome in legacy.VERDICTS
+            and result["revision"] == repo.default,
+            f"{k}: stale verdict or missing claim",
+        )
+        found = p["findings"]
+        require(
+            isinstance(found, list)
+            and all(
+                f.startswith(epic + "-F")
+                and f in rows
+                and last_report(events, f).get("origin") == k
+                for f in found
+            )
+            and (outcome != "rejected" or found),
+            "rejection needs a linked finding",
+        )
+        result["findings"] = found
+        update(
+            br,
+            rows[k]["id"],
+            "--add-label",
+            "qa:" + outcome,
+            "--assignee=",
+            "--status",
+            "deferred",
+        )
+        if outcome == "rejected" and rejection_count(events, epic, kind) >= 1:
+            result["needs_replan"] = True
+            update(br, rows[epic]["id"], "--add-label", "needs-replan")
+        if outcome != "rejected" or not any(
+            k in dependencies(t) for t in g["tasks"].values()
+        ):
+            close(br, rows, k, req["key"])
+    elif kind == "full":
+        require(
+            k == epic
+            and p["command"] == g["epics"][epic]["full"]
+            and p["revision"] == repo.default
+            and type(p["exit"]) is int,
+            "Full command or revision mismatch",
+        )
+        result.update(revision=p["revision"], command=p["command"], exit=p["exit"])
+    elif kind == "record-pr":
+        require(
+            p["verdict_key"]
+            and last(events, k, "verdict").get("key") == p["verdict_key"]
+            and p["matches_evidence"] is True,
+            "wrong QA record",
+        )
+        result.update(pr=delivery(repo, g, p), verdict_key=p["verdict_key"])
+    elif kind == "recheck":
+        require(
+            k.startswith(epic + "-F")
+            and independent(events, epic, actor)
+            and p["revision"] == repo.default
+            and type(p["passed"]) is bool,
+            "invalid reproduction",
+        )
+        fix = g["reports"].get(k, {}).get("fix")
+        if p["passed"]:
+            require(not fix or rows[fix]["status"] == "closed", "unfinished fix")
+            close(br, rows, k, req["key"])
+        elif fix and any(
+            w["active"] and w["id"] == current(g)[fix]["wave"] for w in g["waves"]
+        ):
+            br.call("reopen", rows[fix]["id"])
+            update(br, rows[fix]["id"], "--assignee=")
+            result["reopened"] = fix
+        else:
+            update(br, rows[k]["id"], "--add-label", "needs-replan")
+            result["triage"] = True
+    else:
+        raise ValueError(f"unsupported event {kind}")
+    if kind == "permission":
+        result["retry"] = p.get("retry")
+        if "needs-replan" in rows[epic].get("labels", []):
+            update(br, rows[epic]["id"], "--remove-label", "needs-replan")
+    return result
+
+
+def last_report(events: list[Data], key: str) -> Data:
+    return next((e["result"] for e in events if e["result"].get("id") == key), {})
+
+
+def reconcile_epics(br: Workspace, g: Data, head: str) -> Data:
+    rows = execution_snapshot(g, br.inventory())
+    events = ledger(rows)
+    successors = successor_map(g)
+    for old, new in reversed(list(successors.items())):
+        rejected = last(events, old, "verdict", "seed")
+        require(rejected.get("verdict") == "rejected", f"{old}: missing rejection")
+        for finding in rejected.get("findings", []):
+            fix = g["reports"].get(finding, {}).get("fix")
+            require(
+                (fix and fix in g["tasks"][new]["verifies"])
+                or last(events, finding, "waive"),
+                f"{new}: missing fix or waiver for {finding}",
+            )
+        final = new
+        while final in successors:
+            final = successors[final]
+        verdict = last(events, final, "verdict", "waive")
+        if rows[old]["status"] != "closed" and (
+            verdict.get("kind") == "waive" or verdict.get("verdict") in legacy.PASSING
+        ):
+            close(br, rows, old, "successor " + final)
+            rows[old]["status"] = "closed"
+    reasons = {}
+    for epic in g["epics"]:
+        reasons[epic] = epic_closable(g, rows, epic, head)
+        closed = rows[epic]["status"] == "closed"
+        if reasons[epic] and closed:
+            br.call("reopen", rows[epic]["id"])
+            update(br, rows[epic]["id"], "--status", "deferred")
+        elif not reasons[epic] and not closed:
+            children = [
+                r
+                for r in rows.values()
+                if r.get("parent") == rows[epic]["id"] and r["status"] != "closed"
+            ]
+            if not children:
+                close(br, rows, epic, "E2 verified " + head)
+            else:
+                reasons[epic].append("open children")
+    return reasons
