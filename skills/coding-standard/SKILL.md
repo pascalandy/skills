@@ -39,7 +39,7 @@ Load the file of the row that matches the request:
 
 - Language syntax, idioms, tooling, package managers, and framework patterns: use `coding-language`
 - Rust code, Cargo lints, and Rust project guardrails, including a Rust CLI: use `rust`
-- The JSON Schema of a CLI's JSON config file, its versioning and validation: use `json-config-schema`
+- The data model, format and schema of a CLI's config file or output, including JSON Schema, versioning and validation: use `schema-designer`
 - Writing or changing a script's tests: use `code-review-mode` (it owns the test authoring gate in `playbooks/test-audit.md`)
 
 ## Credits

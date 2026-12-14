@@ -82,7 +82,6 @@ A mode's routes run through that mode's SKILL.md.
 - `how`: Use for questions about how code works, code walkthroughs before changes, or questions about placement, ownership, and layering. Use `why` for design motivation.
 - `i18n`: Use when designing, reviewing, or implementing internationalization (i18n), localization (l10n), BCP 47 locale tags, regional variants such as fr-CA vs fr-FR, language rollout priorities, message schemas, or language selectors.
 - `interrogate`: Use when the user asks for an adversarial or multi-model review, wants code or a plan stress-tested, or asks to uncover blind spots.
-- `json-config-schema`: Use to design, review, change, or validate JSON in files, API messages, or CLI output. The skill covers graphs, databases, and JSON Schema.
 - `label-for-issues`: Use when triaging GitHub issues, managing issue labels or decision comments, creating issues or PRs, or starting work on an issue.
 - `leaving-pr-comments`: Use whenever leaving comments on GitHub.
 - `maintain-verification-skill`: Use when the user invokes `maintain-verification-skill` or asks to audit a project's existing verification skill.
@@ -91,6 +90,7 @@ A mode's routes run through that mode's SKILL.md.
 - `right-sized-architecture`: Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size.
 - `rolling-wave-planning`: Use to create and maintain a rolling-wave plan, capture ideas, prepare waves, triage findings, report progress and sync plan/ to GitHub. In Nachos, Head Chef coordinates the plan. An agent working one task follows its brief instead.
 - `rust`: Use when writing, fixing, or reviewing Rust code, setting up a new Cargo crate or workspace, adding lints or a check recipe to an existing Rust project, or when a Clippy lint, a failing test, or a borrow-checker error tempts a shortcut.
+- `schema-designer`: Use to design, review, change, or validate structured data: its model, its format (JSON, JSON Lines, YAML, TOML, SQLite, Markdown frontmatter), and its schema. Covers files, API messages, CLI output, graphs, and databases.
 - `statechart`: Use only when explicitly invoked as `statechart`.
 - `takeover`: Use when asked to take over a PR, branch, or agent thread.
 - `tool-call-delegation`: Use to delegate tool calls, offload context-heavy or mechanical work to cheaper models, or execute an authorized routine PR merge.
