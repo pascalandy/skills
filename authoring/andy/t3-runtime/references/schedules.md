@@ -2,6 +2,8 @@
 
 ## Recurring work
 
+For recurring agent jobs managed in dotfiles, use `t3-jobs` before creating or changing the schedule.
+
 The thread responsible for the objective owns the schedule. Record its ID and stopping condition. Pause it when the objective pauses. Before settling, delete it or record which thread takes it over.
 
 A delegate can bind a schedule to itself with `bindToCurrentThread: true`. Its ticks run there. Send the parent an explicit message when it needs to act.
