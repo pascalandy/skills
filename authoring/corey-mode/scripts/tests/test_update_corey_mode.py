@@ -598,3 +598,24 @@ def test_missing_handwritten_file_is_a_clean_failure(
     result = run("check", "--package", str(package))
 
     assert "SKILL.md" in failure(result)["errors"][0]
+
+
+def test_repairs_only_known_broken_ad_links(upstream: Path, package: Path) -> None:
+    write(
+        upstream / "skills/ad-creative/SKILL.md",
+        "[rules](../../ads/references/meta-decision-system.md#scale)",
+    )
+    write(upstream / "skills/ads/references/meta-decision-system.md", "Scale")
+    source = upstream / "skills/ads/references/creative-research-automation.md"
+    write(source, "Use [positioning](../../positioning/SKILL.md) twice.\n" * 2)
+    success(update(upstream, package))
+    ads = package / "playbooks/ads/references"
+    creative = package / "playbooks/ad-creative/ad-creative.md"
+    assert (
+        creative.read_text()
+        == "[rules](../ads/references/meta-decision-system.md#scale)"
+    )
+    assert (ads / source.name).read_text() == "Use positioning twice.\n" * 2
+    write(upstream / "skills/positioning/SKILL.md", "Positioning")
+    success(update(upstream, package))
+    assert "../../positioning/positioning.md" in (ads / source.name).read_text()

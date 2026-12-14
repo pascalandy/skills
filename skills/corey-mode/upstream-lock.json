@@ -17,7 +17,7 @@
     },
     "playbooks/ad-creative/ad-creative.md": {
       "source": "skills/ad-creative/SKILL.md",
-      "sha256": "1d0ada6958df8b98f49802b0247239504e8f6ea446f373a0d7ace4a081908a07"
+      "sha256": "e19498d9dce1b8b91617397ae3b6e2d1ea82c1a850e76e889f699774d6b2f98d"
     },
     "playbooks/ad-creative/assets/creative-review-template.html": {
       "source": "skills/ad-creative/assets/creative-review-template.html",
@@ -93,7 +93,7 @@
     },
     "playbooks/ads/references/creative-research-automation.md": {
       "source": "skills/ads/references/creative-research-automation.md",
-      "sha256": "50386f75d494dae3505d2f6ac74e11b72e4ed309fd3e1cf3d852d36751563f45"
+      "sha256": "9dfee4d31b4078cbc7ae787b2807ee7de2f449fedf88494f7b67e4947ed8fbf4"
     },
     "playbooks/ads/references/google-ads-audit-checklist.md": {
       "source": "skills/ads/references/google-ads-audit-checklist.md",

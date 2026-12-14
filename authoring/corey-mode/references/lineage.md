@@ -8,11 +8,11 @@ Corey-mode packages [Corey Haines' Marketing Skills](https://github.com/coreyhai
 
 The [upstream lock](../upstream-lock.json) records the imported revision and, for each generated file, its upstream source and SHA-256. The first pin is [5b2c000](https://github.com/coreyhaines31/marketingskills/tree/5b2c0007766c6a1cf1d53fd8fc73e979e0821022). The lock, rather than this note, owns the current revision.
 
-`playbooks/` and `references/LICENSE` are generated. The importer copies each `skills/<name>/` folder except `evals/`, renames `SKILL.md` to `<name>.md`, and keeps its frontmatter. It changes link targets only:
+`playbooks/` and `references/LICENSE` are generated. The importer copies each `skills/<name>/` folder except `evals/`, renames `SKILL.md` to `<name>.md`, and keeps its frontmatter. It adjusts links as follows.
 
 - A link to an imported file points to its copy in this package
 - A link to an upstream file left out, such as `tools/` or `evals/`, points to GitHub at the pinned revision
-- A link already broken upstream keeps its text
+- For broken ad links, the importer points ad-creative at the imported Meta decision system and keeps positioning as plain text until the route exists. Other broken links keep their text
 
 Upstream `tools/`, `evals/`, the README, `AGENTS.md`, `VERSIONS.md`, and the plugin manifests stay out. So does upstream's update check, which asks agents to fetch `VERSIONS.md` and `git pull`.
 
