@@ -96,7 +96,14 @@ def rejection_count(events: list[Data], epic: str, kind: str) -> int:
             continue
         if result["kind"] == "permission":
             break
-        if result["kind"] == kind and result.get("verdict") != "infrastructure":
+        seeded = (
+            kind == "verdict"
+            and result["kind"] == "seed"
+            and result.get("verdict") in legacy.VERDICTS
+        )
+        if (result["kind"] == kind or seeded) and result.get(
+            "verdict"
+        ) != "infrastructure":
             if result["verdict"] != "rejected":
                 break
             count += 1
@@ -320,16 +327,12 @@ def quality_event(
             covers_delivery(repo, epic, events, p["revision"], [fix] if fix else None),
             "invalid reproduction revision",
         )
+        require(not fix or rows[fix]["status"] == "closed", "unfinished fix")
         if p["passed"]:
             require(
                 not fix
-                or (
-                    rows[fix]["status"] == "closed"
-                    and last(events, fix, "complete", "seed", "drop", "reopen").get(
-                        "kind"
-                    )
-                    in ("complete", "seed")
-                ),
+                or last(events, fix, "complete", "seed", "drop", "reopen").get("kind")
+                in ("complete", "seed"),
                 "unfinished fix",
             )
             close(br, rows, k, req["key"])
@@ -379,13 +382,22 @@ def reconcile_epics(br: Workspace, g: Data, repo: Repo) -> Data:
         final = new
         while final in successors:
             final = successors[final]
-        verdict = last(events, final, "verdict", "waive")
+        verdict = last(events, final, "verdict", "waive", "seed")
         if rows[old]["status"] != "closed" and (
             verdict.get("kind") == "waive" or verdict.get("verdict") in legacy.PASSING
         ):
             close(br, rows, old, "successor " + final)
             rows[old]["status"] = "closed"
     reasons = {}
+    dropped = set(g["epics"]) - {
+        e for w in g["waves"] if w["status"] != "dropped" for e in w["epics"]
+    }
+    for epic in sorted(dropped):
+        uid = rows[epic]["id"]
+        if rows[epic]["status"] != "closed" and all(
+            r["status"] == "closed" for r in rows.values() if r.get("parent") == uid
+        ):
+            close(br, rows, epic, "Wave dropped")
     for epic in sorted(counted_epics(g)):
         reasons[epic] = epic_closable(g, rows, epic, repo)
         closed = rows[epic]["status"] == "closed"

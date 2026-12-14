@@ -17,7 +17,7 @@ from events import (
     record_event,
 )
 from execution import append, claim, last, ledger, reconcile, registry, replay
-from legacy_import import historical, import_legacy, qa_waiver
+from legacy_import import historical, historical_verdict, import_legacy
 from plan_ref import ABSENT, Repo, verify_pair
 from project_graph import (
     Data,
@@ -163,9 +163,7 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
         issue = export["issues"][n]
         rows = execution_snapshot(g, br.inventory())
         uid = rows[k]["id"]
-        verdict = next(
-            (v[3:] for v in issue["labels"] if v in legacy.VERDICT_LABELS), None
-        )
+        verdict = historical_verdict(g, k, issue)
         if verdict and g["tasks"].get(k, {}).get("kind") == "qa":
             require(
                 occurrences[k]["state"] != "dropped",
@@ -173,16 +171,12 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
             )
         dropped = issue["state_reason"] in ("duplicate", "not_planned")
         kind = "drop" if dropped else "seed"
-        if issue["state"] == "closed" and g["tasks"].get(k, {}).get("kind") == "qa":
-            if not verdict and qa_waiver(g, k):
-                kind = "waive"
-            else:
-                require(
-                    not dropped
-                    and verdict in legacy.PASSING
-                    and len(set(issue["labels"]) & legacy.VERDICT_LABELS) == 1,
-                    f"{k}: missing passing verdict or scoped PM waiver",
-                )
+        if (
+            issue["state"] == "closed"
+            and g["tasks"].get(k, {}).get("kind") == "qa"
+            and not verdict
+        ):
+            kind = "waive"
         event = {
             "key": f"legacy-{n}",
             "target": k,
@@ -199,7 +193,14 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
         for label in issue["labels"]:
             require(not label.startswith("rwp-"), f"#{n}: reserved label")
             br.call("update", uid, "--add-label", label)
-        if issue["state"] == "closed" and (k in g["tasks"] or k in g["reports"]):
+        gated_rejection = verdict == "rejected" and any(
+            k in dependencies(task) for task in g["tasks"].values()
+        )
+        if (
+            issue["state"] == "closed"
+            and not gated_rejection
+            and (k in g["tasks"] or k in g["reports"])
+        ):
             for s in g["tasks"].get(k, {}).get("steps", []):
                 br.call("close", rows[s["id"]]["id"], "--reason", event["key"])
             br.call("close", uid, "--reason", event["key"])
@@ -667,7 +668,13 @@ def run_locked(args: argparse.Namespace) -> Data:
     if not bootstrap and MANIFEST in previous:
         old, prior = verify_pair(previous)
         validate_project(old)
-        check_local(root, previous)
+        # A lost reply leaves a clean checkout at the request's previous revision.
+        pinned = (
+            request
+            and repo.head != args.expected_head
+            and repo.text("rev-parse", "HEAD") == args.expected_head
+        )
+        check_local(root, repo.files("HEAD", "plan", ".beads") if pinned else previous)
         require(
             prior["receipts"]
             == {w["id"]: w.get("validation_sha256") for w in old["waves"]},

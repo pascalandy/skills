@@ -129,7 +129,12 @@ def check_reports(g: Data, old: Data | None, rows: Data) -> None:
                 and d["status"] == "accepted"
                 and (
                     k in d["targets"]
-                    or (migrated and r["evidence"] in d.get("legacy", ""))
+                    or (
+                        migrated
+                        and re.search(
+                            re.escape(r["evidence"]) + r"(?!\d)", d.get("legacy", "")
+                        )
+                    )
                 )
                 for d in g["decisions"]
             ),
@@ -159,7 +164,8 @@ def verify_event(auth: Data, req: Data, repo: Repo) -> None:
 def record_event(
     br: Workspace, g: Data, m: Data, req: Data, auth: Data, repo: Repo
 ) -> Data:
-    rows = execution_snapshot(g, br.inventory())
+    inventory = br.inventory()
+    rows = execution_snapshot(g, inventory)
     events = ledger(rows)
     if prior := replay(events, req):
         return prior
@@ -196,7 +202,12 @@ def record_event(
                 row["status"] != "closed"
                 and not set(holds_for(g, rows).get(k, []))
                 - {"human", "designated person"}
-                and all(rows[dep]["status"] == "closed" for dep in dependencies(t)),
+                and all(rows[dep]["status"] == "closed" for dep in dependencies(t))
+                and all(
+                    inventory[edge["id"]]["status"] == "closed"
+                    for edge in row.get("dependencies", [])
+                    if edge["dependency_type"] == "blocks"
+                ),
                 f"{k}: check Wave validation, holds and prerequisite outcomes",
             )
     if kind in ("discovery", "qa-finding"):

@@ -578,6 +578,111 @@ class Live(unittest.TestCase):
             self.assertEqual([rows[k]["status"] for k in refs], ["closed"] * len(refs))
             self.assertEqual(last(ledger(rows), qa, "waive")["kind"], "waive")
 
+    def test_seeded_successor_closes_rejected_gate(self):
+        from beads_cli import workspace
+        from beads_projection import apply_beads_changes
+        from plan_ref import Repo
+        from project_graph import sha
+        from publication import encode, seed
+        from quality import reconcile_epics
+        from test_plan_graph import project
+
+        g = project()
+        old, new = "E01-QA1", "E01-QA2"
+        g["tasks"][new] = dict(g["tasks"][old], replaces=old)
+        g["occurrences"].append({"id": new, "wave": "W01", "state": "live"})
+        g["epics"]["E01"]["next"]["qa"] += 1
+        refs = {k: i + 1 for i, k in enumerate(g["tasks"]) if k != "W01-DEMO"}
+        archive = self.root / "records.json"
+        for state in ("open", "closed"):
+            issues = [
+                {
+                    "number": n,
+                    "title": key,
+                    "body": "",
+                    "state": state if key == old else "closed",
+                    "state_reason": None,
+                    "comments": [],
+                    "prs": [],
+                    "assignees": [],
+                    "labels": ["qa:rejected"]
+                    if key == old
+                    else ["qa:accepted"]
+                    if key == new
+                    else [],
+                }
+                for key, n in refs.items()
+            ]
+            archive.write_bytes(
+                encode(
+                    {
+                        "repository": "example/acme",
+                        "head": "a" * 40,
+                        "complete": True,
+                        "issues": issues,
+                    }
+                )
+            )
+            g["migration"] = {
+                "issues": refs,
+                "states": {},
+                "source": {},
+                "indexes": {},
+                "head": "a" * 40,
+                "preview_only": False,
+                "export_sha256": sha(archive.read_bytes()),
+            }
+            with self.subTest(state=state), workspace("ACME") as br:
+                m = apply_beads_changes(br, g, {}, br.inventory())
+                seed(br, g, archive)
+                reconcile_epics(br, g, Repo(self.root, 30))
+                self.assertEqual(br.show(m["bindings"][old])["status"], "closed")
+
+    def test_manual_block_prevents_human_step_and_completion(self):
+        from beads_cli import workspace
+        from beads_projection import apply_beads_changes
+        from events import record_event
+        from plan_ref import Repo
+        from project_graph import canonical, sha
+        from publication import prepare
+        from test_plan_graph import project
+
+        g = project()
+        key = "E01-T01"
+        g["waves"][0]["executor"] = g["epics"]["E01"]["executor"] = "human"
+        g["tasks"][key].update(executor="human", human="pat")
+        prepare(g, "W01", True)
+        repo = Repo(self.root, 30)
+        repo.head = "a" * 40
+        with workspace("ACME") as br:
+            m = apply_beads_changes(br, g, {}, br.inventory())
+            other = br.call("create", "Manual prerequisite")["id"]
+
+            def send(kind, payload):
+                request = {
+                    "target": key,
+                    "actor": "pat",
+                    "key": payload.get("step", kind),
+                    "kind": kind,
+                    "payload": payload,
+                    "evidence": "approved",
+                }
+                proof = {"head": repo.head, "sha256": sha(canonical(request).encode())}
+                return record_event(
+                    br, g, m, request, {"proofs": {request["key"]: proof}}, repo
+                )
+
+            br.call("dep", "add", m["bindings"][key], other, "--type", "blocks")
+            step = {"step": key + "-S1", "commit": "a" * 40}
+            with self.assertRaisesRegex(ValueError, "prerequisite"):
+                send("step", step)
+            br.call("close", other, "--reason", "done")
+            send("step", step)
+            send("step", dict(step, step=key + "-S2"))
+            br.call("reopen", other)
+            with self.assertRaisesRegex(ValueError, "prerequisite"):
+                send("complete", {"outcome": "done", "accepted": True})
+
     def test_concurrent_bootstrap(self) -> None:
         from concurrent.futures import ThreadPoolExecutor
 
@@ -817,6 +922,62 @@ class Live(unittest.TestCase):
             git(self.root, "push", "origin", "main")
             self.outcome = self.event(key, "alice", "complete", self.pr(n))
 
+    def test_replay_from_pinned_checkout(self):
+        self.start()
+
+        def checkout(name):
+            root = self.root / name
+            git(
+                self.root,
+                "clone",
+                "-q",
+                "-b",
+                "rwp/ACME",
+                str(self.root / "origin.git"),
+                str(root),
+            )
+            self.graph = root / "plan/project.graph.json"
+
+        checkout("before-claim")
+        key = "E01-T01"
+        base = self.head
+        claimed = self.assign(key, "alice")
+        req = {
+            "key": self.auth["sessions"]["alice"]["request"],
+            "executor": "alice",
+            "head": base,
+            "target": key,
+            "needs": [],
+        }
+        replay = self.cli(
+            "--claim-project",
+            self.graph,
+            "--expected-head",
+            base,
+            "--session-log",
+            self.auth["session_log"],
+            request=req,
+        )
+        self.assertEqual(replay["head"], claimed["head"])
+        checkout("before-step")
+        base = self.head
+        first = self.event(
+            key, "alice", "step", {"step": key + "-S1", "commit": "a" * 40}
+        )
+        replay = self.cli(
+            "--record-event", self.graph, "--expected-head", base, request=self.request
+        )
+        self.assertEqual(replay["result"], first["result"])
+        (self.graph.parents[1] / ".beads/issues.jsonl").write_text("changed")
+        self.cli(
+            "--record-event",
+            self.graph,
+            "--expected-head",
+            base,
+            request=self.request,
+            fail="dirty projection",
+        )
+
     def test_evidence_must_cover_delivery_and_belong_to_main(self):
         self.implemented()
         qa = "E01-QA1"
@@ -1013,6 +1174,19 @@ class Live(unittest.TestCase):
         with workspace("ACME") as br:
             m = apply_beads_changes(br, g, {}, br.inventory())
             ids = m["bindings"]
+            update(br, ids[old_fix], "--status", "open")
+            update(br, ids[old_fix], "--claim", actor="alice")
+            with self.assertRaisesRegex(ValueError, "unfinished fix"):
+                quality_event(
+                    br,
+                    repo,
+                    g,
+                    execution_snapshot(g, br.inventory()),
+                    request,
+                    {},
+                    False,
+                )
+            self.assertEqual(br.show(ids[old_fix])["assignee"], "alice")
             br.call("close", ids[old_fix], "--reason", "delivered")
             update(br, ids[key], "--add-label", "qa-recheck")
             result = quality_event(
@@ -1094,6 +1268,87 @@ class Live(unittest.TestCase):
         result = self.event(qa, "qa", "verdict", payload)
         self.assertIn(finding + " finding", result["closure"]["E01"])
         self.assertEqual(result["ready"], ["W01-DEMO"])
+
+    def test_dropped_epic_and_continuation(self):
+        from beads_cli import workspace
+        from beads_projection import apply_beads_changes, execution_snapshot
+        from events import reconcile_waves
+        from plan_ref import Repo
+        from quality import reconcile_epics
+        from test_plan_graph import project
+
+        g = project()
+        g["tasks"] = {}
+        g["occurrences"] = []
+        g["waves"][0].update(active=False, status="dropped")
+        with workspace("ACME") as br:
+            apply_beads_changes(br, g, {}, br.inventory())
+            reconcile_epics(br, g, Repo(self.root, 30))
+            reconcile_waves(br, g)
+            rows = execution_snapshot(g, br.inventory())
+            self.assertEqual(rows["E01"]["status"], "closed")
+            self.assertEqual(rows["W01"]["status"], "closed")
+
+    def test_closed_epic_reopens_for_real_followup(self):
+        from beads_cli import TRACKED, workspace
+        from plan_ref import Repo
+        from publication import encode
+
+        self.implemented()
+        head = git(self.root, "rev-parse", "HEAD")
+        self.assign("E01-QA1", "qa")
+        self.event(
+            "E01-QA1",
+            "qa",
+            "verdict",
+            {"revision": head, "verdict": "accepted", "findings": []},
+        )
+        self.event(
+            "E01",
+            "alice",
+            "full",
+            {"command": "just full", "revision": head, "exit": 0},
+        )
+        repo = Repo(self.root, 30)
+        repo.fetch()
+        manifest = json.loads(
+            repo.files(self.head, "plan/publication.json")["plan/publication.json"]
+        )
+        uid = manifest["bindings"]["E01"]
+        with workspace("ACME", repo.files(self.head, *TRACKED)) as br:
+            self.assertEqual(br.show(uid)["status"], "closed")
+        g = json.loads(self.graph.read_bytes())
+        for o in g["occurrences"]:
+            if o["id"].startswith("E01-"):
+                t = g["tasks"][o["id"]]
+                o.update(state="done", title=t["title"], snapshot=t, revision=self.head)
+        g["waves"][1].update(
+            epics=["E01"], status="ready", goal="Follow up", exit=["Fallback fixed"]
+        )
+        g["epics"]["E01"].update(exception="Approved one-task follow-up")
+        g["epics"]["E01"]["next"].update(task=5, qa=3)
+        g["tasks"]["E01-T04"] = dict(
+            g["tasks"]["E01-T02"], title="Follow-up", blocked_by=[]
+        )
+        g["tasks"]["E01-QA2"] = dict(g["tasks"]["E01-QA1"], verifies=["E01-T04"])
+        g["tasks"]["W02-DEMO"] = dict(
+            g["tasks"]["W01-DEMO"], blocked_by=[{"id": "E01-T04", "why": "demo"}]
+        )
+        for key in ("E01-T04", "E01-QA2", "W02-DEMO"):
+            g["occurrences"].append({"id": key, "wave": "W02", "state": "live"})
+        self.graph.write_bytes(encode(g))
+        for wid in ("W01", "W02"):
+            self.cli("--prepare-project", self.graph, "--wave", wid)
+        result = self.cli("--publish-project", self.graph, "--expected-head", self.head)
+        self.assertEqual(
+            [op["key"] for op in result["operations"] if op["action"] == "reopen"],
+            ["E01"],
+        )
+        repo.fetch()
+        with workspace("ACME", repo.files(result["head"], *TRACKED)) as br:
+            row = br.show(uid)
+            self.assertEqual(row["parent"], manifest["bindings"]["W02"])
+            self.assertEqual(row["status"], "deferred")
 
     def test_demo_scope_survives_release(self):
         from publication import encode

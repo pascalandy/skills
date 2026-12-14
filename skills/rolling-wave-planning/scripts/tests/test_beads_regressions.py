@@ -138,6 +138,83 @@ class Migration(unittest.TestCase):
         self.path.write_text(text.replace("- Today:", "- Human: pat\n- Today:", 1))
         self.assertEqual(self.convert()["tasks"]["E04-T01"]["human"], "pat")
 
+    def test_repeated_epic_preserves_counters_and_human_continuation(self):
+        text = self.path.read_text()
+        earlier = (
+            text[: text.index("#### E04-T02")]
+            .replace("W02", "W01")
+            .replace("ready", "draft")
+            .replace("E04-T01", "E04-T09")
+            .replace("State: todo", "State: done")
+            .replace("#41", "#99")
+        )
+        (self.path.parent / "W01-start.md").write_text(earlier)
+        summary = self.root / "01-project.md"
+        summary.write_text(
+            summary.read_text().replace("| W02 |", "| W01 | draft |\n| W02 |")
+        )
+        self.assertEqual(self.convert()["epics"]["E04"]["next"]["task"], 10)
+        human = text[: text.index("### E04:")].replace(
+            "executor: agent", "executor: human"
+        )
+        human += "### E04 (continued from W01)\n- Executor: human\n"
+        human += (
+            text[text.index("#### E04-T01") :]
+            .replace("Executor: agent", "Executor: human", 1)
+            .replace("- Today:", "- Human: pat\n- Today:", 1)
+        )
+        self.path.write_text(human)
+        self.assertEqual(self.convert()["epics"]["E04"]["executor"], "human")
+
+    def test_carried_finding_is_mapped_once_by_exact_issue(self):
+        text = self.path.read_text().replace(
+            "- Today:", "- Fixes finding: #7\n- Today:", 1
+        )
+        self.path.write_text(text)
+        end = text.index("#### E04-T02")
+        (self.path.parent / "W01-start.md").write_text(
+            text[:end]
+            .replace("W02", "W01")
+            .replace("ready", "draft")
+            .replace("State: todo", "State: carried→W02")
+        )
+        summary = self.root / "01-project.md"
+        summary.write_text(
+            summary.read_text().replace("| W02 |", "| W01 | draft |\n| W02 |")
+        )
+        decisions = self.root / "decisions.md"
+        first = decisions.read_text()
+        decisions.write_text(
+            first.replace("French", "Fix #7")
+            + first.replace("D001", "D002").replace("French", "Fix #71")
+        )
+        summary.write_text(summary.read_text().replace("D002", "D003"))
+        g = self.convert()
+        self.assertEqual(list(g["reports"]), ["E04-F01"])
+        self.assertEqual(g["reports"]["E04-F01"]["decision"], "D001")
+
+    def test_completed_human_uses_designated_evidence(self):
+        text = (
+            self.path.read_text()
+            .replace("executor: agent", "executor: human")
+            .replace("Executor: agent", "Executor: human", 2)
+        )
+        self.path.write_text(
+            text.replace("- Today:", "- Human: pat\n- Today:", 1).replace(
+                "State: todo", "State: done", 1
+            )
+        )
+        issue = next(i for i in self.issues if i["number"] == 41)
+        issue.update(
+            state="CLOSED",
+            stateReason="COMPLETED",
+            comments=[{"author": "pat", "date": "today", "body": "approved"}],
+        )
+        self.assertEqual(self.convert(export=True)["tasks"]["E04-T01"]["human"], "pat")
+        issue["comments"][0]["author"] = "someone_else"
+        with self.assertRaisesRegex(ValueError, "completion proof"):
+            self.convert(export=True)
+
     def test_unmapped_lines(self):
         text = self.path.read_text()
         for mark, line in [
@@ -167,10 +244,17 @@ class Migration(unittest.TestCase):
         )
         for labels in ([], ["qa:accepted", "qa:rejected"]):
             qa["labels"] = labels
-            with self.assertRaisesRegex(ValueError, "E04-QA1: missing passing verdict"):
+            with self.assertRaisesRegex(
+                ValueError, "E04-QA1: missing or conflicting verdict"
+            ):
                 self.convert(export=True)
-        qa["labels"] = ["qa:accepted"]
-        self.convert(export=True)
+        for label in ("qa:accepted", "qa:rejected"):
+            qa["labels"] = [label]
+            self.convert(export=True)
+        qa.update(state="open", stateReason="", labels=["qa:rejected", "qa:accepted"])
+        with self.assertRaisesRegex(ValueError, "verdict"):
+            self.convert(export=True)
+        qa.update(state="closed")
         qa.update(labels=[], stateReason="not_planned")
         decisions = self.root / "decisions.md"
         decisions.write_text(
@@ -490,3 +574,97 @@ class HistoricalQA(unittest.TestCase):
             del g["tasks"]["E01-T01"]["fixes"]
             with self.assertRaisesRegex(ValueError, "missing fix"):
                 reconcile_epics(Mock(), g, Mock())
+
+    def test_seeded_rejection_counts_as_published_only(self):
+        from quality import rejection_count
+
+        events = [
+            {
+                "request": {"target": "E01-QA1"},
+                "result": {"kind": "seed", "verdict": "rejected"},
+            }
+        ]
+        self.assertEqual(rejection_count(events, "E01", "verdict"), 1)
+        self.assertEqual(rejection_count(events, "E01", "candidate-qa"), 0)
+
+    def test_old_epic_remains_with_its_work_and_qa_can_continue(self):
+        from beads_projection import intent
+        from project_graph import validate_project
+
+        g = project()
+        w2 = g["waves"][1]
+        w2["epics"] = ["E01"]
+        for o in g["occurrences"]:
+            t = g["tasks"][o["id"]]
+            o.update(
+                state="done", snapshot=deepcopy(t), title=t["title"], revision="a" * 40
+            )
+        self.assertEqual(intent(g, {})["E01"]["parent"], "W01")
+        w2.update(id="W800")
+        self.assertEqual(intent(g, {})["E01"]["parent"], "W01")
+        w2.update(id="W02", status="ready", goal="Continue", exit=["Done"])
+        g["epics"]["E01"].update(exception="Approved split")
+        g["epics"]["E01"]["next"]["qa"] = 3
+        initial = g["tasks"]["E01-QA1"]
+        g["tasks"]["E01-QA2"] = dict(initial, final=True)
+        initial.update(final=False, verifies=["E01-T01"])
+        g["tasks"]["W01-DEMO"]["blocked_by"] = [{"id": "E01-T01", "why": "completed"}]
+        g["tasks"]["W02-DEMO"] = dict(
+            g["tasks"]["W01-DEMO"],
+            blocked_by=[{"id": k, "why": "later"} for k in ["E01-T02", "E01-T03"]],
+        )
+        for o in g["occurrences"]:
+            if o["id"] in ("E01-T02", "E01-T03"):
+                o.update(state="carried", destination="W02")
+        for key in ("E01-T02", "E01-T03", "E01-QA2", "W02-DEMO"):
+            g["occurrences"].append({"id": key, "wave": "W02", "state": "live"})
+        validate_project(g, preparing="W01")
+        g["tasks"]["E01-QA2"]["verifies"] = ["E01-T02", "E01-T03"]
+        with self.assertRaisesRegex(ValueError, "final QA coverage"):
+            validate_project(g, preparing="W01")
+
+    def test_final_qa_in_later_wave_without_carried_task(self):
+        from project_graph import validate_project
+
+        g = project()
+        g["waves"][1]["epics"] = ["E01"]
+        for o in g["occurrences"]:
+            if o["id"].startswith("E01-"):
+                t = g["tasks"][o["id"]]
+                o.update(
+                    state="done",
+                    snapshot=deepcopy(t),
+                    title=t["title"],
+                    revision="a" * 40,
+                )
+        g["epics"]["E01"]["next"]["qa"] += 1
+        initial = g["tasks"]["E01-QA1"]
+        g["tasks"]["E01-QA2"] = dict(initial, replaces="E01-QA1")
+        occurrence = {"id": "E01-QA2", "wave": "W02", "state": "live"}
+        g["occurrences"].append(occurrence)
+        validate_project(g, preparing="W01")
+        del g["tasks"]["E01-QA2"]["replaces"]
+        initial["final"] = False
+        validate_project(g, preparing="W01")
+        g["waves"].append(dict(g["waves"][1], id="W03", slug="later"))
+        g["project"]["next"]["wave"] = 4
+        occurrence["wave"] = "W03"
+        validate_project(g, preparing="W01")
+        for wid, status in (("W03", "dropped"), ("W800", "draft")):
+            g["waves"][-1].update(id=wid, status=status)
+            occurrence["wave"] = wid
+            with self.assertRaisesRegex(ValueError, "final QA coverage"):
+                validate_project(g, preparing="W01")
+
+    def test_numeric_decision_order(self):
+        from project_graph import validate_project
+
+        g = project()
+        g["project"]["next"]["decision"] = 1001
+        g["decisions"].extend(
+            [
+                dict(g["decisions"][0], id="D999"),
+                dict(g["decisions"][0], id="D1000", supersedes="D999"),
+            ]
+        )
+        validate_project(g)

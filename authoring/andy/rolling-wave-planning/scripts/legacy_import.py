@@ -211,6 +211,21 @@ def qa_waiver(g: Data, key: str) -> bool:
     )
 
 
+def historical_verdict(g: Data, key: str, issue: Data) -> str | None:
+    if g["tasks"].get(key, {}).get("kind") != "qa":
+        return None
+    labels = set(issue["labels"]) & legacy.VERDICT_LABELS
+    if issue["state"] == "open":
+        require(labels <= {"qa:rejected"}, f"{key}: invalid open QA verdict")
+    else:
+        require(
+            (len(labels) == 1 and issue["state_reason"] in (None, "completed"))
+            or (not labels and qa_waiver(g, key)),
+            f"{key}: missing or conflicting verdict or scoped PM waiver",
+        )
+    return next((label[3:] for label in labels), None)
+
+
 def read_brief(key: str, b: Data, raw: str, p: Data) -> Data:
     block, errors = legacy.graph_of(key, b)
     require(not errors, f"{key}: {errors}")
@@ -450,16 +465,25 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
                     f"{k}: conflicting issues",
                 )
             if k in epics:
-                if not b["continued"]:
+                previous = g["epics"].get(k)
+                if b["continued"]:
+                    require(previous, f"{file}:{start}: missing original Epic {k}")
+                    if b.get("executor") == "human":
+                        previous["executor"] = "human"
+                else:
                     e = lines(raw)
                     g["epics"][k] = {
                         "title": b["title"],
-                        "executor": b["executor"],
+                        "executor": "human"
+                        if previous and previous["executor"] == "human"
+                        else b["executor"],
                         "full": b["full_check"],
                         "traces": e["Traces"],
                         "problem": e["Problem"],
                         "outcome": e["Outcome"],
-                        "next": {"task": 1, "qa": 1, "finding": 1, "discovery": 1},
+                        "next": previous["next"]
+                        if previous
+                        else {"task": 1, "qa": 1, "finding": 1, "discovery": 1},
                     }
                 continue
             if b.get("executor") == "human":
@@ -491,7 +515,7 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
                 nums[t["kind"]] = max(
                     nums[t["kind"]], int(re.findall(r"\d+$", k)[0]) + 1
                 )
-            if b.get("fix"):
+            if b.get("fix") and not state.startswith("carried"):
                 pending.append(
                     (
                         wid,
@@ -512,7 +536,11 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
         rid = f"{epic}-{'F' if kind == 'finding' else 'X'}{seq[kind]:02}"
         seq[kind] += 1
         refs[rid] = n
-        ds = [d["id"] for d in g["decisions"] if f"#{n}" in d["legacy"]]
+        ds = [
+            d["id"]
+            for d in g["decisions"]
+            if str(n) in legacy.ISSUE_NUMBER.findall(d["legacy"])
+        ]
         require(len(ds) == 1, f"#{n}: require one triage decision")
         report = {
             "origin": k,
@@ -540,20 +568,10 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
         for k, n in refs.items():
             require(n in data["issues"], f"{k}: unresolved #{n}")
             issue = data["issues"][n]
+            verdict = historical_verdict(g, k, issue)
             if issue["state"] == "closed":
-                if g["tasks"].get(k, {}).get("kind") == "qa":
-                    labels = set(issue["labels"]) & legacy.VERDICT_LABELS
-                    require(
-                        (
-                            len(labels) == 1
-                            and labels <= legacy.PASSING_LABELS
-                            and issue["state_reason"] in (None, "completed")
-                        )
-                        or (not labels and qa_waiver(g, k)),
-                        f"{k}: missing passing verdict or scoped PM waiver",
-                    )
-                    if not labels:
-                        continue
+                if g["tasks"].get(k, {}).get("kind") == "qa" and not verdict:
+                    continue
                 if issue["state_reason"] in ("not_planned", "duplicate"):
                     require(
                         any(
@@ -572,7 +590,14 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
                 elif k in g["tasks"]:
                     require(
                         any(pr["merged"] for pr in issue["prs"])
-                        or (issue["comments"] and g["tasks"][k]["kind"] != "task"),
+                        or (issue["comments"] and g["tasks"][k]["kind"] != "task")
+                        or (
+                            g["tasks"][k]["executor"] == "human"
+                            and any(
+                                c["author"] == g["tasks"][k]["human"]
+                                for c in issue["comments"]
+                            )
+                        ),
                         f"{k}: missing completion proof",
                     )
             elif migration["states"].get(k) == "done":

@@ -1,5 +1,6 @@
 """Compare owned Bead fields and typed edges using logical identities."""
 
+import plan_graph as legacy
 from beads_cli import BrFailure, TextRefusal, Workspace
 from project_graph import Data, current, dependencies, require, sha
 from projections import fields
@@ -7,6 +8,14 @@ from projections import fields
 
 def external(g: Data, key: str) -> str:
     return f"rwp:{g['project']['slug']}:{key}"
+
+
+def live_parents(occ: Data, epic: str) -> set[str]:
+    return {
+        o["wave"]
+        for k, o in occ.items()
+        if k.startswith(epic + "-") and o["state"] == "live"
+    }
 
 
 def intent(g: Data, prior: Data) -> Data:
@@ -61,15 +70,19 @@ def intent(g: Data, prior: Data) -> Data:
         )
     occ = current(g)
     for key, e in sorted(g["epics"].items()):
-        parents = [
-            o["wave"]
-            for k, o in occ.items()
-            if k.startswith(key + "-") and o["state"] == "live"
+        memberships = [w for w in g["waves"] if key in w["epics"]]
+        history = {o["wave"] for k, o in occ.items() if k.startswith(key + "-")}
+        live = live_parents(occ, key)
+        actual = [w["id"] for w in memberships if w["id"] in history]
+        planned = [
+            w["id"]
+            for w in memberships
+            if w["status"] != "dropped" and not legacy.PARKED.fullmatch(w["id"])
         ]
         parent = (
-            parents[0]
-            if parents
-            else [w["id"] for w in g["waves"] if key in w["epics"]][-1]
+            next(iter(live))
+            if live
+            else (actual or planned or [memberships[-1]["id"]])[-1]
         )
         node(key, "epic", parent, {k: v for k, v in e.items() if k != "next"})
     for key, t in sorted(g["tasks"].items()):
@@ -148,6 +161,12 @@ def plan_beads_changes(g: Data, prior: Data, inventory: Data) -> list[Data]:
             }
         )
 
+    occ = current(g)
+    ready_waves = {
+        w["id"]
+        for w in g["waves"]
+        if w["status"] == "ready" and not legacy.PARKED.fullmatch(w["id"])
+    }
     ids = {uid: k for k, uid in bindings.items()}
     for key, target in desired.items():
         if key not in owned:
@@ -171,13 +190,29 @@ def plan_beads_changes(g: Data, prior: Data, inventory: Data) -> list[Data]:
             and target["label"] == old["label"],
             f"{key}: managed label or type conflict",
         )
-        for name in ("title", "description", "parent"):
+        fields_to_check = ("title", "description", "parent")
+        if row["status"] == "closed" and any(
+            target[f] != old[f] for f in fields_to_check
+        ):
+            require(
+                old["label"] == "rwp-epic"
+                and target["parent"] in ready_waves
+                and live_parents(occ, key) == {target["parent"]}
+                and any(
+                    k.startswith(key + "-")
+                    and o["state"] == "live"
+                    and actual.get(k, {}).get("status") != "closed"
+                    for k, o in occ.items()
+                ),
+                f"{key}: closed history",
+            )
+            op("reopen", key, "status", "closed", "deferred")
+        for name in fields_to_check:
             observed = row.get(name)
             if name == "parent" and observed:
                 observed = ids.get(observed, observed)
             require(observed == old[name], f"{key}: managed {name} drift")
             if target[name] != observed:
-                require(row["status"] != "closed", f"{key}: closed history")
                 require(
                     name == "title" or not row.get("assignee"),
                     f"{key}: scope claimed by {row.get('assignee')}",
@@ -222,7 +257,7 @@ def plan_beads_changes(g: Data, prior: Data, inventory: Data) -> list[Data]:
                     op("remove", key, dep, old[dep], None)
                 if new:
                     op("add", key, dep, None, new)
-    order = ["create", "patch", "remove", "add"]
+    order = ["reopen", "create", "patch", "remove", "add"]
     return sorted(ops, key=lambda op: order.index(op["action"]))
 
 
@@ -323,7 +358,10 @@ def apply_beads_changes(
     bindings = dict(prior.get("bindings", {}))
     for op in ops:
         action, key, name, value = (op[x] for x in ("action", "key", "field", "after"))
-        if action == "create":
+        if action == "reopen":
+            br.call("reopen", bindings[key], key=key)
+            update(br, bindings[key], "--status", "deferred")
+        elif action == "create":
             bindings[key] = create_node(br, g, key, value, bindings)
         elif action == "patch":
             if name == "description":

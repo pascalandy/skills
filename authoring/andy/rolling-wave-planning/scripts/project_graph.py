@@ -368,7 +368,7 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
                     tasks[dep]["executor"] == "human", f"{key}: human waits on agent"
                 )
         blockers[key] = deps
-    successor_map(g)
+    successors = successor_map(g)
     for k, t in tasks.items():
         if "fixes" in t:
             require(
@@ -392,7 +392,7 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
         require(set(d["targets"]) <= all_ids, f"{k}: dangling targets")
         if "supersedes" in d:
             require(
-                d["supersedes"] in decisions and d["supersedes"] < k,
+                d["supersedes"] in decisions and int(d["supersedes"][1:]) < int(k[1:]),
                 f"{k}: invalid predecessor",
             )
     require(not set(p["retired"]).intersection(all_ids), "retired identity reused")
@@ -449,18 +449,27 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
         for e in w["epics"]:
             members = {k for k in ordinary if k.startswith(e + "-")}
             qa = [tasks[k] for k in local if k.startswith(e + "-QA")]
-            replaced = {t.get("replaces") for t in qa}
             if key == preparing:
                 require(
                     3 <= len(members) <= min(policy["max_tasks"], 8)
                     or epics[e].get("exception"),
                     f"{e}: task limit needs exception",
                 )
+                coverage_waves = {key} | {
+                    wid
+                    for wid in membership[e]
+                    if positions[wid] > positions[key]
+                    and waves[wid]["status"] in ("draft", "ready")
+                    and not legacy.PARKED.fullmatch(wid)
+                }
                 require(
                     any(
                         tasks[k]["final"] and members <= set(tasks[k]["verifies"])
-                        for k in local
-                        if k.startswith(e + "-QA") and k not in replaced
+                        for k, o in occ.items()
+                        if k.startswith(e + "-QA")
+                        and k not in successors
+                        and o["state"] != "dropped"
+                        and o["wave"] in coverage_waves
                     )
                     or (not qa and epics[e].get("exception")),
                     f"{e}: missing final QA coverage",
