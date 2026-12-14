@@ -186,7 +186,7 @@ def plan_beads_changes(g: Data, prior: Data, inventory: Data) -> list[Data]:
                     require(
                         old["label"] == "rwp-epic"
                         and not any(
-                            r.get("assignee")
+                            r.get("assignee") and r["status"] != "closed"
                             for k, r in actual.items()
                             if k.startswith(key + "-")
                         ),

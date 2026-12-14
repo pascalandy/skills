@@ -140,7 +140,10 @@ def wave_input(g: Data, w: Data) -> str:
         },
         occ,
         {i: g["tasks"][i] for i in ids},
-        {e: g["epics"][e] for e in w["epics"]},
+        {
+            e: {k: v for k, v in g["epics"][e].items() if k != "next"}
+            for e in w["epics"]
+        },
         [d for d in g["decisions"] if targets.intersection(d["targets"])],
         {k: v for k, v in g["reports"].items() if v["wave"] == w["id"]},
     ]
@@ -172,6 +175,27 @@ def counters(g: Data) -> Data:
         if t["kind"] == "task":
             counts[k + "-S"] = t["next_step"]
     return counts
+
+
+def successor_map(g: Data) -> Data:
+    out = {}
+    for k, t in g["tasks"].items():
+        if "replaces" not in t:
+            continue
+        prev = t["replaces"]
+        require(
+            prev in g["tasks"]
+            and prev.startswith(k.split("-")[0] + "-QA")
+            and int(prev.split("QA")[1]) < int(k.split("QA")[1])
+            and prev not in out,
+            f"{k}: invalid QA successor",
+        )
+        require(
+            not any(prev in dependencies(b) for b in g["tasks"].values()),
+            f"{prev}: rewrite all consumers to {k}",
+        )
+        out[prev] = k
+    return out
 
 
 def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]]:
@@ -321,6 +345,7 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
                     tasks[dep]["executor"] == "human", f"{key}: human waits on agent"
                 )
         blockers[key] = deps
+    successor_map(g)
     for k, r in g["reports"].items():
         prefix = "F" if r["kind"] == "finding" else "X"
         require(

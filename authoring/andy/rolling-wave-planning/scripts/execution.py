@@ -159,6 +159,12 @@ def holds_for(g: Data, rows: Data) -> Data:
                 if (
                     occ[dep]["state"] == "dropped"
                     or outcome.get("kind") == "drop"
+                    or (
+                        rows[dep]["status"] == "closed"
+                        and g["tasks"][dep]["kind"] == "qa"
+                        and outcome.get("kind") != "waive"
+                        and outcome.get("verdict") not in legacy.PASSING
+                    )
                     or outcome.get("verdict") == "rejected"
                 ):
                     reasons.append("outcome " + dep)
@@ -300,7 +306,8 @@ def claim(
 
 def release(br: Workspace, row: Data, proof: Data, owner: Data) -> None:
     require(
-        proof["session"] == owner["session"]
+        row["status"] == "in_progress"
+        and proof["session"] == owner["session"]
         and proof["terminal"] is True
         and proof["watches_released"] is True
         and proof["transfer"] == "none"
