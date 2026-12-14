@@ -235,7 +235,7 @@ BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
 BRIGADE_MODELS = "authoring/andy/brigade-mode/scripts/tests/model"
 BRIGADE_SCRIPTS = "authoring/andy/brigade-mode/scripts"
 # Each tool of brigade-mode's scripts/ folder, tested by tests/test_<stem>.py
-BRIGADE_TOOLS = ("watch", "check_refusals")
+BRIGADE_TOOLS = ("watch", "check_refusals", "progress")
 # Keep this pin equal to the dependency of brigade-mode's watch.py
 TOMLKIT = "tomlkit==0.15.3"
 # Keep this pin equal to the dependency of brigade-mode's check_refusals.py

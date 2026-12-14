@@ -1,0 +1,133 @@
+[[mutation]]
+scenario = "Progress.recovery"
+off = ["RCompareOnWake"]
+breaks = "Converges"
+seed = "e6bc6d0e802c7b744e854b9195258abf25c0d301, sop/head-chef.md:46-55,61"
+
+[[mutation]]
+scenario = "Progress.recovery"
+off = ["RSkipEqual"]
+breaks = "RenamesStop"
+
+[[mutation]]
+scenario = "Progress.race"
+off = ["RReadback"]
+breaks = "Converges"
+
+[[mutation]]
+scenario = "Progress.race"
+off = ["RFull"]
+breaks = "ProjectionMatchesProof"
+
+[[mutation]]
+scenario = "Progress.race"
+off = ["RSignoff"]
+breaks = "ProjectionMatchesProof"
+
+[[mutation]]
+scenario = "Progress.race"
+off = ["RPublished"]
+breaks = "ProjectionMatchesProof"
+
+[[mutation]]
+scenario = "Progress.race"
+off = ["RIntegration"]
+breaks = "ProjectionMatchesProof"
+
+[[mutation]]
+scenario = "Progress.race"
+off = ["RCurrent"]
+breaks = "ProjectionMatchesProof"
+
+[[mutation]]
+scenario = "Progress.race"
+off = ["RTasks"]
+breaks = "ProjectionMatchesProof"
+
+[[mutation]]
+scenario = "Progress.race"
+off = ["ROpenEpic"]
+breaks = "ProjectionMatchesProof"
+
+[[reach]]
+scenario = "Progress.race"
+rule = "NotRecoveryCut"
+
+[[reach]]
+scenario = "Progress.recovery"
+rule = "NotResumed"
+
+[[reach]]
+scenario = "Progress.race"
+rule = "NotReorderedDuplicate"
+
+[[reach]]
+scenario = "Progress.race"
+rule = "NotAddedWork"
+
+[[reach]]
+scenario = "Progress.race"
+rule = "NotReproved"
+
+[[reach]]
+scenario = "Progress.race"
+rule = "NotLateOverwrite"
+
+[[reach]]
+scenario = "Progress.race"
+rule = "NotRepaired"
+
+[[anchor]]
+rule = "RCompareOnWake"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "on every wake, including one with no new report."
+
+[[anchor]]
+rule = "RCompareOnWake"
+file = "playbooks/nachos/sop/progress.md"
+text = "Read the actual T3 title."
+
+[[anchor]]
+rule = "RReadback"
+file = "playbooks/nachos/sop/progress.md"
+text = "and read it back."
+
+[[anchor]]
+rule = "RSkipEqual"
+file = "scripts/progress.py"
+text = '"rename": title != observed'
+
+[[anchor]]
+rule = "RCurrent"
+file = "playbooks/nachos/sop/progress.md"
+text = "Withdraw affected evidence on any scope, candidate or verdict change"
+
+[[anchor]]
+rule = "ROpenEpic"
+file = "playbooks/nachos/sop/progress.md"
+text = "an open Epic issue, completed tasks and a published"
+
+[[anchor]]
+rule = "RTasks"
+file = "playbooks/nachos/sop/cook-closing.md"
+text = "Each task is complete or dropped."
+
+[[anchor]]
+rule = "RPublished"
+file = "playbooks/nachos/sop/progress.md"
+text = "List every verified published QA ID"
+
+[[anchor]]
+rule = "RFull"
+file = "scripts/progress.py"
+text = '("full", "passed")'
+
+[[anchor]]
+rule = "RSignoff"
+file = "scripts/progress.py"
+text = '("signoff", "passed")'
+
+[[anchor]]
+rule = "RIntegration"
+file = "scripts/progress.py"
+text = '("integration", "verified")'

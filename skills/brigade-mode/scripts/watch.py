@@ -5,10 +5,10 @@
 # [tool.uv]
 # exclude-newer = "1 week"
 # ///
-"""Update a slot or transfer a Cook's ownership in a Head Chef's watch.toml.
+"""Manage Cook ownership and project the Head Chef's title from wave evidence.
 
 The current record has no `replacedBy`. A `handoffAttempt` on that record
-freezes the slot until `bind` installs its successor. Each command holds
+freezes the slot until `bind` installs its successor. Each write holds
 an exclusive lock on the sibling `<file>.lock` across the whole read, edit and
 write, so parallel writers never lose an update, and replaces the file through
 a temporary file in the same folder. A refusal leaves the file byte-identical.
@@ -391,6 +391,7 @@ COMMANDS = {
     "set": "set fields of the current record of one slot",
     "handoff": "reserve a Cook slot after its owner has stopped",
     "bind": "record the one successor launched for a pending hand-off",
+    "progress": "derive the expected Head Chef title from verified wave evidence",
 }
 POLL = 0.05
 
@@ -436,6 +437,8 @@ def assignment(text: str) -> tuple[str, str]:
         raise argparse.ArgumentTypeError(
             "the slot key names the record; register a new record instead of renaming one"
         )
+    if key in {"displayedCompleted", "displayEvidence"}:
+        raise argparse.ArgumentTypeError("derive the title with watch.py progress")
     return key, value
 
 
@@ -825,6 +828,20 @@ def sync_folder(folder: Path) -> None:
         os.close(descriptor)
 
 
+def execute(args: argparse.Namespace) -> dict[str, Any]:
+    if args.command == "progress":
+        from progress import progress
+
+        registry = Path(args.file)
+        try:
+            return progress(tomllib.loads(read(registry)), args.manifest, args.observed)
+        except ValueError as error:
+            raise ScriptError(
+                f"{error}. Refresh the registry and evidence, then retry"
+            ) from None
+    return update(args)
+
+
 def update(args: argparse.Namespace) -> dict[str, Any]:
     for option in ("owner", "thread", "attempt"):
         value = getattr(args, option, None)
@@ -868,7 +885,7 @@ def update(args: argparse.Namespace) -> dict[str, Any]:
 def build() -> Parser:
     parser = Parser(
         prog=PROG,
-        description="Update a slot or transfer Cook ownership in watch.toml under a lock.",
+        description="Manage Cook ownership and derive Head Chef progress from verified evidence.",
         epilog=EPILOG,
         exit_codes=EXIT_CODES,
     )
@@ -881,7 +898,24 @@ def build() -> Parser:
             epilog=EPILOG,
             exit_codes=EXIT_CODES,
         )
-        command.add_argument("file", help="the watch.toml file to edit in place")
+        command.add_argument("file", help="the run's watch.toml file")
+        if name == "progress":
+            command.add_argument(
+                "manifest",
+                type=Path,
+                help="JSON manifest of graphs, issues and evidence",
+            )
+            command.add_argument(
+                "--observed", required=True, help="current Head Chef title from T3"
+            )
+            command.epilog = (
+                "Read only. Refresh the inputs after a change. Compare title and blocked before renaming.\n"
+                "See playbooks/nachos/sop/progress.md for the manifest.\n\n"
+                "examples:\n"
+                "  uv run scripts/watch.py progress watch.toml proof.json --observed 'Head Chef abcd 0/2 epics'\n"
+                "  uv run scripts/watch.py progress watch.toml proof.json --observed 'Head Chef abcd 1/2 epics'"
+            )
+            continue
         command.add_argument("slot", help="the logical slot, such as cook-2.1 or qa-7")
         if name == "set":
             command.add_argument(
@@ -948,7 +982,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "help": f"{PROG} --help",
             },
         )
-    return run_script(parser, update, argv, debug="WATCH_DEBUG")
+    return run_script(parser, execute, argv, debug="WATCH_DEBUG")
 
 
 if __name__ == "__main__":
