@@ -216,7 +216,9 @@ def successor_map(g: Data) -> Data:
     return out
 
 
-def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]]:
+def validate_project(
+    g: Data, *, preparing: str | None = None, published: bool = False
+) -> list[list[str]]:
     # Earlier compatible graphs must still satisfy every current structural rule.
     version = g.get("schema_version") if isinstance(g, dict) else None
     installed = legacy.release()
@@ -447,7 +449,8 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
         local = [
             i for i, o in occ.items() if o["wave"] == key and o["state"] != "dropped"
         ]
-        if w["status"] == "dropped":
+        # Older publications with stranded work must remain readable for repair.
+        if w["status"] == "dropped" and not published:
             for k in local:
                 require(
                     occ[k]["state"] != "live",

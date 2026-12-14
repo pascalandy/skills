@@ -1732,6 +1732,34 @@ class Live(unittest.TestCase):
         self.assertIn(finding + " finding", result["closure"]["E01"])
         self.assertEqual(result["ready"], ["W01-DEMO"])
 
+    def test_drop_wave_requires_dispositions_before_publication(self):
+        self.start()
+        g = json.loads(self.graph.read_bytes())
+        g["waves"][0]["active"] = False
+        self.graph.write_text(json.dumps(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        head = self.cli("--publish-project", self.graph, "--expected-head", self.head)[
+            "head"
+        ]
+        pin = ("--expected-head", head)
+        g = json.loads(self.graph.read_bytes())
+        for wave in g["waves"]:
+            wave["status"] = "dropped"
+        self.graph.write_text(json.dumps(g))
+        self.cli("--publish-project", self.graph, *pin, fail="W01: resolve live item")
+        self.assertEqual(self.cli("--route-project", self.root)["head"], head)
+
+        for item in g["occurrences"]:
+            item.update(state="dropped", reason="Scope cancelled")
+        self.graph.write_text(json.dumps(g))
+        result = self.cli("--publish-project", self.graph, *pin)
+        self.assertTrue(result["complete"])
+        self.assertTrue(
+            self.cli("--project-next", self.graph, "--expected-head", result["head"])[
+                "complete"
+            ]
+        )
+
     def test_dropped_epic_and_continuation(self):
         from beads_cli import workspace
         from beads_projection import apply_beads_changes, execution_snapshot

@@ -15,6 +15,7 @@ class Planning(unittest.TestCase):
 
         g = project()
         g["waves"][0].update(status="dropped", active=False)
+        validate_project(g, published=True)  # Previously accepted, still readable.
         for item in g["occurrences"]:
             item.update(state="dropped", reason="Scope cancelled")
         validate_project(g)
@@ -538,6 +539,16 @@ class Scheduling(unittest.TestCase):
             rows["E01"]["status"] = "deferred"
             self.assertFalse(inventory(g, rows, {"ready": []})["complete"])
             rows["E01"]["status"] = "closed"
+
+        # Membership alone is inert. Actual work still has to close in Beads.
+        g["waves"][0]["status"] = "dropped"
+        g["reports"]["E01-F01"] = {"kind": "finding"}
+        rows["E01-F01"] = {"status": "closed"}
+        for k in [*g["tasks"], "E01-F01"]:
+            with self.subTest(item=k):
+                rows[k]["status"] = "deferred"
+                self.assertFalse(inventory(g, rows, {"ready": []})["complete"])
+                rows[k]["status"] = "closed"
 
 
 class HistoricalQA(unittest.TestCase):

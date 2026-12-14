@@ -99,6 +99,8 @@ Follow Procedure B on a validated Wave when all remaining implementation and dem
 
 Freeze writers on drift or uncertain delivery. Check the remote ref, complete manifest, approved graph, export and event keys in a clean checkout. Reconcile pending claims and later work first. Discard only an unpublished candidate. Preserve newer evidence separately and recover forward through review. Never force a ref, close, claim or import. An empty frontier alone never proves completion.
 
+Before dropping an inactive Wave, resolve each live occurrence. Record completed work as `done`, carry eligible work forward or mark cancelled work `dropped` with a reason. A demo cannot carry. If an older publication left live work in a dropped Wave, inspect the holds with `--project-next` and publish the corrected occurrences. Empty Epic membership in a parked or dropped Wave does not prevent completion. Open Tasks, QA, demos and reports do.
+
 To return to legacy mode, stop dispatch and finish or release every active assignment. Freeze and archive the exact plan ref, export, registry and legacy sources. Keep the ref frozen throughout recovery.
 
 1. Read the `RWP ` comments in the archived Beads export in increasing `seq` order. Reconcile each non-seed request with the restored plan and issue history, including steps, ownership changes, verdicts and delivery evidence. Preserve task IDs and completed or dropped work. Review the content of the evidence separately from the key list

@@ -419,7 +419,9 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
         and not pending
         and not taken
         and not triage
-        and all(rows[k]["status"] == "closed" for k in epics),
+        and all(
+            rows[k]["status"] == "closed" for k in epics.union(g["tasks"], g["reports"])
+        ),
     }
 
 
@@ -622,7 +624,7 @@ def run_locked(args: argparse.Namespace) -> Data:
         if backend == "beads":
             require(repo.head != ABSENT, "plan ref absent, hold dispatch")
             graph, manifest = verify_pair(repo.files(repo.head, "plan", ".beads"))
-            validate_project(graph)
+            validate_project(graph, published=True)
             require(
                 sha(repo.files(repo.default, BUSINESS)[BUSINESS])
                 == manifest["source_sha256"],
@@ -644,7 +646,8 @@ def run_locked(args: argparse.Namespace) -> Data:
     )
     root = path.parents[1]
     g = parse(path.read_bytes())
-    validate_project(g)
+    reading = mode in ("project-ready", "project-next", "project-hitl")
+    validate_project(g, published=reading)
     if mode in ("prepare-project", "revalidate-project"):
         if not args.wave:
             raise legacy.UsageError("select --wave ID")
@@ -700,7 +703,6 @@ def run_locked(args: argparse.Namespace) -> Data:
         )
         if accepted and mode == "stage-project":
             return accepted
-    reading = mode in ("project-ready", "project-next", "project-hitl")
     request: Data = {}
     if not planning and not reading:
         request = parse(
@@ -732,7 +734,7 @@ def run_locked(args: argparse.Namespace) -> Data:
     files = None
     if not bootstrap and MANIFEST in previous:
         old, prior = verify_pair(previous)
-        validate_project(old)
+        validate_project(old, published=True)
         # A lost reply leaves a clean checkout at the request's previous revision.
         pinned = (
             request
