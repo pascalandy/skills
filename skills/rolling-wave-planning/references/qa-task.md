@@ -1,5 +1,7 @@
 # QA task
 
+For an opted-in project use [Planning with Beads](beads.md) for every read, claim, update and publication. Apply the content and verification rules here. All GitHub issue operations and direct Markdown edits below are legacy only.
+
 Read this file when you run a QA task.
 If the PM starts you only to check `qa-recheck` findings again, use [QA task execution](#qa-task-execution). Do steps 1 and 5, then step 11. Do step 10 for those findings and their evidence, then steps 12 and 13 for cleanup, the PM report and run-record handoff. Keep the original QA issue's verdict and state.
 

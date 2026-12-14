@@ -515,6 +515,41 @@ class Adaptor(unittest.TestCase):
                 write_views(root, views, prior)
             self.assertEqual((root / name).read_bytes(), b"edited")
 
+    def test_adaptor_nachos(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args: str) -> None:
+                subprocess.run(
+                    ["git", *args],
+                    cwd=root,
+                    check=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+
+            git("init", "-q", "-b", "main")
+            git("init", "--bare", "-q", "-b", "main", "origin.git")
+            git("remote", "add", "origin", str(root / "origin.git"))
+            git(
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.org",
+                "commit",
+                "--allow-empty",
+                "-qm",
+                "seed",
+            )
+            git("push", "origin", "main")
+            route = run_script("--route-project", str(root))
+            self.assertEqual(json.loads(route.stdout)["backend"], "legacy")
+            git("push", "origin", "HEAD:refs/heads/rwp/ACME")
+            route = run_script("--route-project", str(root))
+            self.assertEqual(route.returncode, 1)
+            self.assertEqual(route.stdout, "")
+            self.assertIn("mixed backend", route.stderr)
+
 
 class PlanGraph(unittest.TestCase):
     def setUp(self):

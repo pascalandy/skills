@@ -1,5 +1,7 @@
 # Wave file
 
+For an opted-in project use [Planning with Beads](beads.md) for every read, claim, update and publication. Apply the content and verification rules here. All GitHub issue operations and direct Markdown edits below are legacy only.
+
 Read this file before you write a file in `plan/waves/`, a task brief, a QA brief or a demo brief.
 
 ## Verification scope

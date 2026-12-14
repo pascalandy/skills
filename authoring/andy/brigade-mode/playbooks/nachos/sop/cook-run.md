@@ -1,5 +1,7 @@
 # cook-run
 
+Apply [Backend before launch or resume](../nachos.md#backend-before-launch-or-resume) first. On Beads skip every GitHub issue and Markdown sync step below. Require the accepted claim, public brief, permanent ID, repository instructions and pinned revision from Head Chef. Use the supplied PR body links. Send ordered step commits, discoveries, holds and delivery proof to Head Chef. Keep the demo scope at claim and report later changes separately.
+
 Follow Implement, Docs, Epic Check hand-off, then Proof and [cook-closing](cook-closing.md). Run Fix, Changed scope, QA findings or Stop when their trigger arrives. Report to Head Chef with `t3_thread_send`. Apply [Statuses, Messages and Decisions](../nachos.md#statuses) at phase entry and turn end.
 
 ## Solo recipe

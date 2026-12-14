@@ -1,5 +1,7 @@
 # GitHub sync
 
+For an opted-in project use [Planning with Beads](beads.md) for every read, claim, update and publication. Apply the content and verification rules here. All GitHub issue operations and direct Markdown edits below are legacy only.
+
 Read this file before you write the plan to GitHub or read issue states from GitHub.
 
 ## Prerequisites

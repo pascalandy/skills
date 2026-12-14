@@ -1,5 +1,7 @@
 # State machines
 
+For an opted-in project use [Planning with Beads](beads.md) for every read, claim, update and publication. Apply the content and verification rules here. All GitHub issue operations and direct Markdown edits below are legacy only.
+
 Read this file before you change the state of a wave, a task, a QA task, a finding or an epic, before you close or open an issue of the plan, and before you write the implementation instructions that tell an executor when a task can start.
 
 ## Contents

@@ -4,6 +4,12 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 
 # CU1. Batches under one Head Chef
 
+## Backend before launch or resume
+
+Head Chef runs Rolling Wave Planning’s backend procedure in its `references/beads.md` in each project before any issue calls. Require the matching Brigade release. Record backend, default SHA, plan ref and accepted SHA in the run registry and all briefs. Stop on missing access, ambiguous state or stale evidence.
+
+On Beads this rule overrides every SOP, permission, launch, triage and closure instruction that names a GitHub issue, issue list, label or local plan edit. Head Chef alone publishes planning and execution data, restricted to the graph, its generated views, manifest and managed Beads export on the plan ref. Read all plan data from that pinned revision. Use the default branch for code. Preserve PR review, signoff, proof, QA independence and PM gates. No issue fallback. On confirmed legacy projects retain the existing issue and demo launch commands.
+
 ## Vocabulary
 
 - **SOP**: a role's procedure in `sop/`

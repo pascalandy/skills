@@ -284,3 +284,52 @@ DemoLaunchCheck.TestCase.settings = settings(
     max_examples=20, stateful_step_count=6, deadline=None, database=None
 )
 test_the_demo_launch_check_follows_the_committed_plan = DemoLaunchCheck.TestCase
+
+
+def test_beads_demo_uses_the_accepted_plan_before_issue_access(tmp_path: Path) -> None:
+    """No fallback to issue reads while an opted-in plan is incomplete."""
+    import os
+
+    def git(*args: str) -> None:
+        subprocess.run(
+            ["git", *args], cwd=tmp_path, check=True, capture_output=True, timeout=10
+        )
+
+    git("init", "-q", "-b", "main")
+    git("init", "--bare", "-q", "-b", "main", "origin.git")
+    git("remote", "add", "origin", str(tmp_path / "origin.git"))
+    marker = {
+        "backend": "beads",
+        "project": "ACME",
+        "plan_ref": "refs/heads/rwp/ACME",
+        "minimum_reader": "5.0.0",
+    }
+    (tmp_path / ".rwp.json").write_text(json.dumps(marker))
+    git("add", ".rwp.json")
+    git(
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.org",
+        "commit",
+        "-qm",
+        "opt in",
+    )
+    git("push", "origin", "main")
+    recorder = tmp_path / "gh"
+    recorder.write_text("#!/bin/sh\necho called >> provider.log\nexit 1\n")
+    recorder.chmod(0o700)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--route-project", str(tmp_path)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+        env={**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"]},
+    )
+    assert result.returncode == 1 and not result.stdout
+    assert "hold dispatch" in result.stderr
+    assert not (tmp_path / "provider.log").exists()
+    route = Path(__file__).resolve().parents[2] / "playbooks/nachos/sop/head-chef.md"
+    assert "--project-ready" in route.read_text()

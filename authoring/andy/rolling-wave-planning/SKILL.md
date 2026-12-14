@@ -7,7 +7,7 @@ version: "5.0.0"
 
 # Rolling Wave Planning
 
-This skill turns a large business case into a plan that coding agents execute one task at a time.
+Before launch, resume or issue access, follow [Choose the backend first](references/beads.md#choose-the-backend-first). For Beads use that page throughout. It replaces all Markdown edits and GitHub issue steps below. A failed route check holds work.
 Capture an idea as a `draft`. When the PM asks to plan a wave, make it `ready` for implementation, wherever it sits in the queue. Use the decisions already made in the discussion.
 
 ## Actors

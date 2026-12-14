@@ -1,5 +1,7 @@
 # Planning
 
+Apply [Backend before launch or resume](../nachos.md#backend-before-launch-or-resume) first. On Beads skip every GitHub issue and Markdown sync step below. Use the graph-first conversation and Nachos review in Rolling Wave Planning’s Beads procedure. Stage from the pinned plan ref. Apply Plan reviews 1 then 2 and all merge gates against that ref. Verify the merged tree with `--publish-project` before returning the accepted revision. Stop on a pending or changed candidate. Use this path for the trimmed demo too.
+
 Head Chef runs this procedure in the existing thread. Load 🧰 rolling-wave-planning as Coordinator. Use [Planning](head-chef.md#planning) for triggers, inputs and recovery. Keep one writer per repository. Only plan changes under `plan/` and their PRs are yours. Leave product decisions with Pascal and implementation with Cooks.
 
 ## Prepare

@@ -1,5 +1,7 @@
 # cook-closing
 
+Apply [Backend before launch or resume](../nachos.md#backend-before-launch-or-resume) first. On Beads skip every GitHub issue and Markdown sync step below. Send Head Chef the reviewed and landed revisions and any record PR evidence. Epic Check verifies every E2 condition in the accepted snapshot and requests reconciliation through Head Chef. Count closure only after published readback. Keep a waiting record open.
+
 Apply [Statuses, Messages and Decisions](../nachos.md#statuses) at phase entry and turn end. Keep frozen heads and stack diff per approval.
 
 ## Merge gate and merge

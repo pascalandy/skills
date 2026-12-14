@@ -1,5 +1,7 @@
 # Demo task
 
+For an opted-in project use [Planning with Beads](beads.md) for every read, claim, update and publication. Apply the content and verification rules here. All GitHub issue operations and direct Markdown edits below are legacy only.
+
 Read this file when you do a demo task. The demo tells the PM what to watch: what the wave changed for a user, or that it changed nothing that a user can see. The demo tests nothing.
 
 1. Read the demo brief, the wave file and the `## Demo` section of `plan/qa.md`

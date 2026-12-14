@@ -1,0 +1,77 @@
+# Planning with Beads
+
+## Choose the backend first
+
+Use the installed `scripts/plan_graph.py` with `uv run`. Read its `--help` for inputs. Before launch, resume, triage, planning or issue access, run `--route-project <repository-root>`. This reads the fetched default branch and the project ref. Pin both returned SHAs. A local Markdown file or SQLite database cannot select the backend.
+
+- On `legacy`, use the existing Markdown and GitHub issue procedures. Keep 5.x receipts until preparation or revalidation
+- On `beads`, follow this page for every role. It replaces Markdown edits, issue calls, labels, hand-off commands and sync steps everywhere in the skill. Keep the planning checks, PM decisions, independence, review gates, delivery rules and evidence requirements
+- On error, stop dispatch and writes. Report the last accepted SHA, conflicting paths or IDs and missing proof. Resolve access, mismatched releases, pending review or missing history first. Never fall back to GitHub issues. An initial reservation or missing publication permits only the approved bootstrap procedure below
+
+## Opt in one project
+
+Support requires Git, uv and the tested Linux amd64 `br 0.7.6` binary from [beads_rust](https://github.com/Dicklesworthstone/beads_rust/releases/tag/v0.7.6). Verify the release archive and `br --version`. Remove inherited Beads overrides. Rehearse in a disposable repository first. Run the paired release check as in [versions](versions.md). Preview and legacy maintenance work without br.
+
+1. Select one Coordinator. Freeze old writers and launchers. Archive the last legacy plan, complete issue history and dated provider export outside the project. Reconcile active assignments before conversion. Work on a copy
+2. Run `--import-legacy legacy/plan --output candidate --issue-export evidence/issues.json`. Use the supplied directory only as input. Resolve every unmapped line, missing approval or ambiguous issue in a reviewed copy. Compare original prose, receipts, counters, decisions, links and every disposition with the report and `migration.source`. A preview without required history is permanently offline. Repeat conversion with complete evidence. Never commit the raw provider export
+3. For a new project, use the [project schema](project-graph.schema.json). Choose an immutable uppercase project slug and repository. Record the reviewed business case byte digest in `project.source_sha256`. Use empty arrays or maps where the schema permits them. Keep unknown history null. The [public ACME fixture](../scripts/tests/test_plan_graph.py) shows the complete shape in `project()`
+4. Through a reviewed default-branch PR, retain `plan/00-business-case.md`, retire legacy execution inputs and add a pointer like this. Set workflow to `nachos` for a Brigade run. Reserve the named branch for the Coordinator
+
+```json
+{"backend":"beads","project":"ACME","plan_ref":"refs/heads/rwp/ACME","minimum_reader":"6.0.0","workflow":"standalone"}
+```
+
+5. In a clean worktree at the default SHA place only the candidate graph at `plan/project.graph.json`. Prepare the ready waves. Publish with `--expected-head absent`, including the same historical export for the first migration. In Nachos use the staging procedure below. A pointer by itself never authorizes execution
+
+The export is a UTF-8 object containing `repository`, full commit `head`, `complete: true` and `issues`. Include open and closed issues with integer number, title, body, state, state_reason, labels, assignees, comments (author, date, body) and prs (repository, number, head, merged SHA or null, URL in `url`). Review every field for public use before migration. A duplicate or not-planned closure needs a disposition and cannot prove delivery.
+
+## Revise the plan in conversation
+
+1. Pin the accepted plan in its own clean worktree. Read the graph and `--project-hitl`, `--project-next` and `--project-ready` with that graph and `--expected-head` at the same SHA. Use the current default branch for implementation. Treat the projected Markdown and dependency indexes as read-only. Preserve claims, historical occurrences, accepted decisions and counters
+2. Translate the PM's request into a small change to the graph. For “change the wording for next time”, edit the draft goal, retain its slug and add a new Decision only if a choice changed. Show the exact scope, affected IDs and blockers, obtain checkpoint approval and retain the reason. For a new idea append an inactive draft and stop after publication. Keep the active Wave first among open non-parked rows
+3. Write complete self-contained briefs from [wave file](wave-file.md). Keep dependency reasons and checks verbatim. Use one current occurrence per Task, QA or demo. For carry, stop work, preserve the outgoing title, snapshot, revision and destination, and place the same ID in the receiving Wave. Keep one live Epic parent. Trim the old demo and publish before evaluating it. A change of Epic requires a reasoned drop and a new ID. Rewire all references. Keep retired IDs and increase scoped counters
+4. Reconcile a changed business case only from reviewed default-branch bytes. Copy that file alone, update its digest and review affected work. Recheck the whole plan. Run `--prepare-project` for changed planning or `--revalidate-project` to renew validation only, with the graph and one `--wave`. Repeat for affected ready Waves. An execution event never renews validation
+5. Use `--preview-project` with a separate empty output folder for unverified prose. Use `--publish-project` with the pinned head and `--dry-run` to examine operations. Never promote preview files. For a refused shorter description, inspect the exact UTF-8 before and after strings. Obtain an accepted Decision targeting only that ID with `field` equal to `description` and exact `before_sha256` and `after_sha256`. Stop the old assignment before changing its scope
+6. After standalone PM approval publish the reviewed graph against the pinned head. For Nachos use the gates below. Read back a fresh copy of the accepted revision, announce its SHA, Wave, current validation and `agent_ready` to the executors. Hand off only IDs in the reconciled frontier after published assignment. If the head changes, fetch and repeat from step 1
+
+## Nachos review
+
+Head Chef is the only Coordinator. Use the protected registry below. First use `--stage-project` with expected head `absent` to reserve a non-executable baseline, then stage against that returned SHA. For later plans stage against the accepted plan SHA. Open a PR from the returned review branch to the named plan ref. Hold all writers. Apply Plan review 1 then 2, signoff, Checks, Judgment and repository merge rules. On substantive drift abandon the pending candidate only after checking the remote outcome, retain the rejected review record outside the project and repeat review on the new tree.
+
+Record the verified provider receipt in `plan_review` with the candidate SHA, merged `head`, ordered `reviews` array [1, 2] and true booleans `signoff`, `checks`, `judgment` and `merged`. In the fresh merged worktree run `--publish-project` against that merged SHA. This checks the reserved base, graph and exact tree, then records acceptance in the adjacent private review file. It cannot merge or bypass review. Keep that file with the run registry across sessions.
+
+## Assign and record
+
+Use `RWP_REGISTRY` only in the trusted Coordinator process. Set it to the real absolute path of an owner-only JSON file outside the worktree in a protected directory. Keep both the registry and its JSONL session log mode 0600. The Coordinator authenticates the orchestrator and provider records independently before writing them. Never accept paths, identities, approvals or receipts from the proposed executor. Protect this process as the sole holder of push authority. A local file cannot authenticate its own author.
+
+- Include `project`, `coordinator`, absolute `session_log`, `sessions` and `proofs`. Key sessions by executor. Each value gives the orchestrator session `id`, `live`, `target` and unique `request` key
+- Run declared needs only as the authorized executor in its environment. Write one JSONL object per check with evidence key in `evidence`, executor, session, request, target, head, check and integer exit. Never put secrets in a check or run it from the publisher
+- Pipe one claim to `--claim-project` with the graph, pinned head and trusted `--session-log`. Use the full actual head instead of SHA. Supply an empty list when there are no needs
+
+```json
+{"key":"claim-001","target":"E01-T01","executor":"alice","head":"SHA","needs":[{"what":"French catalog","check":"test -f fr.json","exit":0,"evidence":"run-001"}]}
+```
+
+A failed check publishes a hold. Retry at the new head with a fresh request and proof. Do not begin before the Coordinator acknowledges the accepted claim. Give the executor its brief, ID, repository rules and pinned revision. Include the returned PR body references and search the linked export by external reference. Use GitHub for branches, commits, PRs, review and verification only.
+
+For `--record-event`, pipe one object with unique key, target, actor, kind, payload and evidence. Before submission, map its key in `proofs` to the accepted `head` and `sha256` of the exact canonical request. Use UTF-8 JSON with sorted keys, compact separators, literal Unicode, original array order and no final newline. Verify the author, session, evidence, reviewed head and provider outcome before attesting. Repeat the identical request after uncertain delivery. A conflicting key stops the writer.
+
+| Event | Verify and send in payload |
+|---|---|
+| step, complete | Ordered step ID and commit, then `pr` with repository, number, url, head, reviewed and reachable merged SHA. For designated human or approved no-PR work give outcome and accepted true |
+| hold, resume | Coordinator reason. Clear only this operator hold |
+| transfer, release | Previous session, terminal state, released watches and checked transfer log. For transfer give successor, revision and acknowledgement. For release give branch and transfer none. Silence grants no permission |
+| discovery, qa-finding | Report from the current owner, summary and target Epic for a demo. Triage the returned X or F ID once in Procedure C. Add a Decision and report with the same origin, Wave, Epic and evidence. Link the fix in both directions and update final QA and any unclaimed demo |
+| candidate-qa | Independent pre-merge verdict and revision. Pause on missing evidence, scope change or two completed rejections. Infrastructure retries do not count. Obtain PM permission before retry |
+| verdict | Independent claimed QA on the landed revision, findings array and verdict. Reject only with linked findings. Keep a rejected gate held. Add a successor with replaces, verify fixes and rewrite every affected blocker with its reason. Revalidate before publishing |
+| recheck, waive, permission | Reproduce on the current default revision and give passed. A failed active fix reopens. For implemented work use F7 and a new fix ID. Bind waiver or retry to an accepted scoped Decision with pm_approved true. Name the paused request in retry |
+| full, record-pr | Exact Full command, exit and revision. For each required record, give the verified PR, verdict_key and matches_evidence true. Check closure reasons again after a head change |
+| demo | Record and index, files or no_visible_change reason and verified PR. Use the scope from the published claim. Record later work separately at review |
+
+Pending QA alone does not gate a demo. Keep `demo_scope` equal to the claimed IDs when adding later work. Deliver the demo, settle outstanding work or carry it, and record PM approval in an accepted Decision targeting the Wave with `pm_approved` true. Set the Wave checkpoint to its ID and status to implemented. Activate only the first eligible successor after approval. Wait for E2 proof before counting an Epic. Its Wave Bead stays deferred until every child closes or moves.
+
+## Recovery and rollback
+
+Freeze writers on drift or uncertain delivery. Check the remote ref, complete manifest, approved graph, export and event keys in a clean checkout. Reconcile pending claims and later work first. Discard only an unpublished candidate. Preserve newer evidence separately and recover forward through review. Never force a ref, close, claim or import. An empty frontier alone never proves completion.
+
+To roll back before claims, freeze and archive the exact plan ref, export, registry and legacy sources. Restore the reconciled legacy plan in a reviewed default-branch PR. Use an explicit pointer with backend `legacy`, the same project and plan_ref, frozen_head equal to the archived SHA and reconciled true only after checking the complete inventory. Keep the ref frozen. After claims first reconcile every newer event into a reviewed recovery revision. Repeat the route and legacy inventory checks before allowing any legacy writer.
