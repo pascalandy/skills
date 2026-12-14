@@ -15,12 +15,20 @@ QA round:
 
 ## 1. Preflight
 
-Run this preflight before any scenario. At the first failure, reply `VERDICT: BLOCKED` with the command and its output, and stop.
+Run this preflight before any scenario. At the first failure, reply `VERDICT: BLOCKED` with the command and its output, and stop. For delegated GUI work, start with [Machine and driver](#machine-and-driver).
 
 - The machine is the one the brief names: `hostname`
-- Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder. When it exists already, stop: a round never writes into the folder of another round
+- Use a new run folder outside repositories, caches and temporary folders. If the project driver creates it, check the name is free and let the driver create it once. Otherwise create it with `shots/`, `flows/` and `terminal/` inside. Stop if another round owns it
 - Each surface in the brief has its driver, a scenario with a video has `ffmpeg`, and the gallery step has `uv` (`uv --version`). `drivers.md`, the file beside this one, gives the command that shows each one is available
-- A scenario with a visible part needs a screen you can capture: take one capture in the run folder, read back its size, then delete it
+- A scenario with a visible part needs a screen you can capture: use a private disposable folder separate from the run folder. Capture only the test surface, check the image size, then remove the probe and its folder. If the driver needs a window, follow the agreed start rule below and probe the isolated application before the first scenario
+
+### Machine and driver
+
+1. The coordinator checks the T3 link and project on the sending machine. Reserve the desktop. Give the delegate the target hostname, absolute working directory, revision check, project driver and agreed start and end signals
+2. The delegate is already on the target. Use its local shell directly. Verify the host, interactive session and project disk and process checks there. For an export without Git metadata, use the project's build identifier. Prefer the project driver. Shell commands need no Terminal window
+3. Before announcing a start, check the exact read-only commands in the shell that will run them. Return the verified revision and unused run name. The brief names any required acknowledgement and who sends it. Without that requirement, proceed after the agreed notice. If the required reply is unavailable, report a blocked attempt before installation or window launch. On failure report the step, command, result and cleanup status. The coordinator confirms shutdown before releasing the desktop or retrying
+
+When a Cook borrows this section for an implementation check, return the observed results to that Cook. The independent QA verdict belongs to the assigned QA agent.
 
 ## 2. Launch
 
