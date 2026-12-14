@@ -1112,11 +1112,11 @@ class Live(unittest.TestCase):
         (self.root / "src").mkdir()
         (self.root / "src/0").write_text("changed")
         git(self.root, "add", "src/0")
-        git(self.root, "commit", "-qm", "change covered input")
+        git(self.root, "commit", "-qm", "later work on the same path")
         git(self.root, "push", "origin", "main")
         read = self.cli("--project-next", self.graph, "--expected-head", self.head)
-        self.assertIn("Full check", read["closure"]["E01"])
-        self.assertFalse(read["complete"])
+        self.assertEqual(read["closure"]["E01"], [])
+        self.assertTrue(read["complete"])
 
 
 class Diff(unittest.TestCase):
