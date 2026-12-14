@@ -511,7 +511,9 @@ REQUIRED_LINES = {
 LIST_LINES = {"Acceptance", "QA scenarios"}
 
 
-def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
+def briefs_in(
+    text: str, *, outline: bool = False
+) -> tuple[dict[str, dict[str, Any]], list[int]]:
     """Return briefs by ID and the line numbers of malformed headings or fences."""
     briefs: dict[str, dict[str, Any]] = {}
     malformed: list[int] = []
@@ -576,7 +578,7 @@ def briefs_in(text: str) -> tuple[dict[str, dict[str, Any]], list[int]]:
             current = None
             section = None
             fence = None
-            if line.startswith("#### ") and not found:
+            if line.startswith("#### ") and not found and not outline:
                 malformed.append(number)
             if not line.startswith("####"):
                 epic = EPIC.match(line)
@@ -1188,10 +1190,10 @@ def hitl(
     project_epics: set[str] = set()
     upcoming: set[str] = set()
     drafts: list[str] = []
-    for path, text in index.texts.items():
-        front = front_matter(text)
+    for path, front in index.fronts.items():
+        text = index.texts[path]
         briefs = index.briefs[path]
-        epics = epics_in(text)
+        epics = {} if path in index.incompatible else epics_in(text)
         ids = epic_ids(epics, briefs)
         epic_numbers.update(int(name[1:]) for name in ids)
         unresolved: list[dict[str, str]] = []
@@ -1225,6 +1227,9 @@ def hitl(
                 graph_version = error.report["schema_version"]
                 validation = "incompatible"
                 problems.extend(error.args)
+            except ScriptError:
+                if path not in index.incompatible:
+                    raise
         # During a multi-wave sync the other snapshots may still be pending.
         # Check the queue now and all published snapshots on the final readback.
         if (
@@ -1245,10 +1250,9 @@ def hitl(
             except ScriptError as error:
                 validation = "invalid"
                 errors.extend(error.args)
-        elif path != validating:
+        elif path != validating and not problems:
             errors += wave_errors(path, front, briefs)
-            if not problems:
-                errors += executor_errors(path, text, briefs, {})
+            errors += executor_errors(path, text, briefs, {})
         statuses[wave_id] = status
         if wave == "tbd":
             unresolved.append({"id": front.get("id", path.stem), "executor": "tbd"})
@@ -1285,7 +1289,7 @@ def hitl(
                 and not unresolved,
             }
         )
-    if not waves:
+    if not waves and not errors:
         raise UsageError(f"{folder} has no wave file; give the waves folder")
     active = {wave["wave"] for wave in waves if wave["active"]}
     if len(active) > 1:
@@ -1340,9 +1344,11 @@ def touches_problem(value: object) -> str | None:
         path
         for path in value
         if WILDCARD.search(path.removesuffix("/**"))
+        or path != path.strip()
+        or path.endswith("/")
         or PurePosixPath(path).is_absolute()
         or "\\" in path
-        or re.match(r"^[A-Za-z]:/", path)
+        or re.match(r"^[A-Za-z]:", path)
         or ".." in PurePosixPath(path).parts
         or not PurePosixPath(path.removesuffix("/**")).parts
         or "\x00" in path
@@ -1421,18 +1427,43 @@ class WaveIndex:
         self.briefs: dict[Path, dict[str, dict[str, Any]]] = {}
         self.copies: dict[str, list[dict[str, Any]]] = {}
         self.errors: list[str] = []
+        self.fronts: dict[Path, dict[str, str]] = {}
+        self.incompatible: dict[Path, str] = {}
+        self.unsupported_ids: dict[str, Path] = {}
         self.current: dict[str, dict[str, Any]] = {}
         issues: dict[int, str] = {}
         ids: set[str] = set()
         for path, text in self.texts.items():
-            front = front_matter(text)
+            try:
+                front = front_matter(text)
+            except ScriptError as error:
+                self.errors.append(f"{path}: {error}")
+                continue
+            self.fronts[path] = front
             wave = front.get("id", path.stem.split("-")[0])
-            if "id" in front and wave in ids:
+            if wave in ids:
                 self.errors.append(
                     f"{path}:1: `id: {wave}` is also the ID of another wave file; an ID names one wave"
                 )
             ids.add(wave)
-            briefs, malformed = briefs_in(text)
+            self.briefs[path] = {}
+            try:
+                history(front)
+                briefs, malformed = briefs_in(
+                    text,
+                    outline=front.get("status") in ("draft", "proposed", "planned"),
+                )
+            except IncompatibleRelease as error:
+                self.incompatible[path] = f"{path}: {error}"
+                # Use recognizable IDs only to diagnose a dependency on an opaque file.
+                for line in text.splitlines():
+                    if match := BRIEF.match(line):
+                        self.unsupported_ids[match["id"]] = path
+                continue
+            except ScriptError as error:
+                self.errors.append(f"{path}: {error}")
+                del self.fronts[path]
+                continue
             self.briefs[path] = briefs
             for line in malformed:
                 self.errors.append(
@@ -1477,6 +1508,11 @@ class WaveIndex:
         for src, brief in by_wave.items():
             if not is_carried(brief):
                 continue
+            if not STATES.fullmatch(brief["state"]):
+                self.errors.append(
+                    f"{brief['file']}:{brief['line']}: {name} has invalid state {brief['state']!r}; write carried→WNN"
+                )
+                return
             dst = brief["state"].removeprefix("carried→")
             if dst in targets or (
                 src in self.rank
@@ -1507,6 +1543,7 @@ class WaveIndex:
 
     def scope(self, path: Path, graphs: Mapping[str, dict[str, Any]]) -> Scope:
         """Follow current prerequisites only. Leave unrelated draft blocks unread."""
+        root_active = is_active(self.fronts[path])
         pending = [k for k, b in self.briefs[path].items() if not is_carried(b)]
         deps: dict[str, list[str]] = {}
         external = []
@@ -1540,6 +1577,10 @@ class WaveIndex:
             for parent in deps[name]:
                 owner = self.current.get(parent)
                 if not owner:
+                    if parent in self.unsupported_ids:
+                        raise IncompatibleRelease(
+                            f"{name} needs {parent} in {self.incompatible[self.unsupported_ids[parent]]}"
+                        )
                     raise ScriptError(
                         f"{brief['file']}:{brief['line']}: {name} names {parent}, which no wave file in {self.folder} defines; correct the ID"
                     )
@@ -1547,7 +1588,7 @@ class WaveIndex:
                 if other != wave and (
                     PARKED.fullmatch(other)
                     or (
-                        brief["active"]
+                        (brief["active"] or root_active)
                         and owner["status"] in ("ready", "draft", "planned", "proposed")
                     )
                     or (
@@ -1574,18 +1615,23 @@ class WaveIndex:
             referenced = {
                 key for text in texts for key in re.findall(r"\bD[0-9]+\b", text)
             }
-            for section in re.split(r"(?m)(?=^## )", self.decision_text):
-                decision = DECISION.match(section)
-                if decision:
-                    key = "D" + decision["number"]
-                    affects = re.findall(r"(?m)^- Affects: (.*)$", section)
-                    if key in referenced or targets.intersection(
-                        re.findall(
-                            r"\b(?:W[0-9]+[A-Z]?|E[0-9]+(?:-(?:T|QA)[0-9]+)?)\b",
-                            " ".join(affects),
-                        )
-                    ):
-                        external.append((key, "decision", section))
+            for decision in DECISION.finditer(self.decision_text):
+                key = "D" + decision["number"]
+                depth = decision[0].index(" ")
+                end = re.compile(rf"^#{{1,{depth}}} ", re.MULTILINE).search(
+                    self.decision_text, decision.end()
+                )
+                section = self.decision_text[
+                    decision.start() : end.start() if end else None
+                ].rstrip()
+                affects = re.findall(r"(?m)^- Affects: (.*)$", section)
+                if key in referenced or targets.intersection(
+                    re.findall(
+                        r"\b(?:W[0-9]+[A-Z]?|E[0-9]+(?:-(?:T|QA)[0-9]+)?)\b",
+                        " ".join(affects),
+                    )
+                ):
+                    external.append((key, "decision", section))
         return sorted(external)
 
     def unchanged(self) -> bool:
@@ -1878,6 +1924,8 @@ def check(
     if not wave_file.is_file():
         raise UsageError(f"{wave_file} is not a file; give the path of a wave file")
     index = index or WaveIndex(wave_file.parent)
+    if wave_file in index.incompatible:
+        raise IncompatibleRelease(index.incompatible[wave_file])
     if index.errors:
         raise ScriptError(*index.errors)
     if wave_file not in index.texts:
@@ -1918,6 +1966,8 @@ def check(
                 errors.append(f"{wave_file}: add a task for {epic}")
             if version_of(front) >= (4, 8) and not entry.get("full_check"):
                 errors.append(f"{wave_file}: add the Full check for {epic}")
+            if own and all(b["state"] == "dropped" or is_carried(b) for b in own):
+                continue
             if any(b["qa"] for b in own):
                 if version_of(front) >= (4, 8) and not any(
                     b["qa"]
@@ -1947,6 +1997,7 @@ def check(
                 errors.append(f"{wave_file}: add the epic for {name}")
     for brief_id, brief in briefs.items():
         where = f"{wave_file}:{brief['line']}: {brief_id}"
+        # Legacy active waves can list all epic headings before the first brief.
         if (
             not brief["wave"]
             and (
@@ -2542,6 +2593,8 @@ def drift_of(
     listed: set[int] = set()
     deferred: set[int] = set()
     for wave in waves:
+        if wave["validation"] == "incompatible":
+            continue
         text = Path(wave["file"]).read_text(encoding="utf-8")
         found = recorded_issues(text)
         fixed |= found[0]
@@ -2820,7 +2873,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             repair=args.repair,
         )
 
-    return run_script(parser, work, argv, debug="PLAN_GRAPH_DEBUG")
+    return run_script(parser, work, argv)
 
 
 if __name__ == "__main__":

@@ -210,6 +210,105 @@ class PlanGraph(unittest.TestCase):
         self.passes(task("E04-T01"), task("E04-T02", touches=["src/abc.ts"]))
         self.passes(task("E04-T01"), task("E04-T02", ["E04-T01"], ["./src//a.ts"]))
 
+    def test_future_syntax_is_opaque_until_referenced(self):
+        self.certify(self.closing_wave())
+        active = self.waves / "W02-x.md"
+        future = self.waves / "W03-x.md"
+        future.write_text(
+            wave(status="draft", version="99.0.0").replace("W02", "W03")
+            + "#### Summary\n"
+            + task("E05-T01").replace('"needs":', '"priority":"high","needs":')
+            + task("E05-T02").replace(
+                "- Kind:", "- Kind: custom · State: future\n- Kind:"
+            )
+        )
+        self.assertEqual(self.hitl()["W03"]["validation"], "incompatible")
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        self.next(issue("E04-T02"))
+        for flag in ("--revalidate", "--check", "--repair"):
+            run_script(flag, str(active), check=True)
+        for flag in ("--repair", "--prepare"):
+            reply = run_script(flag, str(future))
+            self.assertEqual(reply.returncode, 1)
+            self.assertIn("99.0.0", reply.stderr)
+        body = self.closing_wave().replace('E04-T02","why"', 'E05-T01","why"')
+        self.assertIn("99.0.0", self.fails(head=body))
+
+    def test_unrelated_draft_notes_and_broken_metadata(self):
+        self.certify(self.closing_wave())
+        other = self.waves / "W801-x.md"
+        draft = wave(status="draft").replace("W02", "W801").replace("E04", "E05")
+        other.write_text(draft + "#### Open questions\n")
+        self.assertTrue(self.hitl()["W02"]["agent_ready"])
+        other.write_text(
+            draft
+            + task("E05-T01", executor="agent").replace(
+                "- Kind:", "- Kind: feature · State: done\n- Kind:"
+            )
+        )
+        self.assertIn(str(other), self.hitl_errors())
+        other.write_text(draft.replace("\n---\n", "\n"))
+        errors = json.loads(self.hitl_errors().splitlines()[-1])
+        self.assertIn(str(other), str(errors["errors"]))
+        self.assertTrue(errors["waves"])
+
+    def test_final_qa_moves_with_all_the_work(self):
+        body = self.closing_wave()
+        work, demo = body.split("#### W02-DEMO")
+        for state in ("dropped", "carried→W03"):
+            with self.subTest(state=state):
+                demo_line = demo.splitlines()[-2]
+                data = json.loads(demo_line)
+                data["blocked_by"] = []
+                self.certify(
+                    work.replace("State: todo", f"State: {state}")
+                    + "#### W02-DEMO"
+                    + demo.replace(demo_line, json.dumps(data))
+                )
+
+    def test_decision_boundaries(self):
+        log = self.waves.parent / "decisions.md"
+        for prefix in ("## ", "## Architecture\n### "):
+            with self.subTest(prefix=prefix):
+                decision = prefix + "D001: Langue\n- Affects: E04\n"
+                log.write_text(decision)
+                self.certify(self.closing_wave())
+                path = self.waves / "W02-x.md"
+                log.write_text(decision + "\n## D002: unrelated\n- Affects: W03\n")
+                run_script("--check", str(path), check=True)
+                log.write_text(decision.replace("Langue", "Language"))
+                self.assertEqual(
+                    json.loads(run_script(str(path), check=True).stdout)["validation"],
+                    "revalidate",
+                )
+
+    def test_active_wave_cannot_reach_a_draft_through_history(self):
+        for wid, name, status, parents in (
+            ("W01", "E03-T01", "implemented", ["E05-T01"]),
+            ("W03", "E05-T01", "draft", []),
+        ):
+            (self.waves / f"{wid}-x.md").write_text(
+                wave(status=status).replace("W02", wid)
+                + task(
+                    name, parents, executor="agent", state="done" if parents else "todo"
+                )
+            )
+        body = self.closing_wave().replace(
+            '"blocked_by": []', '"blocked_by": [{"id":"E03-T01","why":"first"}]'
+        )
+        self.assertIn("later", self.fails(head=body))
+
+    def test_ambiguous_paths_and_transfers(self):
+        for path in ("src/a/", "src/a.ts ", " /src/a.ts", "C:src/a.ts"):
+            with self.subTest(path=path):
+                self.assertIn("touches", self.fails(task("E04-T01", touches=[path])))
+        path = self.waves / "W02-x.md"
+        path.write_text(wave() + task("E04-T01", executor="agent", state="carried"))
+        self.assertIn("carried", self.hitl_errors())
+        path.write_text(wave(status="draft"))
+        (self.waves / "W02-z.md").write_text("# W02\n")
+        self.assertIn("also the ID", self.hitl_errors())
+
     def test_graph_integrity_across_waves(self):
         earlier = self.waves / "W01-x.md"
         later = self.waves / "W02-x.md"
