@@ -452,6 +452,45 @@ class Adaptor(unittest.TestCase):
             with self.assertRaises(ValueError):
                 plan_graph.validate_project(data)
 
+    def test_adaptor_migrate(self) -> None:
+        from legacy_import import import_legacy, tree
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path, issues = acme_plan(root)
+            before = tree(root / "plan")
+            result = import_legacy(root / "plan", root / "copy")
+            self.assertTrue(result["migration"]["preview_only"])
+            g = json.loads((root / "copy/plan/project.graph.json").read_bytes())
+            self.assertEqual(g["tasks"]["E04-T01"]["after"], "Français")
+            self.assertFalse(g["waves"][0]["active"])
+            self.assertEqual(before, tree(root / "plan"))
+            export = root / "issues.json"
+            export.write_text(
+                json.dumps(
+                    {
+                        "repository": "example/acme",
+                        "head": "a" * 40,
+                        "complete": True,
+                        "issues": [
+                            {**i, "title": "t", "body": "", "comments": [], "prs": []}
+                            for i in json.loads(issues)
+                        ],
+                    }
+                )
+            )
+            self.assertFalse(
+                import_legacy(root / "plan", root / "live", export)["migration"][
+                    "preview_only"
+                ]
+            )
+            path.write_text(
+                path.read_text().replace("#### E04-T02", "lost\n#### E04-T02")
+            )
+            with self.assertRaisesRegex(ValueError, "unmapped"):
+                import_legacy(root / "plan", root / "bad")
+            self.assertFalse((root / "bad").exists())
+
 
 class PlanGraph(unittest.TestCase):
     def setUp(self):
