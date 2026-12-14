@@ -1,5 +1,6 @@
 """Run plan_graph.py on wave files written in a temporary plan folder."""
 
+import hashlib
 import json
 import os
 import pty
@@ -210,6 +211,166 @@ def acme_plan(root: Path, *, carry: bool = False) -> tuple[Path, str]:
     )
 
 
+def project() -> dict:
+    """The three implementation tasks fan out after the picker lands."""
+    base = {"executor": "agent", "needs": [], "review": "Coordinator approved"}
+    work = dict(
+        **base,
+        today="English",
+        after="Français",
+        acceptance=["Choose Français"],
+        verify="just fast",
+        touches=["demo"],
+    )
+    ids = [f"E01-T0{i}" for i in range(1, 4)]
+
+    def edges(keys: list[str]) -> list[dict]:
+        return [{"id": k, "why": "contract"} for k in keys]
+
+    tasks = {}
+    for i, name in enumerate(("Picker", "Fallback", "Persist")):
+        tasks[ids[i]] = dict(
+            work,
+            kind="task",
+            title=name,
+            blocked_by=edges(ids[: min(i, 1)]),
+            touches=[f"src/{i}"],
+            traces="BC §1",
+            contract="locale",
+            exclusions="billing",
+            steps=[]
+            if i
+            else [
+                {"id": f"E01-T01-S{j}", "title": t}
+                for j, t in enumerate(("API", "UI"), 1)
+            ],
+            next_step=1 if i else 3,
+        )
+    tasks["E01-QA1"] = dict(
+        base,
+        kind="qa",
+        title="Independent test",
+        verifies=ids,
+        final=True,
+        procedure="qa",
+        context="Languages",
+        environment="qa",
+        traces="FR-01",
+        scenarios=["FR-01 choose Français"],
+        evidence="report",
+        record_owner="local",
+    )
+    tasks["W01-DEMO"] = dict(
+        work,
+        kind="demo",
+        title="Show",
+        blocked_by=edges(ids[1:]),
+        procedure="demo",
+        audience="PM",
+        journey="select",
+    )
+    wave_base = {
+        "executor": "agent",
+        "created_with": CURRENT,
+        "planned_with": None,
+        "validated_with": None,
+    }
+    return {
+        "schema_version": CURRENT,
+        "backend": "beads",
+        "project": {
+            "slug": "ACME",
+            "repository": "example/acme",
+            "title": "ACME",
+            "objective": "Languages",
+            "stakeholders": "Readers",
+            "acceptance": "French",
+            "constraints": "offline",
+            "exclusions": "billing",
+            "questions": [],
+            "qa_environment": "qa",
+            "qa": "FR-01 choose Français",
+            "source_sha256": hashlib.sha256(b"BC").hexdigest(),
+            "policy": {
+                "max_tasks": 8,
+                "max_wave": 40,
+                "max_checks": 5,
+                "max_scenarios": 8,
+                "record_pr": False,
+            },
+            "next": {"wave": 3, "epic": 2, "decision": 2},
+            "retired": [],
+        },
+        "decisions": [
+            {
+                "id": "D001",
+                "title": "French",
+                "status": "accepted",
+                "date": "2026-01-01",
+                "context": "Missing language",
+                "alternatives": ["English"],
+                "rationale": "public",
+                "consequences": "Fallback",
+                "targets": ["W01", "E01"],
+            }
+        ],
+        "waves": [
+            dict(
+                wave_base,
+                id="W01",
+                title="Languages",
+                slug="languages",
+                goal="Choose",
+                exit=["Persists"],
+                active=True,
+                status="ready",
+                epics=["E01"],
+            ),
+            dict(
+                wave_base,
+                id="W02",
+                title="Copy",
+                slug="copy",
+                active=False,
+                status="draft",
+                epics=[],
+            ),
+        ],
+        "epics": {
+            "E01": {
+                "title": "Locale",
+                "traces": "BC §1",
+                "problem": "English only",
+                "outcome": "French",
+                "executor": "agent",
+                "full": "just full",
+                "next": {"task": 4, "qa": 2, "finding": 1, "discovery": 1},
+            }
+        },
+        "tasks": tasks,
+        "occurrences": [{"id": k, "wave": "W01", "state": "live"} for k in tasks],
+        "reports": {},
+    }
+
+
+def bad_projects():
+    for path, key, value in [
+        ([], "unknown", True),
+        (["project"], "slug", ""),
+        (["decisions", 0], "id", 3),
+        (["tasks", "E01-QA1"], "verifies", []),
+        (["tasks", "W01-DEMO"], "audience", None),
+        ([], "schema_version", 2),
+        (["waves", 0], "active", 1),
+    ]:
+        data = project()
+        node = data
+        for part in path:
+            node = node[part]
+        node[key] = value
+        yield data
+
+
 class Adaptor(unittest.TestCase):
     def test_adaptor_baseline(self) -> None:
         for carry in (False, True):
@@ -241,6 +402,24 @@ class Adaptor(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, "")
                 self.assertIn("Acceptance", result.stderr)
+
+    def test_adaptor_schema(self) -> None:
+        schema = json.loads(
+            (SCRIPT.parents[1] / "references/project-graph.schema.json").read_text()
+        )
+        self.assertEqual(schema["properties"]["schema_version"]["const"], CURRENT)
+        self.assertEqual(set(schema["required"]), set(project()))
+        try:
+            from importlib import import_module
+
+            Draft202012Validator = import_module("jsonschema").Draft202012Validator
+        except ImportError:
+            return  # optional independent check, never a reader dependency
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema)
+        validator.validate(project())
+        for bad in bad_projects():
+            self.assertFalse(validator.is_valid(bad))
 
 
 class PlanGraph(unittest.TestCase):
