@@ -42,6 +42,7 @@ Use explicit targets to avoid interactive prompts. Consult `gh stack <command> -
 Start at the lowest unmerged PR. Stop at the first layer outside the request or missing required checks or approval.
 The last eligible PR is the ceiling. If none qualifies, stop. For A → B → C with only A and B cleared, land at most through B and leave C open.
 Recheck eligibility after any head or base change. If the method would affect a frozen head or require changing a layer above the ceiling, stop and report the constraint.
+Before merging through GitHub, if the bottom PR still targets a branch whose PR merged outside the stack, retarget it to trunk and verify the new base. For native stacks, follow [Recovery](#recovery) only if every layer is eligible. Otherwise stop before unstacking.
 
 - **Native GitHub merge.** Use `gh stack merge <ceiling PR> --yes` with the project's explicit merge method. A stack number selects every layer. Drafts block the merge
 - **Plain GitHub merge.** Apply the project's merge command bottom up. Between eligible PRs, retarget the next PR to trunk and fetch. If needed and permitted, rebase only the remaining eligible layers onto the fetched trunk using the merged branch's old tip as upstream. Verify and push before continuing
