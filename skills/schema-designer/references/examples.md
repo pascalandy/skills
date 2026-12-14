@@ -141,4 +141,4 @@ properties:
               narration: {type: string, description: "Empty when the shot has no narration"}
 ```
 
-If a writer enters `duration_s: 1:30`, `check-jsonschema` reports the string `'1:30'` at `$.scenes[0].shots[1].duration_s`. PyYAML follows YAML 1.1 and reads the same value as the integer `90`. Validate with the schema and test with the reader's parser.
+If a writer enters `duration_s: 1:30` in shot `s02`, `check-jsonschema` reports the string `'1:30'` at `$.scenes[0].shots[1].duration_s`. PyYAML follows YAML 1.1 and reads the same value as the integer `90`. Validate with the schema and test with the reader's parser.

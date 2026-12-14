@@ -25,7 +25,7 @@ Practices `SCHEMA_01` to `SCHEMA_38` were `JSON_01` to `JSON_38`, with the same 
 - [ ] **SCHEMA_15 Graphs** — The graph defines edge direction and whether it permits cycles, self-links, and parallel edges
 - [ ] **SCHEMA_16 Traversal** — Neighbor IDs suit simple traversal. Edge lists can store relationship data. Readers derive reverse links or check the reverse index
 - [ ] **SCHEMA_17 Updates** — Where practical, keep records that must change together in one file. Writers validate new snapshots before atomic replacement. Concurrent writers coordinate to prevent lost updates
-- [ ] **SCHEMA_18 Transactions** — If updates across files must succeed together, consider a transactional database with JSON import and export
+- [ ] **SCHEMA_18 Transactions** — If updates across files must succeed together, consider a transactional database such as SQLite, with import and export
 - [ ] **SCHEMA_19 History** — Preserve the required state or events, or both. Define the replay order. If readers accept one JSON value per line, consider JSON Lines for append-only events
 
 ## API messages and CLI output
@@ -34,7 +34,7 @@ Practices `SCHEMA_01` to `SCHEMA_38` were `JSON_01` to `JSON_38`, with the same 
 - [ ] **SCHEMA_21 Outcomes** — Programs recognize success, empty results, and failure without parsing human messages. Error codes stay stable when messages are translated
 - [ ] **SCHEMA_22 API** — Check requests and responses against the contract for each operation. For HTTP, test the status, content type, and body together. Where the contract requires an empty body, test that case
 - [ ] **SCHEMA_23 Pagination** — For paginated results, clients can request the next page and detect the last page
-- [ ] **SCHEMA_24 CLI** — Test the exit code, standard output, and standard error together. The reader can parse the promised JSON without removing progress messages or color codes. Distinguish a report of failed checks from a command that could not produce the report
+- [ ] **SCHEMA_24 CLI** — Test the exit code, standard output, and standard error together. The reader can parse the promised output without removing progress messages or color codes. Distinguish a report of failed checks from a command that could not produce the report
 - [ ] **SCHEMA_36 Published schemas** — If an interface publishes a result schema, validate actual responses against it. Include success and failure for each mode the schema covers
 - [ ] **SCHEMA_37 Batches** — For partial results, distinguish the overall outcome from each item's outcome. Readers can match results to inputs and identify completed work
 - [ ] **SCHEMA_38 Retries** — A temporary error alone does not make a retry safe. Before recommending a retry, check whether repeating the whole operation could duplicate work. Include completed items and requests whose responses never arrived

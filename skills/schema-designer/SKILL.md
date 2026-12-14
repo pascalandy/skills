@@ -40,6 +40,7 @@ For advice or review alone, leave files unchanged.
 
 Use the [checklist](references/checklist.md) for the requested task.
 For a focused task, select the relevant items. For a full review, check every applicable item, including the items for the chosen format.
+The checklist and the schema checks cover document formats. For SQLite, they cover only imported and exported data, not table design.
 
 Follow the contract first. Where the contract leaves a choice, use project conventions and the checklist.
 For scripts and CLIs, use `coding-standard` for the output contract. Use this checklist for the data inside that contract.
@@ -52,7 +53,7 @@ To compare designs, read the [examples](references/examples.md) for a database, 
 ## Verify the result
 
 Run the project's checks. Where available, test the actual reader and writer.
-For JSON, YAML, and TOML, use JSON Schema to validate the data. For JSON Lines, validate each line. Write the schema in JSON or YAML.
+When the data needs a schema, use JSON Schema for JSON, YAML, and TOML. For JSON Lines, validate each line. For Markdown frontmatter, extract the YAML block and validate it. Write the schema in JSON or YAML.
 Validate each supported schema and all data available for its version.
 
 If a schema has no project validator, use [uv](https://docs.astral.sh/uv/getting-started/installation/). `check-jsonschema` reads JSON, YAML, and TOML files.
@@ -61,6 +62,6 @@ If a schema has no project validator, use [uv](https://docs.astral.sh/uv/getting
 2. Check the schema with `uvx check-jsonschema --check-metaschema <schema>`.
 3. For each version, check its files with `uvx check-jsonschema --schemafile <schema> <files...>`.
 
-For YAML, also parse the data with the parser of the actual reader. Parsers that follow YAML 1.1 and YAML 1.2 can read one value differently.
+For YAML and frontmatter, also parse the data with the parser of the actual reader. Parsers that follow YAML 1.1 and YAML 1.2 can read one value differently.
 
 After a fix, repeat the affected checks. Report any behavior you could not verify.
