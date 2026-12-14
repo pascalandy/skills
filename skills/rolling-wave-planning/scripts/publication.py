@@ -44,6 +44,7 @@ from project_graph import (
     current,
     dependencies,
     has_consumer,
+    mandate_decisions,
     parse,
     require,
     sha,
@@ -879,6 +880,13 @@ def run_locked(args: argparse.Namespace) -> Data:
             history = ledger(rows)
             if old:
                 evolution(old, g, history, base)
+                for k in sorted(old["tasks"].keys() & g["tasks"].keys()):
+                    row = rows[k]
+                    if row.get("assignee") and row["status"] != "closed":
+                        require(
+                            mandate_decisions(old, {k}) == mandate_decisions(g, {k}),
+                            f"{k}: decision changes scope claimed by {row['assignee']}, release first",
+                        )
             for o in g["occurrences"]:
                 if o["state"] == "done":
                     require(

@@ -911,6 +911,28 @@ class PublicationSafety(unittest.TestCase):
                     Mock(), Mock(), g, rows, request, {"coordinator": "chef"}, False
                 )
 
+    def test_accepted_decisions_follow_task_scope(self):
+        from execution import qa_scope
+        from project_graph import mandate_decisions
+
+        g = project()
+        key = "E01-T02"
+        before = mandate_decisions(g, {key})
+        original = qa_scope(g, "E01", [])
+        decision: dict = dict(g["decisions"][0], id="D002", status="proposed")
+        g["decisions"].append(decision)
+        self.assertEqual(mandate_decisions(g, {key}), before)
+        self.assertEqual(qa_scope(g, "E01", []), original)
+        decision["status"] = "accepted"
+        for target in ("PROJECT", "W01", "E01", key, "E01-T01", "E01-T01-S1"):
+            with self.subTest(target=target):
+                decision["targets"] = [target]
+                self.assertNotEqual(mandate_decisions(g, {key}), before)
+                self.assertNotEqual(qa_scope(g, "E01", []), original)
+        decision["targets"] = ["W02"]
+        self.assertEqual(mandate_decisions(g, {key}), before)
+        self.assertEqual(qa_scope(g, "E01", []), original)
+
     def test_verdict_requires_the_scope_at_claim(self):
         from unittest.mock import Mock
 

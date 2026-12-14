@@ -1251,6 +1251,31 @@ class Live(unittest.TestCase):
             fail="registry",
         )
 
+    def test_accepted_decision_cannot_change_claimed_work(self):
+        self.start()
+        self.assign("E01-T01", "alice")
+        g = json.loads(self.graph.read_bytes())
+        d = dict(
+            g["decisions"][0],
+            id="D002",
+            targets=["E01-T02"],
+            consequences="Change the fallback",
+        )
+        g["decisions"].append(d)
+        g["project"]["next"]["decision"] += 1
+
+        def publish(fail=""):
+            self.graph.write_text(json.dumps(g))
+            self.cli("--prepare-project", self.graph, "--wave", "W01")
+            return self.cli(
+                "--publish-project", self.graph, "--expected-head", self.head, fail=fail
+            )
+
+        self.head = publish()["head"]
+        d.update(targets=["E01-T01"], consequences="Remove the picker")
+        publish("alice")
+        self.assertEqual(self.cli("--route-project", self.root)["head"], self.head)
+
     def test_adaptor_trace(self) -> None:
         self.start()
         first = self.head
@@ -1851,6 +1876,67 @@ class Live(unittest.TestCase):
                 "closed",
             )
 
+    def test_new_decision_invalidates_passed_qa_and_full(self):
+        self.implemented()
+        self.assign("E01-QA1", "qa")
+        rev = git(self.root, "rev-parse", "HEAD")
+        self.event(
+            "E01-QA1",
+            "qa",
+            "verdict",
+            {"revision": rev, "verdict": "accepted", "findings": []},
+        )
+        closed = self.event(
+            "E01", "alice", "full", {"command": "just full", "revision": rev, "exit": 0}
+        )
+        self.assertEqual(closed["closure"]["E01"], [])
+        g = json.loads(self.graph.read_bytes())
+        g["decisions"].append(
+            dict(
+                g["decisions"][0],
+                id="D002",
+                targets=["E01-T01"],
+                consequences="Require German",
+            )
+        )
+        g["project"]["next"]["decision"] += 1
+        self.graph.write_text(json.dumps(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        published = self.cli(
+            "--publish-project", self.graph, "--expected-head", self.head
+        )
+        read = self.cli(
+            "--project-next", self.graph, "--expected-head", published["head"]
+        )
+        for result in (published, read):
+            self.assertEqual(
+                result["closure"]["E01"], ["independent final QA", "Full check"]
+            )
+            self.assertFalse(result["complete"])
+
+        # Keep the first verdict as history and prove the changed mandate.
+        qa = "E01-QA2"
+        g["tasks"][qa] = dict(g["tasks"]["E01-QA1"], title="Verify German")
+        g["epics"]["E01"]["next"]["qa"] += 1
+        g["occurrences"].append({"id": qa, "wave": "W01", "state": "live"})
+        self.graph.write_text(json.dumps(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        self.head = self.cli(
+            "--publish-project", self.graph, "--expected-head", published["head"]
+        )["head"]
+        self.assign(qa, "qa")
+        fresh = self.event(
+            qa,
+            "qa",
+            "verdict",
+            {"revision": rev, "verdict": "accepted", "findings": []},
+        )
+        self.assertEqual(fresh["closure"]["E01"], ["Full check"])
+        full = self.event(
+            "E01", "alice", "full", {"command": "just full", "revision": rev, "exit": 0}
+        )
+        self.assertEqual(full["closure"]["E01"], [])
+
     def test_rejection_and_triage(self) -> None:
         self.implemented()
         qa = "E01-QA1"
@@ -2043,7 +2129,11 @@ class Live(unittest.TestCase):
         )
         pending["decisions"].append(
             dict(
-                pending["decisions"][0], id="D002", title="PM review", pm_approved=True
+                pending["decisions"][0],
+                id="D002",
+                title="PM review",
+                targets=["W01"],
+                pm_approved=True,
             )
         )
         pending["project"]["next"]["decision"] = 3
@@ -2083,7 +2173,13 @@ class Live(unittest.TestCase):
             fail="checkpoint",
         )
         graph["decisions"].append(
-            dict(graph["decisions"][0], id="D002", title="PM review", pm_approved=True)
+            dict(
+                graph["decisions"][0],
+                id="D002",
+                title="PM review",
+                targets=["W01"],
+                pm_approved=True,
+            )
         )
         graph["project"]["next"]["decision"] = 3
         self.graph.write_text(json.dumps(graph))

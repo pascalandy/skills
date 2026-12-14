@@ -11,6 +11,7 @@ from project_graph import (
     canonical,
     current,
     dependencies,
+    mandate_decisions,
     parse,
     require,
     sha,
@@ -356,6 +357,7 @@ def qa_scope(g: Data, epic: str, events: list[Data], key: str = "") -> str:
     inputs = [
         {k: v for k, v in g["epics"][epic].items() if k != "next"},
         tasks,
+        mandate_decisions(g, set(tasks)),
         [
             e
             for e in events

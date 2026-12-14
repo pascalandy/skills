@@ -107,9 +107,11 @@ A designated human works without a claim. If the brief declares `needs`, rerun e
 | full, record-pr | Exact Full command, exit and revision. For each required record, give the verified PR, verdict_key and matches_evidence true. Check closure reasons again after a head change |
 | demo | Record and index, files or no_visible_change reason and verified PR. Use the scope from the published claim. Record later work separately at review |
 
-QA claims capture the Epic definition, briefs and deliveries under test. Intermediate QA covers its own brief and verified Tasks. Final QA covers the entire Epic. A transfer preserves that scope. When the scope changes or an old claim lacks this evidence, release the assignment, claim again and repeat QA before recording a verdict.
+Accepted Decisions apply to the named work, its steps and prerequisites, their Epics and Waves, and the project. Release affected assignments before changing those Decisions. A Wave checkpoint targeting only that Wave records approval. Record any change in requirements as a separate Decision.
 
-For E2, record the commit actually tested for final QA and Full, even if another Epic has since landed. Each tested revision must contain every merged Epic delivery and remain in the default branch history. The Epic definition, its briefs and its delivery events determine the scope of that proof. Later work in another Epic can touch the same paths. Project-wide edits require the applicable Wave validation. Neither change alone reopens a completed Epic.
+QA claims capture the applicable Decisions, Epic definition, briefs and deliveries under test. Intermediate QA covers its own brief and verified Tasks. Final QA covers the entire Epic. A transfer preserves that scope. When the scope changes or an old claim lacks this evidence, release the assignment, claim again and repeat QA before recording a verdict.
+
+For E2, record the commit actually tested for final QA and Full, even if another Epic has since landed. Each tested revision must contain every merged Epic delivery and remain in the default branch history. When a relevant accepted Decision changes, preserve prior results, add a new final QA task and run Full again. Unrelated Decisions and report-only triage preserve proof.
 
 After an accepted-with-findings verdict, triage each finding and require reproduction or a scoped PM waiver before closure. Recording the disposition preserves the verdict. If a fix introduces new work, add a fresh final QA task covering all applicable tasks, including the fix, and run Full again. Reserve `replaces` for a rejected QA. On import, a rejected blocking QA can have a finished brief and an open Bead. Keep it deferred while publishing the successor and its revised dependencies.
 

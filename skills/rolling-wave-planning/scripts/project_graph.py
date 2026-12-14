@@ -126,15 +126,41 @@ def by_id(rows: list[Data]) -> Data:
     return result
 
 
-def wave_input(g: Data, w: Data) -> str:
-    occ = [o for o in g["occurrences"] if o["wave"] == w["id"]]
-    ids = {o["id"] for o in occ if o["state"] != "carried"}
+def with_prerequisites(g: Data, keys: set[str]) -> set[str]:
+    ids = set(keys)
     todo = list(ids)
     while todo:
         for key in dependencies(g["tasks"][todo.pop()]):
             if key not in ids:
                 ids.add(key)
                 todo.append(key)
+    return ids
+
+
+def mandate_decisions(g: Data, keys: set[str]) -> Data:
+    """Accepted decisions governing the work, its steps and prerequisites."""
+    ids = with_prerequisites(g, keys)
+    targets = ids | {"PROJECT"} | {k.split("-")[0] for k in ids}
+    targets.update(o["wave"] for k, o in current(g).items() if k in ids)
+    targets.update(step["id"] for k in ids for step in g["tasks"][k].get("steps", []))
+    # The Wave review itself records approval after QA. Scope changes are separate.
+    checkpoints = {
+        (w.get("checkpoint"), w["id"])
+        for w in g["waves"]
+        if w["status"] == "implemented"
+    }
+    return {
+        d["id"]: d
+        for d in g["decisions"]
+        if d["status"] == "accepted"
+        and targets.intersection(d["targets"])
+        and (len(d["targets"]) != 1 or (d["id"], d["targets"][0]) not in checkpoints)
+    }
+
+
+def wave_input(g: Data, w: Data) -> str:
+    occ = [o for o in g["occurrences"] if o["wave"] == w["id"]]
+    ids = with_prerequisites(g, {o["id"] for o in occ if o["state"] != "carried"})
     targets = ids | set(w["epics"]) | {w["id"], "PROJECT"}
     project = {
         k: v
