@@ -12,12 +12,14 @@ Run `--hitl plan/waves` for a read-only inventory. Show the release beside the p
 |---|---|
 | `created_with` | Copy the release once when creating any wave, including a draft. Keep the original value forever. Legacy `skill_version` records creation only |
 | `planned_with` | Release used to prepare or replan the briefs. Only `--prepare` sets it |
-| `validated_with` | Release of the last successful validation. A current receipt also requires a matching `validation_sha256` for the wave content |
+| `validated_with` | Release of the last successful validation. A current receipt also requires a matching `validation_sha256` for the wave content, its direct and transitive external briefs and relevant decisions |
 | `schema_version` | Release of the graph writer. In older files the integer 2 means [graph v2](graph-v2.schema.json). An unversioned graph is v1 |
 
 The [current schema](graph.schema.json) uses `null` for absent history. In Markdown, omit unknown fields. A graph can be newer than the plan it describes. The graph command, `--check`, `--hitl`, `--ready` and `--next` never renew a receipt.
 
 In the inventory, `schema_version` is the version on disk, 1 for an unversioned graph, or `null` when unavailable. Show it when it differs from the current release. Report `incompatible` and `version_errors` for an unsupported wave. Hold that wave. A broken queue or a graph that disagrees with the briefs still fails the project check.
+
+The receipt includes decisions named by ID in the wave or a prerequisite brief, and decisions whose `Affects` names a wave, epic or brief in that scope. Regenerate and revalidate dependent waves after changing those inputs.
 
 ## Prepare or revalidate
 
