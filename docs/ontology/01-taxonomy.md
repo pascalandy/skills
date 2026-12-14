@@ -89,7 +89,7 @@
   - Note: `show-me-your-work`, section Independent review of the trail
 - Review verdict
   - Def: a reviewer’s answer for one round on a specific subject, such as a diff or a plan
-  - Is not: a QA verdict on a running build, the author’s proof or the outcome of the full review loop or a waiver of review
+  - Is not: a QA verdict on a running build, the author’s proof, the outcome of the full review loop or a waiver of review
   - Note: `review-loop`, section Start the reviewer, uses `APPROVE` or `CHANGES`
 - Verification run
   - Def: one execution of a project’s verification skill

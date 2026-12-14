@@ -82,7 +82,7 @@ The QA agent replies in the format that `qa-agent.md` gives: a verdict, one line
 1. Check the report against its evidence before you trust it. Fetch the files it names from the QA machine to a local folder outside the repository, and open them. A capture or a transcript that does not show what its line claims voids that line: the scenario becomes `not run`
 2. Check the verdict against the rule in [qa-agent.md](references/qa-agent.md#7-report). A verdict that breaks the rule is not acceptance
 3. Answer each finding:
-   - The evidence shows the failure: agree. Outside a plan, make the smallest fix on a new commit. In a wave plan or a brigade, the plan owns the fix: send the finding to its triage, and stop after this round
+   - The evidence shows the failure: agree. Outside a plan, make the smallest fix on a new commit. For final Epic QA before merge, return reproductions through the Coordinator to the closing implementer without writing to issues. For merged work in a plan or brigade, send findings to plan triage. In both cases stop after this round
    - The evidence is ambiguous: reproduce the steps on the QA machine, or decline with that reason
    - The scenario is wrong, not the app: correct the scenario, and say why in the ledger
    - You disagree: say why, with evidence
@@ -109,7 +109,7 @@ Done when the new round has its reply, or no round is needed.
 ## 5. Stop and report
 
 - **Accepted**: `ACCEPTED` on the current commit, with no concern of your own
-- **Rejected**: in a wave plan or a brigade, the plan owns the fix, and the findings went to its triage
+- **Rejected**: in a plan or brigade, the closing implementer received pre-merge reproductions through the Coordinator or plan triage received findings on merged work
 - **Stuck**: a finding stays disputed after two replies, or the budget ends. For a dispute, show both sides in 2-3 lines each. List each finding that is still open. The PM decides
 - **Blocked**: the QA machine, a driver or the launch failed. Say what is needed
 
