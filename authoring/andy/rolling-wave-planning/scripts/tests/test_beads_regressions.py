@@ -131,13 +131,33 @@ class Migration(unittest.TestCase):
         extra["labels"] = ["unrelated"]
         self.convert(export=True)
 
+    def test_migration_checks_the_original_wave_table_before_deactivation(self):
+        summary = self.root / "01-project.md"
+        original = summary.read_text()
+        for status in ("dropped", "ready"):
+            with self.subTest(status=status):
+                summary.write_text(original.replace("ready (active)", status))
+                with self.assertRaisesRegex(ValueError, "01-project.md:.*W02"):
+                    self.convert(export=True)
+        summary.write_text(original)
+        self.assertFalse(self.convert(export=True)["waves"][0]["active"])
+
+    def prepend_draft(self):
+        summary = self.root / "01-project.md"
+        summary.write_text(
+            summary.read_text().replace(
+                "| W02 | ready (active)", "| W01 | draft |\n| W02 | ready"
+            )
+        )
+        self.path.write_text(self.path.read_text().replace("active: true\n", ""))
+
     def test_done_in_continued_epic(self):
         text = self.path.read_text()
         end = text.index("#### E04-T02")
         (self.path.parent / "W01-start.md").write_text(
             text[:end]
             .replace("W02", "W01")
-            .replace("ready", "draft")
+            .replace("ready\nactive: true", "draft")
             .replace("State: todo", "State: done")
         )
         self.path.write_text(
@@ -145,10 +165,7 @@ class Migration(unittest.TestCase):
             + "### E04 (continued from W01)\n"
             + text[end:]
         )
-        summary = self.root / "01-project.md"
-        summary.write_text(
-            summary.read_text().replace("| W02 |", "| W01 | draft |\n| W02 |")
-        )
+        self.prepend_draft()
         g = self.convert()
         o = g["occurrences"][0]
         self.assertEqual(o["state"], "done")
@@ -173,16 +190,14 @@ class Migration(unittest.TestCase):
         earlier = (
             text[: text.index("#### E04-T02")]
             .replace("W02", "W01")
-            .replace("ready", "draft")
+            .replace("ready\nactive: true", "draft")
             .replace("E04-T01", "E04-T09")
             .replace("State: todo", "State: done")
             .replace("#41", "#99")
         )
         (self.path.parent / "W01-start.md").write_text(earlier)
-        summary = self.root / "01-project.md"
-        summary.write_text(
-            summary.read_text().replace("| W02 |", "| W01 | draft |\n| W02 |")
-        )
+        self.prepend_draft()
+        text = self.path.read_text()
         self.assertEqual(self.convert()["epics"]["E04"]["next"]["task"], 10)
         human = text[: text.index("### E04:")].replace(
             "executor: agent", "executor: human"
@@ -205,19 +220,17 @@ class Migration(unittest.TestCase):
         (self.path.parent / "W01-start.md").write_text(
             text[:end]
             .replace("W02", "W01")
-            .replace("ready", "draft")
+            .replace("ready\nactive: true", "draft")
             .replace("State: todo", "State: carried→W02")
         )
-        summary = self.root / "01-project.md"
-        summary.write_text(
-            summary.read_text().replace("| W02 |", "| W01 | draft |\n| W02 |")
-        )
+        self.prepend_draft()
         decisions = self.root / "decisions.md"
         first = decisions.read_text()
         decisions.write_text(
             first.replace("French", "Fix #7")
             + first.replace("D001", "D002").replace("French", "Fix #71")
         )
+        summary = self.root / "01-project.md"
         summary.write_text(summary.read_text().replace("D002", "D003"))
         g = self.convert()
         self.assertEqual(list(g["reports"]), ["E04-F01"])

@@ -1,21 +1,35 @@
-# Planning with Beads
+# Project planning and optional Beads execution
 
 ## Choose the backend first
 
-Use the installed `scripts/plan_graph.py` with `uv run`. Read its `--help` for inputs. Before launch, resume, triage, planning or issue access, run `--route-project <repository-root>`. This reads the fetched default branch and the project ref. Pin both returned SHAs. A local Markdown file or SQLite database cannot select the backend.
+Set `CLI` to the installed `scripts/plan_graph.py` and use it with `uv run`. Read its `--help` for inputs. Before launch, resume, triage, planning or issue access, run `--route-project <repository-root>`. This reads the fetched default branch and the project ref. Pin both returned SHAs. A local Markdown file or SQLite database cannot select the backend.
 
+- On `graph`, [plan without an execution engine](#plan-without-an-execution-engine). No executor may start from this result
 - On `legacy`, use the existing Markdown and GitHub issue procedures. Keep 5.x receipts until preparation or revalidation
 - On `beads`, follow this page for every role. It replaces Markdown edits, issue calls, labels, hand-off commands and sync steps everywhere in the skill. Keep the planning checks, PM decisions, independence, review gates, delivery rules and evidence requirements
 - On error, stop dispatch and writes. Report the last accepted SHA, conflicting paths or IDs and missing proof. Resolve access, mismatched releases, pending review or missing history first. Never fall back to GitHub issues. An initial reservation or missing publication permits only the approved bootstrap procedure below
+
+## Plan without an execution engine
+
+For a new project, keep `plan/00-business-case.md` and `plan/project.graph.json` on the default branch. Use the [schema](project-graph.schema.json) and the [ACME example](../scripts/tests/test_plan_graph.py) in `project()`. Set the project slug, repository and business case SHA-256. Omit `backend` and `.rwp.json`. Keep legacy wave files and Beads exports out of this plan. Existing projects with neither a graph nor a pointer keep the v5 reader.
+
+Edit the graph, review the scope and decisions with the PM, then run these commands from the project root. Choose an empty destination outside the project for the preview.
+
+```sh
+uv run "$CLI" --prepare-project plan/project.graph.json --wave W01
+uv run "$CLI" --preview-project plan/project.graph.json --output "$PREVIEW"
+```
+
+Repeat preparation for affected ready Waves. Review the generated Markdown and dependency indexes, then commit the approved graph through the normal plan review. Keep previews out of Git. After publication, check `--route-project` in a fresh checkout. Expect `graph`, the default branch SHA and `agent_ready: false`. Stop here. Planning requires no Beads installation, registry or issue access.
 
 ## Opt in one project
 
 Support requires Git, uv and the tested Linux amd64 `br 0.7.6` binary from [beads_rust](https://github.com/Dicklesworthstone/beads_rust/releases/tag/v0.7.6). Verify the release archive and `br --version`. Remove inherited Beads overrides. Rehearse in a disposable repository first. Run the paired release check as in [versions](versions.md). Preview and ordinary legacy maintenance work without br. Routing a project with a frozen Beads archive requires br to verify that archive.
 
-1. Select one Coordinator. Freeze old writers and launchers. Archive the last legacy plan, complete issue history and dated provider export outside the project. Reconcile active assignments before conversion. Work on a copy
-2. Run `--import-legacy legacy/plan --output candidate --issue-export evidence/issues.json`. Use the supplied directory only as input. Resolve every unmapped line, missing approval or ambiguous issue in a reviewed copy. Compare original prose, receipts, counters, decisions, links and every disposition with the report and `migration.source`. A preview without required history is permanently offline. Repeat conversion with complete evidence. Never commit the raw provider export
-3. For a new project, use the [project schema](project-graph.schema.json). Choose an immutable uppercase project slug and repository. Record the reviewed business case byte digest in `project.source_sha256`. Use empty arrays or maps where the schema permits them. Keep unknown history null. The [public ACME fixture](../scripts/tests/test_plan_graph.py) shows the complete shape in `project()`
-4. Through a reviewed default-branch PR, retain `plan/00-business-case.md`, retire legacy execution inputs and add a pointer like this. Set workflow to `nachos` for a Brigade run. Reserve the named branch for the Coordinator
+1. Obtain explicit PM approval for this project. Select one Coordinator. Freeze writers and launchers. If you already have a project graph, skip to step 3
+2. For a legacy plan, archive the original plan, issue history and dated provider export. Reconcile assignments and work on a copy. Resolve any differences between the Wave table and the wave files before import. Run `--import-legacy legacy/plan --output candidate --issue-export evidence/issues.json`. Use the supplied directory only as input. Resolve every unmapped line, missing approval or ambiguous issue in a reviewed copy. Compare original prose, receipts, counters, decisions, links and every disposition with the report and `migration.source`. A preview without required history is permanently offline. Repeat conversion with complete evidence. Never commit the raw provider export
+3. For an existing graph, save its approved revision and business case outside the checkout. For a new project, [prepare the graph](#plan-without-an-execution-engine) first.
+4. Through a reviewed default-branch PR, retain `plan/00-business-case.md`, move the graph off the default branch or retire the legacy plan inputs and add a pointer like this. Set workflow to `nachos` for a Brigade run. Reserve the named branch for the Coordinator
 
 ```json
 {"backend":"beads","project":"ACME","plan_ref":"refs/heads/rwp/ACME","minimum_reader":"6.0.0","workflow":"standalone"}

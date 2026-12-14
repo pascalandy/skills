@@ -7,7 +7,7 @@ version: "6.0.0"
 
 # Rolling Wave Planning
 
-Before launch, resume or issue access, follow [Choose the backend first](references/beads.md#choose-the-backend-first). For Beads use that page throughout. It replaces all Markdown edits and GitHub issue steps below. A failed route check holds work.
+Before planning, launch, resume or issue access, [check the project](references/beads.md#choose-the-backend-first). Stop on error. Use the [project graph](references/beads.md#plan-without-an-execution-engine) for new plans. Keep the Markdown and GitHub issue procedures below for existing v5 plans. Only projects with explicit PM approval use [Beads execution](references/beads.md#opt-in-one-project).
 Capture an idea as a `draft`. When the PM asks to plan a wave, make it `ready` for implementation, wherever it sits in the queue. Use the decisions already made in the discussion.
 
 ## Actors

@@ -278,7 +278,6 @@ def project() -> dict:
     }
     return {
         "schema_version": CURRENT,
-        "backend": "beads",
         "project": {
             "slug": "ACME",
             "repository": "example/acme",
@@ -419,6 +418,7 @@ class Adaptor(unittest.TestCase):
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema)
         validator.validate(project())
+        validator.validate(dict(project(), backend="beads"))
         from projections import render_project
 
         index_schema = json.loads(
@@ -472,6 +472,7 @@ class Adaptor(unittest.TestCase):
             g = json.loads((root / "copy/plan/project.graph.json").read_bytes())
             self.assertEqual(g["tasks"]["E04-T01"]["after"], "Français")
             self.assertFalse(g["waves"][0]["active"])
+            self.assertNotIn("backend", g)
             self.assertEqual(before, tree(root / "plan"))
             export = root / "issues.json"
             export.write_text(
@@ -522,6 +523,61 @@ class Adaptor(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, name):
                 write_views(root, views, prior)
             self.assertEqual((root / name).read_bytes(), b"edited")
+
+    def test_graph_planning_without_execution(self):
+        from unittest.mock import patch
+
+        from test_beads_cli import git
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            git(root, "init", "-q", "-b", "main")
+            git(root, "init", "--bare", "-q", "-b", "main", "origin.git")
+            git(root, "remote", "add", "origin", str(root / "origin.git"))
+            plan = root / "plan"
+            plan.mkdir()
+            graph = plan / "project.graph.json"
+            graph.write_text(json.dumps(project()))
+            (plan / "00-business-case.md").write_bytes(b"BC")
+            binary = root / "bin"
+            binary.mkdir()
+            (binary / "git").symlink_to(shutil.which("git") or "git")
+            with patch.dict(os.environ, PATH=str(binary)):
+                run_script("--prepare-project", str(graph), "--wave", "W01", check=True)
+                run_script(
+                    "--preview-project",
+                    str(graph),
+                    "--output",
+                    str(root / "views"),
+                    check=True,
+                )
+                index = root / "views/plan/waves/W01-languages.graph.json"
+                self.assertNotIn("backend", json.loads(index.read_bytes()))
+                git(root, "add", "plan")
+                git(
+                    root,
+                    "-c",
+                    "user.name=Test",
+                    "-c",
+                    "user.email=test@example.org",
+                    "commit",
+                    "-qm",
+                    "Plan",
+                )
+                git(root, "push", "origin", "main")
+                route = json.loads(
+                    run_script("--route-project", str(root), check=True).stdout
+                )
+                self.assertEqual(route["backend"], "graph")
+                self.assertFalse(route["agent_ready"])
+                self.assertEqual(route["head"], git(root, "rev-parse", "HEAD"))
+                for mode in ("--publish-project", "--claim-project"):
+                    denied = run_script(
+                        mode, str(graph), "--expected-head", route["head"]
+                    )
+                    self.assertIn("backend mismatch", denied.stderr)
+                self.assertFalse(git(root, "ls-remote", "origin", "refs/heads/rwp/*"))
+                self.assertFalse((root / ".beads").exists())
 
     def test_adaptor_nachos(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

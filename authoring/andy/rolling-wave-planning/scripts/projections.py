@@ -139,7 +139,7 @@ def render_wave(
                 gates.setdefault(dep, []).append(k)
     index = {
         "schema_version": g["schema_version"],
-        "backend": "beads",
+        **({"backend": "beads"} if snapshot else {}),
         "wave": wid,
         "wave_file": wid + "-" + w["slug"] + ".md",
         "status": w["status"],

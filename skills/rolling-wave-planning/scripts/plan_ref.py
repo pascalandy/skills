@@ -12,7 +12,7 @@ import plan_graph as legacy
 from beads_cli import TRACKED, workspace
 from beads_projection import execution_snapshot
 from execution import ledger
-from project_graph import Data, current, parse, require, sha
+from project_graph import Data, current, parse, require, sha, validate_project
 from projections import BUSINESS, GRAPH, MANIFEST
 
 ABSENT = "absent"
@@ -83,6 +83,28 @@ class Repo:
         )
         markers = self.files(self.default, POINTER, GRAPH, MANIFEST, *TRACKED)
         if POINTER not in markers:
+            if GRAPH in markers:
+                require(
+                    len(refs) == 1
+                    and set(markers) == {GRAPH}
+                    and not self.files(self.default, "plan/01-project.md", "plan/waves")
+                    and not any(
+                        (self.root / name).exists() for name in (MANIFEST, POINTER)
+                    ),
+                    "mixed backend: graph planning requires a single plan",
+                )
+                graph = parse(markers[GRAPH])
+                validate_project(graph)
+                require(
+                    "backend" not in graph, "mixed backend: missing reviewed .rwp.json"
+                )
+                require(
+                    sha(self.files(self.default, BUSINESS)[BUSINESS])
+                    == graph["project"]["source_sha256"],
+                    "changed business case",
+                )
+                self.head = self.default
+                return "graph"
             require(
                 len(refs) == 1
                 and not markers

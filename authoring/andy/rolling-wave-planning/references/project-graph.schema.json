@@ -3,7 +3,7 @@
   "title": "Rolling Wave Planning project",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "backend", "project", "decisions", "waves", "epics", "tasks", "occurrences", "reports"],
+  "required": ["schema_version", "project", "decisions", "waves", "epics", "tasks", "occurrences", "reports"],
   "properties": {
     "schema_version": { "const": "6.0.0" },
     "backend": {"const": "beads"},

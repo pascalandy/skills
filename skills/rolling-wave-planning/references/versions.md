@@ -35,4 +35,4 @@ Change the version in Rolling Wave Planning’s `SKILL.md` once for a joint rele
 
 ## Paired readers
 
-Release 6.0.0 adds the [project graph](project-graph.schema.json) on explicit opt-in. Keep the [5.0.0 dependency schema](graph-v5.schema.json) with the v1 and v2 readers. Legacy Markdown remains supported. The two current schemas describe distinct inputs. A dependency index cannot recover a brief. For conversion, pinned CLI support and rollback follow [Planning with Beads](beads.md) before changing execution backends.
+Release 6.0.0 adds the [project graph](project-graph.schema.json) for planning. Execution through Beads requires a separate opt-in for that project. Keep the [5.0.0 dependency schema](graph-v5.schema.json) with the v1 and v2 readers. Legacy Markdown remains supported. The two current schemas describe distinct inputs. A dependency index cannot recover a brief. For conversion, pinned CLI support and rollback follow [Planning with Beads](beads.md) before changing execution backends.

@@ -380,7 +380,6 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
     g = {
         "project": p,
         "schema_version": legacy.release(),
-        "backend": "beads",
         "waves": [],
         "decisions": [],
         "epics": {},
@@ -421,6 +420,8 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
         queue and len(queue) == len(list((root / "waves").glob("*.md"))),
         "wave table: missing Markdown source",
     )
+    statuses = {}
+    active = set()
     pending = []
     for wid in queue:
         matches = list((root / "waves").glob(wid + "-*.md"))
@@ -431,6 +432,14 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
         require(
             front["id"] == wid and front.get("project", key) == key,
             f"{file}: inconsistent identity",
+        )
+        statuses[wid] = front["status"]
+        if legacy.is_active(front):
+            active.add(wid)
+        require(
+            front.get("active", "false")
+            in (("true", "false") if front["status"] == "ready" else ("false",)),
+            f"{file}: invalid active flag",
         )
         if "validation_sha256" in front:
             require(
@@ -560,6 +569,9 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
             r"(E\d+-(?:T|QA)\d+|W\d+-DEMO), issue #(\d+)", section(text, "Discoveries")
         ):
             pending.append((wid, origin, "discovery", int(n)))
+    # Check the original queue before discarding activation in the migration copy.
+    errors = legacy.table_errors(root / "waves", statuses, active)
+    require(not errors, "\n".join(errors))
     refs = migration["issues"]
     for wid, k, kind, n in pending:
         epic = k.split("-")[0]

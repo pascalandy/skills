@@ -626,6 +626,10 @@ def run_locked(args: argparse.Namespace) -> Data:
             graph, manifest = verify_pair(repo.files(repo.head, "plan", ".beads"))
             validate_project(graph, published=True)
             require(
+                graph["project"]["slug"] == repo.pointer["project"],
+                "wrong published project",
+            )
+            require(
                 sha(repo.files(repo.default, BUSINESS)[BUSINESS])
                 == manifest["source_sha256"],
                 "changed business case",
@@ -634,6 +638,7 @@ def run_locked(args: argparse.Namespace) -> Data:
                 nachos_gate(repo, mode, graph, True)
         return {
             "backend": backend,
+            **({"agent_ready": False} if backend == "graph" else {}),
             "ref": repo.ref,
             "head": repo.head,
             "default": repo.default,
