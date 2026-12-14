@@ -396,6 +396,177 @@ class Live(unittest.TestCase):
         )
         self.assertEqual(self.cli("--route-project", self.root)["head"], head)
 
+        request = {
+            "key": "claim",
+            "target": "E01-T01",
+            "executor": "alice",
+            "head": head,
+            "needs": [],
+        }
+        auth["sessions"]["alice"] = {
+            "id": "s",
+            "live": True,
+            "target": "E01-T01",
+            "request": "claim",
+        }
+        path.write_text(json.dumps(auth))
+        flags = ("--expected-head", head, "--session-log", auth["session_log"])
+        claim = self.cli("--claim-project", graph, *flags, request=request)
+        self.assertEqual(
+            self.cli("--claim-project", graph, *flags, request=request)["head"],
+            claim["head"],
+        )
+        self.cli(
+            "--claim-project",
+            graph,
+            *flags,
+            request=dict(request, key="stale"),
+            fail="stale request",
+        )
+
+        self.head = claim["head"]
+        self.auth, self.registry_path, self.graph = auth, path, graph
+        result = self.event(
+            "E01-T01", "alice", "step", {"step": "E01-T01-S1", "commit": "a" * 40}
+        )
+        replay = self.cli(
+            "--record-event",
+            graph,
+            "--expected-head",
+            claim["head"],
+            request=self.request,
+        )
+        self.assertEqual(replay["result"], result["result"])
+
+    def test_nachos_failed_stage_and_abandon(self):
+        from argparse import Namespace
+
+        from plan_ref import Repo
+        from publication import run_project
+
+        path, auth = self.registry()
+        review = path.with_name(path.name + ".review")
+        graph = self.bootstrap("nachos")
+        args = Namespace(
+            project_mode="stage-project",
+            path=str(graph),
+            dry_run=False,
+            expected_head="absent",
+            issue_export=None,
+            timeout=30,
+        )
+
+        def failed_push():
+            with (
+                patch.object(Repo, "push", side_effect=ValueError("offline")),
+                self.assertRaisesRegex(ValueError, "offline"),
+            ):
+                run_project(args)
+
+        failed_push()
+        self.assertFalse(review.exists())
+        base = args.expected_head = run_project(args)["head"]
+        reserved = review.read_bytes()
+        failed_push()
+        self.assertEqual(review.read_bytes(), reserved)
+        candidate = run_project(args)["candidate"]
+        self.assertEqual(json.loads(review.read_bytes())["baseline"], base)
+        auth["abandon_review"] = {"candidate": "other", "base": base, "merged": False}
+        path.write_text(json.dumps(auth))
+        with self.assertRaisesRegex(ValueError, "pending"):
+            run_project(args)
+        auth["abandon_review"]["candidate"] = candidate
+        path.write_text(json.dumps(auth))
+        args.dry_run = True
+        run_project(args)
+        self.assertEqual(json.loads(review.read_bytes())["pending"], candidate)
+        args.dry_run = False
+        self.assertFalse(run_project(args)["agent_ready"])
+        self.assertEqual(review.read_bytes(), reserved)
+        g = json.loads(graph.read_text())
+        g["waves"][1]["title"] = "Revised draft"
+        graph.write_text(json.dumps(g))
+        new = run_project(args)["candidate"]
+        self.assertNotEqual(new, candidate)
+        git(self.root, "push", "origin", new + ":refs/heads/rwp/ACME")
+        auth["abandon_review"]["candidate"] = new
+        path.write_text(json.dumps(auth))
+        args.expected_head = new
+        with self.assertRaisesRegex(ValueError, "pending"):
+            run_project(args)
+
+    def test_seed_closed_reports_and_waiver(self):
+        from beads_cli import workspace
+        from beads_projection import apply_beads_changes, execution_snapshot
+        from execution import last, ledger
+        from project_graph import sha
+        from publication import encode, seed
+        from test_plan_graph import project
+
+        g = project()
+        qa = "E01-QA1"
+        g["decisions"][0].update(
+            targets=[qa], pm_approved=True, consequences="PM approved waiver"
+        )
+        for prefix, kind in (("X", "discovery"), ("F", "finding")):
+            g["epics"]["E01"]["next"][kind] = 2
+            g["reports"]["E01-" + prefix + "01"] = {
+                "kind": kind,
+                "origin": "E01-T01",
+                "epic": "E01",
+                "wave": "W01",
+                "evidence": "legacy",
+                "decision": "D001",
+            }
+        refs = {
+            qa: 1,
+            "E01-F01": 2,
+            "E01-X01": 3,
+            "E01-T01": 4,
+            "E01-T02": 5,
+            "E01-T03": 6,
+        }
+        issues = [
+            {
+                "number": n,
+                "title": k,
+                "body": "",
+                "state": "closed",
+                "state_reason": "not_planned" if k == qa else "completed",
+                "comments": [],
+                "prs": [],
+                "labels": [],
+                "assignees": [],
+            }
+            for k, n in refs.items()
+        ]
+        archive = self.root / "export.json"
+        archive.write_bytes(
+            encode(
+                {
+                    "repository": "example/acme",
+                    "head": "a" * 40,
+                    "complete": True,
+                    "issues": issues,
+                }
+            )
+        )
+        g["migration"] = {
+            "issues": refs,
+            "states": {},
+            "source": {},
+            "indexes": {},
+            "head": "a" * 40,
+            "preview_only": False,
+            "export_sha256": sha(archive.read_bytes()),
+        }
+        with workspace("ACME") as br:
+            apply_beads_changes(br, g, {}, br.inventory())
+            seed(br, g, archive)
+            rows = execution_snapshot(g, br.inventory())
+            self.assertEqual([rows[k]["status"] for k in refs], ["closed"] * len(refs))
+            self.assertEqual(last(ledger(rows), qa, "waive")["kind"], "waive")
+
     def test_concurrent_bootstrap(self) -> None:
         from concurrent.futures import ThreadPoolExecutor
 
@@ -492,6 +663,75 @@ class Live(unittest.TestCase):
             }
         }
 
+    def test_human_completion_respects_validation_and_gates(self):
+        from publication import encode
+        from test_plan_graph import project
+
+        self.registry_path, self.auth = self.registry()
+        self.graph = self.bootstrap()
+        g = project()
+        g["waves"][0]["executor"] = g["epics"]["E01"]["executor"] = "human"
+        first, second = "E01-T01", "E01-T02"
+        for key in (first, second):
+            g["tasks"][key].update(executor="human", human="pat", steps=[])
+        self.graph.write_bytes(encode(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        self.head = self.cli(
+            "--publish-project", self.graph, "--expected-head", "absent"
+        )["head"]
+        proof = {"outcome": "checked", "accepted": True}
+        self.event(second, "pat", "complete", proof, fail="prerequisite")
+        self.event(first, "pat", "complete", proof)
+        self.event(second, "pat", "complete", proof)
+
+    def test_discovery_triage_preserves_evidence(self):
+        from beads_cli import TRACKED, workspace
+        from beads_projection import execution_snapshot
+        from plan_ref import Repo
+        from publication import encode
+
+        self.start()
+        report = self.event(
+            "E01-T01",
+            "chef",
+            "discovery",
+            {"summary": "A much longer explanation of this discovery"},
+        )["result"]
+        key = report.pop("id")
+        g = json.loads(self.graph.read_bytes())
+        g["epics"]["E01"]["next"]["discovery"] += 1
+        g["project"]["next"]["decision"] += 1
+        g["decisions"].append(
+            dict(g["decisions"][0], id="D002", targets=[key], status="proposed")
+        )
+        g["reports"][key] = dict(report, decision="D002")
+
+        def publish(fail=""):
+            self.graph.write_bytes(encode(g))
+            self.cli("--prepare-project", self.graph, "--wave", "W01")
+            return self.cli(
+                "--publish-project", self.graph, "--expected-head", self.head, fail=fail
+            )
+
+        publish("accepted triage")
+        g["decisions"][-1]["status"] = "accepted"
+        g["reports"][key]["evidence"] += "/forged"
+        publish("report evidence")
+        g["reports"][key]["evidence"] = report["evidence"]
+        result = publish()
+        self.assertFalse(
+            any(
+                op["key"] == key and op["field"] == "description"
+                for op in result["operations"]
+            )
+        )
+        repo = Repo(self.root, 30)
+        repo.fetch()
+        with workspace("ACME", repo.files(repo.head, *TRACKED)) as br:
+            row = execution_snapshot(g, br.inventory())[key]
+            self.assertEqual(row["status"], "closed")
+            self.assertEqual(row["description"], "- Evidence: " + report["evidence"])
+
     def test_adaptor_trace(self) -> None:
         self.start()
         first = self.head
@@ -525,6 +765,23 @@ class Live(unittest.TestCase):
         )
         self.assertEqual(replay["result"], result["result"])
         self.assertEqual(replay["head"], self.head)
+        self.auth["sessions"]["bob"] = {"live": True, "target": key, "id": "b"}
+        proof = {
+            "terminal": True,
+            "watches_released": True,
+            "session": "session-alice",
+            "successor": "bob",
+            "revision": self.head,
+            "acknowledged": True,
+        }
+        self.event(key, "chef", "transfer", proof, fail="incomplete transfer")
+        self.event(
+            key,
+            "chef",
+            "release",
+            dict(proof, branch="work", transfer="none"),
+            fail="unproven",
+        )
 
 
 class Diff(unittest.TestCase):
@@ -557,7 +814,21 @@ class Diff(unittest.TestCase):
         self.assertEqual(plan_beads_changes(g, prior, observed), [])
         task = observed[ids["E01-T01"]]
         task["assignee"] = "alice"
+        for o in g["occurrences"]:
+            if o["id"].startswith("E01-"):
+                o["wave"] = "W02"
+        with self.assertRaisesRegex(ValueError, "unsafe parent change"):
+            plan_beads_changes(g, prior, observed)
+        task["status"] = "closed"
+        self.assertEqual(
+            [op["field"] for op in plan_beads_changes(g, prior, observed)], ["parent"]
+        )
+        for o in g["occurrences"]:
+            o["wave"] = "W01"
         g["tasks"]["E01-T01"]["title"] = "Rename"
+        with self.assertRaisesRegex(ValueError, "closed history"):
+            plan_beads_changes(g, prior, observed)
+        task["status"] = "open"
         self.assertEqual(
             [op["field"] for op in plan_beads_changes(g, prior, observed)], ["title"]
         )
