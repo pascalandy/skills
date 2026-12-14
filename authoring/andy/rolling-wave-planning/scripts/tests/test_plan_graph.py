@@ -118,6 +118,131 @@ def issue(name, closed=False, reason="COMPLETED", labels=(), assignees=()):
     }
 
 
+def acme_plan(root: Path, *, carry: bool = False) -> tuple[Path, str]:
+    """Create public legacy inputs. No provider or project checkout required."""
+    plan = root / "plan"
+    waves = plan / "waves"
+    waves.mkdir(parents=True)
+    (plan / "00-business-case.md").write_text("# Languages\n\n## Français\nBonjour\n")
+    (plan / "qa.md").write_text("# ACME QA\n\n## Steps\nFR-01 Select Français\n")
+    (plan / "decisions.md").write_text(
+        "## D001: Fallback\n- Date: 2026-01-01\n- Trigger: missing locale\n"
+        "- Decision: French\n- Why: public contract\n- Affects: W02, E04\n"
+    )
+    ids = ["E04-T01", "E04-T02", "E04-T03"]
+    header = (
+        wave(status="ready", version="5.0.0")
+        .replace("status: ready", "status: ready\nactive: true")
+        .replace(
+            "# W02: x",
+            "# W02: Languages\n\n## Goal\nChoose Français\n"
+            "## Exit criteria\n- [ ] Choice survives restart\n## Epics",
+        )
+        .replace(
+            "epic → #1",
+            "Locale → #4\n- Traces: BC §1\n- Problem: English only\n"
+            "- Outcome: French\n- Full check: just full",
+        )
+    )
+
+    def fill(body: str, key: str, title: str, lines: str) -> str:
+        return body.replace("title → #1", f"{title} → #{ISSUES[key]}").replace(
+            "\n\n```json", f"\n{lines}\n```json"
+        )
+
+    work = (
+        "- Today: English\n- After: Français\n- Traces: D001\n- Contract: locale\n"
+        "- Acceptance:\n  - [ ] Select Français\n- Verify: just fast\n"
+        "- Out of scope: billing\n- Traps: accents\n- Ready review: Coordinator"
+    )
+    body = header
+    for i, title in enumerate(["Language picker", "French fallback", "Persistence"]):
+        steps = (
+            "" if i else "\n- Steps:\n  - [ ] E04-T01-S1: API\n  - [ ] E04-T01-S2: UI"
+        )
+        body += fill(
+            task(ids[i], ids[:1] if i else [], [f"src/{i}"], executor="agent"),
+            ids[i],
+            title,
+            work + steps,
+        )
+    body += fill(
+        qa("E04-QA1", ids),
+        "E04-QA1",
+        "Test",
+        "- Procedure: qa\n- QA scenarios:\n  - [ ] FR-01 Choose Français\n"
+        "- Final epic QA: combined\n- Context: Languages\n- Traces: FR-01\n"
+        "- Record owner: local\n- Evidence handoff: report\n- Ready review: Coordinator",
+    )
+    body += "## Demo\n" + fill(
+        task("W02-DEMO", ids[1:], ["demo"], executor="agent"),
+        "W02-DEMO",
+        "Show",
+        "- Procedure: demo\n" + work,
+    )
+    rows = "| W02 | ready (active) |\n| W03 | draft |\n"
+    if carry:
+        first = body[body.index("#### E04-T01") : body.index("#### E04-T02")]
+        (waves / "W01-before.md").write_text(
+            header.replace("W02", "W01").replace("ready\nactive: true", "implemented")
+            + first.replace("State: todo", "State: carried→W02")
+        )
+        (waves / "W04-after.md").write_text(
+            body.replace("W02", "W04")
+            .replace("E04", "E06")
+            .replace("active: true\n", "")
+        )
+        rows = "| W01 | implemented |\n" + rows + "| W04 | ready |\n"
+    (plan / "01-project.md").write_text(
+        "# ACME: Project\n\n## Summary\n- Objective: Locale\n- Stakeholders: readers\n"
+        "- Success criteria: French\n- Constraints: offline\n- Out of scope: billing\n"
+        "- Source: [BC](00-business-case.md#français)\n- QA machine: qa\n"
+        "## Open questions\nNone\n## Limits\n- Task: 5 checks\nNext IDs: E07, D002\n"
+        "## Waves\n| ID | Status |\n|---|---|\n" + rows
+    )
+    (waves / "W03-copy.md").write_text(
+        "---\nid: W03\nstatus: draft\nexecutor: agent\n---\n# W03: Copy\n"
+    )
+    path = waves / "W02-languages.md"
+    path.write_text(body)
+    return path, json.dumps(
+        [issue(k) for k in [*ids, "E04-QA1", "W02-DEMO"]] + [{"number": 4, **OPEN}]
+    )
+
+
+class Adaptor(unittest.TestCase):
+    def test_adaptor_baseline(self) -> None:
+        for carry in (False, True):
+            with tempfile.TemporaryDirectory() as folder:
+                path, issues = acme_plan(Path(folder), carry=carry)
+                if carry:
+                    run_script(str(path.parent / "W04-after.md"), check=True)
+                for mode in ("--prepare", "--check", "--hitl", "--ready", "--next"):
+                    target = (
+                        path.parent
+                        if mode in ("--hitl", "--next")
+                        else (
+                            path.with_suffix(".graph.json")
+                            if mode == "--ready"
+                            else path
+                        )
+                    )
+                    result = run_script(mode, str(target), input=issues)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    data = json.loads(result.stdout)
+                    if mode in ("--ready", "--next"):
+                        self.assertEqual(data["ready"], ["E04-T01"])
+                    if mode == "--next":
+                        self.assertEqual((data["taken"], data["due"]), ([], []))
+                    if mode == "--hitl":
+                        self.assertEqual(data["waves"][int(carry)]["unresolved"], [])
+                path.write_text(path.read_text().replace("- Acceptance:", "- Lost:", 1))
+                result = run_script("--prepare", str(path))
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("Acceptance", result.stderr)
+
+
 class PlanGraph(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
