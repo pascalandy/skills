@@ -4,10 +4,14 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def git(root: Path, *args: str) -> str:
@@ -37,8 +41,8 @@ class Live(unittest.TestCase):
         def br(*args: str, body: str = "", fail: bool = False) -> Any:
             result = subprocess.run(
                 ["br", *args, "--actor", "coordinator", "--json"],
-                cwd=self.root,
                 check=False,
+                cwd=self.root,
                 input=body,
                 text=True,
                 capture_output=True,
@@ -112,3 +116,32 @@ class Live(unittest.TestCase):
             (child["parent"], child["external_ref"]), (task_id, "rwp:ACME:E01-T01-S1")
         )
         self.assertEqual(child["dependencies"][0]["dependency_type"], "parent-child")
+
+    def test_adaptor_transport(self) -> None:
+        from beads_cli import workspace
+
+        with (
+            patch.dict(os.environ, BEADS_DB=str(self.root / "wrong")),
+            self.assertRaisesRegex(ValueError, "overrides"),
+            workspace("ACME"),
+        ):
+            self.fail()
+        with workspace("ACME") as br:
+            desc = "l'été\n$(touch no)"
+            uid = br.call(
+                "create", "--title", "literal", "--description-file", "-", body=desc
+            )["id"]
+            self.assertEqual(br.show(uid)["description"], desc)
+            self.assertFalse((br.root / "no").exists())
+            files = br.flush()
+            with (
+                patch.object(
+                    br,
+                    "call",
+                    return_value={"total": 2, "issues": [], "has_more": True},
+                ),
+                self.assertRaisesRegex(ValueError, "incomplete"),
+            ):
+                br.inventory()
+        with workspace("ACME", files) as br:
+            self.assertEqual(br.inventory()[uid]["description"], desc)
