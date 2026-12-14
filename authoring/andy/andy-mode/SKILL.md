@@ -24,6 +24,8 @@ A path that starts with `playbooks/`, `scripts/`, or `references/<route>/` names
 
 ### Retro
 
+Both routes use [one retrospective](references/retro/loop.md). When changing its decisions, replay the [retro walkthroughs](references/retro/cases.md).
+
 | Route | Aliases | Use when |
 |---|---|---|
 | [`retro-skill-usage`](playbooks/retro-skill-usage.md) | | A skill loaded this session was wrong or confusing enough to cost a detour |

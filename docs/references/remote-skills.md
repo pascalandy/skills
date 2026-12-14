@@ -25,7 +25,7 @@ A mode's routes run through that mode's SKILL.md.
   - `ontology`: Generate a fixed five-file ontology of concepts, systems, questions, and connections from a folder of text.
   - `qmd`: Search, retrieve from, or maintain collections in QMD, a local search engine for Markdown files.
   - `retro-global`: Review a coding session for changes to the agent's environment, such as checks, steering files, or tools, that would help the next run.
-  - `retro-skill-usage`: Find where a skill loaded in a session was wrong or confusing enough to cost a detour, and propose one-line fixes.
+  - `retro-skill-usage`: Find where a loaded skill caused a detour and propose the smallest complete correction.
   - `simple-editor`: Clean up personal journal notes while keeping the author's raw voice.
   - `sparring`: Challenge an opinion or argument as a blunt sparring partner who tests assumptions instead of agreeing.
   - `storytelling`: Discover, write, diagnose, adapt, or explain a narrative so it moves its audience.

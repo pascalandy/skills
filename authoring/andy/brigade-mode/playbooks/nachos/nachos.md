@@ -260,9 +260,21 @@ A Cook without a PR reports that choice and goes directly to Closing after its w
 
 ### Retros
 
-If enabled, review your Detail once. For a skill defect use 🧰 andy-mode ; retro-skill-usage. For a broader process issue use 🧰 andy-mode ; retro-global. Record `no findings` when neither applies. On a return, consider only new evidence. Head Chef covers cross-role gaps and reuses existing issue links.
+Use `[cook].retro` and `[head-chef].retro` independently. For each enabled review run 🧰 andy-mode ; retro-global with both scopes, including `retro-skill-usage`, in one pass. Keep the evidence and decisions in [Detail](#report). Use existing reports and planning inputs. A retro changes neither a gate nor wave state.
 
-File each finding once, up to `retro-max-issues` per thread per retro. Quote the evidence, including command and exit code when applicable. Describe screenshots. Read back the issue before cleanup. Never cite a temporary path.
+- **Implementation Cook**. Before `Epic Check ready`, preserve detours, failed attempts, interventions, workarounds and unresolved questions with the evidence in the hand-off. Head Chef passes them to the successor. The outgoing Cook settles without running a closing review
+- **Current Cook**. Before cleanup on delivery or Stop, review the whole batch, including predecessor Details and the hand-off. Epic Check accounts for implementation as well as closure. Record the result even for partial or failed work. On a return, carry forward decisions and review the difference only
+- **Head Chef**. Before wave review and at Close, reconcile the slots in `watch.toml` with all parts of relevant Details, hand-offs, review and QA results, incidents and Watchdog recoveries. Include replaced, failed and stopped work, even without a final report. Check the underlying events for missing or contradictory accounts. Compare across roles and waves, including local dismissals. At Close cover only what remains unexamined or changed
+
+Check these events even when the final status is green.
+
+- For every discarded or repeated Full, compare the revisions, receipts and [Proof](sop/cook-run.md#proof) rule. Identify what invalidated the result, what evidence went missing or why the repository required a repeat. Separate a required rerun on a changed head from avoidable work that caused the change
+- For gate lock contention, failed launches and resumes, trace the wait, retry, duplicated work and recovery where observed. Preserve required serialization
+- For a manually corrected title, compare the expected and observed title with the recorded slot and phase. Record who intervened and why. A corrected display never proves delivery
+
+The current Cook owns batch findings. Head Chef owns cross-role findings and gaps with no surviving owner. Reuse existing links and add only new evidence. Apply `retro-max-issues` per thread per retro route across returns. Keep every deferred finding, its reason and next owner. Read back writes before cleanup. Never cite a temporary path. Record disabled or unexamined scope explicitly. A documented deferral or evidence gap belongs in the closing result even without a link. Only a completed review can justify `no findings`.
+
+Head Chef gives the PM the impact, workaround, remaining risk and any decision needed in the next allowed [Report](#report). Keep later PM items by wave in `Reste pour toi`. Feed relevant discoveries into [Planning](sop/planning.md) before wave review. Carry the prevention step and ticket into the next affected brief. Check the result and update the same finding when that situation recurs.
 
 ## Work folders
 
