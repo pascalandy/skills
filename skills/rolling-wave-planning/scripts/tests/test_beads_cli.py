@@ -262,6 +262,160 @@ class Live(unittest.TestCase):
             self.assertEqual(request(0)["assignee"], "alice")
             self.assertEqual(reconcile(br, g, m)["ready"], [])
 
+    def bootstrap(self, workflow: str = "standalone") -> Path:
+        from publication import encode
+        from test_plan_graph import CURRENT, project
+
+        repo = self.root
+        (repo / "plan").mkdir()
+        (repo / "plan/00-business-case.md").write_bytes(b"BC")
+        (repo / ".rwp.json").write_bytes(
+            encode(
+                {
+                    "backend": "beads",
+                    "minimum_reader": CURRENT,
+                    "project": "ACME",
+                    "plan_ref": "refs/heads/rwp/ACME",
+                    "workflow": workflow,
+                }
+            )
+        )
+        git(repo, "add", "plan", ".rwp.json")
+        git(repo, "commit", "-qm", "seed")
+        remote = repo / "origin.git"
+        git(repo, "init", "--bare", "-b", "main", str(remote))
+        git(repo, "remote", "add", "origin", str(remote))
+        git(repo, "push", "-q", "origin", "main")
+        graph = repo / "plan/project.graph.json"
+        graph.write_bytes(encode(project()))
+        self.cli("--prepare-project", graph, "--wave", "W01")
+        return graph
+
+    def cli(
+        self,
+        mode: str,
+        graph: Path,
+        *flags: str,
+        request: dict | None = None,
+        fail: str = "",
+    ) -> dict:
+        from test_plan_graph import run_script
+
+        result = run_script(
+            mode,
+            str(graph),
+            *flags,
+            input=json.dumps(request) if request else None,
+            timeout=40,
+        )
+        self.assertEqual(result.returncode, 1 if fail else 0, result.stderr)
+        if fail:
+            self.assertEqual(result.stdout, "")
+            self.assertIn(fail, result.stderr)
+        return json.loads(result.stderr.splitlines()[-1] if fail else result.stdout)
+
+    def test_adaptor_publish(self) -> None:
+        graph = self.bootstrap()
+        initial = ("--expected-head", "absent")
+        self.cli("--publish-project", graph, *initial, "--dry-run")
+        self.assertFalse(git(self.root, "ls-remote", "origin", "refs/heads/rwp/*"))
+        result = self.cli("--publish-project", graph, *initial)
+        head = result["head"]
+        self.assertEqual(result["ready"], ["E01-T01"])
+        self.cli("--publish-project", graph, *initial, fail="stale")
+        fresh = self.root / "fresh"
+        git(
+            self.root,
+            "clone",
+            "-q",
+            "-b",
+            "rwp/ACME",
+            str(self.root / "origin.git"),
+            str(fresh),
+        )
+        path = fresh / "plan/project.graph.json"
+        pin = ("--expected-head", head)
+        self.assertEqual(self.cli("--project-ready", path, *pin)["ready"], ["E01-T01"])
+        self.assertNotIn("changes", self.cli("--publish-project", path, *pin))
+        file = fresh / ".beads/issues.jsonl"
+        file.write_bytes(file.read_bytes() + b"\n")
+        self.cli("--project-ready", path, *pin, fail="dirty projection")
+
+    def registry(self) -> tuple[Path, dict]:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name).resolve() / "registry.json"
+        patcher = patch.dict(os.environ, RWP_REGISTRY=str(path))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        log = path.with_suffix(".jsonl")
+        log.write_text("")
+        log.chmod(0o600)
+        auth = {
+            "project": "ACME",
+            "coordinator": "chef",
+            "session_log": str(log),
+            "sessions": {},
+            "proofs": {},
+        }
+        path.write_text(json.dumps(auth))
+        path.chmod(0o600)
+        return path, auth
+
+    def test_reviewed_publication(self) -> None:
+        path, auth = self.registry()
+        graph = self.bootstrap("nachos")
+        self.cli("--publish-project", graph, "--expected-head", "absent", fail="stage")
+        reserve = self.cli("--stage-project", graph, "--expected-head", "absent")
+        stage = self.cli("--stage-project", graph, "--expected-head", reserve["head"])
+        self.assertFalse(stage["agent_ready"])
+        self.cli(
+            "--project-ready",
+            graph,
+            "--expected-head",
+            reserve["head"],
+            fail="unapproved",
+        )
+        head = stage["candidate"]
+        git(self.root, "push", "origin", head + ":refs/heads/rwp/ACME")
+        auth["plan_review"] = {
+            "head": head,
+            "candidate": head,
+            "reviews": [2, 1],
+            "checks": True,
+            "signoff": True,
+            "judgment": True,
+            "merged": True,
+        }
+        path.write_text(json.dumps(auth))
+        self.cli("--publish-project", graph, "--expected-head", head, fail="gates")
+        auth["plan_review"]["reviews"] = [1, 2]
+        path.write_text(json.dumps(auth))
+        self.assertTrue(
+            self.cli("--publish-project", graph, "--expected-head", head)["agent_ready"]
+        )
+        self.assertEqual(self.cli("--route-project", self.root)["head"], head)
+
+    def test_concurrent_bootstrap(self) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+
+        from test_plan_graph import run_script
+
+        graph = self.bootstrap()
+
+        def publish(_: int):
+            return run_script(
+                "--publish-project", str(graph), "--expected-head", "absent", timeout=45
+            )
+
+        with ThreadPoolExecutor(2) as pool:
+            responses = list(pool.map(publish, range(2)))
+        self.assertEqual(sorted(r.returncode for r in responses), [0, 1])
+        accepted = next(
+            json.loads(r.stdout)["head"] for r in responses if r.returncode == 0
+        )
+        self.assertEqual(self.cli("--route-project", self.root)["head"], accepted)
+
 
 class Diff(unittest.TestCase):
     def test_adaptor_diff(self) -> None:

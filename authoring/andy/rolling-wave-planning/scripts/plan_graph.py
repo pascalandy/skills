@@ -2504,6 +2504,42 @@ def main(argv: Sequence[str] | None = None) -> int:
         "the waves folder; with --ready, the graph file",
     )
     mode = parser.add_mutually_exclusive_group()
+    for option, help_text in {
+        "route-project": "check the backend at fetched origin HEAD from the project root",
+        "import-legacy": "convert a frozen plan directory to an inactive candidate",
+        "preview-project": "render an unverified graph preview offline",
+        "prepare-project": "record planning and validation of a ready graph wave",
+        "revalidate-project": "validate a ready wave without changing planning history",
+        "stage-project": "stage a Nachos candidate for sequential plan reviews",
+        "publish-project": "publish approved intent to the dedicated plan ref",
+        "claim-project": "read a keyed JSON claim on stdin and publish its result",
+        "project-ready": "reconcile the pinned Beads frontier",
+        "project-next": "show Coordinator procedures at the pinned revision",
+        "project-hitl": "show project inventory and unresolved executors",
+    }.items():
+        mode.add_argument(
+            "--" + option,
+            dest="project_mode",
+            action="store_const",
+            const=option,
+            help=help_text,
+        )
+    parser.add_argument(
+        "--expected-head", help="pinned plan SHA or absent on first publication"
+    )
+    parser.add_argument(
+        "--session-log", type=Path, help="protected Coordinator session evidence JSONL"
+    )
+    parser.add_argument("--wave", help="wave ID for preparation or revalidation")
+    parser.add_argument(
+        "--issue-export", type=Path, help="complete historical issue export for cutover"
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="empty output directory for preview or migration",
+    )
     mode.add_argument(
         "--release",
         action="store_true",
@@ -2580,6 +2616,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         if args.sync_version or args.release:
             return versions
+        if args.project_mode:
+            from publication import run_project
+
+            try:
+                return run_project(args)
+            except (ValueError, KeyError, TypeError, OSError, IndexError) as error:
+                raise ScriptError(
+                    f"{args.project_mode}: {error}. Check inputs with plan_graph.py --help"
+                ) from error
+        if any(
+            (
+                args.expected_head,
+                args.session_log,
+                args.wave,
+                args.issue_export,
+                args.output,
+            )
+        ):
+            raise UsageError("select a project mode")
         if args.next:
             return next_step(args)
         if args.hitl:
@@ -2594,7 +2649,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             prepare=args.prepare,
         )
 
-    return run_script(parser, work, argv)
+    return run_script(parser, work, argv, debug="PLAN_GRAPH_DEBUG")
 
 
 if __name__ == "__main__":

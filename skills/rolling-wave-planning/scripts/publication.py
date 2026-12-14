@@ -1,0 +1,621 @@
+"""One guarded writer for planning, assignments and execution events."""
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+import plan_graph as legacy
+from beads_cli import EXPORT, TRACKED, Workspace, workspace
+from beads_projection import apply_beads_changes, execution_snapshot, plan_beads_changes
+from execution import append, claim, ledger, reconcile, registry, replay
+from legacy_import import historical, import_legacy
+from plan_ref import ABSENT, Repo, verify_pair
+from project_graph import (
+    Data,
+    canonical,
+    counters,
+    current,
+    parse,
+    require,
+    sha,
+    valid,
+    validate_project,
+    wave_input,
+)
+from projections import BUSINESS, GRAPH, MANIFEST, render_project, write_views
+
+
+def encode(data: Data) -> bytes:
+    return (canonical(data) + "\n").encode()
+
+
+def prepare(g: Data, wid: str, prepare: bool) -> None:
+    validate_project(g, preparing=wid)
+    w = next(w for w in g["waves"] if w["id"] == wid)
+    if prepare:
+        w["planned_with"] = legacy.release()
+    w["validated_with"] = legacy.release()
+    w["validation_sha256"] = wave_input(g, w)
+
+
+def evolution(old: Data, g: Data) -> None:
+    require(
+        old["project"]["slug"] == g["project"]["slug"]
+        and old["project"]["repository"] == g["project"]["repository"],
+        "immutable project identity",
+    )
+    require(old.get("migration") == g.get("migration"), "legacy archive changed")
+    waves = {w["id"]: w for w in g["waves"]}
+    for w in old["waves"]:
+        require(
+            w["id"] in waves
+            and all(w[k] == waves[w["id"]][k] for k in ("created_with", "slug")),
+            f"{w['id']}: immutable creation or slug",
+        )
+    for prefix, number in counters(old).items():
+        require(counters(g).get(prefix, 0) >= number, f"{prefix}: regressed counter")
+    require(
+        set(old["project"]["retired"]) <= set(g["project"]["retired"]), "lost tombstone"
+    )
+    for o in old["occurrences"]:
+        if o["state"] != "live":
+            require(o in g["occurrences"], f"{o['id']}: changed historical occurrence")
+        elif current(g)[o["id"]]["wave"] != o["wave"]:
+            require(
+                any(
+                    new["id"] == o["id"]
+                    and new["wave"] == o["wave"]
+                    and new.get("snapshot") == old["tasks"][o["id"]]
+                    for new in g["occurrences"]
+                ),
+                f"{o['id']}: missing carry snapshot",
+            )
+
+
+def seed(br: Workspace, g: Data, path: Path | None) -> None:
+    migration = g.get("migration", {})
+    require(
+        not migration.get("preview_only"),
+        "offline migration, supply complete historical export",
+    )
+    if not migration.get("issues"):
+        return
+    require(
+        path and sha(path.read_bytes()) == migration["export_sha256"],
+        "historical export digest mismatch",
+    )
+    assert path is not None
+    export = historical(path.read_bytes())
+    require(
+        export["repository"] == g["project"]["repository"]
+        and export["head"] == migration["head"],
+        "historical provenance mismatch",
+    )
+    refs = migration["issues"]
+    order = [k for batch in validate_project(g) for k in batch]
+    for k in sorted(
+        refs, key=lambda key: order.index(key) if key in order else len(order)
+    ):
+        n = refs[k]
+        issue = export["issues"][n]
+        rows = execution_snapshot(g, br.inventory())
+        uid = rows[k]["id"]
+        verdict = next(
+            (v[3:] for v in issue["labels"] if v in legacy.VERDICT_LABELS), None
+        )
+        dropped = issue["state_reason"] in ("duplicate", "not_planned")
+        event = {
+            "key": f"legacy-{n}",
+            "target": k,
+            "kind": "seed",
+            "source": export["repository"],
+            "issue": issue,
+        }
+        append(
+            br,
+            rows,
+            event,
+            {"kind": "drop" if dropped else "seed", "verdict": verdict, "number": n},
+        )
+        for label in issue["labels"]:
+            require(not label.startswith("rwp-"), f"#{n}: reserved label")
+            br.call("update", uid, "--add-label", label)
+        if issue["state"] == "closed" and k in g["tasks"] and verdict != "rejected":
+            for s in g["tasks"][k].get("steps", []):
+                br.call("close", rows[s["id"]]["id"], "--reason", event["key"])
+            br.call("close", uid, "--reason", event["key"])
+
+
+def snapshot(g: Data, rows: Data, digest: str) -> Data:
+    events = ledger(rows)
+    return {
+        "revision": digest,
+        "items": {
+            k: {
+                "bead": r["id"],
+                "status": r["status"],
+                "assignee": r.get("assignee"),
+                "events": [e["result"] for e in events if e["on"] == k],
+            }
+            for k, r in rows.items()
+        },
+    }
+
+
+def inventory(g: Data, rows: Data, status: Data) -> Data:
+    occ = current(g)
+    waves = []
+    for w in g["waves"]:
+        unresolved = [
+            {"id": k, "executor": "human"}
+            for k, t in g["tasks"].items()
+            if occ[k]["wave"] == w["id"]
+            and t["executor"] == "human"
+            and rows[k]["status"] != "closed"
+        ]
+        unresolved.extend(
+            {"id": k, "executor": "tbd"}
+            for k in w["epics"]
+            if g["epics"][k]["executor"] == "tbd"
+        )
+        if w["executor"] == "tbd":
+            unresolved.append({"id": w["id"], "executor": "tbd"})
+        waves.append(
+            {
+                "wave": w["id"],
+                "status": w["status"],
+                "active": w["active"],
+                "epic_count": len(w["epics"]),
+                "unresolved": unresolved,
+                "validation": "current"
+                if valid(g, w)
+                else "revalidate"
+                if w["status"] == "ready"
+                else w["status"],
+                "agent_ready": w["active"] and valid(g, w) and not unresolved,
+                **{k: w[k] for k in legacy.HISTORY},
+            }
+        )
+    active = next((w for w in waves if w["active"]), {})
+    taken = [
+        {"id": k, "assignee": r["assignee"]}
+        for k, r in rows.items()
+        if r.get("assignee") and r["status"] != "closed"
+    ]
+    due = []
+    waits = list(active.get("unresolved", []))
+    triage = [
+        k
+        for k, r in rows.items()
+        if set(r.get("labels", [])) & {"rwp-finding", "rwp-discovery"}
+        and r["status"] != "closed"
+        and k not in g["reports"]
+    ]
+    if triage:
+        due.append({"procedure": "C", "items": sorted(triage)})
+    pending = [
+        w
+        for w in waves
+        if w["status"] in ("draft", "ready") and not legacy.PARKED.fullmatch(w["wave"])
+    ]
+    if not active and pending:
+        due.append({"procedure": "plan"})
+    if active:
+        work = {
+            k
+            for k, t in g["tasks"].items()
+            if occ[k]["wave"] == active["wave"]
+            and t["kind"] != "qa"
+            and rows[k]["status"] != "closed"
+        }
+        if not active["agent_ready"]:
+            if not waits:
+                due.append({"procedure": "sync"})
+        elif not work:
+            due.append({"procedure": "B"})
+        elif status["ready"] and not taken:
+            due.append({"procedure": "hand-off"})
+    return {
+        **status,
+        "version": legacy.release(),
+        "waves": waves,
+        "active": active.get("wave"),
+        "agent_ready": active.get("agent_ready", False),
+        "epic_count": len(g["epics"]),
+        "upcoming_epic_count": len(
+            {
+                e
+                for w in g["waves"]
+                if w["status"] in ("ready", "draft")
+                for e in w["epics"]
+            }
+        ),
+        "taken": taken,
+        "due": due,
+        "waits": waits,
+        "complete": bool(waves)
+        and not pending
+        and not taken
+        and not triage
+        and all(rows[k]["status"] == "closed" for k in g["epics"]),
+    }
+
+
+def check_local(root: Path, previous: dict[str, bytes]) -> None:
+    for name, data in previous.items():
+        path = root / name
+        if name not in (GRAPH, BUSINESS) and (path.exists() or path.is_symlink()):
+            require(
+                path.resolve() == path and path.read_bytes() == data,
+                f"{name}: dirty projection",
+            )
+    if (root / MANIFEST).exists():
+        require(
+            all((root / name).is_file() for name in previous),
+            "missing local projection",
+        )
+
+
+def review_file(repo: Repo) -> Path:
+    auth = registry(repo.root)
+    path = Path(os.environ["RWP_REGISTRY"])
+    require(
+        auth["coordinator"] and auth["project"] == repo.pointer["project"],
+        "wrong Coordinator registry",
+    )
+    return path.with_name(path.name + ".review")
+
+
+def review_state(repo: Repo) -> Data:
+    from execution import protected
+
+    path = review_file(repo)
+    return parse(protected(path, repo.root)) if path.exists() else {}
+
+
+def save_review(repo: Repo, entry: Data) -> None:
+    import tempfile
+
+    path = review_file(repo)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        f.write(encode(entry))
+    os.replace(f.name, path)
+
+
+def nachos_gate(repo: Repo, mode: str, graph: Data, dry: bool) -> Data | None:
+    """A pending plan owns the sole writer until both reviews and exact tree acceptance."""
+    state = review_state(repo)
+    auth = registry(repo.root)
+    if state:
+        require(
+            state["coordinator"] == auth["coordinator"],
+            "another Coordinator owns the plan",
+        )
+    if mode == "stage-project":
+        require(not state.get("pending"), "pending Plan review")
+        if repo.head == ABSENT:
+            if not dry:
+                save_review(
+                    repo, {"coordinator": auth["coordinator"], "baseline": repo.default}
+                )
+                repo.push(repo.default, repo.ref, create=True)
+            return {
+                "head": repo.default,
+                "changes": [["reserve", repo.ref]],
+                "agent_ready": False,
+            }
+        require(
+            state.get("baseline") == repo.head or state.get("accepted"),
+            "unreserved Nachos baseline",
+        )
+        return None
+    if mode == "publish-project":
+        require(state.get("pending"), "stage a Nachos plan before publication")
+        proof = auth["plan_review"]
+        require(
+            proof["reviews"] == [1, 2]
+            and all(
+                proof[k] is True for k in ("signoff", "checks", "judgment", "merged")
+            )
+            and proof["candidate"] == state["pending"]
+            and proof["head"] == repo.head
+            and repo.text("rev-parse", repo.head + "^1") == state["base"]
+            and repo.text("rev-parse", repo.head + "^{tree}") == state["tree"]
+            and sha(encode(graph)) == state["graph"],
+            "changed base, review gates or candidate tree",
+        )
+        return {
+            "coordinator": auth["coordinator"],
+            "accepted": repo.head,
+            "graph": state["graph"],
+        }
+    require(
+        not state.get("pending")
+        and state.get("accepted")
+        and state["graph"] == sha(encode(graph)),
+        "unapproved Nachos plan",
+    )
+    repo.git("merge-base", "--is-ancestor", state["accepted"], repo.head)
+    return None
+
+
+def run_project(args: argparse.Namespace) -> Data:
+    if "RWP_REGISTRY" in os.environ and args.project_mode in (
+        "stage-project",
+        "publish-project",
+        "claim-project",
+        "record-event",
+    ):
+        import fcntl
+
+        with Path(os.environ["RWP_REGISTRY"]).open("rb") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise legacy.TemporaryError(
+                    "Coordinator busy, retry after publication"
+                ) from exc
+            return run_locked(args)
+    return run_locked(args)
+
+
+def run_locked(args: argparse.Namespace) -> Data:
+    mode = args.project_mode
+    path = Path(args.path).absolute()
+    if (
+        mode in ("route-project", "project-ready", "project-hitl", "project-next")
+        and args.dry_run
+    ):
+        raise legacy.UsageError("--dry-run applies only to writers")
+    if mode == "import-legacy":
+        if not args.output:
+            raise legacy.UsageError("give --output for legacy import")
+        return import_legacy(path, args.output, args.issue_export, dry_run=args.dry_run)
+    if mode == "route-project":
+        repo = Repo(path, args.timeout)
+        backend = repo.fetch()
+        if backend == "beads":
+            require(repo.head != ABSENT, "plan ref absent, hold dispatch")
+            graph, manifest = verify_pair(repo.files(repo.head, "plan", ".beads"))
+            validate_project(graph)
+            require(
+                sha(repo.files(repo.default, BUSINESS)[BUSINESS])
+                == manifest["source_sha256"],
+                "changed business case",
+            )
+            if repo.pointer.get("workflow") == "nachos":
+                nachos_gate(repo, mode, graph, True)
+        return {
+            "backend": backend,
+            "ref": repo.ref,
+            "head": repo.head,
+            "default": repo.default,
+        }
+    require(
+        path.name == "project.graph.json"
+        and path.parent.name == "plan"
+        and path.resolve() == path,
+        "expected real plan/project.graph.json",
+    )
+    root = path.parents[1]
+    g = parse(path.read_bytes())
+    validate_project(g)
+    if mode in ("prepare-project", "revalidate-project"):
+        if not args.wave:
+            raise legacy.UsageError("select --wave ID")
+        require(
+            sha((root / BUSINESS).read_bytes()) == g["project"]["source_sha256"],
+            "business case changed",
+        )
+        prepare(g, args.wave, mode == "prepare-project")
+        if encode(g) == path.read_bytes():
+            return {}
+        if not args.dry_run:
+            legacy.replace_text(path, encode(g).decode())
+        return {"changes": [["write", str(path)]]}
+    if mode == "preview-project":
+        if not args.output:
+            raise legacy.UsageError("give a separate --output directory")
+        dest = args.output.resolve()
+        require(
+            not args.output.is_symlink()
+            and (not dest.exists() or not any(dest.iterdir()))
+            and dest != root,
+            "preview needs a separate empty destination",
+        )
+        return {
+            "changes": write_views(dest, render_project(g), {}, dry_run=args.dry_run),
+            "verified": False,
+        }
+    if not args.expected_head:
+        raise legacy.UsageError("give --expected-head SHA or absent for bootstrap")
+    repo = Repo(root, args.timeout)
+    require(
+        repo.fetch() == "beads" and repo.pointer["project"] == g["project"]["slug"],
+        "backend mismatch",
+    )
+    dirty = repo.git("diff", "--name-only", "-z", "HEAD").decode().split("\0")
+    require(
+        not set(dirty) - {"", GRAPH, BUSINESS},
+        "dirty projection or writer, restore unrelated changes",
+    )
+    planning = mode in ("publish-project", "stage-project")
+    nachos = repo.pointer.get("workflow") == "nachos"
+    require(mode != "stage-project" or nachos, "staging requires Nachos")
+    accepted = None
+    if nachos:
+        require(repo.head == args.expected_head, "stale Nachos head")
+        accepted = nachos_gate(repo, mode, g, args.dry_run)
+        if accepted and mode == "stage-project":
+            return accepted
+    reading = mode in ("project-ready", "project-next", "project-hitl")
+    request: Data = {}
+    if not planning and not reading:
+        request = parse(
+            legacy.read_stdin(
+                sys.stdin, flag="--" + mode, target=path, timeout=args.timeout
+            )
+        )
+    require(
+        repo.head == args.expected_head or bool(request),
+        "stale base, fetch and retry",
+    )
+    bootstrap = repo.head == ABSENT
+    base = repo.default if bootstrap else repo.head
+    previous = repo.files(base, "plan", ".beads")
+    source = repo.files(repo.default, BUSINESS)[BUSINESS]
+    require(
+        sha(source) == g["project"]["source_sha256"],
+        "review changed business case and revalidate",
+    )
+    old = None
+    prior = {}
+    files = None
+    if not bootstrap and MANIFEST in previous:
+        old, prior = verify_pair(previous)
+        validate_project(old)
+        evolution(old, g)
+        check_local(root, previous)
+        require(
+            prior["receipts"]
+            == {w["id"]: w.get("validation_sha256") for w in old["waves"]},
+            "receipt manifest drift",
+        )
+        files = {k: previous[k] for k in TRACKED}
+        if not planning:
+            require(
+                old == g and source == previous[BUSINESS],
+                "unpublished graph or changed business case",
+            )
+    else:
+        require(
+            planning and not any(name.startswith(".beads/") for name in previous),
+            "no accepted publication",
+        )
+        require(
+            bootstrap
+            or (repo.head == repo.default and repo.pointer.get("workflow") == "nachos"),
+            "unexpected bootstrap base",
+        )
+        for name, data in previous.items():
+            require(
+                name == BUSINESS
+                or g.get("migration", {})
+                .get("source", {})
+                .get(name.removeprefix("plan/"))
+                == data.decode(),
+                f"{name}: unreviewed legacy input",
+            )
+    with workspace(g["project"]["slug"], files, args.timeout) as br:
+        inv = br.inventory()
+        rows = execution_snapshot(g, inv)
+        if old:
+            require(not plan_beads_changes(old, prior, inv), "published bindings drift")
+            status = reconcile(br, old, dict(prior), write=False)
+            if accepted:
+                require(old == g and previous[BUSINESS] == source, "unreviewed inputs")
+                repo.verify_remote()
+                if not args.dry_run:
+                    save_review(repo, accepted)
+                return {
+                    "head": base,
+                    "changes": [["accept", base]],
+                    **inventory(g, rows, status),
+                }
+            if reading:
+                repo.verify_remote()
+                return {"head": base, **inventory(g, rows, status)}
+            if request and (answer := replay(ledger(rows), request)):
+                return {"head": base, "result": answer}
+        require(repo.head == args.expected_head, "stale request")
+        if planning:
+            for w in g["waves"]:
+                if w["status"] == "ready":
+                    validate_project(g, preparing=w["id"])
+            require(
+                all(valid(g, w) for w in g["waves"] if w["status"] == "ready"),
+                "stale validation, prepare or revalidate each ready wave",
+            )
+        m = apply_beads_changes(br, g, prior, inv)
+        if not old:
+            seed(br, g, args.issue_export)
+        answer = {}
+        if mode == "claim-project":
+            if not args.session_log:
+                raise legacy.UsageError(
+                    "give --session-log from the protected run registry"
+                )
+            answer = claim(br, g, m, request, base, registry(root, args.session_log))
+        status = reconcile(br, g, m)
+        outputs = br.flush()
+        rows = execution_snapshot(g, br.inventory())
+        with workspace(g["project"]["slug"], outputs, args.timeout) as fresh:
+            copy = fresh.inventory()
+            require(not plan_beads_changes(g, m, copy), "fresh import drift")
+            restored = execution_snapshot(g, copy)
+            require(
+                ledger(rows) == ledger(restored)
+                and snapshot(g, rows, "") == snapshot(g, restored, ""),
+                "execution import drift",
+            )
+            require(
+                status == reconcile(fresh, g, m, write=False),
+                "frontier changed on import",
+            )
+        views = render_project(g, snapshot(g, rows, sha(outputs[EXPORT])))
+        m.update(
+            previous=repo.head,
+            source_head=repo.default
+            if source != previous.get(BUSINESS) or not prior
+            else prior["source_head"],
+            source_sha256=sha(source),
+            graph_sha256=sha(encode(g)),
+            receipts={w["id"]: w.get("validation_sha256") for w in g["waves"]},
+            generated={k: sha(v) for k, v in views.items()},
+            export={k: sha(v) for k, v in outputs.items()},
+        )
+        result = {"head": repo.head, "result": answer, **inventory(g, rows, status)}
+        publish = {
+            **views,
+            **outputs,
+            BUSINESS: source,
+            GRAPH: encode(g),
+            MANIFEST: encode(m),
+        }
+        if prior and all(
+            v == previous.get(k) for k, v in publish.items() if k != MANIFEST
+        ):
+            repo.verify_remote()
+            return result
+        result["changes"] = [
+            ["stage" if mode == "stage-project" else "publish", repo.ref]
+        ]
+        result["operations"] = plan_beads_changes(g, prior, inv)
+        if args.dry_run:
+            result["pending_checks"] = ["remote fast-forward and exact readback"]
+            return result
+
+        with repo.candidate(base) as candidate:
+            commit = repo.commit(candidate, base, publish, previous)
+            if mode == "stage-project":
+                ref = "refs/heads/plan-review/" + commit
+                state = {
+                    "base": base,
+                    "pending": commit,
+                    "graph": sha(encode(g)),
+                    "tree": repo.text("rev-parse", commit + "^{tree}"),
+                    "coordinator": registry(root)["coordinator"],
+                }
+                save_review(repo, state)
+                repo.push(commit, ref, create=True)
+                return {
+                    "candidate": commit,
+                    "base": base,
+                    "target": repo.ref,
+                    "changes": [["stage", ref]],
+                    "agent_ready": False,
+                }
+            repo.push(commit, repo.ref, create=bootstrap)
+            result["head"] = commit
+        return result
