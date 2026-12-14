@@ -146,6 +146,54 @@ class Live(unittest.TestCase):
         with workspace("ACME", files) as br:
             self.assertEqual(br.inventory()[uid]["description"], desc)
 
+    def test_adaptor_apply(self) -> None:
+        from beads_cli import workspace
+        from beads_projection import apply_beads_changes
+        from test_plan_graph import project
+
+        g = project()
+        with workspace("ACME") as br:
+            prior = apply_beads_changes(br, g, {}, br.inventory(), release=("E01-T01",))
+            uid = prior["bindings"]["E01-T01"]
+            self.assertEqual([r["id"] for r in br.call("ready")], [uid])
+            self.assertEqual(br.show(prior["bindings"]["E01-T01-S1"])["parent"], uid)
+            files = br.flush()
+        with workspace("ACME", files) as br:
+            self.assertEqual(apply_beads_changes(br, g, prior, br.inventory()), prior)
+            self.assertEqual(br.flush(), files)
+            g["tasks"]["E01-T01"]["title"] = "D'été"
+            apply_beads_changes(br, g, prior, br.inventory())
+            self.assertEqual(br.show(uid)["title"], "D'été")
+
+    def test_guarded_rewrite(self) -> None:
+        from beads_cli import TextRefusal, workspace
+        from beads_projection import apply_beads_changes, intent
+        from project_graph import sha
+        from test_plan_graph import project
+
+        g = project()
+        key = "E01-T02"
+        g["tasks"][key]["after"] = "long " * 500
+        with workspace("ACME") as br:
+            prior = apply_beads_changes(br, g, {}, br.inventory())
+            old = br.inventory()
+            g["tasks"][key]["after"] = "short"
+            with self.assertRaises(TextRefusal):
+                apply_beads_changes(br, g, prior, old)
+            g["decisions"].append(
+                dict(
+                    g["decisions"][0],
+                    id="D002",
+                    targets=[key],
+                    field="description",
+                    before_sha256=sha(prior["owned"][key]["description"].encode()),
+                    after_sha256=sha(intent(g, prior)[key]["description"].encode()),
+                )
+            )
+            apply_beads_changes(br, g, prior, br.inventory())
+            uid = prior["bindings"][key]
+            self.assertEqual(br.show(uid)["dependencies"], old[uid]["dependencies"])
+
 
 class Diff(unittest.TestCase):
     def test_adaptor_diff(self) -> None:

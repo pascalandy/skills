@@ -1,6 +1,7 @@
 """Compare owned Bead fields and typed edges using logical identities."""
 
-from project_graph import Data, current, dependencies, require
+from beads_cli import BrFailure, TextRefusal, Workspace
+from project_graph import Data, current, dependencies, require, sha
 from projections import fields
 
 
@@ -223,3 +224,126 @@ def plan_beads_changes(g: Data, prior: Data, inventory: Data) -> list[Data]:
                     op("add", key, dep, None, new)
     order = ["create", "patch", "remove", "add"]
     return sorted(ops, key=lambda op: order.index(op["action"]))
+
+
+def create_node(br: Workspace, g: Data, key: str, node: Data, bindings: Data) -> str:
+    parent = ["--parent", bindings[node["parent"]]] if node["parent"] else []
+    ref = external(g, key)
+    try:
+        created = br.call(
+            "create",
+            "--status",
+            "deferred",
+            "--external-ref",
+            ref,
+            "--type",
+            node["type"],
+            "--title=" + node["title"],
+            "--description-file",
+            "-",
+            "--labels",
+            node["label"],
+            *parent,
+            body=node["description"],
+            key=key,
+        )
+    except BrFailure:
+        created = execution_snapshot(g, br.inventory()).get(key)
+        if not created:
+            raise
+    require(created["external_ref"] == ref, f"{key}: create returned conflicting key")
+    return created["id"]
+
+
+def update(
+    br: Workspace, uid: str, *args: str, body: str = "", actor: str = "coordinator"
+) -> None:
+    timestamp = br.show(uid)["updated_at"]
+    result = br.call(
+        "update",
+        uid,
+        "--if-unchanged",
+        timestamp,
+        *args,
+        body=body,
+        actor=actor,
+        key=uid,
+    )
+    require(
+        isinstance(result, list) and len(result) == 1 and result[0]["id"] == uid,
+        f"{uid}: uncertain update",
+    )
+
+
+def description(br: Workspace, uid: str, g: Data, op: Data) -> None:
+    before = br.show(uid)
+    require(
+        before["description"] == op["before"] and not before.get("assignee"),
+        f"{uid}: stale brief",
+    )
+    args = ["--description-file", "-"]
+    try:
+        update(br, uid, *args, body=op["after"])
+    except TextRefusal:
+        if br.show(uid) != before or not any(
+            d["status"] == "accepted"
+            and d["targets"] == [op["key"]]
+            and d.get("field") == "description"
+            and d.get("before_sha256") == sha(op["before"].encode())
+            and d.get("after_sha256") == sha(op["after"].encode())
+            for d in g["decisions"]
+        ):
+            raise
+        update(br, uid, *args, "--force", body=op["after"])
+    after = br.show(uid)
+    for field in (
+        "status",
+        "assignee",
+        "comments",
+        "dependencies",
+        "labels",
+        "notes",
+        "parent",
+    ):
+        require(
+            before.get(field) == after.get(field),
+            f"{uid}: {field} changed during rewrite",
+        )
+
+
+def apply_beads_changes(
+    br: Workspace,
+    g: Data,
+    prior: Data,
+    inventory: Data,
+    *,
+    release: tuple[str, ...] = (),
+) -> Data:
+    ops = plan_beads_changes(g, prior, inventory)
+    bindings = dict(prior.get("bindings", {}))
+    for op in ops:
+        action, key, name, value = (op[x] for x in ("action", "key", "field", "after"))
+        if action == "create":
+            bindings[key] = create_node(br, g, key, value, bindings)
+        elif action == "patch":
+            if name == "description":
+                description(br, bindings[key], g, op)
+            elif name == "parent":
+                update(br, bindings[key], "--parent", bindings[value])
+            else:
+                update(br, bindings[key], "--title=" + value)
+        else:
+            br.call(
+                "dep",
+                action,
+                bindings[key],
+                bindings[name],
+                "--type",
+                value or op["before"],
+                key=key,
+            )
+    for key in release:
+        update(br, bindings[key], "--status", "open")
+    result = {"bindings": bindings, "owned": intent(g, prior)}
+    require(not plan_beads_changes(g, result, br.inventory()), "incomplete candidate")
+    return result

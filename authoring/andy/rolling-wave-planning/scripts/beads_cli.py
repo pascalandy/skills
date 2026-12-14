@@ -21,6 +21,10 @@ class BrFailure(ValueError):
     """A write may have landed in the candidate. Never blindly retry it."""
 
 
+class TextRefusal(BrFailure):
+    """br refused a destructive description change."""
+
+
 def run_br(
     root: Path,
     *args: str,
@@ -63,6 +67,13 @@ def run_br(
             timeout=timeout,
         )
         if result.returncode:
+            if (
+                operation == "update"
+                and "refusing to overwrite non-empty 'description'" in result.stdout
+            ):
+                raise TextRefusal(
+                    f"br update {key}: exit {result.returncode}, approve exact description digests"
+                )
             raise BrFailure(f"br {operation} {key}: exit {result.returncode}, {marker}")
         if operation == "--version":
             require(result.stdout.strip() == VERSION, f"install {VERSION}")
