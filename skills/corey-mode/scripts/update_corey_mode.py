@@ -445,8 +445,13 @@ def rewrite_links(
 ) -> str:
     """Point each link at the package copy, or at GitHub when the file stays out.
 
-    A link that is already broken upstream keeps its text.
+    Repair the two known ad paths only while their upstream targets are missing.
     """
+    if (
+        str(source) == "skills/ads/references/creative-research-automation.md"
+        and PurePosixPath("skills/positioning/SKILL.md") not in files
+    ):
+        text = text.replace("[positioning](../../positioning/SKILL.md)", "positioning")
     folders = {parent for path in files for parent in path.parents}
     here = target_of[source].parent
 
@@ -457,6 +462,12 @@ def rewrite_links(
         resolved = PurePosixPath(posixpath.normpath(str(source.parent / path)))
         if resolved.parts[:1] == ("..",):
             return match[0]
+        if (
+            str(source) == "skills/ad-creative/SKILL.md"
+            and path == "../../ads/references/meta-decision-system.md"
+            and resolved not in files
+        ):
+            resolved = PurePosixPath("skills/ads/references/meta-decision-system.md")
         local = target_of.get(resolved)
         if local is not None:
             if posixpath.normpath(str(here / path)) == str(local):
