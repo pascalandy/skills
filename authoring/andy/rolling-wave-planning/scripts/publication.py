@@ -8,7 +8,7 @@ from pathlib import Path
 import plan_graph as legacy
 from beads_cli import EXPORT, TRACKED, Workspace, workspace
 from beads_projection import apply_beads_changes, execution_snapshot, plan_beads_changes
-from events import drop_work, links, record_event
+from events import drop_work, links, reconcile_waves, record_event
 from execution import append, claim, ledger, reconcile, registry, replay
 from legacy_import import historical, import_legacy
 from plan_ref import ABSENT, Repo, verify_pair
@@ -581,6 +581,7 @@ def run_locked(args: argparse.Namespace) -> Data:
                     "pr_body": links(g, request["target"], answer["bead"], base),
                 }
         closure = reconcile_epics(br, g, repo.default)
+        reconcile_waves(br, g)
         status = reconcile(br, g, m)
         outputs = br.flush()
         rows = execution_snapshot(g, br.inventory())

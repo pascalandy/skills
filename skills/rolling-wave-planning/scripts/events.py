@@ -187,6 +187,21 @@ def record_event(
         require(pending and pending[0] == p["step"], "steps must close in order")
         result.update(step=p["step"], commit=revision(p["commit"]))
         close(br, rows, p["step"], p["commit"])
+    elif kind == "demo":
+        require(
+            assigned and t.get("kind") == "demo" and p["record"] and p["index"],
+            "claimed demo and record required",
+        )
+        require(
+            p.get("files") or p.get("no_visible_change"),
+            "provide demo files or a no-visible-change reason",
+        )
+        result.update(
+            scope=last(events, k, "claim")["scope"],
+            record=p["record"],
+            pr=delivery(repo, g, p),
+        )
+        close(br, rows, k, req["key"])
     elif kind == "complete":
         human = t.get("executor") == "human"
         require(
@@ -219,3 +234,38 @@ def record_event(
 
         result = quality_event(br, repo, g, rows, req, auth, assigned)
     return append(br, rows, req, result)
+
+
+def reconcile_waves(br: Workspace, g: Data) -> None:
+    rows = execution_snapshot(g, br.inventory())
+    events = ledger(rows)
+    occ = current(g)
+    for w in g["waves"]:
+        wid = w["id"]
+        demo = wid + "-DEMO"
+        if "demo_scope" in w:
+            require(
+                last(events, demo, "claim", "release").get("scope") == w["demo_scope"],
+                f"{demo}: unverified claim scope",
+            )
+        if w["status"] == "implemented":
+            require(
+                demo in rows
+                and rows[demo]["status"] == "closed"
+                and last(events, demo, "demo", "seed"),
+                f"{wid}: missing demo delivery",
+            )
+            for k, o in occ.items():
+                if o["wave"] == wid and g["tasks"][k]["kind"] != "qa":
+                    require(
+                        rows[k]["status"] == "closed", f"{wid}: finish or carry {k}"
+                    )
+        children = [r for r in rows.values() if r.get("parent") == rows[wid]["id"]]
+        terminal = w["status"] in ("implemented", "dropped") and all(
+            r["status"] == "closed" for r in children
+        )
+        if terminal and rows[wid]["status"] != "closed":
+            close(br, rows, wid, "review " + w.get("checkpoint", wid))
+        elif not terminal and rows[wid]["status"] == "closed":
+            br.call("reopen", rows[wid]["id"])
+            update(br, rows[wid]["id"], "--status", "deferred")

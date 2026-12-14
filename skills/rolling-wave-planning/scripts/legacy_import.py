@@ -300,10 +300,15 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
             proofs = [
                 d["id"]
                 for d in g["decisions"]
-                if wid in d["targets"] and "review" in d["context"].lower()
+                if wid in d["targets"]
+                and "review" in d["context"].lower()
+                and "pm approved" in d["legacy"].lower()
             ]
             require(len(proofs) == 1, f"{wid}: missing checkpoint proof")
             row["checkpoint"] = proofs[0]
+            for d in g["decisions"]:
+                if d["id"] == proofs[0]:
+                    d["pm_approved"] = True
         g["waves"].append(row)
         for k, b in {**epics, **briefs}.items():
             start = b["line"]

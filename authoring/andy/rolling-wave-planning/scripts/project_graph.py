@@ -216,6 +216,7 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
             require(
                 w.get("checkpoint") in decisions
                 and decisions[w["checkpoint"]]["status"] == "accepted"
+                and decisions[w["checkpoint"]].get("pm_approved") is True
                 and key in decisions[w["checkpoint"]]["targets"],
                 f"{key}: missing checkpoint",
             )
@@ -376,7 +377,7 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
             continue
         demo = key + "-DEMO"
         require(
-            demo in local and ordinary <= ancestors[demo],
+            demo in local and set(w.get("demo_scope", ordinary)) <= ancestors[demo],
             f"{demo}: incomplete implementation coverage",
         )
         require(len(local) <= min(policy["max_wave"], 40), f"{key}: wave limit")

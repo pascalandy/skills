@@ -594,6 +594,66 @@ class Live(unittest.TestCase):
         self.assertIn(finding + " finding", result["closure"]["E01"])
         self.assertEqual(result["ready"], ["W01-DEMO"])
 
+    def test_adaptor_demo(self) -> None:
+        self.implemented()
+        demo = "W01-DEMO"
+        claim = self.assign(demo, "show")
+        self.assertEqual(claim["result"]["scope"], ["E01-T01", "E01-T02", "E01-T03"])
+        record = dict(self.pr(9), record="demo.md", index="index.md")
+        self.event(demo, "show", "demo", record, fail="visible")
+        result = self.event(
+            demo, "show", "demo", dict(record, no_visible_change="internal support")
+        )
+        self.assertEqual(result["due"][0]["procedure"], "B")
+        self.assign("E01-QA1", "qa")
+        head = git(self.root, "rev-parse", "HEAD")
+        self.event(
+            "E01-QA1",
+            "qa",
+            "verdict",
+            {"revision": head, "verdict": "accepted", "findings": []},
+        )
+        graph = json.loads(self.graph.read_bytes())
+        graph["waves"][0].update(active=False, status="implemented", checkpoint="D002")
+        self.graph.write_text(json.dumps(graph))
+        self.cli(
+            "--publish-project",
+            self.graph,
+            "--expected-head",
+            self.head,
+            fail="checkpoint",
+        )
+        graph["decisions"].append(
+            dict(graph["decisions"][0], id="D002", title="PM review", pm_approved=True)
+        )
+        graph["project"]["next"]["decision"] = 3
+        self.graph.write_text(json.dumps(graph))
+        self.head = self.cli(
+            "--publish-project", self.graph, "--expected-head", self.head
+        )["head"]
+
+        def wave_state() -> str:
+            from beads_cli import TRACKED, workspace
+            from plan_ref import Repo
+
+            repo = Repo(self.root, 30)
+            repo.fetch()
+            with workspace("ACME", repo.files(self.head, *TRACKED)) as br:
+                return next(
+                    r["status"]
+                    for r in br.inventory().values()
+                    if r["external_ref"] == "rwp:ACME:W01"
+                )
+
+        self.assertEqual(wave_state(), "deferred")
+        self.event(
+            "E01",
+            "alice",
+            "full",
+            {"command": "just full", "revision": head, "exit": 0},
+        )
+        self.assertEqual(wave_state(), "closed")
+
 
 class Diff(unittest.TestCase):
     def test_adaptor_diff(self) -> None:

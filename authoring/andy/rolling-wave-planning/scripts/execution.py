@@ -287,6 +287,9 @@ def claim(
         request,
         {
             "kind": "claim",
+            **(
+                {"scope": demo_scope(g, k.split("-")[0])} if k.endswith("-DEMO") else {}
+            ),
             "assignee": actor,
             "session": session["id"],
             "bead": uid,
@@ -312,3 +315,13 @@ def release(br: Workspace, row: Data, proof: Data, owner: Data) -> None:
         for arg in ("--remove-label", lab)
     ]
     update(br, row["id"], "--assignee=", "--status", "open", *labels)
+
+
+def demo_scope(g: Data, wid: str) -> list[str]:
+    return sorted(
+        k
+        for k, o in current(g).items()
+        if o["wave"] == wid
+        and o["state"] != "dropped"
+        and g["tasks"][k]["kind"] == "task"
+    )
