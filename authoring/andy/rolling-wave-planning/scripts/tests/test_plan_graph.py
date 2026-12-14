@@ -14,6 +14,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "plan_graph.py"
+sys.path.insert(0, str(SCRIPT.parent))
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CHECK_MODELS = Path(__file__).resolve().parent / "model" / "check_models.py"
 SUBPROCESS_TIMEOUT = 15
@@ -420,6 +421,36 @@ class Adaptor(unittest.TestCase):
         validator.validate(project())
         for bad in bad_projects():
             self.assertFalse(validator.is_valid(bad))
+
+    def test_adaptor_validate(self) -> None:
+        import plan_graph
+        from project_graph import parse
+
+        self.assertEqual(
+            plan_graph.validate_project(project(), preparing="W01"),
+            [["E01-T01"], ["E01-T02", "E01-T03"], ["E01-QA1", "W01-DEMO"]],
+        )
+        for bad in bad_projects():
+            with self.assertRaises(ValueError):
+                plan_graph.validate_project(bad)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            parse('{"id":1,"id":2}')
+        data = project()
+        data["tasks"]["E01-T01"]["blocked_by"] = [{"id": "E01-QA1", "why": "bad"}]
+        with self.assertRaisesRegex(ValueError, "cycle.*E01-QA1"):
+            plan_graph.validate_project(data)
+        data = project()
+        data["tasks"]["E01-T02"]["touches"] = ["src/2"]
+        with self.assertRaisesRegex(ValueError, "E01-T02 and E01-T03"):
+            plan_graph.validate_project(data)
+        for key, val in (
+            ("retired", ["E01-T01"]),
+            ("next", {"wave": 1, "epic": 2, "decision": 2}),
+        ):
+            data = project()
+            data["project"][key] = val
+            with self.assertRaises(ValueError):
+                plan_graph.validate_project(data)
 
 
 class PlanGraph(unittest.TestCase):

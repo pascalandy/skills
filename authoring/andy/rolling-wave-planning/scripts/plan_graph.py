@@ -2486,6 +2486,14 @@ def next_step(args: argparse.Namespace) -> Mapping[str, Any]:
     }
 
 
+def validate_project(
+    graph: dict[str, Any], *, preparing: str | None = None
+) -> list[list[str]]:
+    from project_graph import validate_project as validate
+
+    return validate(graph, preparing=preparing)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = Parser(exit_codes=EXIT_CODES, description=__doc__, epilog=EPILOG)
     parser.add_argument(
@@ -2590,4 +2598,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    sys.modules["plan_graph"] = sys.modules[__name__]
     raise SystemExit(main())
