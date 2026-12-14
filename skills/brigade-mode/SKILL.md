@@ -2,7 +2,7 @@
 name: "brigade-mode"
 description: "Use only when explicitly invoked as `brigade` or `brigade-mode`, followed by `;` and a route name, where `brigade` may be any voice-to-text spelling that sounds like it, such as `brigad` or `brigade mode`."
 kind: "dev"
-version: "5.0.0"
+version: "6.0.0"
 ---
 
 # Brigade mode
@@ -10,6 +10,8 @@ version: "5.0.0"
 **Creating or archiving a route?** Follow [Brigade lifecycle](references/brigade-lifecycle.md) instead of launching a run.
 
 ## Pick the route
+
+For Nachos require the paired Rolling Wave Planning release before routing. Follow [Backend before launch or resume](playbooks/nachos/nachos.md#backend-before-launch-or-resume) before issue access.
 
 - Load 🧰 t3-runtime before following the route. A nachos Head Chef or Cook also loads 🧰 oem first. The route's chain replaces oem's When You Need Me for Cooks; Head Chef follows oem's When You Need Me (🧰 feel-me) under [Asking Pascal](playbooks/nachos/nachos.md#asking-pascal)
 - **A delegated nachos Watchdog, ending in `watchdog`:** read only `playbooks/nachos/sop/watchdog.md` and your brief, then run its scheduled tick

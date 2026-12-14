@@ -654,6 +654,258 @@ class Live(unittest.TestCase):
         )
         self.assertEqual(wave_state(), "closed")
 
+    def test_adaptor_release(self) -> None:
+        import test_plan_graph
+        from publication import encode
+        from test_plan_graph import SCRIPT, acme_plan, run_script
+
+        self.assertEqual(json.loads(run_script("--release").stdout)["version"], "6.0.0")
+        self.assertEqual(
+            run_script("--release", "--brigade-version", "5.0.0").returncode, 1
+        )
+        self.assertEqual(
+            json.loads(
+                (SCRIPT.parents[1] / "references/graph-v5.schema.json").read_text()
+            )["properties"]["schema_version"]["const"],
+            "5.0.0",
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for skill in ("rolling-wave-planning", "brigade-mode"):
+                src = SCRIPT.parents[2] / skill
+                target = root / skill
+                target.mkdir()
+                shutil.copy(src / "SKILL.md", target / "SKILL.md")
+                if skill == "rolling-wave-planning":
+                    shutil.copytree(src / "references", target / "references")
+                    (target / "scripts").mkdir()
+                    for file in (src / "scripts").glob("*.py"):
+                        shutil.copy(file, target / "scripts" / file.name)
+            installed = root / "rolling-wave-planning/scripts/plan_graph.py"
+            with patch.object(test_plan_graph, "SCRIPT", installed):
+                legacy, issues = acme_plan(root / "legacy")
+                archive = root / "issues.json"
+                records = [
+                    {
+                        **i,
+                        "title": "ACME",
+                        "body": "Français",
+                        "comments": [],
+                        "prs": [],
+                    }
+                    for i in json.loads(issues)
+                ]
+                records[0].update(
+                    state="CLOSED",
+                    stateReason="COMPLETED",
+                    prs=[
+                        {
+                            "repository": "example/acme",
+                            "number": 41,
+                            "head": "a" * 40,
+                            "merged": "b" * 40,
+                            "url": "https://github.com/example/acme/pull/41",
+                        }
+                    ],
+                    comments=[
+                        {"author": "alice", "date": "2026-01-11", "body": "Delivered"}
+                    ],
+                )
+                archive.write_bytes(
+                    encode(
+                        {
+                            "complete": True,
+                            "head": "c" * 40,
+                            "repository": "example/acme",
+                            "issues": records,
+                        }
+                    )
+                )
+                self.cli(
+                    "--import-legacy",
+                    legacy.parents[1],
+                    "--output",
+                    str(root / "candidate"),
+                    "--issue-export",
+                    str(archive),
+                )
+                path = self.bootstrap()
+                original = root / "candidate/plan"
+                shutil.copy(original / path.name, path)
+                shutil.copy(original / "00-business-case.md", path.parent)
+                git(self.root, "add", "plan/00-business-case.md")
+                git(self.root, "commit", "-qm", "approved business case")
+                git(self.root, "push", "origin", "main")
+                g = json.loads(path.read_text())
+                g["waves"][0]["active"] = True
+                path.write_bytes(encode(g))
+                self.cli("--prepare-project", path, "--wave", "W02")
+                first = self.cli(
+                    "--publish-project",
+                    path,
+                    "--expected-head",
+                    "absent",
+                    "--issue-export",
+                    str(archive),
+                )
+                self.assertEqual(first["ready"], ["E04-T02", "E04-T03"])
+                head = first["head"]
+                for i in range(2):
+                    g = json.loads(path.read_text())
+                    if i == 0:
+                        g["tasks"]["E04-T02"]["title"] = "Nouvelle langue"
+                    else:
+                        g["waves"][1].update(title="Révision", epics=["E04"])
+                        g["epics"]["E04"]["exception"] = "Continuation after carry"
+                        g["tasks"]["W02-DEMO"]["blocked_by"] = [
+                            {"id": "E04-T01", "why": "landed scope"}
+                        ]
+                        added = []
+                        for o in g["occurrences"]:
+                            key = o["id"]
+                            if key == "E04-T01":
+                                o.update(
+                                    state="done",
+                                    title=g["tasks"][key]["title"],
+                                    revision=head,
+                                    snapshot=g["tasks"][key],
+                                )
+                            elif key.startswith("E04-"):
+                                o.update(
+                                    state="carried",
+                                    title=g["tasks"][key]["title"],
+                                    revision=head,
+                                    snapshot=g["tasks"][key],
+                                    destination="W03",
+                                )
+                                added.append(
+                                    {"id": key, "wave": "W03", "state": "live"}
+                                )
+                        g["occurrences"].extend(added)
+                    path.write_bytes(encode(g))
+                    self.cli("--prepare-project", path, "--wave", "W02")
+                    result = self.cli(
+                        "--publish-project", path, "--expected-head", head
+                    )
+                    head = result["head"]
+                    self.assertEqual(
+                        result["ready"], first["ready"] if i == 0 else ["W02-DEMO"]
+                    )
+                old = json.loads(
+                    git(self.root, "show", first["head"] + ":plan/publication.json")
+                )
+                new = json.loads(
+                    git(self.root, "show", head + ":plan/publication.json")
+                )
+                self.assertEqual(old["bindings"], new["bindings"])
+                self.assertEqual(new["owned"]["E04"]["parent"], "W03")
+                fresh = root / "fresh"
+                git(
+                    self.root,
+                    "clone",
+                    "-q",
+                    "-b",
+                    "rwp/ACME",
+                    str(self.root / "origin.git"),
+                    str(fresh),
+                )
+                self.assertEqual(
+                    self.cli(
+                        "--project-next",
+                        fresh / "plan/project.graph.json",
+                        "--expected-head",
+                        head,
+                    )["ready"],
+                    ["W02-DEMO"],
+                )
+                self.assertIn(
+                    "Delivered", git(self.root, "show", head + ":.beads/issues.jsonl")
+                )
+                self.assertIn(
+                    "b" * 40, git(self.root, "show", head + ":.beads/issues.jsonl")
+                )
+                pointer = self.root / ".rwp.json"
+                p = json.loads(pointer.read_bytes())
+                p.update(backend="legacy", reconciled=True, frozen_head=head)
+                pointer.write_bytes(encode(p))
+                shutil.copytree(root / "legacy/plan", path.parent, dirs_exist_ok=True)
+                git(
+                    self.root,
+                    "add",
+                    ".rwp.json",
+                    "plan/01-project.md",
+                    "plan/decisions.md",
+                    "plan/qa.md",
+                    "plan/waves",
+                )
+                git(self.root, "commit", "-qm", "reconciled rollback")
+                git(self.root, "push", "origin", "main")
+                self.assertEqual(
+                    self.cli("--route-project", self.root)["backend"], "legacy"
+                )
+                self.cli(
+                    "--publish-project", path, "--expected-head", head, fail="backend"
+                )
+
+    def test_lost_ack_and_unpublished_candidate(self) -> None:
+        from argparse import Namespace
+
+        from plan_ref import Repo
+        from publication import run_project
+
+        graph = self.bootstrap()
+        args = Namespace(
+            project_mode="publish-project",
+            path=str(graph),
+            dry_run=False,
+            expected_head="absent",
+            issue_export=None,
+            timeout=30,
+        )
+        with (
+            patch.object(Repo, "push", side_effect=ValueError("interrupted")),
+            self.assertRaisesRegex(ValueError, "interrupted"),
+        ):
+            run_project(args)
+        self.assertEqual(git(self.root, "ls-remote", "origin", "refs/heads/rwp/*"), "")
+        original = Repo.git
+
+        def lose_ack(repo: Repo, *argv: str, **kwargs: Any) -> bytes:
+            result = original(repo, *argv, **kwargs)
+            if argv[0] == "push":
+                raise ValueError("lost acknowledgement")
+            return result
+
+        with patch.object(Repo, "git", lose_ack):
+            result = run_project(args)
+        self.assertEqual(result["head"], self.cli("--route-project", self.root)["head"])
+        (self.root / "plan/00-business-case.md").write_text("New approved requirement")
+        git(self.root, "add", "plan/00-business-case.md")
+        git(self.root, "commit", "-qm", "business case")
+        git(self.root, "push", "origin", "main")
+        self.cli(
+            "--project-ready",
+            graph,
+            "--expected-head",
+            result["head"],
+            fail="business case",
+        )
+
+    def test_offline_preview_does_not_claim(self) -> None:
+        graph = self.bootstrap()
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, PATH=temp):
+            result = self.cli("--preview-project", graph, "--output", temp)
+            self.assertFalse(result["verified"])
+            self.assertIn("Unverified", (Path(temp) / "plan/01-project.md").read_text())
+        with patch("beads_cli.shutil.which", return_value=None):
+            from beads_cli import workspace
+
+            with (
+                self.assertRaisesRegex(ValueError, "install br 0.7.6"),
+                workspace("ACME"),
+            ):
+                self.fail()
+
 
 class Diff(unittest.TestCase):
     def test_adaptor_diff(self) -> None:

@@ -82,7 +82,11 @@ class Repo:
         markers = self.files(self.default, POINTER, GRAPH, MANIFEST, *TRACKED)
         if POINTER not in markers:
             require(
-                len(refs) == 1 and not markers,
+                len(refs) == 1
+                and not markers
+                and not any(
+                    (self.root / name).exists() for name in (GRAPH, MANIFEST, POINTER)
+                ),
                 "mixed backend: missing reviewed .rwp.json",
             )
             return "legacy"
@@ -117,9 +121,17 @@ class Repo:
                 and set(markers) == {POINTER},
                 "unverified rollback",
             )
+            archived, _ = verify_pair(self.files(self.head, "plan", ".beads"))
+            require(
+                archived["project"]["slug"] == p["project"]
+                and "plan/01-project.md"
+                in self.files(self.default, "plan/01-project.md"),
+                "restore and reconcile legacy inputs first",
+            )
             return "legacy"
         require(
             p["backend"] == "beads"
+            and p.get("workflow", "standalone") in ("standalone", "nachos")
             and legacy.RELEASE.fullmatch(p["minimum_reader"])
             and tuple(map(int, p["minimum_reader"].split(".")))
             <= tuple(map(int, legacy.release().split(".")))

@@ -31,4 +31,8 @@ On failure, hold the affected work. Give the wave ID, expected and recorded vers
 
 ## Release maintenance
 
-Change the version in Rolling Wave Planning’s `SKILL.md` once for a joint release. Use three decimal components. Increment the major version for incompatible formats, the minor version for compatible behavior and the patch for fixes. From the source package, run `uv run scripts/plan_graph.py --sync-version` to derive the Brigade Mode header and the current schema constant. Verify with `--release`, compile both skills and run repository checks. Keep historical schemas and reader tests. A new incompatible major needs a migration and explicit reader support.
+Change the version in Rolling Wave Planning’s `SKILL.md` once for a joint release. Use three decimal components. Increment the major version for incompatible formats, the minor version for compatible behavior and the patch for fixes. From the source package, run `uv run scripts/plan_graph.py --sync-version` to derive the Brigade Mode header and both current schema constants. Verify with `--release`, compile both skills and run repository checks. Keep historical schemas and reader tests. A new incompatible major needs a migration and explicit reader support.
+
+## Paired readers
+
+Release 6.0.0 adds the [project graph](project-graph.schema.json) on explicit opt-in. Keep the [5.0.0 dependency schema](graph-v5.schema.json) with the v1 and v2 readers. Legacy Markdown remains supported. The two current schemas describe distinct inputs. A dependency index cannot recover a brief. For conversion, pinned CLI support and rollback follow [Planning with Beads](beads.md) before changing execution backends.

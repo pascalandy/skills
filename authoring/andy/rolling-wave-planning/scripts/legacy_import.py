@@ -78,7 +78,25 @@ def historical(raw: bytes) -> Data:
                 and pr["url"] == f"https://github.com/{repo}/pull/{pr['number']}",
                 f"#{n}: conflicting PR provenance",
             )
-        issues[n] = row
+        kept = (
+            "number",
+            "title",
+            "body",
+            "state",
+            "state_reason",
+            "labels",
+            "assignees",
+            "comments",
+            "prs",
+        )
+        issues[n] = {k: row[k] for k in kept}
+        issues[n]["comments"] = [
+            {k: c[k] for k in ("author", "body", "date")} for c in row["comments"]
+        ]
+        issues[n]["prs"] = [
+            {k: pr[k] for k in ("repository", "number", "head", "merged", "url")}
+            for pr in row["prs"]
+        ]
     return {**export, "issues": issues}
 
 

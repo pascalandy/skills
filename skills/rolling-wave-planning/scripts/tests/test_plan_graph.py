@@ -419,6 +419,14 @@ class Adaptor(unittest.TestCase):
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema)
         validator.validate(project())
+        from projections import render_project
+
+        index_schema = json.loads(
+            (SCRIPT.parents[1] / "references/graph.schema.json").read_text()
+        )
+        for name, raw in render_project(project()).items():
+            if name.endswith(".graph.json"):
+                Draft202012Validator(index_schema).validate(json.loads(raw))
         for bad in bad_projects():
             self.assertFalse(validator.is_valid(bad))
 
@@ -1492,6 +1500,8 @@ class PlanGraph(unittest.TestCase):
             SCRIPT,
             SCRIPT.parents[1] / "SKILL.md",
             SCRIPT.parents[1] / "references/graph.schema.json",
+            SCRIPT.parents[1] / "references/project-graph.schema.json",
+            SCRIPT.parents[1] / "references/graph-v5.schema.json",
             SCRIPT.parents[2] / "brigade-mode/SKILL.md",
         ):
             target = root / src.relative_to(SCRIPT.parents[2])
@@ -1517,9 +1527,17 @@ class PlanGraph(unittest.TestCase):
         future = f"{major}.{int(minor) + 1}.0"
         entry.write_text(entry.read_text().replace(CURRENT, future))
         self.assertFalse(cli("--release", code=1)["ok"])
-        self.assertEqual(len(cli("--sync-version", "--dry-run")["changes"]), 2)
+        archive = pkg / "references/graph-v5.schema.json"
+        before = archive.read_bytes()
+        changes = cli("--sync-version", "--dry-run")["changes"]
+        self.assertEqual(
+            sorted(Path(path).name for _, path in changes),
+            ["SKILL.md", "graph.schema.json", "project-graph.schema.json"],
+        )
+        self.assertEqual(archive.read_bytes(), before)
         cli("--sync-version")
         self.assertNotIn("changes", cli("--sync-version"))
+        self.assertEqual(archive.read_bytes(), before)
         self.assertEqual(cli("--release")["version"], future)
         self.assertFalse(cli("--hitl", str(self.waves))["waves"][0]["agent_ready"])
         bid = path.read_bytes()

@@ -24,7 +24,8 @@
     "gates"
   ],
   "properties": {
-    "schema_version": { "const": "5.0.0" },
+    "schema_version": { "const": "6.0.0" },
+    "backend": { "const": "beads" },
     "created_with": { "$ref": "#/$defs/release" },
     "planned_with": { "$ref": "#/$defs/release" },
     "validated_with": { "$ref": "#/$defs/release" },

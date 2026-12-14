@@ -4,7 +4,15 @@ import re
 from pathlib import Path
 from typing import Any
 
-from project_graph import Data, canonical, dependencies, require, sha, validate_project
+from project_graph import (
+    Data,
+    canonical,
+    dependencies,
+    require,
+    sha,
+    valid,
+    validate_project,
+)
 
 BUSINESS = "plan/00-business-case.md"
 GRAPH = "plan/project.graph.json"
@@ -69,14 +77,92 @@ def render_wave(
             )
             if snapshot and key in ids:
                 lines.append(fields(snapshot["items"][key]))
+    nodes = []
+    edges = []
+    gates = {}
+    epics = {
+        e: {
+            "executor": g["epics"][e]["executor"],
+            "title": g["epics"][e]["title"],
+            "full_check": g["epics"][e]["full"],
+            "tasks": [],
+            "qa": [],
+            "final_qa": [],
+        }
+        for e in w["epics"]
+    }
+    for o in occ:
+        k = o["id"]
+        t = o.get("snapshot", g["tasks"][k])
+        qa = t["kind"] == "qa"
+        state = o["state"]
+        if state == "carried":
+            state = "carried→" + o["destination"]
+        elif state == "live":
+            state = "todo"
+            if snapshot:
+                item = snapshot["items"][k]
+                if item["status"] == "closed" and any(
+                    event["kind"] in ("complete", "demo", "verdict", "seed", "waive")
+                    for event in item["events"]
+                ):
+                    state = "done"
+        node = {
+            "id": k,
+            "kind": "qa" if qa else "task",
+            "state": state,
+            "needs": t["needs"],
+        }
+        if qa:
+            node["verifies"] = t["verifies"]
+        else:
+            node.update(
+                {
+                    name: t[name]
+                    for name in ("executor", "verify", "touches", "blocked_by")
+                }
+            )
+        nodes.append(node)
+        if t["kind"] != "demo":
+            entry = epics[k.split("-")[0]]
+            entry["qa" if qa else "tasks"].append(k)
+            if t.get("final"):
+                entry["final_qa"].append(k)
+        for dep in dependencies(t):
+            reason = (
+                "verifies"
+                if qa
+                else next(edge["why"] for edge in t["blocked_by"] if edge["id"] == dep)
+            )
+            edges.append({"from": dep, "to": k, "why": reason})
+            if "-QA" in dep:
+                gates.setdefault(dep, []).append(k)
     index = {
         "schema_version": g["schema_version"],
         "backend": "beads",
         "wave": wid,
-        "nodes": ids,
-        "edges": [
-            {"from": x, "to": k} for k in ids for x in dependencies(g["tasks"][k])
-        ],
+        "wave_file": wid + "-" + w["slug"] + ".md",
+        "status": w["status"],
+        "executor": w["executor"],
+        **({"active": w["active"]} if w["status"] == "ready" else {}),
+        **{
+            name: w[name] for name in ("created_with", "planned_with", "validated_with")
+        },
+        "validation": "current"
+        if snapshot and valid(g, w)
+        else "revalidate"
+        if w["status"] == "ready"
+        else "draft"
+        if w["status"] == "draft"
+        else "historical",
+        "epic_count": len(epics),
+        "epics": epics,
+        "issues": {},
+        "unread": {},
+        "tbd": [i for i, row in {wid: w, **epics}.items() if row["executor"] == "tbd"],
+        "nodes": nodes,
+        "edges": edges,
+        "gates": gates,
         "batches": [
             row for batch in batches if (row := [k for k in batch if k in ids])
         ],

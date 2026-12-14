@@ -247,6 +247,18 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
                 and positions[prev["wave"]] < positions[w],
                 f"{key}: invalid carry or repeated occurrence",
             )
+        if o["state"] == "live":
+            require(
+                set(o) == {"id", "state", "wave"},
+                f"{key}: live occurrence cannot override its brief",
+            )
+        if o["state"] in ("carried", "done"):
+            require(
+                o.get("snapshot")
+                and o.get("title") == o["snapshot"]["title"]
+                and o.get("revision"),
+                f"{key}: incomplete historical occurrence",
+            )
         if o["state"] == "carried":
             require(
                 all(o.get(f) for f in ("title", "snapshot", "destination", "revision")),
@@ -321,6 +333,13 @@ def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]
                     tasks[dep]["executor"] == "human", f"{key}: human waits on agent"
                 )
         blockers[key] = deps
+    for k, t in tasks.items():
+        if "fixes" in t:
+            require(
+                t["fixes"] in g["reports"]
+                and t["fixes"].startswith(k.split("-")[0] + "-"),
+                f"{k}: missing report",
+            )
     for k, r in g["reports"].items():
         prefix = "F" if r["kind"] == "finding" else "X"
         require(

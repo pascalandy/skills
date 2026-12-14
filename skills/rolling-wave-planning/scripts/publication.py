@@ -129,6 +129,34 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
             br.call("close", uid, "--reason", event["key"])
 
 
+def portable(inventory: Data) -> Data:
+    """Compare execution fields, including foreign edges and non-adaptor comments."""
+    fields = (
+        "title",
+        "description",
+        "status",
+        "assignee",
+        "notes",
+        "external_ref",
+        "issue_type",
+        "parent",
+        "close_reason",
+    )
+    return {
+        uid: {
+            **{k: r.get(k) for k in fields},
+            "edges": sorted(
+                (d["id"], d["dependency_type"]) for d in r.get("dependencies", [])
+            ),
+            "labels": sorted(r.get("labels", [])),
+            "comments": sorted(
+                (c["author"], c["text"], c["created_at"]) for c in r.get("comments", [])
+            ),
+        }
+        for uid, r in inventory.items()
+    }
+
+
 def snapshot(g: Data, rows: Data, digest: str) -> Data:
     events = ledger(rows)
     return {
@@ -261,6 +289,12 @@ def check_local(root: Path, previous: dict[str, bytes]) -> None:
                 path.resolve() == path and path.read_bytes() == data,
                 f"{name}: dirty projection",
             )
+    for path in (root / "plan").rglob("*"):
+        require(
+            not path.is_symlink()
+            and (path.is_dir() or path.relative_to(root).as_posix() in previous),
+            f"{path}: unknown projection",
+        )
     if (root / MANIFEST).exists():
         require(
             all((root / name).is_file() for name in previous),
@@ -477,11 +511,16 @@ def run_locked(args: argparse.Namespace) -> Data:
     previous = repo.files(base, "plan", ".beads")
     source = repo.files(repo.default, BUSINESS)[BUSINESS]
     require(
+        (root / BUSINESS).resolve() == root / BUSINESS
+        and (root / BUSINESS).read_bytes() == source,
+        "use reviewed default-branch business case bytes",
+    )
+    require(
         sha(source) == g["project"]["source_sha256"],
         "review changed business case and revalidate",
     )
     old = None
-    prior = {}
+    prior: Data = {}
     files = None
     if not bootstrap and MANIFEST in previous:
         old, prior = verify_pair(previous)
@@ -544,6 +583,7 @@ def run_locked(args: argparse.Namespace) -> Data:
                     **inventory(g, rows, status),
                 }
             if request and (answer := replay(ledger(rows), request)):
+                repo.verify_remote()
                 if answer.get("bead"):
                     answer = {
                         **answer,
@@ -554,6 +594,21 @@ def run_locked(args: argparse.Namespace) -> Data:
                 return {"head": base, "result": answer}
         require(repo.head == args.expected_head, "stale request")
         if planning:
+            for o in g["occurrences"]:
+                if o["state"] == "done":
+                    require(
+                        rows.get(o["id"], {}).get("status") == "closed"
+                        or (
+                            not old
+                            and o["id"] in g.get("migration", {}).get("issues", {})
+                        ),
+                        f"{o['id']}: unverified historical delivery",
+                    )
+                if o["state"] == "carried" and old and o not in old["occurrences"]:
+                    require(
+                        o["revision"] == base and not rows[o["id"]].get("assignee"),
+                        f"{o['id']}: carry must snapshot the unclaimed accepted revision",
+                    )
             for w in g["waves"]:
                 if w["status"] == "ready":
                     validate_project(g, preparing=w["id"])
@@ -584,10 +639,14 @@ def run_locked(args: argparse.Namespace) -> Data:
         reconcile_waves(br, g)
         status = reconcile(br, g, m)
         outputs = br.flush()
-        rows = execution_snapshot(g, br.inventory())
+        published = br.inventory()
+        rows = execution_snapshot(g, published)
         with workspace(g["project"]["slug"], outputs, args.timeout) as fresh:
             copy = fresh.inventory()
             require(not plan_beads_changes(g, m, copy), "fresh import drift")
+            require(
+                portable(published) == portable(copy), "fresh import lost Bead data"
+            )
             restored = execution_snapshot(g, copy)
             require(
                 ledger(rows) == ledger(restored)

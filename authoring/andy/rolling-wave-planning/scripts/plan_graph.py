@@ -625,18 +625,19 @@ def release() -> str:
 
 
 def release_files(version: str, *, sync: bool, dry_run: bool) -> Mapping[str, Any]:
-    """The planning skill owns the release. Authoring sync derives the other two copies."""
+    """The planning skill owns the release. Authoring sync derives the other three copies."""
     if sync and SKILL.parent.parent.name != "authoring":
         raise UsageError("--sync-version only runs in the authoring tree")
     files = {}
-    schema_text = SCHEMA.read_text(encoding="utf-8")
-    schema = json.loads(schema_text, object_pairs_hook=unique_object)
-    if schema["properties"]["schema_version"]["const"] != version:
-        files[SCHEMA] = re.sub(
-            r'("schema_version": \{ "const": )"[^"]+"',
-            rf'\g<1>"{version}"',
-            schema_text,
-        )
+    for schema_path in (SCHEMA, SCHEMA.with_name("project-graph.schema.json")):
+        schema_text = schema_path.read_text(encoding="utf-8")
+        schema = json.loads(schema_text, object_pairs_hook=unique_object)
+        if schema["properties"]["schema_version"]["const"] != version:
+            files[schema_path] = re.sub(
+                r'("schema_version": \{ "const": )"[^"]+"',
+                rf'\g<1>"{version}"',
+                schema_text,
+            )
     if BRIGADE.is_file() or sync:
         brigade = BRIGADE.read_text(encoding="utf-8")
         if front_matter(brigade).get("version") != version:
@@ -2549,7 +2550,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     mode.add_argument(
         "--sync-version",
         action="store_true",
-        help="maintainers only: derive the Brigade and graph versions from Rolling Wave Planning in authoring",
+        help="maintainers only: derive the Brigade and both graph versions from Rolling Wave Planning in authoring",
     )
     mode.add_argument(
         "--prepare",
@@ -2636,6 +2637,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         ):
             raise UsageError("select a project mode")
+        target = Path(args.path).resolve()
+        waves = target if args.hitl or args.next else target.parent
+        if (waves.parent / "project.graph.json").exists() or (
+            waves.parent / "publication.json"
+        ).exists():
+            raise ScriptError(
+                "managed plan: use --route-project before any legacy operation"
+            )
         if args.next:
             return next_step(args)
         if args.hitl:
