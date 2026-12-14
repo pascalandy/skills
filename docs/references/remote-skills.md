@@ -212,6 +212,7 @@ A mode's routes run through that mode's SKILL.md.
 - `rust`: Use when writing, fixing, or reviewing Rust code, setting up a new Cargo crate or workspace, adding lints or a check recipe to an existing Rust project, or when a Clippy lint, a failing test, or a borrow-checker error tempts a shortcut.
 - `schema-designer`: Use to design, review, change, or validate structured data: its data model, its format (JSON, JSON Lines, YAML, TOML, SQLite, Markdown frontmatter), and its schema. Covers files, API messages, CLI output, graphs, and databases.
 - `statechart`: Use only when explicitly invoked as `statechart`.
+- `t3-jobs`: Use when Pascal asks to create, change or audit a recurring T3 Code job, including « créer une job », « modifier une job » or « mettre à jour une veille ».
 - `takeover`: Use when asked to take over a PR, branch, or agent thread.
 - `tool-call-delegation`: Use to delegate tool calls, offload context-heavy or mechanical work to cheaper models, or execute an authorized routine PR merge.
 - `verify-skills`: Use when verifying `just compile-skills`, `just remote-skills`, `just install-skills`, or `just skills-discover` in the skills repository, such as after changing their scripts or adding, renaming, or moving a skill.
