@@ -1,6 +1,6 @@
 ---
 name: "schema-designer"
-description: "Use to design, review, change, or validate structured data: its model, its format (JSON, JSON Lines, YAML, TOML, SQLite, Markdown frontmatter), and its schema. Covers files, API messages, CLI output, graphs, and databases."
+description: "Use to design, review, change, or validate structured data: its data model, its format (JSON, JSON Lines, YAML, TOML, SQLite, Markdown frontmatter), and its schema. Covers files, API messages, CLI output, graphs, and databases."
 kind: "dev"
 ---
 
@@ -8,6 +8,7 @@ kind: "dev"
 
 Start with what readers and writers must do. Inspect existing data, schemas, and code.
 The contract defines what writers must produce and what readers can expect.
+The [glossary](docs/glossary/01-taxonomy.md) defines each term used here, such as data model, format, contract, schema and practice ID. When two terms seem to mean the same thing, read the glossary.
 
 ## Choose the format
 
@@ -54,13 +55,13 @@ To compare designs, read the [examples](references/examples.md) for a database, 
 
 Run the project's checks. Where available, test the actual reader and writer.
 When the data needs a schema, use JSON Schema for JSON, YAML, and TOML. For JSON Lines, validate each line. For Markdown frontmatter, extract the YAML block and validate it. Write the schema in JSON or YAML.
-Validate each supported schema and all data available for its version.
+Validate each supported schema and all available data for that schema version.
 
 If a schema has no project validator, use [uv](https://docs.astral.sh/uv/getting-started/installation/). `check-jsonschema` reads JSON, YAML, and TOML files.
 
 1. Confirm that `uv --version` succeeds.
 2. Check the schema with `uvx check-jsonschema --check-metaschema <schema>`.
-3. For each version, check its files with `uvx check-jsonschema --schemafile <schema> <files...>`.
+3. For each schema version, check its files with `uvx check-jsonschema --schemafile <schema> <files...>`.
 
 For YAML and frontmatter, also parse the data with the parser of the actual reader. Parsers that follow YAML 1.1 and YAML 1.2 can read one value differently.
 
