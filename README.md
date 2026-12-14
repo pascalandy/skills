@@ -46,6 +46,8 @@ A mode is a skill that opens a family of tasks, each with its own playbook. Name
 
 ## Skills you call by name
 
+[Browse skills and routes by task](docs/skill-navigation/README.md). Start with SDLC orchestration for software work, including solo tasks. Choose Agents and environment to run an agent for any kind of work.
+
 | Skill | Use it when |
 |---|---|
 | `feel-me` | you want the agent to restate your goal and ask the right questions before it starts the work |

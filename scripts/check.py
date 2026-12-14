@@ -259,6 +259,7 @@ CHECKS = [
     Check("frontmatter", uv_run("scripts/check_frontmatter.py")),
     Check("compile", uv_run("scripts/compile_skills.py", "--check")),
     Check("remote-skills", uv_run("scripts/remote_skills.py", "--check")),
+    Check("skill-navigation", uv_run("scripts/skill_navigation.py", "--check")),
     Check("cli-block", uv_run("scripts/check_cli_block.py")),
     # The compiled validator names no package, so this runs on every change.
     # Warnings the skills already carry were accepted, so only errors fail here.
@@ -327,6 +328,12 @@ CHECKS = [
     repo_test("justfile", "justfile"),
     repo_test("release_check", "scripts/release_check.py"),
     repo_test("remote_skills", "scripts/remote_skills.py"),
+    repo_test(
+        "skill_navigation",
+        "scripts/skill_navigation.py",
+        "scripts/remote_skills.py",
+        "skills",
+    ),
     repo_test(
         "replay_routing",
         "scripts/replay_routing.py",
