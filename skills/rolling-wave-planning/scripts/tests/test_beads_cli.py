@@ -145,3 +145,45 @@ class Live(unittest.TestCase):
                 br.inventory()
         with workspace("ACME", files) as br:
             self.assertEqual(br.inventory()[uid]["description"], desc)
+
+
+class Diff(unittest.TestCase):
+    def test_adaptor_diff(self) -> None:
+        from beads_projection import external, intent, plan_beads_changes
+        from test_plan_graph import project
+
+        g = project()
+        owned = intent(g, {})
+        ids = {k: "acme-" + str(i) for i, k in enumerate(owned)}
+        observed = {
+            ids[k]: {
+                "id": ids[k],
+                "title": v["title"],
+                "description": v["description"],
+                "issue_type": v["type"],
+                "parent": ids.get(v["parent"]),
+                "external_ref": external(g, k),
+                "status": "open",
+                "labels": [v["label"], "keep"],
+                "dependencies": [
+                    {"id": ids[d], "dependency_type": kind}
+                    for d, kind in v["edges"].items()
+                ],
+            }
+            for k, v in owned.items()
+        }
+        prior = {"bindings": ids, "owned": owned}
+        observed["foreign"] = {"id": "foreign"}
+        self.assertEqual(plan_beads_changes(g, prior, observed), [])
+        task = observed[ids["E01-T01"]]
+        task["assignee"] = "alice"
+        g["tasks"]["E01-T01"]["title"] = "Rename"
+        self.assertEqual(
+            [op["field"] for op in plan_beads_changes(g, prior, observed)], ["title"]
+        )
+        g["tasks"]["E01-T01"]["after"] = "Different scope"
+        with self.assertRaisesRegex(ValueError, "alice"):
+            plan_beads_changes(g, prior, observed)
+        del observed[ids["E01-T02"]]
+        with self.assertRaisesRegex(ValueError, "identity"):
+            plan_beads_changes(g, prior, observed)
