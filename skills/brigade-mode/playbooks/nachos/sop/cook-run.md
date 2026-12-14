@@ -141,7 +141,7 @@ On `🧪 QA findings` or a record-only launch, handle only the delivered record.
 
 1. Show 🍳. A returning Cook recreates its work folder and branches `<branch>-qa<q>` from freshly fetched `origin/HEAD` in its kept clean worktree. A fresh Cook uses its assigned clean branch
 2. Copy the assigned records unchanged as one chore PR. Run Process steps 1 to 5, replacing card implementation, labels and diagnosis with the supplied verification recipe. Skip unrelated docs. Check the schema, run, tested commit and verdict against the handoff. Use [Record review](#record-review) for the review gate. Keep the handoff pending until merge
-3. Follow [Closing](cook-closing.md#closing), skipping card and Epic labels. Include the merged record PR URL in one final report: `🧪 QA fixed` on a return, `⛳ Batch delivered` for a new batch. On Stop follow [Stop](#stop) and preserve the unfinished handoff
+3. Follow [Closing](cook-closing.md#closing), skipping card and Epic labels. Include the merged record PR URL in one final report: `🧪 QA fixed` with the assigned QA item, run and exact return attempt ID on a return, `⛳ Batch delivered` for a new batch. On Stop follow [Stop](#stop) and preserve the unfinished handoff
 
 ### Record review
 

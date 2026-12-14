@@ -1,4 +1,4 @@
-"""`scripts/watch.py set`, driven through the command the way a Head Chef runs it.
+"""`scripts/watch.py`, driven through the command the way a Head Chef runs it.
 
 Each test writes a watch.toml in the layout of playbooks/nachos/sop/watchdog.md,
 section Files, runs the command, and reads the answer, the exit code and the
@@ -12,11 +12,15 @@ import json
 import os
 import signal
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import pytest
 import tomllib
+from hypothesis import settings
+from hypothesis import strategies as st
+from hypothesis.stateful import RuleBasedStateMachine, invariant, rule
 
 SCRIPT = Path(__file__).resolve().parents[1] / "watch.py"
 
@@ -100,6 +104,284 @@ def watch(tmp_path: Path) -> Path:
 def records(path: Path, slot: str) -> list[dict[str, Any]]:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     return [record for record in data["slots"] if record["slot"] == slot]
+
+
+COOK = """\
+[[slots]]
+slot = "cook-2.1"
+threadId = "A"
+branch = "delivery"
+freeze = 4
+lastReceivedPhase = "🍳"
+reportReceived = false
+hold = false
+delegates = ["one", "two"]
+[slots.ledger]
+budget = 2
+evidence = "/proof"
+"""
+
+
+@pytest.fixture
+def cook(watch: Path) -> Path:
+    watch.write_text(WATCH + COOK, encoding="utf-8")
+    return watch
+
+
+def refused(path: Path, action: str, *args: str) -> None:
+    before = path.read_bytes()
+    result = run(action, str(path), "cook-2.1", *args)
+    assert result.returncode == 1, result
+    assert answer(result)["errors"]
+    assert path.read_bytes() == before
+
+
+def test_set_cannot_retire_the_only_owner_or_reopen_a_delivery(cook: Path) -> None:
+    refused(cook, "set", "replacedBy=pending")
+    refused(cook, "set", "hold=true")
+    for field in ("replacedBy=pending", "threadId=B", "handoffAttempt=key"):
+        refused(cook, "set", field, "--owner", "A")
+    slot = (str(cook), "cook-2.1")
+    final = ("lastReceivedPhase=⛳", "reportReceived=true", "outcome=delivered")
+    assert answer(run("set", *slot, *final, "--owner", "A"))["ok"]
+    refused(cook, "set", "lastReceivedPhase=🍳", "--owner", "A")
+    refused(cook, "set", "reportReceived=false", "--owner", "A")
+    work = ("lastReceivedPhase=🍳", "reportReceived=false")
+    refused(cook, "set", *work, "--owner", "A")
+    for attempt in ("closureAttempt=c1", "qaReturnAttempt=q1", "closureAttempt=c2"):
+        assert answer(run("set", *slot, *work, attempt, "--owner", "A"))["ok"]
+        assert records(cook, "cook-2.1")[0]["outcome"] == "delivered"
+        assert answer(
+            run(
+                "set",
+                *slot,
+                *final,
+                "--owner",
+                "A",
+                "--return-attempt",
+                attempt.split("=")[1],
+            )
+        )["ok"]
+    refused(cook, "set", *work, "closureAttempt=c1", "--owner", "A")
+
+
+def test_resume_pending_handoff_and_replay_bind(cook: Path) -> None:
+    slot = (str(cook), "cook-2.1")
+    handoff = ("handoff", *slot, "--owner", "A", "--attempt", "key")
+    bind = ("bind", *slot, "--attempt", "key", "--thread", "B")
+    original = records(cook, "cook-2.1")[0]
+    for operation in (handoff, bind):
+        before = cook.read_bytes()
+        preview = answer(run(*operation, "--dry-run"))
+        assert cook.read_bytes() == before
+        assert answer(run(*operation))["changes"] == preview["changes"]
+        written = cook.read_bytes()
+        assert answer(run(*operation)) == {"ok": True}
+        assert cook.read_bytes() == written
+        if operation == handoff:
+            assert records(cook, "cook-2.1") == [original | {"handoffAttempt": "key"}]
+            refused(cook, "set", "hold=false", "--owner", "A")
+            refused(cook, "set", "replacedBy=split", "--owner", "A")
+            refused(cook, "handoff", "--owner", "A", "--attempt", "other")
+            refused(cook, "bind", "--attempt", "key", "--thread", "A")
+            refused(cook, "bind", "--attempt", "other", "--thread", "B")
+    assert records(cook, "cook-2.1") == [
+        original | {"handoffAttempt": "key", "replacedBy": "B"},
+        original | {"threadId": "B"},
+    ]
+    refused(cook, "set", "hold=true", "--owner", "A")
+    refused(cook, "handoff", "--owner", "B", "--attempt", "key")
+    assert answer(run("handoff", *slot, "--owner", "B", "--attempt", "next"))["ok"]
+    refused(cook, "bind", "--attempt", "key", "--thread", "B")
+    refused(cook, "bind", "--attempt", "next", "--thread", "A")
+    assert answer(run("bind", *slot, "--attempt", "next", "--thread", "C"))["ok"]
+    refused(cook, "bind", "--attempt", "key", "--thread", "B")
+    assert answer(run("set", *slot, "replacedBy=split", "--owner", "C"))["ok"]
+    assert records(cook, "cook-2.1")[-1]["replacedBy"] == "split"
+    refused(cook, "handoff", "--owner", "C", "--attempt", "third")
+
+
+def test_resume_a_legacy_pending_replacement(cook: Path) -> None:
+    text = cook.read_text().replace(
+        "[slots.ledger]", 'replacedBy = "pending"\n[slots.ledger]'
+    )
+    cook.write_text(text)
+    slot = (str(cook), "cook-2.1")
+    refused(cook, "handoff", "--owner", "other", "--attempt", "key")
+    assert answer(run("handoff", *slot, "--owner", "A", "--attempt", "key"))["ok"]
+    assert answer(run("bind", *slot, "--attempt", "key", "--thread", "B"))["ok"]
+    old, current = records(cook, "cook-2.1")
+    assert old["replacedBy"] == current["threadId"] == "B"
+    assert "replacedBy" not in current
+
+
+def test_a_replacement_needs_its_own_receipt_before_closing(cook: Path) -> None:
+    slot = (str(cook), "cook-2.1")
+    assert answer(run("set", *slot, "ownerConfirmed=true", "--owner", "A"))["ok"]
+    final = ("lastReceivedPhase=⛳", "reportReceived=true", "outcome=delivered")
+    assert answer(run("set", *slot, *final, "--owner", "A"))["ok"]
+    assert answer(run("handoff", *slot, "--owner", "A", "--attempt", "key"))["ok"]
+    bind = ("bind", *slot, "--attempt", "key", "--thread", "B")
+    assert answer(run(*bind))["ok"]
+    old, current = records(cook, "cook-2.1")
+    assert old["reportReceived"] is True
+    assert current["reportReceived"] is False
+    assert old["ownerConfirmed"] is True
+    assert current.get("ownerConfirmed", False) is False
+    assert current["outcome"] == "delivered"
+    refused(cook, "set", "reportReceived=true", "--owner", "A")
+    work = ("lastReceivedPhase=🍳", "reportReceived=false", "--owner", "B")
+    refused(cook, "set", *work)
+    assert answer(run("set", *slot, "closureAttempt=c1", *work))["ok"]
+    assert answer(run("set", *slot, *final, "--owner", "B", "--return-attempt", "c1"))[
+        "ok"
+    ]
+    assert answer(run(*bind)) == {"ok": True}
+    assert records(cook, "cook-2.1")[-1]["reportReceived"] is True
+
+
+def test_an_old_qa_reply_cannot_finish_another_return(cook: Path) -> None:
+    slot = ("set", str(cook), "cook-2.1", "--owner", "A")
+    finish = ("lastReceivedPhase=⛳", "reportReceived=true")
+    assert answer(run(*slot, *finish))["ok"]
+    work = ("lastReceivedPhase=🍳", "reportReceived=false")
+    assert answer(run(*slot, "qaReturnAttempt=one", *work))["ok"]
+    refused(cook, "set", *finish, "--owner", "A")
+    assert answer(run(*slot, *finish, "--return-attempt", "one"))["ok"]
+    assert answer(run(*slot, "qaReturnAttempt=two", *work))["ok"]
+    refused(cook, "set", *finish, "--owner", "A", "--return-attempt", "one")
+    assert answer(run(*slot, *finish, "--return-attempt", "two"))["ok"]
+
+
+def test_stop_during_a_return_needs_the_current_attempt(cook: Path) -> None:
+    slot = ("set", str(cook), "cook-2.1", "--owner", "A")
+    assert answer(run(*slot, "lastReceivedPhase=⛳", "reportReceived=true"))["ok"]
+    work = ("lastReceivedPhase=🍳", "reportReceived=false")
+    assert answer(run(*slot, "qaReturnAttempt=latest", *work))["ok"]
+    stop = ("lastReceivedPhase=⏹️", "reportReceived=true")
+    refused(cook, "set", *stop, "--owner", "A", "--return-attempt", "old")
+    assert answer(run(*slot, *stop, "--return-attempt", "latest"))["ok"]
+    assert records(cook, "cook-2.1")[-1]["lastReceivedPhase"] == "⏹️"
+
+
+def test_first_launch_and_a_stopped_cook(cook: Path) -> None:
+    cook.write_text(cook.read_text().replace('threadId = "A"', 'threadId = ""'))
+    slot = (str(cook), "cook-2.1")
+    refused(cook, "handoff", "--owner", "A", "--attempt", "key")
+    assert answer(run("set", *slot, "threadId=A"))["ok"]
+    refused(cook, "set", "threadId=B")
+    assert answer(
+        run("set", *slot, "lastReceivedPhase=⏹️", "reportReceived=true", "--owner", "A")
+    )["ok"]
+    refused(cook, "handoff", "--owner", "A", "--attempt", "key")
+    refused(
+        cook,
+        "set",
+        "lastReceivedPhase=🍳",
+        "reportReceived=false",
+        "qaReturnAttempt=q1",
+        "--owner",
+        "A",
+    )
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("handoff", "--owner", "A", "--attempt", ""),
+        ("handoff", "--attempt", "key"),
+        ("bind", "--attempt", "key", "--thread", " "),
+        ("bind", "--thread", "B"),
+    ],
+)
+def test_transfer_requires_explicit_ids(cook: Path, args: tuple[str, ...]) -> None:
+    before = cook.read_bytes()
+    result = run(args[0], str(cook), "cook-2.1", *args[1:])
+    assert result.returncode == 2
+    assert answer(result)["help"]
+    assert cook.read_bytes() == before
+
+
+def test_only_one_concurrent_bind_installs_a_successor(cook: Path) -> None:
+    slot = (str(cook), "cook-2.1")
+    assert answer(run("handoff", *slot, "--owner", "A", "--attempt", "key"))["ok"]
+    lock = Lock(cook)
+    writers = {
+        thread: subprocess.Popen(
+            command("bind", "-v", *slot, "--attempt", "key", "--thread", thread),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for thread in ("B", "C")
+    }
+    try:
+        for writer in writers.values():
+            assert writer.stderr and "waiting for" in writer.stderr.readline()
+    finally:
+        lock.release()
+    for writer in writers.values():
+        stdout, stderr = writer.communicate(timeout=60)
+        if writer.returncode:
+            assert not stdout
+            assert json.loads(stderr.splitlines()[-1])["errors"]
+        else:
+            assert json.loads(stdout)["changes"]
+    assert sorted(w.returncode for w in writers.values()) == [0, 1]
+    old, current = records(cook, "cook-2.1")
+    assert old["replacedBy"] == current["threadId"]
+    assert writers[current["threadId"]].returncode == 0
+
+
+class CookOwnership(RuleBasedStateMachine):
+    def __init__(self) -> None:
+        super().__init__()
+        self.folder = tempfile.TemporaryDirectory()
+        self.path = Path(self.folder.name) / "watch.toml"
+        self.path.write_text(COOK)
+        self.owners = ["A"]
+        self.pending = False
+        self.reported: set[str] = set()
+
+    @rule()
+    def advance(self) -> None:
+        key = str(len(self.owners))
+        slot = (str(self.path), "cook-2.1", "--attempt", key)
+        if self.pending:
+            thread = f"new-{key}"
+            assert answer(run("bind", *slot, "--thread", thread))["ok"]
+            self.owners.append(thread)
+        else:
+            assert answer(run("handoff", *slot, "--owner", self.owners[-1]))["ok"]
+        self.pending = not self.pending
+
+    @rule(sender=st.sampled_from(["A", "new-1", "new-2", "unknown"]))
+    def receive(self, sender: str) -> None:
+        args = ("reportReceived=true", "--owner", sender)
+        if self.pending or sender != self.owners[-1]:
+            refused(self.path, "set", *args)
+        else:
+            assert answer(run("set", str(self.path), "cook-2.1", *args))["ok"]
+            self.reported.add(sender)
+
+    @invariant()
+    def one_current_owner(self) -> None:
+        rows = records(self.path, "cook-2.1")
+        assert [row["threadId"] for row in rows] == self.owners
+        assert [row.get("replacedBy") for row in rows] == [*self.owners[1:], None]
+        assert ("handoffAttempt" in rows[-1]) == self.pending
+        assert [row["reportReceived"] for row in rows] == [
+            owner in self.reported for owner in self.owners
+        ]
+
+    def teardown(self) -> None:
+        self.folder.cleanup()
+
+
+TestCookOwnership = CookOwnership.TestCase
+TestCookOwnership.settings = settings(
+    max_examples=12, stateful_step_count=6, deadline=None, database=None
+)
 
 
 def test_a_set_changes_one_line_of_the_current_record(watch: Path) -> None:

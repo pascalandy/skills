@@ -117,7 +117,7 @@ For final Cook reports, send once and settle in the same turn on success. A queu
 | 🧪 QA end | QA → Head Chef → Pascal | Reports a blocked or cancelled run and its available evidence. Releases the GUI reservation. The QA item stays incomplete |
 | 🧪 QA done | QA → Head Chef → Pascal | Gives the verdict, scenario results, reproductions before merge or issue URLs after publication, and the PM evidence report. Head Chef relays the full report inline. Only a published passing verdict releases the batches that wait on the QA item, as the QA item row of Decisions says |
 | 🧪 QA findings | Head Chef → record Cook | When the repository requires a committed QA record, sends the record step to the record Cook, with no finding issue URLs; Head Chef queues the findings under [Planning](sop/head-chef.md#planning). Other batches keep running |
-| 🧪 QA fixed | Returning Cook → Head Chef | Reports the merged record PR without recounting the batch. A new record-only batch includes that URL in its sole `⛳ Batch delivered` |
+| 🧪 QA fixed | Returning Cook → Head Chef | Echoes the assigned QA item, run and return attempt ID with the merged record PR. Keep the original batch count. A new record-only batch includes that URL in its sole `⛳ Batch delivered` |
 | `🙋 <card> : <URL>` | Cook → Head Chef | Reports a ready Pascal-owned card to Head Chef, which verifies it against the Plan and presents it to Pascal under Asking Pascal |
 | ⏹️ Cut `<card>` | Head Chef → Cook | Removes scope Pascal cut |
 | `🐕 Watchdog <id4>: wake` | Watchdog → watched thread | Queues a resume turn after a failed turn |
@@ -341,7 +341,7 @@ Detail: <Cook threadId, read with t3_thread_configure without arguments>
 For Pascal: <🙋 lines, or none>
 ```
 
-For `🔀 Batch merging`, replace first line's message. For `⛳ Batch delivered` or `⏹️ Batch stopped`, send outcome, deploy result, Detail threadId and `For Pascal: <items with GitHub URLs, or none>`. Give PR range only for a partial outcome. A batch that holds the `WNN-DEMO` card adds `Demo: <first line of the demo record, record PR URL, demo folder and the paths of its screenshots or captures>` to `⛳ Batch delivered`.
+For `🔀 Batch merging`, replace first line's message. For `⛳ Batch delivered` or `⏹️ Batch stopped`, send outcome, deploy result, Detail threadId and `For Pascal: <items with GitHub URLs, or none>`. For a Stop during a closure or QA return, include the current return attempt ID in `⏹️ Batch stopped`. Give PR range only for a partial outcome. A batch that holds the `WNN-DEMO` card adds `Demo: <first line of the demo record, record PR URL, demo folder and the paths of its screenshots or captures>` to `⛳ Batch delivered`.
 
 Head Chef → Pascal, in Canadian French. At Align, send Align plan below, followed by any open questions or advance authorizations formatted under [Asking Pascal](#asking-pascal) (`$feel-me`). Repeat the `Épic` (or `Démo`) block per Cook batch in launch order, one line per acceptance criterion; omit an empty line. The `Épic`, `Démo`, `QA` and `Chemin critique` lines show the wave map. Align plan has no line limit. For a later ask, send only the `$feel-me` block.
 

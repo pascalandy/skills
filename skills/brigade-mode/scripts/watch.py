@@ -5,10 +5,10 @@
 # [tool.uv]
 # exclude-newer = "1 week"
 # ///
-"""Set fields of one slot in a Head Chef's watch.toml, under a lock.
+"""Update a slot or transfer a Cook's ownership in a Head Chef's watch.toml.
 
-The `set` command edits only the current record of a logical slot: the
-`[[slots]]` record whose `slot` matches and which has no `replacedBy`. It holds
+The current record has no `replacedBy`. A `handoffAttempt` on that record
+freezes the slot until `bind` installs its successor. Each command holds
 an exclusive lock on the sibling `<file>.lock` across the whole read, edit and
 write, so parallel writers never lose an update, and replaces the file through
 a temporary file in the same folder. A refusal leaves the file byte-identical.
@@ -387,12 +387,16 @@ from tomlkit.items import Item
 
 PROG = "watch.py"
 KEY = re.compile(r"[A-Za-z0-9_-]+")
-COMMANDS = ("set",)
+COMMANDS = {
+    "set": "set fields of the current record of one slot",
+    "handoff": "reserve a Cook slot after its owner has stopped",
+    "bind": "record the one successor launched for a pending hand-off",
+}
 POLL = 0.05
 
 EXIT_CODES = exit_codes(
     {
-        1: "failure: the file is missing, unreadable, not regular, empty or not valid watch.toml, the slot has no single current record, or the folder flush after a write failed (the answer still lists changes)",
+        1: "invalid file, conflicting slot state, owner or attempt, or a failed folder flush after a write (the answer still lists changes)",
         2: "bad usage, or a slot no record names",
         TEMPORARY: "another writer held the lock past --timeout; safe to retry",
     }
@@ -404,15 +408,19 @@ A value is read as a TOML value when it parses as one, such as true, 3 or
 string "done" and reportReceived=true the boolean true. Quote a value to keep
 it a string, such as threadId='"123"', and quote a timestamp, which TOML
 would read as a datetime. A new key is added to the record.
-The answer lists each changed field under changes; a value already equal
-changes nothing. Writers that bypass this command do not take the lock.
+For a launched Cook, pass --owner with the sender's thread ID on set.
+Register the initial threadId only on an empty slot. Use replacedBy=split
+alone for a split. Only a fresh closureAttempt or qaReturnAttempt together
+with lastReceivedPhase=🍳 and reportReceived=false can reopen a delivery.
+Use the same unique --attempt as the launch clientRequestId on handoff and
+bind. Replay a pending handoff or the current bind without changing the file.
 
 examples:
   uv run scripts/watch.py set watch.toml qa-7 lastReceivedPhase=done
-  uv run scripts/watch.py set watch.toml cook-2.1 reportReceived=true hold=false
-  uv run scripts/watch.py set watch.toml head-chef 'planRevision="abc123"'
-  uv run scripts/watch.py set --dry-run watch.toml cook-2.1 'progressSince="2026-12-07T10:00:00Z"'
-  uv run scripts/watch.py set --timeout 30s watch.toml head-chef reportReceived=true"""
+  uv run scripts/watch.py set watch.toml cook-2.1 hold=false --owner A
+  uv run scripts/watch.py handoff watch.toml cook-2.1 --owner A --attempt key
+  uv run scripts/watch.py bind watch.toml cook-2.1 --attempt key --thread B
+  uv run scripts/watch.py set watch.toml cook-2.1 closureAttempt=c1 lastReceivedPhase=🍳 reportReceived=false --owner B"""
 
 log = logging.getLogger("watch")
 
@@ -504,7 +512,9 @@ def read(path: Path) -> str:
     return text
 
 
-def current_record(path: Path, data: dict[str, Any], slot: str) -> int:
+def current_record(
+    path: Path, data: dict[str, Any], slot: str, *, recover: bool = False
+) -> int:
     """The index in `slots` of the one current record of `slot`."""
     records = data.get("slots", [])
     if not isinstance(records, list) or not all(
@@ -526,6 +536,14 @@ def current_record(path: Path, data: dict[str, Any], slot: str) -> int:
         for index, record in enumerate(records)
         if names[index] == slot and "replacedBy" not in record
     ]
+    if not matches and recover:
+        matches = [
+            i
+            for i, r in enumerate(records)
+            if names[i] == slot and r.get("replacedBy") == "pending"
+        ]
+        if matches and (len(matches) > 1 or slot in names[matches[0] + 1 :]):
+            raise ScriptError(f"{path}: ambiguous legacy replacement, reconcile {slot}")
     if len(matches) == 1:
         return matches[0]
     if slot not in names:
@@ -535,7 +553,7 @@ def current_record(path: Path, data: dict[str, Any], slot: str) -> int:
         )
     if not matches:
         raise ScriptError(
-            f"{path}: every record of slot {slot!r} has replacedBy; append its current record first"
+            f"{path}: every record of slot {slot!r} has replacedBy; reconcile the slot first"
         )
     raise ScriptError(
         f"{path}: slot {slot!r} has {len(matches)} records without replacedBy; "
@@ -543,8 +561,136 @@ def current_record(path: Path, data: dict[str, Any], slot: str) -> int:
     )
 
 
+def check_cook_update(
+    old: dict[str, Any],
+    new: dict[str, Any],
+    fields: set[str],
+    owner: str | None,
+    reply: str | None,
+) -> None:
+    thread = old.get("threadId", "")
+    if "handoffAttempt" in old:
+        raise ScriptError("pending Cook hand-off, reconcile the launch and use bind")
+    if (thread or owner is not None) and owner != thread:
+        raise ScriptError("Cook owner mismatch, check the sender and pass --owner")
+    if "threadId" in fields and (thread or not valid_id(new["threadId"])):
+        raise ScriptError("use handoff and bind to replace a Cook")
+    if fields & {"handoffAttempt", "returnAttempts"}:
+        raise ScriptError("watch.py owns the Cook attempt history")
+    if "replacedBy" in fields and (
+        fields != {"replacedBy"} or new["replacedBy"] != "split"
+    ):
+        raise ScriptError(
+            "use handoff and bind for a replacement or replacedBy=split alone"
+        )
+
+    phase = old.get("lastReceivedPhase")
+    attempts = fields & {"closureAttempt", "qaReturnAttempt"}
+    history = old.get("returnAttempts", [])
+    if not isinstance(history, list):
+        raise ScriptError("invalid Cook return history, reconcile the slot")
+    finishes = ("reportReceived" in fields and new["reportReceived"] is True) or (
+        "lastReceivedPhase" in fields and new["lastReceivedPhase"] in ("⛳", "⏹️", "⏹")
+    )
+    expected = history[-1] if history else None
+    if reply != expected and (reply is not None or finishes):
+        raise ScriptError("Cook return mismatch, check the sender and --return-attempt")
+    if reply is not None and attempts:
+        raise ScriptError("open and acknowledge a Cook return separately")
+    if attempts:
+        if same(old, new):
+            return
+        field = next(iter(attempts))
+        attempt = new[field]
+        used = history
+        if (
+            len(attempts) != 1
+            or fields != attempts | {"lastReceivedPhase", "reportReceived"}
+            or phase != "⛳"
+            or not thread
+            or new["lastReceivedPhase"] != "🍳"
+            or new["reportReceived"] is not False
+            or not valid_id(attempt)
+            or attempt in used
+            or attempt in (old.get("closureAttempt"), old.get("qaReturnAttempt"))
+        ):
+            raise ScriptError(
+                "expected a fresh closure or QA return for a delivered Cook"
+            )
+        previous = old.get(field)
+        if valid_id(previous) and previous not in used:
+            used = [*used, previous]
+        new["returnAttempts"] = [*used, attempt]
+    elif phase in ("⛳", "⏹️", "⏹") and (
+        new.get("lastReceivedPhase") != phase
+        or (old.get("reportReceived") is True and new.get("reportReceived") is not True)
+        or ("outcome" in old and not same(old["outcome"], new["outcome"]))
+        or "replacedBy" in fields
+    ):
+        raise ScriptError("final Cook, check the closure or QA return before resuming")
+
+
+def valid_id(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and bool(value)
+        and value == value.strip()
+        and value not in ("pending", "split")
+    )
+
+
+def transfer(
+    records: list[dict[str, Any]], index: int, args: argparse.Namespace
+) -> list[list[str]]:
+    current = records[index]
+    owner = current.get("threadId")
+    pending = current.get("handoffAttempt")
+    attempt = args.attempt
+    if not args.slot.startswith("cook-") or not valid_id(owner):
+        raise ScriptError("handoff and bind require a launched Cook")
+    if args.command == "handoff":
+        if owner != args.owner:
+            raise ScriptError("Cook owner mismatch, check the sender before handoff")
+        if current.get("lastReceivedPhase") in ("⏹️", "⏹"):
+            raise ScriptError("Cook stopped, do not launch a replacement")
+        if pending == attempt:
+            return []
+        if "handoffAttempt" in current or any(
+            record.get("handoffAttempt") == attempt for record in records
+        ):
+            raise ScriptError("conflicting Cook attempt, reconcile the pending launch")
+        current.pop("replacedBy", None)
+        current["handoffAttempt"] = attempt
+        return [["handoff", args.slot, attempt]]
+
+    if pending != attempt:
+        if (
+            "handoffAttempt" not in current
+            and owner == args.thread
+            and any(
+                r["slot"] == args.slot
+                and r.get("handoffAttempt") == attempt
+                and r.get("replacedBy") == owner
+                for r in records
+            )
+        ):
+            return []
+        raise ScriptError(
+            "no matching pending hand-off, reconcile the launch before bind"
+        )
+    if any(r.get("threadId") == args.thread for r in records):
+        raise ScriptError("thread already registered, check the successor before bind")
+    successor = current | {"threadId": args.thread}
+    successor["reportReceived"] = False
+    successor.pop("ownerConfirmed", None)
+    del successor["handoffAttempt"]
+    current["replacedBy"] = args.thread
+    records.append(successor)
+    return [["bind", args.slot, args.thread]]
+
+
 def edit(
-    path: Path, text: str, slot: str, fields: list[tuple[str, str]]
+    path: Path, text: str, args: argparse.Namespace
 ) -> tuple[str, list[list[str]]]:
     """The new file text and its changes; the text is unchanged on a no-op."""
     try:
@@ -554,12 +700,13 @@ def edit(
         raise ScriptError(
             f"{path} is not valid TOML: {error}; rebuild it from the thread history"
         ) from None
-    index = current_record(path, data, slot)
+    slot = args.slot
+    index = current_record(path, data, slot, recover=args.command == "handoff")
     record = document["slots"][index]
     expected = copy.deepcopy(data)
     target = expected["slots"][index]
     changes: list[list[str]] = []
-    for key, raw in fields:
+    for key, raw in args.fields:
         value = typed(raw)
         # The value as tomllib will read it back from the file, so the
         # comparisons below see the type the file will hold
@@ -578,6 +725,31 @@ def edit(
         )
         record[key] = value
         target[key] = plain
+    if args.command != "set":
+        changes = transfer(expected["slots"], index, args)
+        if changes and args.command == "handoff":
+            record.pop("replacedBy", None)
+            record["handoffAttempt"] = args.attempt
+        elif changes:
+            record["replacedBy"] = args.thread
+            document["slots"].append(expected["slots"][-1])
+    elif slot.startswith("cook-"):
+        check_cook_update(
+            data["slots"][index],
+            target,
+            {k for k, _ in args.fields},
+            args.owner,
+            args.return_attempt,
+        )
+        if target.get("returnAttempts") != data["slots"][index].get("returnAttempts"):
+            record["returnAttempts"] = target["returnAttempts"]
+            changes.append(
+                ["append", f"{slot}.returnAttempts", target["returnAttempts"][-1]]
+            )
+    elif args.return_attempt is not None:
+        raise UsageError("--return-attempt applies only to a returning Cook")
+    elif args.owner is not None and args.owner != data["slots"][index].get("threadId"):
+        raise ScriptError("owner mismatch, check the sender before set")
     if not changes:
         return text, []
     result = tomlkit.dumps(document)
@@ -653,7 +825,11 @@ def sync_folder(folder: Path) -> None:
         os.close(descriptor)
 
 
-def set_fields(args: argparse.Namespace) -> dict[str, Any]:
+def update(args: argparse.Namespace) -> dict[str, Any]:
+    for option in ("owner", "thread", "attempt"):
+        value = getattr(args, option, None)
+        if value is not None and not valid_id(value):
+            raise UsageError(f"invalid --{option}, pass a nonempty identifier")
     keys = [key for key, _ in args.fields]
     repeated = sorted({key for key in keys if keys.count(key) > 1})
     if repeated:
@@ -662,7 +838,7 @@ def set_fields(args: argparse.Namespace) -> dict[str, Any]:
     # Read once before the lock, so a missing or invalid file leaves no lock file
     text = read(path)
     if args.dry_run:
-        _, changes = edit(path, text, args.slot, args.fields)
+        _, changes = edit(path, text, args)
         pending = [f"the lock on {path.name}.lock, which only a real run takes"]
         return (
             {"changes": changes, "pending_checks": pending}
@@ -671,7 +847,7 @@ def set_fields(args: argparse.Namespace) -> dict[str, Any]:
         )
     with locked(path.with_name(f"{path.name}.lock"), args.timeout):
         text = read(path)
-        result, changes = edit(path, text, args.slot, args.fields)
+        result, changes = edit(path, text, args)
         if not changes:
             return {}
         replace(path, result)
@@ -692,39 +868,58 @@ def set_fields(args: argparse.Namespace) -> dict[str, Any]:
 def build() -> Parser:
     parser = Parser(
         prog=PROG,
-        description="Set fields of one slot in a Head Chef's watch.toml, under a lock.",
+        description="Update a slot or transfer Cook ownership in watch.toml under a lock.",
         epilog=EPILOG,
         exit_codes=EXIT_CODES,
     )
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
-    command = commands.add_parser(
-        "set",
-        help="set fields of the current record of one slot",
-        description="Set fields of the current record of one slot of watch.toml.",
-        epilog=EPILOG,
-        exit_codes=EXIT_CODES,
-    )
-    command.add_argument("file", help="the watch.toml file to edit in place")
-    command.add_argument("slot", help="the logical slot, such as cook-2.1 or qa-7")
-    command.add_argument(
-        "fields",
-        nargs="+",
-        type=assignment,
-        metavar="KEY=VALUE",
-        help="a field to set; repeat for more",
-    )
-    command.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="answer the changes without taking the lock or writing",
-    )
-    command.add_argument(
-        "--timeout",
-        type=duration,
-        default=10.0,
-        help="how long to wait for the lock, such as 30s or 2m (default: 10s)",
-    )
+    for name, description in COMMANDS.items():
+        command = commands.add_parser(
+            name,
+            help=description,
+            description=description,
+            epilog=EPILOG,
+            exit_codes=EXIT_CODES,
+        )
+        command.add_argument("file", help="the watch.toml file to edit in place")
+        command.add_argument("slot", help="the logical slot, such as cook-2.1 or qa-7")
+        if name == "set":
+            command.add_argument(
+                "--return-attempt",
+                help="ID echoed by a returning Cook on its final report",
+            )
+            command.add_argument(
+                "fields",
+                nargs="+",
+                type=assignment,
+                metavar="KEY=VALUE",
+                help="a field to set; repeat for more",
+            )
+        else:
+            command.set_defaults(fields=[])
+            command.add_argument(
+                "--attempt", required=True, help="unique launch clientRequestId"
+            )
+        if name == "bind":
+            command.add_argument(
+                "--thread", required=True, help="the successor's thread ID"
+            )
+        else:
+            command.add_argument(
+                "--owner", required=name == "handoff", help="expected current thread ID"
+            )
+        command.add_argument(
+            "-n",
+            "--dry-run",
+            action="store_true",
+            help="answer the changes without taking the lock or writing",
+        )
+        command.add_argument(
+            "--timeout",
+            type=duration,
+            default=10.0,
+            help="how long to wait for the lock, such as 30s or 2m (default: 10s)",
+        )
     return parser
 
 
@@ -753,7 +948,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "help": f"{PROG} --help",
             },
         )
-    return run_script(parser, set_fields, argv, debug="WATCH_DEBUG")
+    return run_script(parser, update, argv, debug="WATCH_DEBUG")
 
 
 if __name__ == "__main__":

@@ -459,10 +459,14 @@ CHECKS = [
                 f"{BRIGADE_SCRIPTS}/{tool}.py",
                 f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py",
             )
-            for command in (*ruff(path), pyright(path, TOMLKIT, MARKDOWN_IT))
+            for command in (
+                *ruff(path),
+                pyright(path, TOMLKIT, MARKDOWN_IT, HYPOTHESIS),
+            )
         ),
         pytest(
-            tuple(f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py" for tool in BRIGADE_TOOLS)
+            tuple(f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py" for tool in BRIGADE_TOOLS),
+            HYPOTHESIS,
         ),
     ),
     Check(

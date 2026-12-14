@@ -1,0 +1,102 @@
+# Only the sender guard differs in the historical replay. Handoff and bind
+# represent the replacement prescribed by HC at e6bc6d0e, then done by hand.
+[[mutation]]
+scenario = "Ownership.transfer"
+off = ["RSender"]
+breaks = "RightSender"
+seed = "e6bc6d0e802c7b744e854b9195258abf25c0d301 scripts/watch.py:524-530,557-558,574-580,672-677"
+
+[[mutation]]
+scenario = "Ownership.transfer"
+off = ["RStopped"]
+breaks = "OneOwner"
+
+[[mutation]]
+scenario = "Ownership.transfer"
+off = ["RSameKey"]
+breaks = "OneOwner"
+
+[[mutation]]
+scenario = "Ownership.transfer"
+off = ["RBindOnce"]
+breaks = "OneCurrent"
+
+[[mutation]]
+scenario = "Ownership.transfer"
+off = ["RFreshReceipt"]
+breaks = "RightSender"
+finding = "A reports before handoff. Copying its reportReceived=true to B credits the wrong thread at bind."
+
+[[mutation]]
+scenario = "Ownership.transfer"
+off = ["RResume"]
+breaks = "Finishes"
+
+[[reach]]
+scenario = "Ownership.transfer"
+rule = "NoLateRetry"
+
+[[reach]]
+scenario = "Ownership.transfer"
+rule = "NoOvertake"
+
+[[reach]]
+scenario = "Ownership.transfer"
+rule = "NoIntentRecovery"
+
+[[reach]]
+scenario = "Ownership.transfer"
+rule = "NoInFlightRecovery"
+
+[[reach]]
+scenario = "Ownership.transfer"
+rule = "NoLaunchRecovery"
+
+[[reach]]
+scenario = "Ownership.transfer"
+rule = "NoBindRecovery"
+
+[[anchor]]
+rule = "RSender"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "Ignore late messages from previous owners."
+
+[[anchor]]
+rule = "RStopped"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "Confirm settlement and that the old owner cannot write."
+
+[[anchor]]
+rule = "RSameKey"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "Reconcile any pending launch before retrying."
+
+[[anchor]]
+rule = "RBindOnce"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "Preserve the old record, mark it replaced and install one current successor"
+
+[[anchor]]
+rule = "RResume"
+file = "playbooks/nachos/sop/head-chef.md"
+text = "On recovery restore that same phase."
+
+[[anchor]]
+rule = "RSender"
+file = "scripts/watch.py"
+text = "if (thread or owner is not None) and owner != thread:"
+
+[[anchor]]
+rule = "RSameKey"
+file = "scripts/watch.py"
+text = 'current["handoffAttempt"] = attempt'
+
+[[anchor]]
+rule = "RBindOnce"
+file = "scripts/watch.py"
+text = 'and r.get("handoffAttempt") == attempt and r.get("replacedBy") == owner'
+
+[[anchor]]
+rule = "RFreshReceipt"
+file = "scripts/watch.py"
+text = 'successor["reportReceived"] = False'
