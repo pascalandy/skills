@@ -16,7 +16,7 @@ from events import (
     reconcile_waves,
     record_event,
 )
-from execution import append, claim, ledger, reconcile, registry, replay
+from execution import append, claim, last, ledger, reconcile, registry, replay
 from legacy_import import historical, import_legacy, qa_waiver
 from plan_ref import ABSENT, Repo, verify_pair
 from project_graph import (
@@ -645,10 +645,20 @@ def run_locked(args: argparse.Namespace) -> Data:
         require(repo.head == args.expected_head, "stale request")
         if planning:
             check_reports(g, old, rows)
+            history = ledger(rows)
             for o in g["occurrences"]:
                 if o["state"] == "done":
                     require(
                         rows.get(o["id"], {}).get("status") == "closed"
+                        # Q4 keeps a rejected QA gate open until its successor passes.
+                        or (
+                            g["tasks"][o["id"]]["kind"] == "qa"
+                            and rows.get(o["id"], {}).get("status") == "deferred"
+                            and last(history, o["id"], "seed", "verdict", "waive").get(
+                                "verdict"
+                            )
+                            == "rejected"
+                        )
                         or (
                             not old
                             and o["id"] in g.get("migration", {}).get("issues", {})

@@ -1118,6 +1118,69 @@ class Live(unittest.TestCase):
         self.assertEqual(read["closure"]["E01"], [])
         self.assertTrue(read["complete"])
 
+    def test_migrated_rejected_qa_can_publish_a_successor(self):
+        from project_graph import sha
+        from publication import encode
+
+        path = self.bootstrap()
+        g = json.loads(path.read_bytes())
+        qa = "E01-QA1"
+        brief = g["tasks"][qa]
+        rev = git(self.root, "rev-parse", "HEAD")
+        history = next(o for o in g["occurrences"] if o["id"] == qa)
+        history.update(state="done", snapshot=brief, title=brief["title"], revision=rev)
+        archive = self.root / "historical.json"
+        record = {
+            "title": qa,
+            "body": "Rejected QA",
+            "number": 1,
+            "labels": ["qa:rejected"],
+            "state": "open",
+            "state_reason": None,
+            "comments": [],
+            "assignees": [],
+            "prs": [],
+        }
+        archive.write_bytes(
+            encode(
+                {
+                    "repository": "example/acme",
+                    "head": rev,
+                    "complete": True,
+                    "issues": [record],
+                }
+            )
+        )
+        g["migration"] = {
+            "issues": {qa: 1},
+            "states": {qa: "done"},
+            "source": {},
+            "indexes": {},
+            "head": rev,
+            "preview_only": False,
+            "export_sha256": sha(archive.read_bytes()),
+        }
+        path.write_bytes(encode(g))
+        self.cli("--prepare-project", path, "--wave", "W01")
+        first = self.cli(
+            "--publish-project",
+            path,
+            "--expected-head",
+            "absent",
+            "--issue-export",
+            str(archive),
+        )
+        self.assertNotIn(qa, first["ready"])
+        successor = "E01-QA2"
+        g["tasks"][successor] = dict(brief, replaces=qa)
+        g["occurrences"].append({"id": successor, "wave": "W01", "state": "live"})
+        g["epics"]["E01"]["next"]["qa"] += 1
+        path.write_bytes(encode(g))
+        self.cli("--prepare-project", path, "--wave", "W01")
+        second = self.cli("--publish-project", path, "--expected-head", first["head"])
+        self.assertNotEqual(first["head"], second["head"])
+        self.assertNotIn(qa, second["ready"])
+
     def test_adaptor_release(self) -> None:
         import test_plan_graph
         from publication import encode
