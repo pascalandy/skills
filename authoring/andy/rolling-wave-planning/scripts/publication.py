@@ -270,7 +270,7 @@ def inventory(g: Data, rows: Data, status: Data) -> Data:
                 due.append({"procedure": "sync"})
         elif not work:
             due.append({"procedure": "B"})
-        elif status["ready"] and not taken:
+        elif status["ready"]:
             due.append({"procedure": "hand-off"})
     due.sort(
         key=lambda item: ["sync", "C", "B", "plan", "hand-off"].index(item["procedure"])
@@ -596,8 +596,7 @@ def run_locked(args: argparse.Namespace) -> Data:
             "no accepted publication",
         )
         require(
-            bootstrap
-            or (repo.head == repo.default and repo.pointer.get("workflow") == "nachos"),
+            bootstrap or (nachos and repo.head == review_state(repo).get("baseline")),
             "unexpected bootstrap base",
         )
         for name, data in previous.items():

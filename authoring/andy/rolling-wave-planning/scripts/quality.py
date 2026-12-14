@@ -41,7 +41,13 @@ def ancestor(repo: Repo, older: str, newer: str) -> bool:
     return True
 
 
-def covers_delivery(repo: Repo, epic: str, events: list[Data], tested: str) -> bool:
+def covers_delivery(
+    repo: Repo,
+    epic: str,
+    events: list[Data],
+    tested: str,
+    targets: list[str] | None = None,
+) -> bool:
     """Keep proof across unrelated default-branch changes, including record PRs."""
     if not tested or not ancestor(repo, tested, repo.default):
         return False
@@ -49,6 +55,8 @@ def covers_delivery(repo: Repo, epic: str, events: list[Data], tested: str) -> b
     for event in events:
         request, result = event["request"], event["result"]
         if not request["target"].startswith(epic + "-T"):
+            continue
+        if targets is not None and request["target"] not in targets:
             continue
         if result["kind"] == "seed":
             merged.update(p["merged"] for p in request["issue"]["prs"] if p["merged"])
@@ -221,7 +229,13 @@ def quality_event(
         require(
             assigned
             and outcome in legacy.VERDICTS
-            and result["revision"] == repo.default,
+            and covers_delivery(
+                repo,
+                epic,
+                events,
+                result["revision"],
+                None if g["tasks"][k]["final"] else g["tasks"][k]["verifies"],
+            ),
             f"{k}: stale verdict or missing claim",
         )
         found = p["findings"]
@@ -257,7 +271,7 @@ def quality_event(
         require(
             k == epic
             and p["command"] == g["epics"][epic]["full"]
-            and p["revision"] == repo.default
+            and covers_delivery(repo, epic, events, p["revision"])
             and type(p["exit"]) is int,
             "Full command or revision mismatch",
         )
@@ -279,7 +293,6 @@ def quality_event(
         require(
             k.startswith(epic + "-F")
             and independent(events, epic, actor)
-            and p["revision"] == repo.default
             and type(p["passed"]) is bool,
             "invalid reproduction",
         )
@@ -290,6 +303,10 @@ def quality_event(
             f"{k}: require current triage",
         )
         fix = g["reports"][k].get("fix")
+        require(
+            covers_delivery(repo, epic, events, p["revision"], [fix] if fix else None),
+            "invalid reproduction revision",
+        )
         if p["passed"]:
             require(
                 not fix

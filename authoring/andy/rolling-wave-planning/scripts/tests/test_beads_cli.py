@@ -367,7 +367,18 @@ class Live(unittest.TestCase):
         graph = self.bootstrap("nachos")
         self.cli("--publish-project", graph, "--expected-head", "absent", fail="stage")
         reserve = self.cli("--stage-project", graph, "--expected-head", "absent")
+        git(
+            self.root,
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "unrelated change during planning",
+        )
+        git(self.root, "push", "origin", "main")
         stage = self.cli("--stage-project", graph, "--expected-head", reserve["head"])
+        self.assertEqual(
+            git(self.root, "rev-parse", stage["candidate"] + "^"), reserve["head"]
+        )
         self.assertFalse(stage["agent_ready"])
         self.cli(
             "--project-ready",
@@ -800,6 +811,32 @@ class Live(unittest.TestCase):
             git(self.root, "push", "origin", "main")
             self.outcome = self.event(key, "alice", "complete", self.pr(n))
 
+    def test_evidence_must_cover_delivery_and_belong_to_main(self):
+        self.implemented()
+        qa = "E01-QA1"
+        claim = self.assign(qa, "qa")
+        self.assertEqual(claim["ready"], ["W01-DEMO"])
+        self.assertIn({"procedure": "hand-off"}, claim["due"])
+        old = git(self.root, "rev-parse", "HEAD^")
+        tree = git(self.root, "rev-parse", "HEAD^{tree}")
+        detached = git(self.root, "commit-tree", tree, "-p", "HEAD", "-m", "not merged")
+        for rev in (old, detached):
+            with self.subTest(revision=rev):
+                self.event(
+                    qa,
+                    "qa",
+                    "verdict",
+                    {"revision": rev, "verdict": "accepted", "findings": []},
+                    fail="stale verdict",
+                )
+                self.event(
+                    "E01",
+                    "alice",
+                    "full",
+                    {"command": "just full", "revision": rev, "exit": 0},
+                    fail="Full command or revision mismatch",
+                )
+
     def test_evidence_survives_record_and_unrelated_pr(self):
         from beads_cli import TRACKED, workspace
         from beads_projection import execution_snapshot
@@ -817,6 +854,8 @@ class Live(unittest.TestCase):
         qa = "E01-QA1"
         head = git(self.root, "rev-parse", "HEAD")
         self.assign(qa, "qa")
+        git(self.root, "commit", "--allow-empty", "-qm", "another Epic lands during QA")
+        git(self.root, "push", "origin", "main")
         verdict = self.event(
             qa,
             "qa",
@@ -914,6 +953,21 @@ class Live(unittest.TestCase):
             "E01", "alice", "full", {"command": "just full", "revision": rev, "exit": 0}
         )
         self.assertIn(key + " finding", pending["closure"]["E01"])
+        git(
+            self.root,
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "another Epic lands during recheck",
+        )
+        git(self.root, "push", "origin", "main")
+        self.event(
+            key,
+            "qa",
+            "recheck",
+            {"revision": git(self.root, "rev-parse", rev + "^"), "passed": True},
+            fail="invalid reproduction revision",
+        )
         done = self.event(key, "qa", "recheck", {"revision": rev, "passed": True})
         self.assertEqual(done["closure"]["E01"], [])
 
@@ -940,7 +994,8 @@ class Live(unittest.TestCase):
         }
         g["tasks"][old_fix].update(fixes=key, steps=[])
         repo = Repo(self.root, 30)
-        repo.default = "a" * 40
+        git(self.root, "commit", "--allow-empty", "-qm", "delivered fix")
+        repo.default = git(self.root, "rev-parse", "HEAD")
         request = {
             "target": key,
             "kind": "recheck",
