@@ -7,13 +7,13 @@ tags:
   - kind/wiki
   - status/open
 date_created: 2026-09-26
-date_updated: 2026-12-12
+date_updated: 2026-12-13
 ---
 
 # Docs
 
 > Content catalog. Read this first to find relevant pages
-> **Total pages:** 46 | **Last updated:** 2026-12-12
+> **Total pages:** 47 | **Last updated:** 2026-12-13
 
 `AGENTS.md` holds what every session needs. These pages hold procedures that only some tasks need, and the guide teaches readers who never open a terminal
 
@@ -40,6 +40,7 @@ date_updated: 2026-12-12
 | `ideas/references/2026-12-05-minestrone-wave-cycle/leads.md` | Ledger of the Head Chef's wave cycle in the `minestrone` route of `brigade-mode`: state variables with their writers and readers, the leads and the outcome of each in phases B and C |
 | `ideas/references/2026-12-05-minestrone-wave-cycle/report.md` | The wave-cycle model in TLA+, its counterexamples of the route as written, the route fix, the red and green runs, the seeds from git history, and the run of the new demo launch check on real plans |
 | `ideas/references/2026-12-09-brigade-archive/README.md` | The CU1 routes of `brigade-mode` before `nachos`, with the replay tooling, the status model and the drafts that only they used, kept outside the skill; a table of what each version added and why |
+| `ideas/references/2026-12-13-beads-adaptor/beads-adaptor.md` | Plan and execution queue for extending Rolling Wave Planning to generate Markdown and Beads from one project graph |
 
 ### kind/doc
 
