@@ -6,168 +6,52 @@ kind: "dev"
 
 # gh-stack
 
-A stack is a chain of branches, or layers, on a trunk. Each layer has one PR based on the layer
-below, so a reviewer reads one layer at a time. `gh stack`, a GitHub CLI extension, builds stacks
-that GitHub groups natively. `gh stack <command> --help` is authoritative for flags, and the
-[official guide](https://github.github.com/gh-stack/) for the rest. This skill holds what they
-leave out: the shape a project needs, how to run `gh stack` without a terminal, and what GitHub
-refuses in a native stack.
-
 ## Pick the shape
 
-An active playbook decides which work to stack; this section decides how. Read how the project
-merges in its `AGENTS.md`, then take the first case that matches:
+The active playbook decides what to stack and which heads must stay frozen. Read the project's merge rules.
 
-- **The parts touch the same lines, or cannot land apart:** one PR, no stack
-- **The project merges by pushing a head to its trunk, such as `git push origin <branch>:main`:**
-  a [plain stack](#plain-stack), since GitHub refuses to retarget a PR in a native stack, so the
-  push would leave it open. When the project's land steps run `gh stack unstack` first, use a
-  [native stack](#native-stack), which [Land](#land) unstacks before the push
-- **Otherwise:** a [native stack](#native-stack)
+- Keep inseparable changes in one PR. Give unrelated work separate PRs or stacks
+- Use a plain stack (one PR per branch targeting the branch below) when the project pushes a head directly to trunk, unless its procedure unstacks first
+- Otherwise use a native GitHub stack. Fall back to plain on exit 9 (stacks disabled)
 
-Plan the layers before writing code: one concern per layer, foundations at the bottom, each change
-in the lowest layer that needs it. A layer you cannot describe in one sentence is two layers. Name
-branches `<topic>/<concern>` unless the project has a convention. A stack is linear, so unrelated
-work gets its own PR or stack.
-
-Branch the bottom layer from the remote trunk, since the local trunk can lag, for example when
-another worktree holds it: `git fetch <remote>`, then `git switch -c <bottom> <remote>/<trunk>`.
-
-Opening PRs needs `gh auth status --active --hostname github.com` to pass; local layers do not.
-When it fails, push the layers with git, open no PR, and say the PRs wait for a signed-in `gh`.
-
-A stack is consistent when `git merge-base --is-ancestor <lower> <upper>` succeeds for each pair of
-adjacent layers. Run each `git rebase --update-refs` from `<top>`, the top layer checked out: git
-moves the branch it rebases, but skips without an error every other branch checked out in a
-worktree when the rebase starts, the one you started from included. Check that the stack is
-consistent before you push, and report a layer that another worktree holds instead of pushing it
-stale.
+Fetch first and branch from the remote trunk. A local trunk in another worktree can lag.
+Before opening PRs check `gh auth status --active --hostname github.com`. If signed out, push only authorized branches with Git and report that PRs are pending authentication.
 
 ## Native stack
 
-Check `gh stack --version` first; when it fails, run `gh extension install github/gh-stack`. Once
-per clone, run `git config rerere.enabled true`, which `init` otherwise asks about under a
-terminal. With several remotes, set `git config remote.pushDefault <name>`.
+Check `gh stack --version`. Install with `gh extension install github/gh-stack` if missing.
+Enable `rerere.enabled` locally before init and select `remote.pushDefault` when several remotes exist.
+Use explicit targets to avoid interactive prompts. Consult `gh stack <command> --help` for flags.
 
-Under a terminal, `gh stack` opens prompts or a full-screen view that block an agent forever.
-Always run these forms:
+1. Adopt the bottom branch with `gh stack init --base <trunk> <bottom>`. Commit each layer before `gh stack add <next>`
+2. Verify trunk and branch order with `gh stack view --json`. Stop here for local work
+3. Open with `gh stack submit --auto --open`. For existing PRs use `gh stack link --open --base <bottom-base> <PRs bottom to top>` to preserve the bottom target, then `gh stack checkout <stack-number>` for local tracking
+4. After a fix on its owning layer, run `gh stack rebase --upstack`, adding `--no-trunk` if another worktree holds trunk. Verify ancestry before `gh stack push`
+5. To sync, check `git worktree list`. If another worktree holds trunk, fetch and rebase from the top with `git rebase --update-refs <remote>/<trunk> <top>`, verify ancestry, then push. Otherwise run `gh stack sync > /dev/null` and check stderr for `Sync aborted`. Verify the fetched trunk is an ancestor of the bottom
 
-| Run | Instead of |
-|---|---|
-| `gh stack view --json` | `gh stack view` |
-| `gh stack init --base <trunk> <branch>...`, `gh stack add <branch>` | `init` or `add` without a branch |
-| `gh stack submit --auto --open` | `gh stack submit` |
-| `gh stack sync > /dev/null` | `gh stack sync`, which prompts on a divergence |
-| `gh stack merge <PR or stack-number> --yes` | `gh stack merge` alone |
-| `gh stack checkout <target>`, `up`, `down`, `top`, `bottom` | `checkout` alone, `switch`, `modify` |
+## Update and verify
 
-1. **Start.** Branch the bottom layer as [Pick the shape](#pick-the-shape) says, then run
-   `gh stack init --base <trunk> <bottom>`, which adopts it. Commit, then run `gh stack add <next>`
-   for each layer above, which branches from the current layer, and commit there. Done when
-   `gh stack view --json` names `<trunk>` as `trunk` and lists the layers bottom to top. Stop here
-   when the user asked for local layers only
-2. **Open the PRs.** Run `gh stack submit --auto --open`; `--auto` writes the titles, and
-   `gh pr edit <number>` changes one. `submit` and `sync` can exit 0 after a push or GitHub
-   failed. Done when, after `git fetch <remote>`, `git rev-parse <layer> <remote>/<layer>` prints
-   one commit twice for each layer, `gh pr view <number> --json baseRefName,isDraft` shows each PR
-   ready and based on the layer below, and, from two PRs up,
-   `gh api 'repos/{owner}/{repo}/stacks?pull_request=<bottom PR>' --jq '.[] | {number, prs: [.pull_requests[].number]}'`
-   lists every PR bottom to top; no output means GitHub holds no stack
-3. **Change a layer.** Check out the layer that owns the change, found with `gh stack view --json`
-   or `git log --all -- <path>`, and commit there. Then run `gh stack rebase --upstack`, or
-   `gh stack rebase --upstack --no-trunk` when another worktree holds the trunk, as
-   `git worktree list` shows, and `gh stack push`, or follow [Force pushes](#force-pushes). Done
-   when the stack is consistent from that layer up and step 2's check passes
-4. **Sync with the trunk.** When another worktree holds the trunk, leave it alone, since `sync` and
-   `rebase` without `--no-trunk` can fast-forward it there: run `git fetch <remote>`, then, from
-   `<top>`, `git rebase --update-refs <remote>/<trunk> <top>`, check that the stack is consistent,
-   and run `gh stack push`. Otherwise run `gh stack sync > /dev/null`. Done when stderr has no
-   `Sync aborted`, `git merge-base --is-ancestor <remote>/<trunk> <bottom>` succeeds, and step 2's
-   check passes
-
-To stack open PRs, or a new PR on an open PR in no stack, run
-`gh stack link --open --base <bottom PR's base> <PR or branch>...`, bottom to top; without
-`--base`, `link` retargets the bottom PR to the default branch.
-`gh stack link --open <stack-number> <branch>` appends a layer to an existing stack. `link` tracks
-nothing locally, so run `gh stack checkout <stack-number>` before a local `gh stack` command.
-
-GitHub refuses, in a native stack:
-
-- `gh pr merge` on any PR: land with `gh stack merge`
-- a draft in `gh stack merge`: pass `--open` to `submit` or `link`
-- `gh pr edit --base` on any PR: run `gh stack unstack <stack-number>` first, which keeps the PRs
-  and branches, retarget, then relink with
-  `gh stack link --open --base <trunk> <PRs bottom to top>` when the stack should stay. Once a PR
-  of the stack merged, `unstack` leaves the stack in place, and step 2's `gh api` check still
-  prints it
-
-## Plain stack
-
-Use git and `gh pr` only, no `gh stack` command, so GitHub never groups the PRs.
-
-1. Branch each layer from the one below, commit, and push it. Open its PR with
-   `gh pr create --fill --base <layer below>`, or `--base <trunk>` for the bottom one. Done when
-   `gh pr view <number> --json baseRefName` names the layer below for each PR
-2. To change a layer, commit on it, then, from `<top>`, run `git rebase --update-refs <layer> <top>`,
-   which replays the layers above and moves their branches. When you amended or rebased the layer
-   instead, run `git rebase --update-refs --onto <layer> <its old tip> <top>`. To take in the
-   trunk, run `git fetch <remote>` and `git rebase --update-refs <remote>/<trunk> <top>`. To fold
-   fixes committed on `<top>` with `git commit --fixup=<commit>` into their layers, run
-   `top_before=$(git rev-parse HEAD)` after the last fixup, then
-   `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --update-refs "$(git merge-base <remote>/<trunk> <bottom>)"`,
-   and check that `git diff --exit-code "$top_before" HEAD` exits 0: a conflict resolved wrong can
-   drop a line while the stack stays consistent. Push each moved branch with
-   `git push --force-with-lease <remote> <branch>...`, or follow [Force pushes](#force-pushes).
-   Done when the stack is consistent
-
-## Force pushes
-
-`gh stack submit`, `sync`, `push`, and `rebase` rewrite or force-push layers, with
-`--force-with-lease`. When a rule says to ask before any force push and a layer is already on the
-remote, add commits instead: commit on the owning layer and run `git push <remote> <layer>`. Then,
-for each layer above, bottom to top, run `git switch <upper>`,
-`git merge --no-ff --no-edit <layer below>`, and `git push <remote> <upper>`. To take in the trunk,
-merge `<remote>/<trunk>` into the bottom layer the same way, instead of `sync` or a rebase.
+- Before any rewrite, check push permissions. Native submit, sync, rebase and push can rewrite history. When force pushes need approval, preserve published history by committing on the owning layer, merging each updated branch into the next with `git merge --no-ff --no-edit <lower>` and pushing normally. For trunk updates start by merging the fetched trunk into the bottom
+- For plain stacks open each PR against its predecessor, starting with trunk. After a new commit below, run `git rebase --update-refs <lower> <top>` from the top. For a rewritten lower branch add `--onto <lower>` and use its old tip as upstream. Push rewritten branches with `--force-with-lease` only when authorized
+- Start every `--update-refs` rebase on the top branch. Git skips other branches held in worktrees. Before pushing, require `git merge-base --is-ancestor <lower> <upper>` for every adjacent pair. Stop and report any stale layer
+- After autosquash compare the old and new top trees with `git diff --exit-code <old-top> HEAD` to catch lost changes
+- Even after exit 0, fetch and compare each local tip with its remote tip. Verify each PR's head, base and draft status. For two or more native PRs, require the exact bottom-to-top PR order from `gh api 'repos/{owner}/{repo}/stacks?pull_request=<bottom PR>' --jq '.[].pull_requests[].number'`. Repair mismatches and repeat before landing
 
 ## Land
 
-Land the PRs you were asked to land, from the bottom. Done when `gh pr view <number> --json state`
-prints `MERGED` for each of them and, for each PR merged outside the default branch, you reported
-every issue its closing keywords name that is still open, as the last item below says.
+Start at the lowest unmerged PR. Stop at the first layer outside the request or missing required checks or approval.
+The last eligible PR is the ceiling. If none qualifies, stop. For A → B → C with only A and B cleared, land through B and leave C open.
+Recheck eligibility after any head or base change. If the method would affect a frozen head or require changing a layer above the ceiling, stop and report the constraint.
 
-When the bottom PR's base is a branch whose own PR merged outside the stack, retarget the bottom
-PR to the trunk first, in a native stack as the refusals above say.
+- **Native GitHub merge.** Use `gh stack merge <ceiling PR> --yes` with the project's explicit merge method. A stack number selects every layer. Drafts block the merge
+- **Plain GitHub merge.** Apply the project's merge command bottom up. Between eligible PRs, retarget the next PR to trunk and fetch. If needed and permitted, rebase only the remaining eligible layers onto the fetched trunk using the merged branch's old tip as upstream. Verify and push before continuing
+- **Direct push to trunk.** For a native stack, first run `gh stack unstack <stack-number>` only if the whole stack is in scope. Verify removal through the stacks API. If it persists, stop. Retarget eligible PRs to trunk, recheck their heads and gates, then apply the project's push procedure once to the ceiling branch
 
-- **The project merges through GitHub:** in a native stack, `gh stack merge <PR> --yes` with the
-  project's method flag, such as `--squash`, lands that PR and every unmerged PR below it, all or
-  nothing unless a merge queue takes them; a stack number lands the whole stack. Pass the method
-  each time, since the last one used is reused otherwise. A plain stack lands with the project's
-  merge command, one PR at a time. After each merge, run `gh pr edit <next> --base <trunk>`, then,
-  from `<top>`, `git rebase --update-refs --onto <remote>/<trunk> <merged layer's old tip> <top>`,
-  and push the moved branches
-- **The project merges by pushing a head to its trunk:** in a native stack, first run
-  `gh stack unstack <stack-number>`. Then retarget every PR to the trunk, bottom to top, with
-  `gh pr edit <number> --base <trunk>`, push every layer you rebased, and apply the project's method
-  once to the top layer. A PR turns `MERGED` when its head on GitHub reaches its base. When the
-  stack remains after the unstack, apply the method, then, for each PR still open, bottom to top,
-  run `git push <remote> <layer>:refs/heads/<layer below>`, a fast-forward that marks it merged
-  into the layer below. GitHub ignores the closing keywords of a PR whose base is not the default
-  branch, so list the issues each such PR body names with a closing keyword, as `#N` in the PR's
-  repository or `owner/repo#N`, check each with `gh issue view <N> -R <owner/repo> --json state`,
-  and report every one still open with its PR
+Verify every intended PR reports `MERGED`. For merges into a non-default branch, check issues named by closing keywords in their own repositories and report any still open with the PR.
 
 ## Recovery
 
-- **Exit 3, a rebase conflict:** after `gh stack rebase`, resolve the files, run `git add`, then
-  `gh stack rebase --continue`, or `--abort` to restore every layer. After `gh stack sync`, the
-  stack is already restored: run `gh stack rebase` to replay the conflict
-- **Exit 9:** stacked PRs are off for the repository; use a plain stack
-- **`Sync aborted`, the local and GitHub stacks diverged:** keep GitHub's with
-  `gh stack unstack --local` and `gh stack checkout <stack-number>`, or rebuild from the local
-  branches as the next item says
-- **Rebuild from local branches, or reorder or drop a layer:** rewrite the branches with git, run
-  `gh stack unstack`, which also drops local tracking, then
-  `gh stack init --base <trunk> <branches bottom to top>`, which adopts them, and
-  `gh stack submit --auto --open`
-- **Another exit code:** read stderr, then the
-  [CLI reference](https://github.github.com/gh-stack/reference/cli/)
+- Native PRs reject individual merges and base edits. To change a base, unstack within scope, verify removal, retarget and relink with the explicit base. A partially merged stack may persist. Stop if removal fails
+- On exit 3 from rebase, resolve and stage conflicts, then run `gh stack rebase --continue` or `--abort`. Sync already rolls back on conflict. Replay with rebase using the same trunk precautions
+- On divergence, confirm which history to keep. To adopt GitHub's stack run `gh stack unstack --local` then check it out again. To rebuild from local branches, verify scope before unstacking, then init with all branches in order and submit again
+- For other errors read stderr and the [CLI reference](https://github.github.com/gh-stack/reference/cli/). Repeat the affected verification after recovery
