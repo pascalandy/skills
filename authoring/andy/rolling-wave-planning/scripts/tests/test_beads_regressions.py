@@ -177,6 +177,9 @@ class Readiness(unittest.TestCase):
             }
             with self.subTest(kind=kind, verdict=verdict):
                 self.assertEqual(task in holds_for(g, rows), held)
+                if verdict == "rejected":
+                    rows[dep]["status"] = "deferred"
+                    self.assertIn("rejected", holds_for(g, rows).get(dep, []))
 
     def test_closed_claim_cannot_be_released(self):
         from unittest.mock import Mock

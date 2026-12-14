@@ -143,7 +143,7 @@ def holds_for(g: Data, rows: Data) -> Data:
                 reasons.append("operator")
             if last(events, k, "needs", "claim").get("kind") == "needs":
                 reasons.append("needs")
-            if last(events, k, "verdict", "waive").get("verdict") == "rejected":
+            if last(events, k, "verdict", "seed", "waive").get("verdict") == "rejected":
                 reasons.append("rejected")
             if (
                 last(events, k.split("-")[0], "needs-replan", "permission").get("kind")
