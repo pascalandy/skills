@@ -9,7 +9,7 @@ import plan_graph as legacy
 from beads_cli import EXPORT, TRACKED, Workspace, workspace
 from beads_projection import apply_beads_changes, execution_snapshot, plan_beads_changes
 from execution import append, claim, ledger, reconcile, registry, replay
-from legacy_import import historical, import_legacy
+from legacy_import import historical, import_legacy, qa_waiver
 from plan_ref import ABSENT, Repo, verify_pair
 from project_graph import (
     Data,
@@ -105,6 +105,17 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
             (v[3:] for v in issue["labels"] if v in legacy.VERDICT_LABELS), None
         )
         dropped = issue["state_reason"] in ("duplicate", "not_planned")
+        kind = "drop" if dropped else "seed"
+        if issue["state"] == "closed" and g["tasks"].get(k, {}).get("kind") == "qa":
+            if not verdict and qa_waiver(g, k):
+                kind = "waive"
+            else:
+                require(
+                    not dropped
+                    and verdict in legacy.PASSING
+                    and len(set(issue["labels"]) & legacy.VERDICT_LABELS) == 1,
+                    f"{k}: missing passing verdict or scoped PM waiver",
+                )
         event = {
             "key": f"legacy-{n}",
             "target": k,
@@ -116,13 +127,13 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
             br,
             rows,
             event,
-            {"kind": "drop" if dropped else "seed", "verdict": verdict, "number": n},
+            {"kind": kind, "verdict": verdict, "number": n},
         )
         for label in issue["labels"]:
             require(not label.startswith("rwp-"), f"#{n}: reserved label")
             br.call("update", uid, "--add-label", label)
-        if issue["state"] == "closed" and k in g["tasks"] and verdict != "rejected":
-            for s in g["tasks"][k].get("steps", []):
+        if issue["state"] == "closed" and (k in g["tasks"] or k in g["reports"]):
+            for s in g["tasks"].get(k, {}).get("steps", []):
                 br.call("close", rows[s["id"]]["id"], "--reason", event["key"])
             br.call("close", uid, "--reason", event["key"])
 
@@ -293,18 +304,46 @@ def nachos_gate(repo: Repo, mode: str, graph: Data, dry: bool) -> Data | None:
             "another Coordinator owns the plan",
         )
     if mode == "stage-project":
-        require(not state.get("pending"), "pending Plan review")
+        if state.get("pending"):
+            abandon = auth.get("abandon_review", {})
+            require(
+                repo.head == state["base"] == abandon.get("base")
+                and abandon.get("candidate") == state["pending"]
+                and abandon.get("merged") is False,
+                "pending Plan review",
+            )
+            repo.verify_remote()
+            if not dry:
+                save_review(
+                    repo,
+                    {
+                        k: v
+                        for k, v in state.items()
+                        if k in ("coordinator", "baseline", "accepted", "graph")
+                    },
+                )
+            return {
+                "head": repo.head,
+                "changes": [["abandon", state["pending"]]],
+                "agent_ready": False,
+            }
         if repo.head == ABSENT:
             if not dry:
+                repo.push(repo.default, repo.ref, create=True)
                 save_review(
                     repo, {"coordinator": auth["coordinator"], "baseline": repo.default}
                 )
-                repo.push(repo.default, repo.ref, create=True)
             return {
                 "head": repo.default,
                 "changes": [["reserve", repo.ref]],
                 "agent_ready": False,
             }
+        if state.get("accepted"):
+            repo.git("merge-base", "--is-ancestor", state["accepted"], repo.head)
+            current_graph, _ = verify_pair(repo.files(repo.head, "plan", ".beads"))
+            require(
+                sha(encode(current_graph)) == state["graph"], "unapproved Nachos plan"
+            )
         require(
             state.get("baseline") == repo.head or state.get("accepted"),
             "unreserved Nachos baseline",
@@ -322,13 +361,13 @@ def nachos_gate(repo: Repo, mode: str, graph: Data, dry: bool) -> Data | None:
             and proof["head"] == repo.head
             and repo.text("rev-parse", repo.head + "^1") == state["base"]
             and repo.text("rev-parse", repo.head + "^{tree}") == state["tree"]
-            and sha(encode(graph)) == state["graph"],
+            and sha(encode(graph)) == state["candidate_graph"],
             "changed base, review gates or candidate tree",
         )
         return {
             "coordinator": auth["coordinator"],
             "accepted": repo.head,
-            "graph": state["graph"],
+            "graph": state["candidate_graph"],
         }
     require(
         not state.get("pending")
@@ -445,7 +484,11 @@ def run_locked(args: argparse.Namespace) -> Data:
     require(mode != "stage-project" or nachos, "staging requires Nachos")
     accepted = None
     if nachos:
-        require(repo.head == args.expected_head, "stale Nachos head")
+        require(
+            repo.head == args.expected_head
+            or mode in ("claim-project", "record-event"),
+            "stale Nachos head",
+        )
         accepted = nachos_gate(repo, mode, g, args.dry_run)
         if accepted and mode == "stage-project":
             return accepted
@@ -601,14 +644,15 @@ def run_locked(args: argparse.Namespace) -> Data:
             if mode == "stage-project":
                 ref = "refs/heads/plan-review/" + commit
                 state = {
+                    **review_state(repo),
                     "base": base,
                     "pending": commit,
-                    "graph": sha(encode(g)),
+                    "candidate_graph": sha(encode(g)),
                     "tree": repo.text("rev-parse", commit + "^{tree}"),
                     "coordinator": registry(root)["coordinator"],
                 }
-                save_review(repo, state)
                 repo.push(commit, ref, create=True)
+                save_review(repo, state)
                 return {
                     "candidate": commit,
                     "base": base,
