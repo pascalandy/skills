@@ -491,6 +491,30 @@ class Adaptor(unittest.TestCase):
                 import_legacy(root / "plan", root / "bad")
             self.assertFalse((root / "bad").exists())
 
+    def test_adaptor_render(self) -> None:
+        from project_graph import sha
+        from projections import render_project, write_views
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = project()
+            views = render_project(data)
+            name = "plan/waves/W01-languages.md"
+            self.assertIn("Français", views[name].decode())
+            self.assertIn(b"Unverified", views[name])
+            write_views(root, views, {})
+            prior = {k: sha(v) for k, v in views.items()}
+            self.assertEqual(write_views(root, render_project(data), prior), [])
+            data["decisions"][0]["title"] = "Changed"
+            self.assertEqual(
+                write_views(root, render_project(data), prior, dry_run=True),
+                [["write", "plan/decisions.md"]],
+            )
+            (root / name).write_bytes(b"edited")
+            with self.assertRaisesRegex(ValueError, name):
+                write_views(root, views, prior)
+            self.assertEqual((root / name).read_bytes(), b"edited")
+
 
 class PlanGraph(unittest.TestCase):
     def setUp(self):
