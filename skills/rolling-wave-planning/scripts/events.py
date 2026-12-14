@@ -315,10 +315,14 @@ def reconcile_waves(br: Workspace, g: Data) -> None:
                 f"{wid}: missing demo delivery",
             )
             for k, o in occ.items():
-                if o["wave"] == wid and g["tasks"][k]["kind"] != "qa":
-                    require(
-                        rows[k]["status"] == "closed", f"{wid}: finish or carry {k}"
-                    )
+                if o["wave"] != wid or rows[k]["status"] == "closed":
+                    continue
+                # Q4 keeps a rejected gate open while its successor is pending.
+                require(
+                    g["tasks"][k]["kind"] == "qa"
+                    and last(events, k, "verdict", "seed").get("verdict") == "rejected",
+                    f"{wid}: finish or carry {k}",
+                )
         children = [r for r in rows.values() if r.get("parent") == rows[wid]["id"]]
         terminal = w["status"] in ("implemented", "dropped") and all(
             r["status"] == "closed" for r in children

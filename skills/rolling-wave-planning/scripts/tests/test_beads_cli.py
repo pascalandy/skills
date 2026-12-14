@@ -1406,6 +1406,32 @@ class Live(unittest.TestCase):
             demo, "show", "demo", dict(record, no_visible_change="internal support")
         )
         self.assertEqual(result["due"][0]["procedure"], "B")
+        pending = json.loads(self.graph.read_bytes())
+        pending["waves"][0].update(
+            active=False, status="implemented", checkpoint="D002"
+        )
+        pending["decisions"].append(
+            dict(
+                pending["decisions"][0], id="D002", title="PM review", pm_approved=True
+            )
+        )
+        pending["project"]["next"]["decision"] = 3
+        original = self.graph.read_bytes()
+        self.graph.write_text(json.dumps(pending))
+        self.cli(
+            "--publish-project",
+            self.graph,
+            "--expected-head",
+            self.head,
+            fail="finish or carry E01-QA1",
+        )
+        self.graph.write_bytes(original)
+        self.assertIn(
+            "E01-QA1",
+            self.cli("--project-ready", self.graph, "--expected-head", self.head)[
+                "ready"
+            ],
+        )
         self.assign("E01-QA1", "qa")
         head = git(self.root, "rev-parse", "HEAD")
         self.event(
@@ -1562,6 +1588,72 @@ class Live(unittest.TestCase):
         second = self.cli("--publish-project", path, "--expected-head", first["head"])
         self.assertNotEqual(first["head"], second["head"])
         self.assertNotIn(qa, second["ready"])
+
+    def test_reader_upgrade_revalidates_published_holds(self):
+        import test_plan_graph
+        from test_plan_graph import SCRIPT
+
+        self.start()
+        pin = ("--expected-head", self.head)
+        graph = json.loads(self.graph.read_bytes())
+        version = graph["schema_version"]
+        major, minor, level = version.split(".")
+        upgraded = f"{major}.{minor}.{int(level) + 1}"
+        with tempfile.TemporaryDirectory() as folder:
+            package = Path(folder) / "rolling-wave-planning"
+            shutil.copytree(
+                SCRIPT.parents[1],
+                package,
+                ignore=shutil.ignore_patterns("__pycache__", ".ruff_cache"),
+            )
+            for name in (
+                "SKILL.md",
+                "references/graph.schema.json",
+                "references/project-graph.schema.json",
+            ):
+                path = package / name
+                path.write_text(path.read_text().replace(version, upgraded))
+            with patch.object(
+                test_plan_graph, "SCRIPT", package / "scripts/plan_graph.py"
+            ):
+                self.assertEqual(
+                    self.cli("--route-project", self.root)["head"], self.head
+                )
+                for mode in ("--project-hitl", "--project-ready", "--project-next"):
+                    status = self.cli(mode, self.graph, *pin)
+                    self.assertFalse(status["agent_ready"])
+                    self.assertEqual(status["ready"], [])
+                    self.assertEqual(status["waves"][0]["validation"], "revalidate")
+                self.event(
+                    "E01-T01", "chef", "hold", {"reason": "upgrade"}, fail="revalidate"
+                )
+                self.cli("--publish-project", self.graph, *pin, fail="revalidate")
+                self.assertEqual(
+                    git(
+                        self.root, "ls-remote", "origin", "refs/heads/rwp/ACME"
+                    ).split()[0],
+                    self.head,
+                )
+                self.cli("--revalidate-project", self.graph, "--wave", "W01")
+                revised = json.loads(self.graph.read_bytes())
+                self.assertEqual(revised["schema_version"], upgraded)
+                self.assertEqual(
+                    revised["waves"][0]["planned_with"],
+                    graph["waves"][0]["planned_with"],
+                )
+                self.assertEqual(revised["waves"][0]["validated_with"], upgraded)
+                published = self.cli("--publish-project", self.graph, *pin)
+                self.assertNotEqual(published["head"], self.head)
+                self.assertEqual(published["ready"], ["E01-T01"])
+                self.assertTrue(
+                    self.cli(
+                        "--project-ready",
+                        self.graph,
+                        "--expected-head",
+                        published["head"],
+                    )["agent_ready"]
+                )
+            self.cli("--route-project", self.root, fail="schema_version")
 
     def test_adaptor_release(self) -> None:
         import test_plan_graph

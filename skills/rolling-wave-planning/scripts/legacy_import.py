@@ -574,6 +574,10 @@ def convert(root: Path, files: dict[str, bytes], export: bytes | None) -> Data:
                     continue
                 if issue["state_reason"] in ("not_planned", "duplicate"):
                     require(
+                        migration["states"].get(k) != "done",
+                        f"{k}: non-delivery closure, mark the migration copy dropped with a reason",
+                    )
+                    require(
                         any(
                             o["id"] == k and o["state"] == "dropped"
                             for o in g["occurrences"]

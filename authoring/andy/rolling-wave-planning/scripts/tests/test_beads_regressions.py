@@ -193,6 +193,25 @@ class Migration(unittest.TestCase):
         self.assertEqual(list(g["reports"]), ["E04-F01"])
         self.assertEqual(g["reports"]["E04-F01"]["decision"], "D001")
 
+    def test_done_task_cannot_be_seeded_as_a_drop(self):
+        self.path.write_text(
+            self.path.read_text().replace("State: todo", "State: done", 1)
+        )
+        decisions = self.root / "decisions.md"
+        decisions.write_text(
+            decisions.read_text()
+            .replace("Decision: French", "Decision: replaced by #12")
+            .replace("W02, E04", "E04-T01")
+        )
+        issue = next(i for i in self.issues if i["number"] == 41)
+        for reason in ("DUPLICATE", "NOT_PLANNED"):
+            issue.update(state="CLOSED", stateReason=reason)
+            with (
+                self.subTest(reason=reason),
+                self.assertRaisesRegex(ValueError, "E04-T01:.*dropped"),
+            ):
+                self.convert(export=True)
+
     def test_completed_human_uses_designated_evidence(self):
         text = (
             self.path.read_text()

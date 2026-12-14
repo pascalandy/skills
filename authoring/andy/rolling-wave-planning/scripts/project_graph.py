@@ -126,7 +126,7 @@ def by_id(rows: list[Data]) -> Data:
     return result
 
 
-def wave_input(g: Data, w: Data) -> str:
+def wave_input(g: Data, w: Data, reader: str | None = None) -> str:
     occ = [o for o in g["occurrences"] if o["wave"] == w["id"]]
     ids = {o["id"] for o in occ if o["state"] != "carried"}
     todo = list(ids)
@@ -142,7 +142,7 @@ def wave_input(g: Data, w: Data) -> str:
         if k not in ("next", "retired", "source_head")
     }
     inputs = [
-        legacy.release(),
+        reader or legacy.release(),
         project,
         {
             k: v
@@ -161,11 +161,12 @@ def wave_input(g: Data, w: Data) -> str:
     return sha(canonical(inputs).encode())
 
 
-def valid(g: Data, w: Data) -> bool:
+def valid(g: Data, w: Data, reader: str | None = None) -> bool:
+    version = reader or legacy.release()
     return (
         w["status"] == "ready"
-        and w["validated_with"] == legacy.release()
-        and w.get("validation_sha256") == wave_input(g, w)
+        and w["validated_with"] == version
+        and w.get("validation_sha256") == wave_input(g, w, version)
     )
 
 
@@ -210,7 +211,20 @@ def successor_map(g: Data) -> Data:
 
 
 def validate_project(g: Data, *, preparing: str | None = None) -> list[list[str]]:
-    check_shape(g)
+    # Earlier compatible graphs must still satisfy every current structural rule.
+    version = g.get("schema_version") if isinstance(g, dict) else None
+    installed = legacy.release()
+    if (
+        isinstance(version, str)
+        and legacy.RELEASE.fullmatch(version)
+        and version != installed
+    ):
+        old = tuple(map(int, version.split(".")))
+        new = tuple(map(int, installed.split(".")))
+        require(old[0] == new[0] and old < new, f"unsupported schema_version {version}")
+        check_shape({**g, "schema_version": installed})
+    else:
+        check_shape(g)
     p = g["project"]
     policy = p["policy"]
     waves = by_id(g["waves"])

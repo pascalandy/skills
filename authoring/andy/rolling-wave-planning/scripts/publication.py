@@ -16,7 +16,16 @@ from events import (
     reconcile_waves,
     record_event,
 )
-from execution import append, claim, last, ledger, reconcile, registry, replay
+from execution import (
+    append,
+    claim,
+    holds_for,
+    last,
+    ledger,
+    reconcile,
+    registry,
+    replay,
+)
 from legacy_import import historical, historical_verdict, import_legacy
 from plan_ref import ABSENT, Repo, verify_pair
 from project_graph import (
@@ -44,6 +53,7 @@ def encode(data: Data) -> bytes:
 
 def prepare(g: Data, wid: str, prepare: bool) -> None:
     validate_project(g, preparing=wid)
+    g["schema_version"] = legacy.release()
     w = next(w for w in g["waves"] if w["id"] == wid)
     if prepare:
         w["planned_with"] = legacy.release()
@@ -177,6 +187,10 @@ def seed(br: Workspace, g: Data, path: Path | None) -> None:
             and not verdict
         ):
             kind = "waive"
+        require(
+            kind != "drop" or occurrences.get(k, {}).get("state") != "done",
+            f"{k}: non-delivery closure, mark the migration copy dropped with a reason",
+        )
         event = {
             "key": f"legacy-{n}",
             "target": k,
@@ -709,7 +723,12 @@ def run_locked(args: argparse.Namespace) -> Data:
         rows = execution_snapshot(g, inv)
         if old:
             require(not plan_beads_changes(old, prior, inv), "published bindings drift")
-            status = reconcile(br, old, dict(prior), write=False)
+            # Audit the accepted export under its publisher, then gate dispatch under this reader.
+            publisher = prior.get("reader_release", old["schema_version"])
+            require(publisher == old["schema_version"], "reader release drift")
+            status = reconcile(br, old, prior, write=False, reader=publisher)
+            if publisher != legacy.release():
+                status = {"ready": [], "holds": holds_for(old, rows)}
             if accepted:
                 require(old == g and previous[BUSINESS] == source, "unreviewed inputs")
                 repo.verify_remote()
@@ -740,7 +759,13 @@ def run_locked(args: argparse.Namespace) -> Data:
                     }
                 return {"head": base, "result": answer}
         require(repo.head == args.expected_head, "stale request")
+        if not planning:
+            require(
+                g["schema_version"] == legacy.release(),
+                "revalidate and publish with this reader before execution",
+            )
         if planning:
+            g["schema_version"] = legacy.release()
             check_reports(g, old, rows)
             history = ledger(rows)
             if old:
@@ -823,6 +848,7 @@ def run_locked(args: argparse.Namespace) -> Data:
             )
         views = render_project(g, snapshot(g, rows, sha(outputs[EXPORT])))
         m.update(
+            reader_release=legacy.release(),
             previous=repo.head,
             source_head=repo.default
             if source != previous.get(BUSINESS) or not prior

@@ -100,7 +100,7 @@ def registry(root: Path, log: Path | None = None) -> Data:
     return record
 
 
-def holds_for(g: Data, rows: Data) -> Data:
+def holds_for(g: Data, rows: Data, *, reader: str | None = None) -> Data:
     events = ledger(rows)
     occ = current(g)
     holds = {}
@@ -110,7 +110,7 @@ def holds_for(g: Data, rows: Data) -> Data:
         shared = []
         if not w["active"]:
             shared.append("inactive")
-        if not valid(g, w):
+        if not valid(g, w, reader):
             shared.append("validation")
         if w["executor"] == "tbd" or any(
             g["epics"][e]["executor"] == "tbd" for e in w["epics"]
@@ -191,11 +191,17 @@ def eligible_tasks(g: Data, rows: Data, inventory: Data, holds: Data) -> list[st
 
 
 def reconcile(
-    br: Workspace, g: Data, manifest: Data, *, write: bool = True, passing: str = ""
+    br: Workspace,
+    g: Data,
+    manifest: Data,
+    *,
+    write: bool = True,
+    passing: str = "",
+    reader: str | None = None,
 ) -> Data:
     inv = br.inventory()
     rows = execution_snapshot(g, inv)
-    holds = holds_for(g, rows)
+    holds = holds_for(g, rows, reader=reader)
     if passing and "needs" in holds.get(passing, []):
         holds[passing].remove("needs")
         if not holds[passing]:
