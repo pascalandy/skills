@@ -1,0 +1,3693 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "skill": "skills:2nd-pass",
+      "procedure": "",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "self-review",
+        "vérification en solo",
+        "second look",
+        "relecture"
+      ],
+      "source": "skills/2nd-pass/SKILL.md",
+      "description": "Use when the user asks for a `2pass` or a second pass, fresh-eyes review, final cleanliness check, or pre-delivery audit of work and related artifacts."
+    },
+    {
+      "skill": "skills:ag-loop",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [
+        "Review verdict"
+      ],
+      "aliases": [
+        "Antigravity reviewer"
+      ],
+      "source": "skills/ag-loop/SKILL.md",
+      "description": "Use when the user says 'ag loop', 'antigravity loop', 'neon loop', or 'better call neon'."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "andy mode",
+        "writing and research"
+      ],
+      "source": "skills/andy-mode/SKILL.md",
+      "description": "Use only when explicitly invoked as `andy-mode`, followed by `;` and a route name, where `andy` may be any voice-to-text spelling that sounds like it, such as `nd`, `indie`, or `endymode`."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "cass",
+      "domains": [
+        "agents"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "session history",
+        "index maintenance"
+      ],
+      "source": "skills/andy-mode/playbooks/cass.md",
+      "description": "Search coding-agent session history or maintain CASS, its indexes, and remote sources."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "distill-prompt",
+      "domains": [
+        "knowledge",
+        "agents"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "reusable prompts"
+      ],
+      "source": "skills/andy-mode/playbooks/distill-prompt.md",
+      "description": "List, choose, or add a reusable prompt for distilling long-form text, ready for the `distill` route."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "distill",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "text synthesis",
+        "synthèse"
+      ],
+      "source": "skills/andy-mode/playbooks/distill.md",
+      "description": "Apply a named distill prompt to a local text file and save the result in a timestamped folder beside it."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "docs",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "documentation maintenance",
+        "mettre à jour la documentation"
+      ],
+      "source": "skills/andy-mode/playbooks/docs.md",
+      "description": "Update documentation for changes, decisions, and artifacts or clean up existing docs by fixing drift, duplicates, frontmatter, and structure."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "glossary",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "canonical vocabulary",
+        "glossaire",
+        "terminologie"
+      ],
+      "source": "skills/andy-mode/playbooks/glossary.md",
+      "description": "Create or revise a canonical glossary of a project's or domain's vocabulary."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "idea",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "capture an idea",
+        "noter une idée"
+      ],
+      "source": "skills/andy-mode/playbooks/idea.md",
+      "description": "Write down a rough idea in its author's voice and export it."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "illustration",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "illustrate a text"
+      ],
+      "source": "skills/andy-mode/playbooks/illustration.md",
+      "description": "Design and generate a 16:9 hand-drawn illustration that turns one key idea of a text into a scene."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "meta-skill-creator",
+      "domains": [
+        "agents",
+        "catalog"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "skill router",
+        "multi-route skill"
+      ],
+      "source": "skills/andy-mode/playbooks/meta-skill-creator.md",
+      "description": "Create or refactor a skill that routes one entry point to several internal branches."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "ontology",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "concept map",
+        "ontologie",
+        "carte des concepts"
+      ],
+      "source": "skills/andy-mode/playbooks/ontology.md",
+      "description": "Generate a fixed five-file ontology of concepts, systems, questions, and connections from a folder of text."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "qmd",
+      "domains": [
+        "knowledge",
+        "agents"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "local search",
+        "collection maintenance"
+      ],
+      "source": "skills/andy-mode/playbooks/qmd.md",
+      "description": "Search, retrieve from, or maintain collections in QMD, a local search engine for Markdown files."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "retro-global",
+      "domains": [
+        "agents",
+        "catalog"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "session retrospective",
+        "environment improvements"
+      ],
+      "source": "skills/andy-mode/playbooks/retro-global.md",
+      "description": "Review a coding session for changes to the agent's environment, such as checks, steering files, or tools, that would help the next run."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "retro-skill-usage",
+      "domains": [
+        "catalog"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "skill audit",
+        "skill usage",
+        "rétrospective"
+      ],
+      "source": "skills/andy-mode/playbooks/retro-skill-usage.md",
+      "description": "Find where a skill loaded in a session was wrong or confusing enough to cost a detour, and propose one-line fixes."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "simple-editor",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/andy-mode/playbooks/simple-editor.md",
+      "description": "Clean up personal journal notes while keeping the author's raw voice."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "sparring",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/andy-mode/playbooks/sparring.md",
+      "description": "Challenge an opinion or argument as a blunt sparring partner who tests assumptions instead of agreeing."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "storytelling",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/andy-mode/playbooks/storytelling.md",
+      "description": "Discover, write, diagnose, adapt, or explain a narrative so it moves its audience."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "think",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/andy-mode/playbooks/think.md",
+      "description": "Pick the smallest reasoning method that resolves the uncertainty blocking a judgment, decision, or action."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "trello",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "board management",
+        "cartes Trello"
+      ],
+      "source": "skills/andy-mode/playbooks/trello.md",
+      "description": "Manage Trello boards, lists, and cards through the Trello REST API."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "wiki-map",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/andy-mode/playbooks/wiki-map.md",
+      "description": "Build or maintain a Markdown knowledge base with provenance, indexes, and cross-references."
+    },
+    {
+      "skill": "skills:andy-mode",
+      "procedure": "write-with-clarity",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/andy-mode/playbooks/write-with-clarity.md",
+      "description": "Edit prose for clarity and concision, following Strunk's rules and removing AI writing patterns."
+    },
+    {
+      "skill": "skills:architect",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "design alternatives",
+        "architecture logicielle"
+      ],
+      "source": "skills/architect/SKILL.md",
+      "description": "Use when the user invokes `architect` or requests software architecture design."
+    },
+    {
+      "skill": "skills:arena",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination",
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [
+        "Worker"
+      ],
+      "aliases": [
+        "competing solutions",
+        "parallel attempts",
+        "orchestration des agents"
+      ],
+      "source": "skills/arena/SKILL.md",
+      "description": "Use when the user invokes `arena`, or when competing designs or implementations should be compared before choosing an approach for a non-trivial artifact."
+    },
+    {
+      "skill": "skills:asd-ste100",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "simplified technical English"
+      ],
+      "source": "skills/asd-ste100/SKILL.md",
+      "description": "Use when the user requests ASD-STE100 Simplified Technical English (STE) for writing, rewriting, or review, or cites an `STE_NN` checklist ID."
+    },
+    {
+      "skill": "skills:automate-me",
+      "procedure": "",
+      "domains": [
+        "agents"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "personal mode",
+        "agent preferences",
+        "setup"
+      ],
+      "source": "skills/automate-me/SKILL.md",
+      "description": "Use when the user wants their recurring working preferences captured or updated in a personal `-mode` skill. Do not use for a single task-specific workflow."
+    },
+    {
+      "skill": "skills:babysit-pr",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "PR monitoring",
+        "ready mode",
+        "review threads",
+        "surveiller une PR"
+      ],
+      "source": "skills/babysit-pr/SKILL.md",
+      "description": "Use when asked to monitor, watch, or babysit a PR."
+    },
+    {
+      "skill": "skills:blast-radius",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture",
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "impact analysis",
+        "risque de régression"
+      ],
+      "source": "skills/blast-radius/SKILL.md",
+      "description": "Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust."
+    },
+    {
+      "skill": "skills:brainstorm",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "idea capture",
+        "déposer mes idées"
+      ],
+      "source": "skills/brainstorm/SKILL.md",
+      "description": "Use only when explicitly invoked as `brainstorm`."
+    },
+    {
+      "skill": "skills:brigade-mode",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "coordination"
+      ],
+      "defines": [
+        "Head Chef",
+        "Cook",
+        "Epic Check Cook",
+        "Watchdog",
+        "Barrage"
+      ],
+      "uses": [],
+      "aliases": [
+        "brigade mode",
+        "orchestration des agents",
+        "brigade roles"
+      ],
+      "source": "authoring/andy/brigade-mode/references/glossary.md",
+      "description": "Use only when explicitly invoked as `brigade` or `brigade-mode`, followed by `;` and a route name, where `brigade` may be any voice-to-text spelling that sounds like it, such as `brigad` or `brigade mode`."
+    },
+    {
+      "skill": "skills:brigade-mode",
+      "procedure": "nachos",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "coordination",
+        "implementation",
+        "review",
+        "qa",
+        "delivery"
+      ],
+      "defines": [
+        "Batch",
+        "Card",
+        "kitchen:Blocker",
+        "Tool-call delegate"
+      ],
+      "uses": [
+        "Head Chef",
+        "Cook",
+        "Epic Check Cook",
+        "Wave",
+        "plan:Epic",
+        "Task",
+        "Demo task",
+        "plan:Brief",
+        "plan:Ready",
+        "Stack",
+        "Proof",
+        "Review verdict",
+        "QA",
+        "Merge-ready"
+      ],
+      "aliases": [
+        "approval",
+        "approbation",
+        "QA finale",
+        "QA intermédiaire",
+        "merge gates",
+        "orchestration des agents"
+      ],
+      "source": "skills/brigade-mode/playbooks/nachos/nachos.md",
+      "description": "Run a wave plan under one Head Chef. Head Chef prepares the wave, Cooks deliver reviewed PR stacks in parallel where possible, and independent QA verifies Epic acceptance before merge. Route findings to triage, preserve evidence and close each wave with a demo."
+    },
+    {
+      "skill": "skills:cc-loop",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [
+        "Review verdict"
+      ],
+      "aliases": [
+        "Claude reviewer"
+      ],
+      "source": "skills/cc-loop/SKILL.md",
+      "description": "Use when the user says 'cc loop', 'claude loop', 'opus loop', or 'better call opus'."
+    },
+    {
+      "skill": "skills:code-review-mode",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [
+        "Code review"
+      ],
+      "aliases": [
+        "code review mode",
+        "branch review",
+        "revue de code"
+      ],
+      "source": "skills/code-review-mode/SKILL.md",
+      "description": "Use for a code review of a branch or code area, an architecture review, a test audit, a thermonuclear review, or a sweep for bugs and unfinished code outside any diff, and whenever writing or changing tests."
+    },
+    {
+      "skill": "skills:code-review-mode",
+      "procedure": "architecture-review",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture",
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "module boundaries",
+        "revue d’architecture"
+      ],
+      "source": "skills/code-review-mode/playbooks/architecture-review.md",
+      "description": "Review the module shape across a code area and propose refactors that turn shallow modules into deep ones."
+    },
+    {
+      "skill": "skills:code-review-mode",
+      "procedure": "sweep",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "unchanged code",
+        "bug sweep"
+      ],
+      "source": "skills/code-review-mode/playbooks/sweep.md",
+      "description": "Sweep code that no diff touches for bugs, hard-coded values that should vary, and unfinished code, and draft one issue per finding."
+    },
+    {
+      "skill": "skills:code-review-mode",
+      "procedure": "test-audit",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "test quality",
+        "audit des tests"
+      ],
+      "source": "skills/code-review-mode/playbooks/test-audit.md",
+      "description": "Audit tests, and production code that exists only for tests, keeping only tests that add real confidence."
+    },
+    {
+      "skill": "skills:code-review-mode",
+      "procedure": "thermo-quality-review",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "strict production review"
+      ],
+      "source": "skills/code-review-mode/playbooks/thermo-quality-review.md",
+      "description": "Run an unusually strict review of production code for structure, file size, branching, types, and layering."
+    },
+    {
+      "skill": "skills:codex-loop",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [
+        "Review verdict"
+      ],
+      "aliases": [
+        "Codex reviewer"
+      ],
+      "source": "skills/codex-loop/SKILL.md",
+      "description": "Use when the user says 'codex loop', 'sol loop', or 'better call sol'."
+    },
+    {
+      "skill": "skills:coding-eng-laws",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "framing",
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "engineering tradeoffs"
+      ],
+      "source": "skills/coding-eng-laws/SKILL.md",
+      "description": "Use when analyzing code, architecture, team, or planning decisions using software engineering laws and principles, or when `coding-eng-laws` is mentioned."
+    },
+    {
+      "skill": "skills:coding-language",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "language conventions",
+        "linting",
+        "programmation"
+      ],
+      "source": "skills/coding-language/SKILL.md",
+      "description": "Use when writing, debugging, linting, or reviewing Bash, Python, TypeScript, JavaScript-with-types, or Starlette/ASGI code."
+    },
+    {
+      "skill": "skills:coding-standard",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture",
+        "implementation",
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "script design",
+        "coding conventions"
+      ],
+      "source": "skills/coding-standard/SKILL.md",
+      "description": "Use when designing, implementing, or reviewing a script or an agent-friendly CLI, including commands, flags, help text, output, errors, and safety behavior."
+    },
+    {
+      "skill": "skills:colorfigures",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "isometric illustration",
+        "cutaway"
+      ],
+      "source": "skills/colorfigures/SKILL.md",
+      "description": "Use for a colourful, hand-drawn isometric figure or cutaway of an everyday object, as one HTML page. Use `anatomy` for a precise technical figure that explains an idea."
+    },
+    {
+      "skill": "skills:commit",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "atomic commits",
+        "staging"
+      ],
+      "source": "skills/commit/SKILL.md",
+      "description": "Use when creating atomic git commits, staging logical changes, splitting commits, or formatting commit messages."
+    },
+    {
+      "skill": "skills:concise",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "shorten prose",
+        "raccourcir"
+      ],
+      "source": "skills/concise/SKILL.md",
+      "description": "Use when the user wants a concise answer or asks to shorten an existing text."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "corey mode",
+        "marketing",
+        "growth"
+      ],
+      "source": "skills/corey-mode/SKILL.md",
+      "description": "Use when a request contains the word `marketing`, or when invoked as `corey-mode`."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "ab-testing",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/ab-testing/ab-testing.md",
+      "description": "When the user wants to plan, design, or implement an A/B test or experiment, or build a growth experimentation program. Also use when the user mentions \"A/B test,\" \"split test,\" \"experiment,\" \"test this change,\" \"variant copy,\" \"multivariate test,\" \"hypothesis,\" \"should I test this,\" \"which version is better,\" \"test two versions,\" \"statistical significance,\" \"how long should I run this test,\" \"growth experiments,\" \"experiment velocity,\" \"experiment backlog,\" \"ICE score,\" \"experimentation program,\" or \"experiment playbook.\" Use this whenever someone is comparing two approaches and wants to measure which performs better, or when they want to build a systematic experimentation practice. For tracking implementation, see analytics. For page-level conversion optimization, see cro."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "ad-creative",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/ad-creative/ad-creative.md",
+      "description": "When the user wants to generate, iterate, or scale ad creative — headlines, descriptions, primary text, or full ad variations — for any paid advertising platform. Also use when the user mentions 'ad copy variations,' 'ad creative,' 'generate headlines,' 'RSA headlines,' 'bulk ad copy,' 'ad iterations,' 'creative testing,' 'write me some ads,' 'Facebook ad copy,' 'Google ad headlines,' 'LinkedIn ad text,' 'static ads,' 'ad templates,' 'iMessage ad,' 'chat reveal ad,' 'ChatGPT ad,' 'Apple Notes ad,' 'AirDrop ad,' 'creative strategy,' 'creative roadmap,' 'creative retro,' 'hook writing,' 'creative review page,' 'present ad creative for approval,' 'motion video ad,' 'faceless video ad,' 'UGC ad,' 'greenscreen ad,' 'TikTok/Reels ad format,' 'which ad format to make,' 'Meta ad format tier list,' or 'creative format taxonomy.' Use this whenever someone needs to produce ad copy at scale or iterate on existing ads. For campaign strategy and targeting, see ads. For landing page copy, see copywriting."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "ads",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/ads/ads.md",
+      "description": "When the user wants help with paid advertising campaigns on Google Ads, Meta (Facebook/Instagram), LinkedIn, Twitter/X, or other ad platforms. Also use when the user mentions 'PPC,' 'paid media,' 'ROAS,' 'CPA,' 'ad campaign,' 'retargeting,' 'audience targeting,' 'Google Ads,' 'Facebook ads,' 'LinkedIn ads,' 'ad budget,' 'cost per click,' 'ad spend,' 'should I run ads,' 'ABM,' 'account-based marketing,' 'B2B ads,' 'lead quality,' 'negative keywords,' 'Performance Max,' 'thought leader ads,' or 'when should I kill an ad.' Use this for campaign strategy, audience targeting, bidding, and optimization. For bulk ad creative generation and iteration, see ad-creative. For landing page optimization, see cro."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "ai-seo",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/ai-seo/ai-seo.md",
+      "description": "When the user wants to optimize content for AI search engines, get cited by LLMs, or appear in AI-generated answers. Also use when the user mentions 'AI SEO,' 'AEO,' 'GEO,' 'LLMO,' 'answer engine optimization,' 'generative engine optimization,' 'LLM optimization,' 'AI Overviews,' 'optimize for ChatGPT,' 'optimize for Perplexity,' 'AI citations,' 'AI visibility,' 'zero-click search,' 'how do I show up in AI answers,' 'LLM mentions,' 'optimize for Claude/Gemini,' 'llms.txt,' 'llms-full.txt,' 'OKF,' 'Open Knowledge Format,' 'knowledge bundle,' 'agent-readable site,' 'agent readiness,' 'is my site agent-ready,' 'WebMCP,' 'do listicles still work for AI,' 'ChatGPT stopped citing comparison pages,' or 'AI citation format shift.' Use this whenever someone wants their content to be cited or surfaced by AI assistants and AI search engines. For traditional technical and on-page SEO audits, see seo-audit. For structured data implementation, see schema."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "analytics",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/analytics/analytics.md",
+      "description": "When the user wants to set up, improve, or audit analytics tracking and measurement. Also use when the user mentions \"set up tracking,\" \"GA4,\" \"Google Analytics,\" \"conversion tracking,\" \"event tracking,\" \"UTM parameters,\" \"tag manager,\" \"GTM,\" \"analytics implementation,\" \"tracking plan,\" \"how do I measure this,\" \"track conversions,\" \"Mixpanel,\" \"Segment,\" \"are my events firing,\" or \"analytics isn't working.\" Use this whenever someone asks how to know if something is working or wants to measure marketing results. For choosing attribution models, comparing multi-touch/MMM/incrementality, or reconciling conflicting numbers across tools, see attribution. For A/B test measurement, see ab-testing."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "aso",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/aso/aso.md",
+      "description": "When the user wants to audit or optimize an App Store or Google Play listing. Also use when the user mentions 'ASO audit,' 'app store optimization,' 'optimize my app listing,' 'improve app visibility,' 'app store ranking,' 'audit my listing,' 'why aren't people downloading my app,' 'improve my app conversion,' 'keyword optimization for app,' or 'compare my app to competitors.' Use when the user shares an App Store or Google Play URL and wants to improve it."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "attribution",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/attribution/attribution.md",
+      "description": "When the user wants to figure out which marketing actually drives conversions and revenue, choose or interpret an attribution model, or reconcile conflicting numbers across tools. Also use when the user mentions \"attribution,\" \"attribution model,\" \"first-touch vs last-touch,\" \"multi-touch,\" \"which channel drives revenue,\" \"what's my real CAC,\" \"my dashboards disagree,\" \"Google/Meta says X but GA says Y,\" \"media mix model,\" \"MMM,\" \"incrementality,\" \"geo lift,\" \"holdout test,\" \"how did you hear about us,\" \"self-reported attribution,\" \"dark social,\" or wants to instrument attribution themselves — \"stitch my bookings to their source,\" \"SavvyCal/Calendly attribution,\" \"close the identify gap,\" \"track conversions on a third-party domain,\" \"first-party / self-hosted attribution.\" For event tracking setup and UTMs, see analytics. For ad-platform pixels/CAPI, see ads. For pipeline and CRM revenue reporting, see revops. For the AI-search attribution blind spot, see ai-seo."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "churn-prevention",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/churn-prevention/churn-prevention.md",
+      "description": "When the user wants to reduce churn, build cancellation flows, set up save offers, recover failed payments, or implement retention strategies. Also use when the user mentions 'churn,' 'cancel flow,' 'offboarding,' 'save offer,' 'dunning,' 'failed payment recovery,' 'win-back,' 'retention,' 'exit survey,' 'pause subscription,' 'involuntary churn,' 'people keep canceling,' 'churn rate is too high,' 'how do I keep users,' or 'customers are leaving.' Use this whenever someone is losing subscribers or wants to build systems to prevent it. For post-cancel win-back email sequences, see emails. For in-app upgrade paywalls, see paywalls."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "co-marketing",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/co-marketing/co-marketing.md",
+      "description": "When the user wants to find co-marketing partners, plan joint campaigns, or brainstorm partnership opportunities. Use when the user says 'co-marketing,' 'partner marketing,' 'joint campaign,' 'who should we partner with,' 'integration marketing,' 'cross-promotion,' 'collaborate with another company,' 'partnership ideas,' or 'co-brand.' For customer referral programs, see referrals. For launch-specific partnerships, see launch."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "cold-email",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/cold-email/cold-email.md",
+      "description": "Write B2B cold emails and follow-up sequences that get replies. Use when the user wants to write cold outreach emails, prospecting emails, cold email campaigns, sales development emails, or SDR emails. Also use when the user mentions \"cold outreach,\" \"prospecting email,\" \"outbound email,\" \"email to leads,\" \"reach out to prospects,\" \"sales email,\" \"follow-up email sequence,\" \"nobody's replying to my emails,\" or \"how do I write a cold email.\" Covers subject lines, opening lines, body copy, CTAs, personalization, and multi-touch follow-up sequences. For warm/lifecycle email sequences, see emails. For sales collateral beyond emails, see sales-enablement."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "community-marketing",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/community-marketing/community-marketing.md",
+      "description": "Build and leverage online communities to drive product growth and brand loyalty. Use when the user wants to create a community strategy, grow a Discord or Slack community, manage a forum or subreddit, build brand advocates, increase word-of-mouth, drive community-led growth, engage users post-signup, or turn customers into evangelists. Trigger phrases: \"build a community,\" \"community strategy,\" \"Discord community,\" \"Slack community,\" \"community-led growth,\" \"brand advocates,\" \"user community,\" \"forum strategy,\" \"community engagement,\" \"grow our community,\" \"ambassador program,\" \"community flywheel.\""
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "competitor-profiling",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/competitor-profiling/competitor-profiling.md",
+      "description": "When the user wants to research, profile, or analyze competitors from their URLs. Also use when the user mentions 'competitor profile,' 'competitor research,' 'competitor analysis,' 'profile this competitor,' 'analyze competitor,' 'competitive intelligence,' 'competitor deep dive,' 'who are my competitors,' 'competitor landscape,' 'competitor dossier,' 'competitive audit,' or 'research these competitors.' Input is a list of competitor URLs. Output is structured competitor profile markdown files. For creating comparison/alternative pages from profiles, see competitors. For sales-specific battle cards, see sales-enablement."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "competitors",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/competitors/competitors.md",
+      "description": "When the user wants to create competitor comparison or alternative pages for SEO and sales enablement. Also use when the user mentions 'alternative page,' 'vs page,' 'competitor comparison,' 'comparison page,' '[Product] vs [Product],' '[Product] alternative,' 'competitive landing pages,' 'how do we compare to X,' 'battle card,' or 'competitor teardown.' Use this for any content that positions your product against competitors. Covers four formats: singular alternative, plural alternatives, you vs competitor, and competitor vs competitor. For sales-specific competitor docs, see sales-enablement."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "content-strategy",
+      "domains": [
+        "operations",
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "editorial calendar"
+      ],
+      "source": "skills/corey-mode/playbooks/content-strategy/content-strategy.md",
+      "description": "When the user wants to plan a content strategy, decide what content to create, or figure out what topics to cover. Also use when the user mentions \"content strategy,\" \"what should I write about,\" \"content ideas,\" \"blog strategy,\" \"topic clusters,\" \"content planning,\" \"editorial calendar,\" \"content marketing,\" \"content roadmap,\" \"what content should I create,\" \"blog topics,\" \"content pillars,\" or \"I don't know what to write.\" Use this whenever someone needs help deciding what content to produce, not just writing it. For writing individual pieces, see copywriting. For SEO-specific audits, see seo-audit. For social media content specifically, see social."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "copy-editing",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/copy-editing/copy-editing.md",
+      "description": "When the user wants to edit, review, or improve existing marketing copy, or refresh outdated content. Also use when the user mentions 'edit this copy,' 'review my copy,' 'copy feedback,' 'proofread,' 'polish this,' 'make this better,' 'copy sweep,' 'tighten this up,' 'this reads awkwardly,' 'clean up this text,' 'too wordy,' 'sharpen the messaging,' 'refresh this content,' 'update this page,' 'this content is outdated,' or 'content audit.' Use this when the user already has copy and wants it improved or refreshed rather than rewritten from scratch. For writing new copy, see copywriting."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "copywriting",
+      "domains": [
+        "operations",
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "marketing copy",
+        "rédaction publicitaire"
+      ],
+      "source": "skills/corey-mode/playbooks/copywriting/copywriting.md",
+      "description": "When the user wants to write, rewrite, or improve marketing copy for any page — including homepage, landing pages, pricing pages, feature pages, about pages, or product pages. Also use when the user says \"write copy for,\" \"improve this copy,\" \"rewrite this page,\" \"marketing copy,\" \"headline help,\" \"CTA copy,\" \"value proposition,\" \"tagline,\" \"subheadline,\" \"hero section copy,\" \"above the fold,\" \"this copy is weak,\" \"make this more compelling,\" or \"help me describe my product.\" Use this whenever someone is working on website text that needs to persuade or convert. For email copy, see emails. For popup copy, see popups. For editing existing copy, see copy-editing. For the offer underneath the copy (bonuses, guarantees, value framing), see offers."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "cro",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/cro/cro.md",
+      "description": "When the user wants to optimize, improve, or increase conversions on any marketing page or form — including homepage, landing pages, pricing pages, feature pages, lead capture forms, or contact forms. Also use when the user says 'CRO,' 'conversion rate optimization,' 'this page isn't converting,' 'improve conversions,' 'why isn't this page working,' 'my landing page sucks,' 'form abandonment,' 'nobody's converting,' 'low conversion rate,' or 'this page needs work.' Use this even if the user just shares a URL and asks for feedback. For signup/registration flows, see signup. For post-signup activation, see onboarding. For popups/modals, see popups."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "customer-research",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/customer-research/customer-research.md",
+      "description": "When the user wants to conduct, analyze, or synthesize customer research. Use when the user mentions \"customer research,\" \"ICP research,\" \"talk to customers,\" \"analyze transcripts,\" \"customer interviews,\" \"survey analysis,\" \"support ticket analysis,\" \"voice of customer,\" \"VOC,\" \"build personas,\" \"customer personas,\" \"jobs to be done,\" \"JTBD,\" \"what do customers say,\" \"what are customers struggling with,\" \"Reddit mining,\" \"G2 reviews,\" \"review mining,\" \"digital watering holes,\" \"community research,\" \"forum research,\" \"competitor reviews,\" \"customer sentiment,\" \"PMF survey,\" \"product/market fit survey,\" \"customer interview questions,\" \"interview outreach,\" \"Sales Safari,\" or \"find out why customers churn/convert/buy.\" Use for analyzing existing research assets, mining online sources, AND running primary research (interviews and surveys). For writing copy informed by research, see copywriting. For acting on research to improve pages, see cro."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "directory-submissions",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/directory-submissions/directory-submissions.md",
+      "description": "When the user wants to submit their product to startup, SaaS, AI, agent, MCP, no-code, or review directories for backlinks, domain rating, and discovery. Also use when the user mentions \"directory submissions,\" \"submit to directories,\" \"backlinks from directories,\" \"list my product,\" \"submit to Product Hunt,\" \"BetaList,\" \"TAAFT,\" \"Futurepedia,\" \"G2 listing,\" \"Capterra listing,\" \"AlternativeTo,\" \"SaaSHub,\" \"AI directories,\" \"MCP registry,\" \"agent directory,\" \"dofollow backlinks,\" \"launch directories,\" or \"directory tracker.\" Use this whenever someone is planning the directory layer of a product launch or an ongoing backlink campaign. For the broader launch moment, see launch. For programmatic SEO pages that should live behind these backlinks, see programmatic-seo. For AI citation optimization, see ai-seo."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "emails",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/emails/emails.md",
+      "description": "When the user wants to create or optimize an email sequence, drip campaign, automated email flow, or lifecycle email program. Also use when the user mentions \"email sequence,\" \"drip campaign,\" \"nurture sequence,\" \"onboarding emails,\" \"welcome sequence,\" \"re-engagement emails,\" \"email automation,\" \"lifecycle emails,\" \"trigger-based emails,\" \"email funnel,\" \"email workflow,\" \"what emails should I send,\" \"welcome series,\" or \"email cadence.\" Use this for any multi-email automated flow. For cold outreach emails, see cold-email. For in-app onboarding, see onboarding."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "events",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/events/events.md",
+      "description": "When the user wants to plan, run, sponsor, speak at, or get pipeline from events — webinars, conferences, trade shows, meetups, dinners, workshops, virtual summits, or user conferences. Also use when the user mentions 'event marketing,' 'field marketing,' 'run a webinar,' 'webinar funnel,' 'show-up rate,' 'should we sponsor,' 'sponsor a conference,' 'trade show booth,' 'booth strategy,' 'event ROI,' 'badge scans,' 'event follow-up,' 'speaking slot,' 'CFP,' 'conference talk,' 'host a dinner,' 'user conference,' or 'virtual summit.' Covers all four roles: hosting, sponsoring/exhibiting, speaking, and attending. For product launch moments, see launch. For the partnership side of joint webinars, see co-marketing. For ongoing community programs, see community-marketing. For podcast appearances, see public-relations. For the email sequences themselves, see emails."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "free-tools",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/free-tools/free-tools.md",
+      "description": "When the user wants to plan, evaluate, or build a free tool for marketing purposes — lead generation, SEO value, or brand awareness. Also use when the user mentions \"engineering as marketing,\" \"free tool,\" \"marketing tool,\" \"calculator,\" \"generator,\" \"interactive tool,\" \"lead gen tool,\" \"build a tool for leads,\" \"free resource,\" \"ROI calculator,\" \"grader tool,\" \"audit tool,\" \"should I build a free tool,\" or \"tools for lead gen.\" Use this whenever someone wants to build something useful and give it away to attract leads or earn links. For downloadable content lead magnets (ebooks, checklists, templates), see lead-magnets."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "image",
+      "domains": [
+        "operations",
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "campaign imagery"
+      ],
+      "source": "skills/corey-mode/playbooks/image/image.md",
+      "description": "When the user wants to create, generate, edit, or optimize images for marketing — blog heroes, social graphics, product mockups, profile banners, listing visuals, or brand assets. Also use when the user mentions 'AI image generation,' 'generate an image,' 'create a graphic,' 'product mockup,' 'hero image,' 'social media graphic,' 'banner image,' 'cover photo,' 'profile banner,' 'listing screenshot,' 'Flux,' 'Flux Kontext,' 'Midjourney,' 'DALL-E,' 'GPT Image,' 'ChatGPT Images,' 'Ideogram,' 'Gemini image,' 'Nano Banana,' 'Recraft,' 'Stable Diffusion,' 'Canva,' 'Figma,' 'image optimization,' 'compress images,' 'WebP,' or 'OG image.' Use this for general-purpose marketing image creation and optimization. For paid ad image creative and platform-specific ad specs, see ad-creative. For video production, see video."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "influencer-marketing",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/influencer-marketing/influencer-marketing.md",
+      "description": "When the user wants to run influencer, creator, or ambassador partnerships to promote their product — finding and vetting partners, structuring deals, briefing creators, disclosure compliance, and measuring ROI. Also use when the user mentions 'influencer marketing,' 'creator partnerships,' 'sponsorships,' 'YouTube sponsorships,' 'podcast sponsorships,' 'brand ambassador,' 'ambassador program,' 'creator program,' 'UGC creators,' 'tech UGC,' 'UGC creator program,' 'creator network,' 'B2B influencers,' 'thought leader ads,' 'gifting,' 'product seeding,' 'whitelisting creator content,' 'how much to pay an influencer,' or 'FTC disclosure.' For affiliate/referral payout mechanics, see referrals. For community-led advocacy, see community-marketing. For turning creator content into paid ads, see ad-creative."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "launch",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/launch/launch.md",
+      "description": "When the user wants to plan a product launch, feature announcement, or release strategy. Also use when the user mentions 'launch,' 'Product Hunt,' 'feature release,' 'announcement,' 'go-to-market,' 'beta launch,' 'early access,' 'waitlist,' 'product update,' 'how do I launch this,' 'launch checklist,' 'GTM plan,' or 'we're about to ship.' Use this whenever someone is preparing to release something publicly. For ongoing marketing after launch, see marketing-ideas. For the offer being launched (bonuses, guarantees, scarcity, naming), see offers."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "lead-magnets",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/lead-magnets/lead-magnets.md",
+      "description": "When the user wants to create, plan, or optimize a lead magnet for email capture or lead generation. Also use when the user mentions \"lead magnet,\" \"gated content,\" \"content upgrade,\" \"downloadable,\" \"ebook,\" \"cheat sheet,\" \"checklist,\" \"template download,\" \"opt-in,\" \"freebie,\" \"PDF download,\" \"resource library,\" \"content offer,\" \"email capture content,\" \"Notion template,\" \"spreadsheet template,\" or \"what should I give away for emails.\" Use this for planning what to create and how to distribute it. For interactive tools as lead magnets, see free-tools. For writing the actual content, see copywriting. For the email sequence after capture, see emails."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "marketing-council",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/marketing-council/marketing-council.md",
+      "description": "When the user wants multiple expert perspectives on a marketing question — a simulated board of advisors staffed by legendary marketers (Seth Godin, David Ogilvy, Eugene Schwartz, April Dunford, Rory Sutherland, Alex Hormozi, Byron Sharp, and more). Also use when the user mentions 'marketing council,' 'board of advisors,' 'advisory board,' 'what would Seth Godin say,' 'what would Ogilvy think,' 'channel Hormozi,' 'get multiple perspectives,' 'debate this,' 'have the council review,' 'marketing mentors,' or asks how a famous marketer would approach their problem. The council gives each advisor's take through their documented frameworks, surfaces where they disagree, and synthesizes a recommendation. For executing the winning direction, hand off to positioning, offers, copywriting, ads, or the relevant skill."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "marketing-ideas",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/marketing-ideas/marketing-ideas.md",
+      "description": "When the user needs marketing ideas, inspiration, or strategies for their SaaS or software product. Also use when the user asks for 'marketing ideas,' 'growth ideas,' 'how to market,' 'marketing strategies,' 'marketing tactics,' 'ways to promote,' 'ideas to grow,' 'what else can I try,' 'I don't know how to market this,' 'brainstorm marketing,' or 'what marketing should I do.' Use this as a starting point whenever someone is stuck or looking for inspiration on how to grow. For specific channel execution, see the relevant skill (ads, social, emails, etc.)."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "marketing-loops",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/marketing-loops/marketing-loops.md",
+      "description": "When the user wants to set up a recurring, self-running marketing workflow — a repeatable loop an AI agent runs on a cadence (weekly, daily, on a trigger) rather than a one-off task. Also use when the user mentions 'marketing loop,' 'recurring marketing workflow,' 'automate my marketing,' 'marketing on autopilot,' 'weekly marketing review,' 'ad fatigue check,' 'content refresh loop,' 'churn watch,' 'ranking drop alert,' 'always-on marketing,' 'marketing automation workflow,' or 'run this every week.' Use this to pick, adapt, and schedule an ongoing marketing loop that orchestrates the other marketing skills. For one-off marketing ideas, see marketing-ideas. For the experimentation loop specifically, see ab-testing."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "marketing-plan",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/marketing-plan/marketing-plan.md",
+      "description": "When the user needs a comprehensive marketing plan for a client, a company they advise, or their own product. Also use when the user mentions \"marketing plan,\" \"growth plan,\" \"GTM plan,\" \"go-to-market plan,\" \"AARRR plan,\" \"90-day marketing plan,\" \"12-month marketing roadmap,\" \"fractional CMO plan,\" or \"fCMO plan.\" Generates an exhaustive 13-section plan structured by AARRR (Acquisition, Activation, Retention, Referral, Revenue), customized to the client's current budget, team, and stage, mapped to future funding milestones, cross-referenced with the 139-idea marketing-ideas library and an embedded 17-section current-state audit rubric, with a full marketing operations stack showing which skills and MCP/API integrations execute each part. Outputs a Notion-paste-ready markdown document. For positioning and ICP context before planning, see product-marketing. For stage-specific deep work, see onboarding, signup, emails, referrals, pricing."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "marketing-psychology",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/marketing-psychology/marketing-psychology.md",
+      "description": "When the user wants to apply psychological principles, mental models, or behavioral science to marketing. Also use when the user mentions 'psychology,' 'mental models,' 'cognitive bias,' 'persuasion,' 'behavioral science,' 'why people buy,' 'decision-making,' 'consumer behavior,' 'anchoring,' 'social proof,' 'scarcity,' 'loss aversion,' 'framing,' or 'nudge.' Use this whenever someone wants to understand or leverage how people think and make decisions in a marketing context. For applying psychology to specific pages, see cro; for pricing tactics, see pricing; for copy framing, see copywriting."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "offers",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/offers/offers.md",
+      "description": "When the user wants to design, construct, or improve an offer — the thing they actually sell — including value framing, bonus stacking, guarantee design, scarcity/urgency, naming, and payment structure. Also use when the user mentions 'offer,' 'offer design,' 'build an offer,' 'grand slam offer,' 'irresistible offer,' 'value stack,' 'bonus stack,' 'guarantee,' 'risk reversal,' 'money-back guarantee,' 'scarcity,' 'urgency,' 'high-ticket offer,' 'productize a service,' 'naming an offer,' 'payment plan,' 'down-sell,' 'upsell offer,' or 'why isn't my offer converting.' Best for services, agencies, courses, coaching, info products, high-ticket B2B, and direct-response. If you run pure self-serve SaaS, read pricing first — tiers and packaging do more work there. For price level itself (tiers, freemium, value metric), see pricing. For the page that presents the offer, see copywriting. For the launch moment, see launch. For sales collateral, see sales-enablement."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "onboarding",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/onboarding/onboarding.md",
+      "description": "When the user wants to optimize post-signup onboarding, user activation, first-run experience, or time-to-value. Also use when the user mentions \"onboarding flow,\" \"activation rate,\" \"user activation,\" \"first-run experience,\" \"empty states,\" \"onboarding checklist,\" \"aha moment,\" \"new user experience,\" \"users aren't activating,\" \"nobody completes setup,\" \"low activation rate,\" \"users sign up but don't use the product,\" \"time to value,\" or \"first session experience.\" Use this whenever users are signing up but not sticking around. For signup/registration optimization, see signup. For ongoing email sequences, see emails."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "paywalls",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/paywalls/paywalls.md",
+      "description": "When the user wants to create or optimize in-app paywalls, upgrade screens, upsell modals, or feature gates. Also use when the user mentions \"paywall,\" \"upgrade screen,\" \"upgrade modal,\" \"upsell,\" \"feature gate,\" \"convert free to paid,\" \"freemium conversion,\" \"trial expiration screen,\" \"limit reached screen,\" \"plan upgrade prompt,\" \"in-app pricing,\" \"free users won't upgrade,\" \"trial to paid conversion,\" or \"how do I get users to pay.\" Use this for any in-product moment where you're asking users to upgrade. Distinct from public pricing pages (see cro) — this focuses on in-product upgrade moments where the user has already experienced value. For pricing decisions, see pricing."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "popups",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/popups/popups.md",
+      "description": "When the user wants to create or optimize popups, modals, overlays, slide-ins, or banners for conversion purposes. Also use when the user mentions \"exit intent,\" \"popup conversions,\" \"modal optimization,\" \"lead capture popup,\" \"email popup,\" \"announcement banner,\" \"overlay,\" \"collect emails with a popup,\" \"exit popup,\" \"scroll trigger,\" \"sticky bar,\" or \"notification bar.\" Use this for any overlay or interrupt-style conversion element. For forms outside of popups, see cro. For general page conversion optimization, see cro."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "pricing",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/pricing/pricing.md",
+      "description": "When the user wants help with pricing decisions, packaging, or monetization strategy. Also use when the user mentions 'pricing,' 'pricing tiers,' 'freemium,' 'free trial,' 'packaging,' 'price increase,' 'value metric,' 'Van Westendorp,' 'willingness to pay,' 'monetization,' 'how much should I charge,' 'my pricing is wrong,' 'pricing page,' 'annual vs monthly,' 'per seat pricing,' 'should I offer a free plan,' 'pricing page teardown,' 'pricing page audit,' 'is my pricing page AI-readable,' or 'can AI read my pricing.' Use this whenever someone is figuring out what to charge, how to structure their plans, or wants to audit a pricing page (for humans and for the AI agents that shortlist tools). For in-app upgrade screens, see paywalls. For offer construction (bonuses, guarantees, value framing, naming) on services/courses/coaching/high-ticket B2B, see offers."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "product-marketing",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/product-marketing/product-marketing.md",
+      "description": "When the user wants to create or update their product marketing context document. Also use when the user mentions 'product context,' 'marketing context,' 'set up context,' 'positioning,' 'who is my target audience,' 'describe my product,' 'ICP,' 'ideal customer profile,' or wants to avoid repeating foundational information across marketing tasks. Use this at the start of any new project before using other marketing skills — it creates `.agents/product-marketing.md` that all other skills reference for product, audience, and positioning context."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "programmatic-seo",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/programmatic-seo/programmatic-seo.md",
+      "description": "When the user wants to create SEO-driven pages at scale using templates and data. Also use when the user mentions \"programmatic SEO,\" \"template pages,\" \"pages at scale,\" \"directory pages,\" \"location pages,\" \"[keyword] + [city] pages,\" \"comparison pages,\" \"integration pages,\" \"building many pages for SEO,\" \"pSEO,\" \"generate 100 pages,\" \"data-driven pages,\" or \"templated landing pages.\" Use this whenever someone wants to create many similar pages targeting different keywords or locations. For auditing existing SEO issues, see seo-audit. For content strategy planning, see content-strategy."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "prospecting",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/prospecting/prospecting.md",
+      "description": "When the user wants to find, qualify, and build a list of prospects to reach out to — across B2B SaaS, general B2B, or local small businesses. Also use when the user mentions \"prospecting,\" \"build a prospect list,\" \"find prospects,\" \"find leads,\" \"lead gen list,\" \"find SaaS companies that,\" \"find B2B companies,\" \"find local businesses,\" \"ICP-fit accounts,\" \"who should we go after,\" \"outbound list,\" \"target account list,\" \"find clients near me,\" \"businesses without websites,\" \"prospect research,\" \"qualified leads,\" \"find my first customers,\" \"early adopters,\" \"design partners,\" \"beta users,\" or \"who has this problem.\" Use this for the list-building and qualification phase. For writing the outbound copy after the list is built, see cold-email. For deep competitive research on specific accounts, see competitor-profiling."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "public-relations",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/public-relations/public-relations.md",
+      "description": "When the user wants help with public relations, earned media, press coverage, journalist outreach, or media strategy (not pull requests). Also use when the user mentions 'PR,' 'public relations,' 'press,' 'press release,' 'press coverage,' 'media outreach,' 'pitch a journalist,' 'get featured,' 'media list,' 'media kit,' 'press kit,' 'newsjacking,' 'news hijack,' 'HARO,' 'Qwoted,' 'Featured,' 'Help A Reporter,' 'reporter request,' 'tech press,' 'TechCrunch,' 'earned media,' 'thought leadership placement,' 'op-ed,' 'guest article,' 'press contacts,' 'podcast prep,' 'going on a podcast,' 'podcast guest,' 'prep me for this podcast,' or 'how do I get press.' Use this for earned media work — finding journalists, pitching stories, newsjacking, prepping podcast appearances, and responding to press requests. For startup/SaaS/AI directory submissions, see directory-submissions. For product launches, see launch. For social-media engagement, see social. For cold-email outreach to prospects, see cold-email."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "referrals",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/referrals/referrals.md",
+      "description": "When the user wants to create, optimize, or analyze a referral program, affiliate program, or word-of-mouth strategy. Also use when the user mentions 'referral,' 'affiliate,' 'ambassador,' 'word of mouth,' 'viral loop,' 'refer a friend,' 'partner program,' 'referral incentive,' 'how to get referrals,' 'customers referring customers,' or 'affiliate payout.' Use this whenever someone wants existing users or partners to bring in new customers. For launch-specific virality, see launch."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "revops",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/revops/revops.md",
+      "description": "When the user wants help with revenue operations, lead lifecycle management, or marketing-to-sales handoff processes. Also use when the user mentions 'RevOps,' 'revenue operations,' 'lead scoring,' 'lead routing,' 'MQL,' 'SQL,' 'pipeline stages,' 'deal desk,' 'CRM automation,' 'marketing-to-sales handoff,' 'data hygiene,' 'leads aren't getting to sales,' 'pipeline management,' 'lead qualification,' or 'when should marketing hand off to sales.' Use this for anything involving the systems and processes that connect marketing to revenue. For cold outreach emails, see cold-email. For email drip campaigns, see emails. For pricing decisions, see pricing."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "sales-enablement",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/sales-enablement/sales-enablement.md",
+      "description": "When the user wants to create sales collateral, pitch decks, one-pagers, objection handling docs, or demo scripts. Also use when the user mentions 'sales deck,' 'pitch deck,' 'one-pager,' 'leave-behind,' 'objection handling,' 'deal-specific ROI analysis,' 'demo script,' 'talk track,' 'sales playbook,' 'proposal template,' 'buyer persona card,' 'help my sales team,' 'sales materials,' or 'what should I give my sales reps.' Use this for any document or asset that helps a sales team close deals. For competitor comparison pages and battle cards, see competitors. For marketing website copy, see copywriting. For cold outreach emails, see cold-email. For the offer being sold (bonuses, guarantees, pricing structure), see offers."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "schema",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "SEO structured data",
+        "schema.org",
+        "JSON-LD"
+      ],
+      "source": "skills/corey-mode/playbooks/schema/schema.md",
+      "description": "When the user wants to add, fix, or optimize schema markup and structured data on their site. Also use when the user mentions \"schema markup,\" \"structured data,\" \"JSON-LD,\" \"rich snippets,\" \"schema.org,\" \"FAQ schema,\" \"product schema,\" \"review schema,\" \"breadcrumb schema,\" \"Google rich results,\" \"knowledge panel,\" \"star ratings in search,\" or \"add structured data.\" Use this whenever someone wants their pages to show enhanced results in Google. For broader SEO issues, see seo-audit. For AI search optimization, see ai-seo."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "seo-audit",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/seo-audit/seo-audit.md",
+      "description": "When the user wants to audit, review, or diagnose SEO issues on their site. Also use when the user mentions \"SEO audit,\" \"technical SEO,\" \"why am I not ranking,\" \"SEO issues,\" \"on-page SEO,\" \"meta tags review,\" \"SEO health check,\" \"my traffic dropped,\" \"lost rankings,\" \"not showing up in Google,\" \"site isn't ranking,\" \"Google update hit me,\" \"page speed,\" \"core web vitals,\" \"crawl errors,\" or \"indexing issues.\" Use this even if the user just says something vague like \"my SEO is bad\" or \"help with SEO\" — start with an audit. For building pages at scale to target keywords, see programmatic-seo. For adding structured data, see schema. For AI search optimization, see ai-seo."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "signup",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/signup/signup.md",
+      "description": "When the user wants to optimize signup, registration, account creation, or trial activation flows. Also use when the user mentions \"signup conversions,\" \"registration friction,\" \"signup form optimization,\" \"free trial signup,\" \"reduce signup dropoff,\" \"account creation flow,\" \"people aren't signing up,\" \"signup abandonment,\" \"trial conversion rate,\" \"nobody completes registration,\" \"too many steps to sign up,\" or \"simplify our signup.\" Use this whenever the user has a signup or registration flow that isn't performing. For post-signup onboarding, see onboarding. For lead capture forms (not account creation), see cro."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "site-architecture",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/site-architecture/site-architecture.md",
+      "description": "When the user wants to plan, map, or restructure their website's page hierarchy, navigation, URL structure, or internal linking. Also use when the user mentions \"sitemap,\" \"site map,\" \"visual sitemap,\" \"site structure,\" \"page hierarchy,\" \"information architecture,\" \"IA,\" \"navigation design,\" \"URL structure,\" \"breadcrumbs,\" \"internal linking strategy,\" \"website planning,\" \"what pages do I need,\" \"how should I organize my site,\" or \"site navigation.\" Use this whenever someone is planning what pages a website should have and how they connect. NOT for XML sitemaps (that's technical SEO — see seo-audit). For SEO audits, see seo-audit. For structured data, see schema."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "sms",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/sms/sms.md",
+      "description": "When the user wants to plan, build, or optimize SMS or MMS marketing — including welcome flows, abandoned cart texts, post-purchase, win-back, promotional sends, or transactional/auth SMS. Also use when the user mentions \"SMS marketing,\" \"text message campaigns,\" \"SMS sequence,\" \"SMS automation,\" \"abandoned cart text,\" \"post-purchase SMS,\" \"Klaviyo SMS,\" \"Postscript,\" \"Attentive,\" \"Twilio,\" \"A2P 10DLC,\" \"TCPA,\" \"SMS compliance,\" \"short code,\" \"toll-free SMS,\" \"MMS campaign,\" \"should I do SMS,\" or \"SMS vs email.\" For email sequences, see emails. For SMS copy framing, see copywriting. For opt-in popups that capture phone numbers, see popups."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "social",
+      "domains": [
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/corey-mode/playbooks/social/social.md",
+      "description": "When the user wants help creating, scheduling, or optimizing social media content for LinkedIn, Twitter/X, Instagram, TikTok, Facebook, or other platforms, or wants to do social listening and engagement triage. Also use when the user mentions 'LinkedIn post,' 'Twitter thread,' 'social media,' 'content calendar,' 'social scheduling,' 'engagement,' 'viral content,' 'what should I post,' 'repurpose this content,' 'tweet ideas,' 'LinkedIn carousel,' 'social media strategy,' 'grow my following,' 'TikTok video,' 'Reels,' 'Shorts,' 'video script,' 'video hook,' 'short-form video,' 'create a reel,' 'social listening,' 'brand mentions,' 'competitor monitoring,' 'top posts to comment on,' 'find people asking for,' 'carousel,' 'slide-by-slide,' or 'document post.' Use this for social media content creation, repurposing, scheduling, short-form video scripting, and social listening. For broader content strategy, see content-strategy. For paid ads, see ad-creative. For earned media, see public-relations."
+    },
+    {
+      "skill": "skills:corey-mode",
+      "procedure": "video",
+      "domains": [
+        "operations",
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "marketing video"
+      ],
+      "source": "skills/corey-mode/playbooks/video/video.md",
+      "description": "When the user wants to create, generate, or produce video content using AI tools or programmatic frameworks. Also use when the user mentions 'video production,' 'AI video,' 'Remotion,' 'Hyperframes,' 'HeyGen,' 'Synthesia,' 'Veo,' 'Sora,' 'Runway,' 'Kling,' 'Seedance,' 'Hailuo,' 'MiniMax,' 'Pika,' 'Hunyuan,' 'Wan,' 'video generation,' 'AI avatar,' 'talking head video,' 'programmatic video,' 'video template,' 'explainer video,' 'product demo video,' 'video pipeline,' 'copy this edit,' 'match this video style,' 'reverse-engineer this video,' 'edit like this reference,' or 'make me a video.' Use this for video creation, generation, and production workflows. For video content strategy and what to post, see social. For paid video ad creative, see ad-creative."
+    },
+    {
+      "skill": "skills:correct",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "implementation",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "prevent recurring mistakes",
+        "repository guardrails"
+      ],
+      "source": "skills/correct/SKILL.md",
+      "description": "Use only when explicitly invoked as `correct`."
+    },
+    {
+      "skill": "skills:council",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "review",
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [
+        "Delegate"
+      ],
+      "aliases": [
+        "review panel",
+        "multi-model feedback"
+      ],
+      "source": "skills/council/SKILL.md",
+      "description": "Use only when explicitly invoked as `council`."
+    },
+    {
+      "skill": "skills:create-formal-verification-skill",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "formal methods",
+        "model checking",
+        "formal verification setup"
+      ],
+      "source": "skills/create-formal-verification-skill/SKILL.md",
+      "description": "Use only when explicitly invoked as `create-formal-verification-skill`."
+    },
+    {
+      "skill": "skills:create-verification-skill",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [
+        "Verification skill"
+      ],
+      "uses": [],
+      "aliases": [
+        "verification setup",
+        "feature map",
+        "verify an app"
+      ],
+      "source": "skills/create-verification-skill/SKILL.md",
+      "description": "Use only when explicitly invoked as `create-verification-skill`."
+    },
+    {
+      "skill": "skills:diagnose",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "verification",
+        "implementation"
+      ],
+      "defines": [
+        "Verification run"
+      ],
+      "uses": [
+        "Verification skill"
+      ],
+      "aliases": [
+        "debugging",
+        "repro parity",
+        "root cause",
+        "diagnostic"
+      ],
+      "source": "skills/diagnose/SKILL.md",
+      "description": "Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a project’s verification run fails, or to check a claimed cause, repro, or fix."
+    },
+    {
+      "skill": "skills:dsf-loop",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [
+        "Review verdict"
+      ],
+      "aliases": [
+        "DeepSeek reviewer"
+      ],
+      "source": "skills/dsf-loop/SKILL.md",
+      "description": "Use when the user says 'dsf loop', 'deepseek loop', or 'better call deepseek'."
+    },
+    {
+      "skill": "skills:feel-me",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "framing"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "goal alignment",
+        "acceptance criteria",
+        "clarifier le mandat"
+      ],
+      "source": "skills/feel-me/SKILL.md",
+      "description": "Use when explicitly invoked as `feel me`, `same page`, or `same foot`, or when the user says they want to be on the same page or aligned with the agent."
+    },
+    {
+      "skill": "skills:figure-it-out",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "framing",
+        "planning",
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [
+        "Decision log"
+      ],
+      "aliases": [
+        "migration plan",
+        "workflow design"
+      ],
+      "source": "skills/figure-it-out/SKILL.md",
+      "description": "Use when the user invokes `figure-it-out`, for a large migration or cross-cutting effort, for work a human will review after stepping away, or when no narrower playbook fits."
+    },
+    {
+      "skill": "skills:file-pr",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "open pull request",
+        "ready for review",
+        "PR description"
+      ],
+      "source": "skills/file-pr/SKILL.md",
+      "description": "Use to file, open, create or update a PR, write its title or description, or check identity before a GitHub push."
+    },
+    {
+      "skill": "skills:firecrawl",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "web scraping",
+        "site crawl"
+      ],
+      "source": "skills/firecrawl/SKILL.md",
+      "description": "Use when `search-online` reaches level 3, or to search, scrape, map, or crawl the web with the `firecrawl` CLI."
+    },
+    {
+      "skill": "skills:frontend-design",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "UI design",
+        "typography"
+      ],
+      "source": "skills/frontend-design/SKILL.md",
+      "description": "Use when choosing the visual direction, typography, or aesthetic of a new or reshaped UI. Use `impeccable` to critique or polish an existing interface."
+    },
+    {
+      "skill": "skills:full-send",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "delivery",
+        "verification",
+        "review"
+      ],
+      "defines": [
+        "full send",
+        "Merge-ready"
+      ],
+      "uses": [
+        "Proof",
+        "Signoff"
+      ],
+      "aliases": [
+        "delivery mode",
+        "merge gate",
+        "autonomous merge",
+        "fusion automatique",
+        "author proof"
+      ],
+      "source": "skills/full-send/SKILL.md",
+      "description": "Use only when explicitly invoked as `full send`."
+    },
+    {
+      "skill": "skills:full-stop",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "delivery",
+        "verification",
+        "review"
+      ],
+      "defines": [
+        "full stop"
+      ],
+      "uses": [
+        "Merge-ready",
+        "Proof"
+      ],
+      "aliases": [
+        "delivery mode",
+        "manual merge",
+        "sans fusion"
+      ],
+      "source": "skills/full-stop/SKILL.md",
+      "description": "Use only when explicitly invoked as `full stop`."
+    },
+    {
+      "skill": "skills:gh-stack",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "delivery",
+        "coordination"
+      ],
+      "defines": [
+        "Stack"
+      ],
+      "uses": [],
+      "aliases": [
+        "dependent PRs",
+        "stacked pull requests"
+      ],
+      "source": "skills/gh-stack/SKILL.md",
+      "description": "Use for stacked or dependent PRs, splitting work into reviewable branches, any `gh stack` command, or when a stack is checked out."
+    },
+    {
+      "skill": "skills:git-local",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "opensrc",
+        "repository cache"
+      ],
+      "source": "skills/git-local/SKILL.md",
+      "description": "Use instead of `git clone` when a request gives a GitHub URL or `owner/repo`, or when a task needs the code of an external GitHub repository."
+    },
+    {
+      "skill": "skills:graphviz",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "DOT diagrams"
+      ],
+      "source": "skills/graphviz/SKILL.md",
+      "description": "Use when drawing, editing, or rendering a Graphviz or `dot` diagram, or a statechart when the request names no other tool."
+    },
+    {
+      "skill": "skills:grill-for-unknowns",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "framing",
+        "planning"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "implementation risks",
+        "unknowns"
+      ],
+      "source": "skills/grill-for-unknowns/SKILL.md",
+      "description": "Use when a complex implementation plan has material unknowns that require evidence from source or authoritative documentation before implementation. Do not use for ordinary idea stress tests or work with settled acceptance criteria."
+    },
+    {
+      "skill": "skills:grilling",
+      "procedure": "",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "framing"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "stress-test a plan",
+        "entretien"
+      ],
+      "source": "skills/grilling/SKILL.md",
+      "description": "Use when the user wants to stress-test a plan, decision, or idea through an interview or says `grill me`."
+    },
+    {
+      "skill": "skills:grooming-mode",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning"
+      ],
+      "defines": [
+        "Backlog",
+        "groom:Epic",
+        "Milestone",
+        "Rank",
+        "Story",
+        "Sub-task",
+        "groom:Ready"
+      ],
+      "uses": [],
+      "aliases": [
+        "grooming mode",
+        "backlog refinement",
+        "Definition of Ready",
+        "ready issue",
+        "planification",
+        "user approval",
+        "approbation"
+      ],
+      "source": "skills/grooming-mode/SKILL.md",
+      "description": "Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/01-project.md` plans with `rolling-wave-planning` instead."
+    },
+    {
+      "skill": "skills:grooming-mode",
+      "procedure": "epic",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning"
+      ],
+      "defines": [],
+      "uses": [
+        "Backlog",
+        "groom:Epic",
+        "Story",
+        "Rank"
+      ],
+      "aliases": [
+        "group issues"
+      ],
+      "source": "skills/grooming-mode/playbooks/epic.md",
+      "description": "CU1: before one final approval, verify backlog issues, then assemble and refine Epics and, when useful, a Milestone."
+    },
+    {
+      "skill": "skills:grooming-mode",
+      "procedure": "milestone",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning"
+      ],
+      "defines": [],
+      "uses": [
+        "groom:Epic",
+        "Milestone",
+        "Rank"
+      ],
+      "aliases": [
+        "jalon"
+      ],
+      "source": "skills/grooming-mode/playbooks/milestone.md",
+      "description": "CU2: assemble and refine eligible Epics into a Milestone that has its own checkable outcome, then deliver one combined proposal."
+    },
+    {
+      "skill": "skills:grooming-mode",
+      "procedure": "refine",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning"
+      ],
+      "defines": [],
+      "uses": [
+        "groom:Ready",
+        "Story",
+        "groom:Epic",
+        "Milestone"
+      ],
+      "aliases": [
+        "refine issues"
+      ],
+      "source": "skills/grooming-mode/playbooks/refine.md",
+      "description": "CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps returned by Brigade."
+    },
+    {
+      "skill": "skills:handoff",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "transfer context",
+        "passer le relais"
+      ],
+      "source": "skills/handoff/SKILL.md",
+      "description": "Use when the user asks to prepare a handoff for another agent."
+    },
+    {
+      "skill": "skills:headless",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination",
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "CLI agents",
+        "scripted review"
+      ],
+      "source": "skills/headless/SKILL.md",
+      "description": "Use when running `codex exec`, Claude Code, Grok, OpenCode, or Pi headlessly, including a scripted review. `headless` may arrive dictated as `endless` or `adless`."
+    },
+    {
+      "skill": "skills:how",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "framing",
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "code walkthrough",
+        "expliquer le code"
+      ],
+      "source": "skills/how/SKILL.md",
+      "description": "Use for questions about how code works, code walkthroughs before changes, or questions about placement, ownership, and layering. Use `why` for design motivation."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "html mode",
+        "HTML presentation",
+        "interactive document"
+      ],
+      "source": "skills/html-mode/SKILL.md",
+      "description": "Use for standalone HTML artifacts or HTML presentations, including shorthand such as 'plan; html'. Exclude ordinary application code changes."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "artifact",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/html-mode/playbooks/artifact.md",
+      "description": "Build a standalone HTML report, explainer, landing page, tool, or data story without a narrower playbook."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "diagram",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/html-mode/playbooks/diagram.md",
+      "description": "Choose the diagram that best shows how components, events, states, or concepts relate, then draw it in an HTML page."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "graphviz",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/html-mode/playbooks/graphviz.md",
+      "description": "Draw a Graphviz lane diagram and show it in an HTML page."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "interactive-page",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/html-mode/playbooks/interactive-page.md",
+      "description": "Build pages readers move through, such as guided reading pages from documents or journeys with maps that follow reading."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "mermaid",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/html-mode/playbooks/mermaid.md",
+      "description": "Draw a Mermaid diagram whose source must also render on GitHub or Obsidian, and show it in an HTML page."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "pele",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/html-mode/playbooks/pele.md",
+      "description": "Draw a diagram in Mermaid syntax with pele and show it in an HTML page."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "plan",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "planning"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "visual plan"
+      ],
+      "source": "skills/html-mode/playbooks/plan.md",
+      "description": "Turn a work plan into an HTML document that shows its commitments, order, owners, dependencies, and risks."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "prototype",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "framing",
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "HTML mockup",
+        "maquette"
+      ],
+      "source": "skills/html-mode/playbooks/prototype.md",
+      "description": "Build a polished HTML mockup or a working prototype of a bounded product flow."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "slides",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/html-mode/playbooks/slides.md",
+      "description": "Build an HTML slide deck with reveal.js that tells one story a screen at a time."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "statechart",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "architecture",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "interactive state machine"
+      ],
+      "source": "skills/html-mode/playbooks/statechart.md",
+      "description": "Draw a statechart that TLC checks, and show it in an HTML page with the rules that break."
+    },
+    {
+      "skill": "skills:html-mode",
+      "procedure": "wireframe",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "framing"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "low fidelity mockup"
+      ],
+      "source": "skills/html-mode/playbooks/wireframe.md",
+      "description": "Sketch low-fidelity HTML wireframes that test content, navigation, and layout before visual design."
+    },
+    {
+      "skill": "skills:html-publish",
+      "procedure": "",
+      "domains": [
+        "knowledge",
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "publish HTML",
+        "page recovery"
+      ],
+      "source": "skills/html-publish/SKILL.md",
+      "description": "Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service. Use html-mode for artifact design and browser review."
+    },
+    {
+      "skill": "skills:i18n",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture",
+        "implementation",
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "localization",
+        "internationalisation"
+      ],
+      "source": "skills/i18n/SKILL.md",
+      "description": "Use when designing, reviewing, or implementing internationalization (i18n), localization (l10n), BCP 47 locale tags, regional variants such as fr-CA vs fr-FR, language rollout priorities, message schemas, or language selectors."
+    },
+    {
+      "skill": "skills:image-creator",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "image editing",
+        "animated GIF"
+      ],
+      "source": "skills/image-creator/SKILL.md",
+      "description": "Use when generating or editing images or animated GIFs from the terminal with OpenAI GPT Image (default), or through Antigravity and Nano Banana, including requests that name Flare, Sunburst, a quality level, or the API."
+    },
+    {
+      "skill": "skills:interrogate",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "review",
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "adversarial review",
+        "design challenge"
+      ],
+      "source": "skills/interrogate/SKILL.md",
+      "description": "Use when the user asks for an adversarial or multi-model review, wants code or a plan stress-tested, or asks to uncover blind spots."
+    },
+    {
+      "skill": "skills:label-for-issues",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning",
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "issue triage",
+        "GitHub labels",
+        "dependencies",
+        "étiquettes"
+      ],
+      "source": "skills/label-for-issues/SKILL.md",
+      "description": "Use when triaging GitHub issues, managing issue labels or decision comments, creating issues or PRs, or starting work on an issue."
+    },
+    {
+      "skill": "skills:leaving-pr-comments",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review",
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "GitHub comments",
+        "review feedback"
+      ],
+      "source": "skills/leaving-pr-comments/SKILL.md",
+      "description": "Use whenever leaving comments on GitHub."
+    },
+    {
+      "skill": "skills:maintain-verification-skill",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "catalog"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [],
+      "uses": [
+        "Verification skill"
+      ],
+      "aliases": [
+        "verification maintenance",
+        "audit feature coverage",
+        "mise à jour des vérifications"
+      ],
+      "source": "skills/maintain-verification-skill/SKILL.md",
+      "description": "Use when the user invokes `maintain-verification-skill` or asks to audit a project's existing verification skill."
+    },
+    {
+      "skill": "skills:make-bot-ui",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "agent interface",
+        "webhook"
+      ],
+      "source": "skills/make-bot-ui/SKILL.md",
+      "description": "Use when building a custom UI that starts agent tasks through a webhook or local runner."
+    },
+    {
+      "skill": "skills:matt-mode",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "framing",
+        "planning"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "matt mode",
+        "Matt handoff",
+        "PStack handoff",
+        "handoff to Poteto",
+        "implementation planning",
+        "planification"
+      ],
+      "source": "authoring/matt/matt-mode/SKILL.md#choose-the-order",
+      "description": "Use only when explicitly invoked as `matt-mode`."
+    },
+    {
+      "skill": "skills:matt-mode",
+      "procedure": "codebase-design",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "deep modules",
+        "module seams"
+      ],
+      "source": "skills/matt-mode/playbooks/codebase-design/codebase-design.md",
+      "description": "Shared vocabulary for designing deep modules. Use when the user wants to design or improve a module's interface, find deepening opportunities, decide where a seam goes, make code more testable or AI-navigable, or when another skill needs the deep-module vocabulary."
+    },
+    {
+      "skill": "skills:matt-mode",
+      "procedure": "domain-modeling",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "framing",
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "domain vocabulary",
+        "modèle de domaine"
+      ],
+      "source": "skills/matt-mode/playbooks/domain-modeling/domain-modeling.md",
+      "description": "Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a CONTEXT.md, or recording or editing an ADR."
+    },
+    {
+      "skill": "skills:matt-mode",
+      "procedure": "grill-me",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "framing"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "design interview"
+      ],
+      "source": "skills/matt-mode/playbooks/grill-me/grill-me.md",
+      "description": "A relentless interview to sharpen a plan or design."
+    },
+    {
+      "skill": "skills:matt-mode",
+      "procedure": "grill-with-docs",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "framing",
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "ADR",
+        "record decisions"
+      ],
+      "source": "skills/matt-mode/playbooks/grill-with-docs/grill-with-docs.md",
+      "description": "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go."
+    },
+    {
+      "skill": "skills:matt-mode",
+      "procedure": "to-spec",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "specification",
+        "user stories",
+        "test strategy"
+      ],
+      "source": "skills/matt-mode/playbooks/to-spec/to-spec.md",
+      "description": "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed."
+    },
+    {
+      "skill": "skills:matt-mode",
+      "procedure": "to-tickets",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "vertical slices",
+        "blocking dependencies"
+      ],
+      "source": "skills/matt-mode/playbooks/to-tickets/to-tickets.md",
+      "description": "Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker)."
+    },
+    {
+      "skill": "skills:matt-mode",
+      "procedure": "wayfinder",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "framing",
+        "planning"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "decision map",
+        "multi-session planning"
+      ],
+      "source": "skills/matt-mode/playbooks/wayfinder/wayfinder.md",
+      "description": "Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time until the way to the destination is clear."
+    },
+    {
+      "skill": "skills:mermaid",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "Markdown diagrams"
+      ],
+      "source": "skills/mermaid/SKILL.md",
+      "description": "Use when choosing, creating, editing, or validating Mermaid diagrams to explain concepts, systems, processes, or data."
+    },
+    {
+      "skill": "skills:modernize",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "rebase old PR",
+        "refresh branch"
+      ],
+      "source": "skills/modernize/SKILL.md",
+      "description": "Use when asked to rebase or modernize an old PR."
+    },
+    {
+      "skill": "skills:no-comments",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "source comments",
+        "comment audit"
+      ],
+      "source": "skills/no-comments/SKILL.md",
+      "description": "Use only when explicitly invoked as `no-comments`, including `No comments` as an instruction."
+    },
+    {
+      "skill": "skills:oem",
+      "procedure": "",
+      "domains": [
+        "agents"
+      ],
+      "facets": [],
+      "defines": [
+        "Procedure",
+        "core:Reference",
+        "Skill call",
+        "Signoff"
+      ],
+      "uses": [
+        "full stop",
+        "full send"
+      ],
+      "aliases": [
+        "session defaults",
+        "agent setup"
+      ],
+      "source": "skills/oem/SKILL.md",
+      "description": "Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead."
+    },
+    {
+      "skill": "skills:pele",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "Mermaid rendering"
+      ],
+      "source": "skills/pele/SKILL.md",
+      "description": "Use when a request names pele or pele.run, or a project depends on the `pele` npm package: writing, rendering, or theming its diagrams, or calling its API."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "coordination"
+      ],
+      "defines": [
+        "core:Brief",
+        "Worker",
+        "Worktree"
+      ],
+      "uses": [
+        "Verification skill",
+        "Stack",
+        "Decision log"
+      ],
+      "aliases": [
+        "poteto mode",
+        "worker brief",
+        "mandat",
+        "delegation",
+        "Matt handoff",
+        "independent verification"
+      ],
+      "source": "authoring/poteto/poteto-mode/references/agent-runtime.md#delegate",
+      "description": "Use only when explicitly invoked as `poteto` or `poteto-mode`."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "authoring-a-skill",
+      "domains": [
+        "agents",
+        "catalog"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "skill authoring",
+        "skill maintenance"
+      ],
+      "source": "skills/poteto-mode/playbooks/authoring-a-skill.md",
+      "description": "Write or edit a skill's SKILL.md and supporting files."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "autonomous-run",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "coordination",
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [
+        "Decision log"
+      ],
+      "aliases": [
+        "autonomous execution"
+      ],
+      "source": "skills/poteto-mode/playbooks/autonomous-run.md",
+      "description": "Drive one long task to completion without stopping, until a stated exit condition holds."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "autopilot-full",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "coordination",
+        "verification",
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [
+        "Proof",
+        "Merge-ready"
+      ],
+      "aliases": [
+        "independent PR queue",
+        "ready for review"
+      ],
+      "source": "skills/poteto-mode/playbooks/autopilot-full.md",
+      "description": "Run a queue of independent PRs to merged with full autonomy, one owner per PR and each merge verified first."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "autopilot-stack",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "coordination",
+        "verification",
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [
+        "Stack",
+        "Proof"
+      ],
+      "aliases": [
+        "stack handoff",
+        "ready for review"
+      ],
+      "source": "skills/poteto-mode/playbooks/autopilot-stack.md",
+      "description": "Build and verify a queue of changes autonomously, then hand over one reviewed stack for the operator to land."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "babysit",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "review",
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [
+        "Stack",
+        "Merge-ready"
+      ],
+      "aliases": [
+        "resolve review threads",
+        "PR conflicts"
+      ],
+      "source": "skills/poteto-mode/playbooks/babysit.md",
+      "description": "Drive a PR or a stack to merge-ready by resolving conflicts, review threads, and CI."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "bug-fix",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "reproduce a defect",
+        "corriger un bogue"
+      ],
+      "source": "skills/poteto-mode/playbooks/bug-fix.md",
+      "description": "Diagnose and fix a reported defect with runtime evidence."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "eval",
+      "domains": [
+        "catalog",
+        "agents"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "prompt evaluation",
+        "skill regression"
+      ],
+      "source": "skills/poteto-mode/playbooks/eval.md",
+      "description": "Test how a skill, structure, or prompt change affects agent behavior before promoting it."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "feature",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture",
+        "implementation",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "data shape",
+        "build a feature"
+      ],
+      "source": "skills/poteto-mode/playbooks/feature.md",
+      "description": "Build new or changed behavior, starting from a named data shape."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "hillclimb",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "metric optimization",
+        "benchmark"
+      ],
+      "source": "skills/poteto-mode/playbooks/hillclimb.md",
+      "description": "Improve one metric toward a target through measured hypotheses, a decision log, and one commit per accepted win."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "investigation",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "framing"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "read-only research",
+        "code archaeology"
+      ],
+      "source": "skills/poteto-mode/playbooks/investigation.md",
+      "description": "Answer a read-only question about how code works, why it was built that way, or which option to pick, with cited evidence."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "multi-phase-plan",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning"
+      ],
+      "defines": [],
+      "uses": [
+        "Stack"
+      ],
+      "aliases": [
+        "phased rollout",
+        "planification"
+      ],
+      "source": "skills/poteto-mode/playbooks/multi-phase-plan.md",
+      "description": "Write the plan for work that spans several phases or stacked PRs, as a checklist an owner runs box by box."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "pause-safely",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "checkpoint",
+        "suspend work"
+      ],
+      "source": "skills/poteto-mode/playbooks/pause-safely.md",
+      "description": "Suspend in-flight work at a safe boundary, with a checkpoint another session can resume from."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "perf-issue",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "performance regression",
+        "latence"
+      ],
+      "source": "skills/poteto-mode/playbooks/perf-issue.md",
+      "description": "Trace a measured slowness and improve it against a baseline."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "prototype",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "framing",
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "design experiment",
+        "throwaway prototype"
+      ],
+      "source": "skills/poteto-mode/playbooks/prototype.md",
+      "description": "Build a throwaway sketch to settle a design or behavior question by observing it."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "refactoring",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture",
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "preserve behavior",
+        "restructurer le code"
+      ],
+      "source": "skills/poteto-mode/playbooks/refactoring.md",
+      "description": "Restructure code without changing its behavior, such as a rename, extraction, or move."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "runtime-forensics",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "memory leak",
+        "CPU spin"
+      ],
+      "source": "skills/poteto-mode/playbooks/runtime-forensics.md",
+      "description": "Diagnose a runtime symptom such as a leak, idle CPU spin, or glitch from live instrumentation."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "session-pickup",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "resume work",
+        "reprendre une session"
+      ],
+      "source": "skills/poteto-mode/playbooks/session-pickup.md",
+      "description": "Resume or take over another agent's in-flight work from a transcript, a cloud-agent URL, or a pushed branch."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "shipping",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "verification",
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [
+        "Stack"
+      ],
+      "aliases": [
+        "land a stack",
+        "independent verification"
+      ],
+      "source": "skills/poteto-mode/playbooks/shipping.md",
+      "description": "Independently verify each PR of a green stack, then land the verified run from the bottom."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "trace-forensics",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "profile analysis",
+        "profilage"
+      ],
+      "source": "skills/poteto-mode/playbooks/trace-forensics.md",
+      "description": "Diagnose a captured profiling artifact such as a CPU profile, trace, or heap snapshot."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "visual-parity",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "pixel comparison",
+        "UI migration"
+      ],
+      "source": "skills/poteto-mode/playbooks/visual-parity.md",
+      "description": "Make two UI implementations match pixel for pixel, or migrate a styling system without visual change."
+    },
+    {
+      "skill": "skills:poteto-mode",
+      "procedure": "worktree-cleanup",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [
+        "Worktree"
+      ],
+      "aliases": [
+        "prune checkouts",
+        "disk cleanup"
+      ],
+      "source": "skills/poteto-mode/playbooks/worktree-cleanup.md",
+      "description": "Reclaim disk space by pruning merged or abandoned git worktrees and stale iOS simulators."
+    },
+    {
+      "skill": "skills:principle-prove-it-works",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "solo verification",
+        "vérification en solo",
+        "self-check",
+        "empirical evidence",
+        "verify a claim"
+      ],
+      "source": "skills/principle-prove-it-works/SKILL.md",
+      "description": "Use before declaring done, before acting on a claim or hypothesis, or when asked to prove something empirically."
+    },
+    {
+      "skill": "skills:qa-loop",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "qa",
+        "verification"
+      ],
+      "defines": [
+        "Check",
+        "Code review",
+        "Demo",
+        "Proof",
+        "QA",
+        "UAT",
+        "QA agent",
+        "Finding",
+        "qa:Verdict",
+        "Scenario",
+        "QA map",
+        "Regression graph"
+      ],
+      "uses": [],
+      "aliases": [
+        "functional review",
+        "acceptance testing",
+        "QA finale",
+        "QA intermédiaire",
+        "assurance qualité",
+        "test fonctionnel",
+        "author proof"
+      ],
+      "source": "skills/qa-loop/SKILL.md",
+      "description": "Use when the user says 'qa loop', asks for QA or a functional review of a running app, or when another skill hands over a change or a wave for QA."
+    },
+    {
+      "skill": "skills:recall",
+      "procedure": "",
+      "domains": [
+        "agents"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "working context",
+        "recent sessions"
+      ],
+      "source": "skills/recall/SKILL.md",
+      "description": "Use only when explicitly invoked as `recall`."
+    },
+    {
+      "skill": "skills:reflect",
+      "procedure": "",
+      "domains": [
+        "catalog",
+        "agents"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "skill maintenance",
+        "session lessons"
+      ],
+      "source": "skills/reflect/SKILL.md",
+      "description": "Use only when explicitly invoked as `reflect`."
+    },
+    {
+      "skill": "skills:reframe",
+      "procedure": "",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "framing"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "problem vocabulary",
+        "reformuler le problème"
+      ],
+      "source": "skills/reframe/SKILL.md",
+      "description": "Use only when explicitly invoked as `reframe`. Find the terms for a problem and rewrite the request before implementation."
+    },
+    {
+      "skill": "skills:review-loop",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "review"
+      ],
+      "defines": [
+        "Review verdict"
+      ],
+      "uses": [
+        "Code review",
+        "Finding"
+      ],
+      "aliases": [
+        "independent review",
+        "approval",
+        "approbation",
+        "revue",
+        "APPROVE",
+        "CHANGES"
+      ],
+      "source": "skills/review-loop/SKILL.md",
+      "description": "Use when the user says 'review loop', 'deep review', or 'review-loop deep', or when codex-loop, cc-loop, ag-loop, or dsf-loop hands over its reviewer."
+    },
+    {
+      "skill": "skills:right-sized-architecture",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning",
+        "architecture"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "architecture section",
+        "build plan"
+      ],
+      "source": "skills/right-sized-architecture/SKILL.md",
+      "description": "Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size."
+    },
+    {
+      "skill": "skills:rolling-wave-planning",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "planning",
+        "coordination",
+        "qa"
+      ],
+      "defines": [
+        "Wave",
+        "plan:Epic",
+        "Task",
+        "Subtask",
+        "plan:Brief",
+        "plan:Ready",
+        "Graph batch",
+        "Demo task",
+        "QA task",
+        "Coordinator",
+        "Implementer"
+      ],
+      "uses": [
+        "QA",
+        "UAT",
+        "Check",
+        "Demo"
+      ],
+      "aliases": [
+        "planification",
+        "task brief",
+        "ready task",
+        "final epic QA",
+        "intermediate QA",
+        "QA finale",
+        "QA intermédiaire",
+        "single-task QA"
+      ],
+      "source": "skills/rolling-wave-planning/SKILL.md",
+      "description": "Use to create and maintain a rolling-wave plan, capture ideas, prepare waves, triage findings, report progress and sync plan/ to GitHub. In Nachos, Head Chef coordinates the plan. An agent working one task follows its brief instead."
+    },
+    {
+      "skill": "skills:rust",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "Cargo",
+        "crate setup"
+      ],
+      "source": "skills/rust/SKILL.md",
+      "description": "Use when writing, fixing, or reviewing Rust code, setting up a new Cargo crate or workspace, adding lints or a check recipe to an existing Rust project, or when a Clippy lint, a failing test, or a borrow-checker error tempts a shortcut."
+    },
+    {
+      "skill": "skills:schema-designer",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "architecture",
+        "implementation",
+        "verification"
+      ],
+      "defines": [
+        "Data model",
+        "Schema",
+        "Format",
+        "Contract",
+        "Schema validation",
+        "Migration",
+        "Practice ID"
+      ],
+      "uses": [],
+      "aliases": [
+        "structured data",
+        "data contract",
+        "schéma de données",
+        "format compatibility"
+      ],
+      "source": "authoring/andy/schema-designer/docs/glossary/01-taxonomy.md",
+      "description": "Use to design, review, change, or validate structured data: its data model, its format (JSON, JSON Lines, YAML, TOML, SQLite, Markdown frontmatter), and its schema. Covers files, API messages, CLI output, graphs, and databases."
+    },
+    {
+      "skill": "skills:search-online",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "web research",
+        "recherche en ligne"
+      ],
+      "source": "skills/search-online/SKILL.md",
+      "description": "Use for any web research or scout, including X or Twitter, or a request naming Tavily, Firecrawl, or Exa, even dictated as « ta vidéo », « Tavilly », « fire crawl » or « exact ». Not for local files or the codebase."
+    },
+    {
+      "skill": "skills:sharpen",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "clarify scope",
+        "expert methods"
+      ],
+      "source": "skills/sharpen/SKILL.md",
+      "description": "Use only when explicitly invoked as `sharpen`."
+    },
+    {
+      "skill": "skills:show-me-your-work",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "verification",
+        "review"
+      ],
+      "defines": [
+        "Decision log",
+        "Log review"
+      ],
+      "uses": [],
+      "aliases": [
+        "audit trail",
+        "journal des décisions"
+      ],
+      "source": "skills/show-me-your-work/SKILL.md",
+      "description": "Use when the user invokes `show-me-your-work`, for long-running, autonomous, or multi-phase work, or for work a human will review after stepping away."
+    },
+    {
+      "skill": "skills:statechart",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "architecture",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "state machine",
+        "TLC",
+        "automate à états"
+      ],
+      "source": "skills/statechart/SKILL.md",
+      "description": "Use only when explicitly invoked as `statechart`."
+    },
+    {
+      "skill": "skills:swarm",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [
+        "Worker",
+        "core:Brief"
+      ],
+      "aliases": [
+        "parallel coverage",
+        "fan out",
+        "orchestration des agents"
+      ],
+      "source": "skills/swarm/SKILL.md",
+      "description": "Use for /swarm, 'swarm this', or parallel coverage, races, gauntlets, and exploration."
+    },
+    {
+      "skill": "skills:t3-jobs",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "operations"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "recurring job",
+        "scheduled tasks",
+        "tâche récurrente"
+      ],
+      "source": "skills/t3-jobs/SKILL.md",
+      "description": "Use when Pascal asks to create, change or audit a recurring T3 Code job, including « créer une job », « modifier une job » or « mettre à jour une veille »."
+    },
+    {
+      "skill": "skills:t3-runtime",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination"
+      ],
+      "defines": [
+        "Thread",
+        "Delegate",
+        "Subagent"
+      ],
+      "uses": [],
+      "aliases": [
+        "T3 mechanics",
+        "delegate_task",
+        "orchestration des agents",
+        "sous-agent"
+      ],
+      "source": "authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism",
+      "description": "Use inside T3 Code before delegating, launching, naming, grouping, messaging or checking a thread, linking or watching a PR, scheduling, settling, or reading thread history."
+    },
+    {
+      "skill": "skills:takeover",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "coordination",
+        "delivery"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "inherit a branch",
+        "reprendre une PR"
+      ],
+      "source": "skills/takeover/SKILL.md",
+      "description": "Use when asked to take over a PR, branch, or agent thread."
+    },
+    {
+      "skill": "skills:tavily",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "web search"
+      ],
+      "source": "skills/tavily/SKILL.md",
+      "description": "Use when a request names Tavily, or when `search-online` reaches level 2."
+    },
+    {
+      "skill": "skills:tdd",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "test-driven development",
+        "red green refactor"
+      ],
+      "source": "skills/tdd/SKILL.md",
+      "description": "Use only when explicitly invoked as `tdd`."
+    },
+    {
+      "skill": "skills:teach",
+      "procedure": "",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "framing"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "guided explanation",
+        "apprendre"
+      ],
+      "source": "skills/teach/SKILL.md",
+      "description": "Use when the user asks to be taught, requests a guided technical explanation, or wants one account combining how something works with why it was designed that way."
+    },
+    {
+      "skill": "skills:technical-writing",
+      "procedure": "",
+      "domains": [
+        "knowledge",
+        "sdlc"
+      ],
+      "facets": [
+        "implementation",
+        "review"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "technical documentation",
+        "rédaction technique"
+      ],
+      "source": "skills/technical-writing/SKILL.md",
+      "description": "Use for /technical-writing or when writing or reviewing docs, RFCs, readmes, PR descriptions, or commit messages."
+    },
+    {
+      "skill": "skills:tool-call-delegation",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination"
+      ],
+      "defines": [
+        "Call batch"
+      ],
+      "uses": [
+        "Worker"
+      ],
+      "aliases": [
+        "delegate tools",
+        "offload context",
+        "délégation"
+      ],
+      "source": "skills/tool-call-delegation/SKILL.md",
+      "description": "Use to delegate tool calls, offload context-heavy or mechanical work to cheaper models, or execute an authorized routine PR merge."
+    },
+    {
+      "skill": "skills:transcript",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "audio transcription",
+        "transcrire"
+      ],
+      "source": "skills/transcript/SKILL.md",
+      "description": "Use when the user invokes `transcript`, asks to transcribe YouTube, Zoom, or local audio, or asks to refresh the YouTube cookies or login used by Transcript."
+    },
+    {
+      "skill": "skills:typescript-best-practices",
+      "procedure": "",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "architecture",
+        "implementation"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "type safety",
+        "domain types"
+      ],
+      "source": "skills/typescript-best-practices/SKILL.md",
+      "description": "Use when TypeScript work centers on type safety, domain modeling, narrowing, casts, or runtime boundaries. Use `coding-language` for general TypeScript implementation and tooling."
+    },
+    {
+      "skill": "skills:unslop",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "plain language",
+        "prose editing"
+      ],
+      "source": "skills/unslop/SKILL.md",
+      "description": "Use when communicating directly with the user or writing and editing documents."
+    },
+    {
+      "skill": "skills:verify-skills",
+      "procedure": "",
+      "domains": [
+        "catalog",
+        "sdlc"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [],
+      "uses": [
+        "Verification skill"
+      ],
+      "aliases": [
+        "catalog checks",
+        "installation checks",
+        "skill discovery"
+      ],
+      "source": "skills/verify-skills/SKILL.md",
+      "description": "Use when verifying `just compile-skills`, `just remote-skills`, `just install-skills`, or `just skills-discover` in the skills repository, such as after changing their scripts or adding, renaming, or moving a skill."
+    },
+    {
+      "skill": "skills:verify-transcript",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [],
+      "uses": [
+        "Verification skill"
+      ],
+      "aliases": [
+        "transcript CLI tests"
+      ],
+      "source": "skills/verify-transcript/SKILL.md",
+      "description": "Use when validating transcript CLI behavior, locating its verification features, or running the paid YouTube end-to-end check."
+    },
+    {
+      "skill": "skills:verify-video-archive",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "operations"
+      ],
+      "facets": [
+        "verification"
+      ],
+      "defines": [],
+      "uses": [
+        "Verification skill"
+      ],
+      "aliases": [
+        "video conversion tests",
+        "archive recovery"
+      ],
+      "source": "skills/verify-video-archive/SKILL.md",
+      "description": "Use when validating the macOS or Linux archive workflow reached by `just convert-video`, including real media, prerequisites, terminal progress, source safety, locking, and recovery."
+    },
+    {
+      "skill": "skills:why",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "knowledge"
+      ],
+      "facets": [
+        "framing"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "design rationale",
+        "regression history"
+      ],
+      "source": "skills/why/SKILL.md",
+      "description": "Use for questions about design rationale, the history of regressions or incidents, or the evidence behind thresholds and tradeoffs. Use `how` for runtime behavior. Do not use for plain commit or date lookups."
+    },
+    {
+      "skill": "skills:writing-for-agents",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "knowledge",
+        "catalog"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "skill authoring",
+        "agent instructions",
+        "AGENTS.md"
+      ],
+      "source": "skills/writing-for-agents/SKILL.md",
+      "description": "Use when creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, or another document agents read. Also use for skill evaluations."
+    }
+  ]
+}

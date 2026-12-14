@@ -37,6 +37,7 @@ ENTRIES = {
     "scripts/install_skills.py": "just install-skills",
     "scripts/release_check.py": "just release-check",
     "scripts/remote_skills.py": "just remote-skills",
+    "scripts/skill_navigation.py": "just skill-navigation",
     "scripts/replay_routing.py": "just replay-routing",
     "scripts/signoff.py": "just signoff",
     "scripts/sync.py": "just sync",

@@ -7,13 +7,13 @@ tags:
   - kind/wiki
   - status/open
 date_created: 2026-09-26
-date_updated: 2026-12-13
+date_updated: 2026-12-14
 ---
 
 # Docs
 
 > Content catalog. Read this first to find relevant pages
-> **Total pages:** 47 | **Last updated:** 2026-12-13
+> **Total pages:** 49 | **Last updated:** 2026-12-14
 
 `AGENTS.md` holds what every session needs. These pages hold procedures that only some tasks need, and the guide teaches readers who never open a terminal
 
@@ -59,3 +59,4 @@ date_updated: 2026-12-13
 | `references/script-conventions.md` | How to build a script that follows the output rule: flags, exit codes, how each kind of script adopts the contract, the cases to try, the shared code and tests, and the code kept for older machines |
 | `references/script-output.md` | The output rule: what a script answers in one JSON line, its keys, how agents and scripts read it, and why each choice was made |
 | `references/skill-count.md` | Generated count of skills per `authoring/` category and kind, to spot skills that appeared or vanished |
+| `skill-navigation/README.md` | Browse skills and playbook routes by task, alias and shared concept |

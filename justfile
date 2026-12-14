@@ -77,6 +77,12 @@ compile-skills *args:
 remote-skills *args:
     @uv run --quiet scripts/remote_skills.py "$@"
 
+# Build the skill and route index by intent
+[group('commands')]
+[no-exit-message]
+skill-navigation *args:
+    @uv run --quiet scripts/skill_navigation.py "$@"
+
 # Run any transcript command, such as `--help` or `doctor`
 [group('commands')]
 [no-exit-message]
