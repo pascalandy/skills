@@ -839,7 +839,7 @@ class Live(unittest.TestCase):
             git(self.root, "commit", "-qm", path)
             git(self.root, "push", "origin", "main")
 
-        advance("qa/report")
+        advance("src/0")
         receipt = dict(
             self.pr(4), verdict_key=verdict["result"]["key"], matches_evidence=True
         )
@@ -861,21 +861,61 @@ class Live(unittest.TestCase):
             events = ledger(rows)
             self.assertFalse(
                 covers_delivery(
-                    repo, g, "E01", events, git(self.root, "rev-parse", head + "^")
+                    repo, "E01", events, git(self.root, "rev-parse", head + "^")
                 )
             )
             tree = git(self.root, "rev-parse", head + "^{tree}")
             detached = git(self.root, "commit-tree", tree, "-p", head, "-m", "unmerged")
-            self.assertFalse(covers_delivery(repo, g, "E01", events, detached))
+            self.assertFalse(covers_delivery(repo, "E01", events, detached))
             g["epics"]["E01"]["next"]["task"] += 1
+            self.assertEqual(epic_closable(g, rows, "E01", repo), [])
+            g["project"].update(
+                source_sha256="b" * 64, qa="Later Wave", qa_environment="New lab"
+            )
             self.assertEqual(epic_closable(g, rows, "E01", repo), [])
             g["tasks"][qa]["scenarios"].append("New check")
             self.assertIn("independent final QA", epic_closable(g, rows, "E01", repo))
         advance("src/1")
         result = self.event("W01-DEMO", "chef", "resume", {"reason": "ready"})
-        self.assertEqual(
-            result["closure"]["E01"], ["independent final QA", "Full check"]
+        self.assertEqual(result["closure"]["E01"], [])
+
+    def test_passing_qa_survives_finding_triage(self):
+        from publication import encode
+
+        self.implemented()
+        qa = "E01-QA1"
+        self.assign(qa, "qa")
+        rev = git(self.root, "rev-parse", "HEAD")
+        report = self.event(
+            qa, "qa", "qa-finding", {"summary": "Intermittent fallback"}
+        )["result"]
+        key = report.pop("id")
+        self.event(
+            qa,
+            "qa",
+            "verdict",
+            {
+                "revision": rev,
+                "verdict": "accepted-with-findings",
+                "findings": [key],
+            },
         )
+        g = json.loads(self.graph.read_bytes())
+        g["epics"]["E01"]["next"]["finding"] += 1
+        g["project"]["next"]["decision"] += 1
+        g["decisions"].append(dict(g["decisions"][0], id="D002", targets=[key]))
+        g["reports"][key] = dict(report, decision="D002")
+        self.graph.write_bytes(encode(g))
+        self.cli("--prepare-project", self.graph, "--wave", "W01")
+        self.head = self.cli(
+            "--publish-project", self.graph, "--expected-head", self.head
+        )["head"]
+        pending = self.event(
+            "E01", "alice", "full", {"command": "just full", "revision": rev, "exit": 0}
+        )
+        self.assertIn(key + " finding", pending["closure"]["E01"])
+        done = self.event(key, "qa", "recheck", {"revision": rev, "passed": True})
+        self.assertEqual(done["closure"]["E01"], [])
 
     def test_f7_requires_new_fix_and_keeps_implemented_history(self):
         from copy import deepcopy
