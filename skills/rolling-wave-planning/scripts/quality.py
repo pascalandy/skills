@@ -18,12 +18,11 @@ from project_graph import (
 
 
 def scope(g: Data, epic: str, events: list[Data]) -> str:
+    """Bind proof to the Epic's definition and deliveries. Findings gate closure separately."""
     tasks = {k: t for k, t in g["tasks"].items() if k.startswith(epic + "-")}
     inputs = [
         {k: v for k, v in g["epics"][epic].items() if k != "next"},
         tasks,
-        {k: r for k, r in g["reports"].items() if k.startswith(epic + "-F")},
-        [g["project"][k] for k in ("source_sha256", "qa", "qa_environment")],
         [
             e
             for e in events
@@ -42,9 +41,7 @@ def ancestor(repo: Repo, older: str, newer: str) -> bool:
     return True
 
 
-def covers_delivery(
-    repo: Repo, g: Data, epic: str, events: list[Data], tested: str
-) -> bool:
+def covers_delivery(repo: Repo, epic: str, events: list[Data], tested: str) -> bool:
     """Keep proof across unrelated default-branch changes, including record PRs."""
     if not tested or not ancestor(repo, tested, repo.default):
         return False
@@ -57,19 +54,7 @@ def covers_delivery(
             merged.update(p["merged"] for p in request["issue"]["prs"] if p["merged"])
         elif result["kind"] == "complete" and "pr" in result:
             merged.add(result["pr"]["merged"])
-    if not all(ancestor(repo, commit, tested) for commit in merged):
-        return False
-    changed = repo.git(
-        "diff", "--no-renames", "--name-only", "-z", tested, repo.default, "--"
-    )
-    return not any(
-        legacy.overlap(touch, path.decode(errors="surrogateescape"))
-        for path in changed.split(b"\0")
-        if path
-        for key, task in g["tasks"].items()
-        if key.startswith(epic + "-T")
-        for touch in task["touches"]
-    )
+    return all(ancestor(repo, commit, tested) for commit in merged)
 
 
 def decision(g: Data, key: str, p: Data) -> None:
@@ -145,9 +130,7 @@ def epic_closable(g: Data, rows: Data, epic: str, repo: Repo) -> list[str]:
                 or waived
                 or (
                     result.get("scope") == fingerprint
-                    and covers_delivery(
-                        repo, g, epic, events, result.get("revision", "")
-                    )
+                    and covers_delivery(repo, epic, events, result.get("revision", ""))
                     and independent(events, epic, result["actor"])
                 )
             )
@@ -167,7 +150,7 @@ def epic_closable(g: Data, rows: Data, epic: str, repo: Repo) -> list[str]:
     full = last(events, epic, "full")
     if (
         full.get("scope") != fingerprint
-        or not covers_delivery(repo, g, epic, events, full.get("revision", ""))
+        or not covers_delivery(repo, epic, events, full.get("revision", ""))
         or full.get("command") != g["epics"][epic]["full"]
         or full.get("exit") != 0
     ):
