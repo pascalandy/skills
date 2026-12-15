@@ -70,7 +70,16 @@ If none can run, stop as blocked.
 
 ## 1. Subject
 
-State the goal and out-of-scope in 1-2 sentences.
+Use the first matching rule for the independent brief from `review-brief`.
+
+- If the caller supplies a complete reference, use that absolute path and full SHA-256 hash
+- If the caller supplies only part of the reference, ask for the missing value
+- If this conversation has one current reference for the same subject, reuse it
+- If several references could apply or a requested reference is missing, ask for the original path and hash
+- Otherwise, state the goal and exclusions in one or two sentences
+
+If the user changed the goal, scope or criteria of a saved brief, obtain a new version before review.
+Fixes alone keep the same brief.
 
 **Code change.** Run `git status --short`. Do not stash, discard, or include
 unrelated changes. Limit review to the change paths if they separate cleanly.
@@ -118,17 +127,16 @@ approval. Before replacing a failed run, cancel it if still active and
 verify it stopped. Retry the same brief once on a transient failure.
 If it still fails, report the blocker.
 
-For each Deep full review, add the entry's `focus` to the round 1 brief.
-Withhold prior verdicts and findings so the reviewer forms its own opinion.
+Withhold prior verdicts and findings from each independent full review.
+For each Deep full review, add the entry's `focus` to the round 1 instructions.
 Ask it to assess risks in scope for the focus even when rare.
 Reconcile its findings with the ledger yourself, keeping stable IDs for
 duplicates and checking unresolved items against the current subject.
 Silence on an earlier finding does not resolve it.
 
-If the caller supplies an independent `review-brief` for this subject,
-replace the goal and scope line below with it verbatim. Keep the subject
-block and round instructions. Its questions guide each full review.
-Rechecks stay targeted as in step 4.
+For a saved brief, follow [Verify the brief](references/verify-brief.md) for every round and retry.
+Keep the subject block and round instructions separate.
+Keep rechecks targeted as in step 4.
 
 Round 1 brief (T3 children get no history):
 

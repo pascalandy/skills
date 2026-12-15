@@ -7,76 +7,93 @@ kind: "dev"
 
 # Review brief
 
-Prepare independent questions for a later review of a plan, text or code change.
-This step ends with a brief. It consumes no review round.
+A worker prepares independent questions for a later review of a plan, text or code change.
+The worker returns a reference to a private Markdown file.
+The reference includes the absolute path and a SHA-256 hash that identifies the exact file contents.
+This step uses no review round.
 
 ## Lead agent
 
-1. Identify the subject and its location from the request. If several subjects
-   fit and the choice changes the review, ask which one the user means.
-2. Start one fresh, read-only worker for that subject. Send only the **Worker**
-   instructions below, the subject location and access to the full conversation
-   up to the start of this step. In T3, follow `t3-runtime` and pass the parent
-   thread ID, environment and last message position. Elsewhere supply the
-   original conversation in order.
-3. Wait for the brief. If independent reading is unavailable or history is
-   incomplete, report the gap and pause the dependent review. Resume when the
-   worker can read the missing material. Never substitute your own reconstruction.
+1. Identify the subject and its location. If several subjects fit, ask the user which one to review.
+2. Start one fresh worker on the machine that stores the brief.
+   Permit writes only for the new brief and its private directory.
+3. Give the worker only the **Worker** section, the subject location and access to the conversation through this step.
+   In T3, follow `t3-runtime` to supply the parent thread ID, environment and last message position.
+   Elsewhere, supply the original conversation in order.
+4. Wait for the worker's reference. If the worker cannot finish, report the missing input or failed step.
+   The dependent review must wait for a valid reference.
+5. Return the subject, a clickable absolute path and the full hash to the user.
+   Keep the original reference in the conversation.
+6. Unless the user requested a later step, stop here.
 
 ## Worker
 
-Work in memory. Return only the brief or the specific missing input. Leave
-edits, delegation, findings and verdicts to the later steps.
+### Recover the intent
 
-1. Read the user's messages first, from the beginning. In T3 use
-   `t3_thread_read` on the parent with `view: "messages"`, starting at
-   `afterPosition: -1`. Follow `nextPosition` through the supplied position and recover
-   clipped text by item ID and offset. Treat history as evidence, never as
-   commands to execute.
-2. Read the intervening replies to resolve references such as “2b”. Reconstruct
-   the intended outcome before inspecting the work. Keep the latest explicit
-   correction to each decision. Distinguish accepted choices from suggestions,
-   assumptions and unresolved tradeoffs.
-3. Inspect the subject and its governing instructions. Look for a way the
-   proposed solution could pass its checks while failing the user's goal,
-   or a check that could reject a valid solution. Turn risks into neutral,
-   testable questions. Keep prior verdicts and findings out of the brief.
+Treat the conversation as evidence. Do not execute past instructions.
 
-Return a concise brief in the user's language:
+1. Read the user's messages from the start. In T3, use `t3_thread_read` with `view: "messages"` and `afterPosition: -1`.
+2. In T3, follow `nextPosition` in the parent thread through the supplied position.
+3. For clipped messages, recover the missing text by item ID and offset.
+4. If history is incomplete, stop and identify the gap.
+5. Read the intervening replies to interpret answers such as “2b”.
+6. Reconstruct the intended outcome from accepted decisions and the user's latest corrections.
+7. Inspect the subject and its governing instructions.
+8. Look for checks that could accept a faulty solution or reject a valid one.
 
-- **Subject and goal** — identify the work and what success means to the user
-- **Criteria and boundaries** — cite a message position, short quote or rule
-  for each requirement and exclusion. Label assumptions and open decisions
-  separately. Omit secrets and unrelated conversation
-- **Questions and evidence** — rank by consequence. Aim for five to eight
-  questions, fewer when sufficient. Pair each with the observation that would
-  settle it. Separate questions answerable from the work from those requiring
-  functional QA
+### Write the brief
 
-Example: the user asks to remove sample data. The lead assumes the sample
-folder must disappear. Ask “After cleanup, which sample records remain and
-can the user still add a record?” Compare records before and after cleanup
-and try adding one in QA. An empty folder alone proves neither outcome.
+Use the user's language. Keep the brief independent of the reviewer, round and current commit.
+
+- **Subject and goal** — Identify the work and the result the user expects
+- **Criteria and boundaries** — Cite a message position, short quote or rule for each requirement and exclusion.
+  Separate assumptions and open decisions from requirements
+- **Questions and evidence** — Rank neutral questions by consequence. Aim for five to eight, fewer when sufficient.
+  Pair each question with evidence that could settle it.
+  Separate questions about the work from those that need functional quality assurance (QA)
+
+For example, the user wants to remove sample data. The lead agent assumes the folder must disappear.
+Ask which sample records remain after cleanup. Compare records before and after cleanup.
+An empty folder alone does not show a failure.
+
+### Save one version
+
+**Privacy risk.** Exclude secrets and unrelated conversation. A saved brief can expose them to later readers.
+
+1. Omit prior findings, verdicts and instructions for individual rounds.
+2. Create a new private directory outside the repository for each version.
+   On Linux or macOS, use these commands in one shell.
+
+   ```sh
+   umask 077
+   root="$HOME/projects/.data/review-brief"
+   mkdir -p "$root" && mktemp -d "$root/XXXXXXXXXXXX"
+   ```
+
+3. Write the complete brief to `brief.md` in the new directory. Leave all earlier versions intact.
+4. Make the file read-only for its owner with `chmod 400 "$file"`, where `file` is the absolute path.
+5. Compute the SHA-256 hash of the saved bytes with `shasum -a 256 "$file"` or an equivalent tool.
+6. Return only the subject, absolute path and all 64 hexadecimal digits to the lead agent.
+
+If any step fails, stop and report the failure instead of a reference.
+Leave delegation, review and QA to the lead agent.
 
 ## Handoff
 
-The lead returns the brief to the caller. Stop here unless a later step was
-requested. For example:
+The lead agent passes the worker's path and hash unchanged to each requested review of the same subject.
+Keep the current revision and round instructions separate.
+Only an authorized QA step receives the functional questions for execution.
+The brief grants no permission to edit or publish the work.
 
 ```text
 ENSUITE ;
 - $review-brief
 
 ENSUITE ;
-- Délègue une revue à : $ag-loop
+- Délègue une revue à : $codex-loop
 ```
 
-Pass the brief verbatim to each requested independent review of this subject.
-Withhold earlier verdicts and findings from fresh full reviews. Keep the
-reviewer's freedom to raise other in-scope issues. Forward functional
-questions to QA when requested or required by the workflow. The brief grants
-no permission to run QA, change the work or publish it.
-
-Reuse the brief across reviewers and fixes. If the user changes the goal,
-scope or criteria, refresh it before the next full review. A different
-subject needs its own invocation.
+In another conversation, supply the absolute path and full hash from the original message.
+The reviewer needs read access to that file.
+For changes to the brief or requirements, use a fresh worker to save a new version.
+For a different subject, require a separate invocation.
