@@ -118,7 +118,7 @@ All defaults are overridable via flags. See `references/distill/help.md` via `--
 ## Related Work
 
 - **`distill-prompt`** -- the prompt library route `distill` reads from
-- **`transcript`** -- separate YouTube and Zoom transcription workflow. YouTube uses bundled prompts; Zoom summaries use `synthese-rencontre` from `distill-prompt`
+- **`transcript`** transcribes YouTube, Zoom and local audio. YouTube uses bundled prompts. Zoom summaries use `synthese-rencontre` from `distill-prompt`
 
 ---
 
