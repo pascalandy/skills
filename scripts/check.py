@@ -332,6 +332,10 @@ CHECKS = [
         "skill_navigation",
         "scripts/skill_navigation.py",
         "scripts/remote_skills.py",
+        "docs/ontology",
+        "docs/marketing",
+        "authoring/andy/qa-loop/docs/glossary",
+        "authoring/andy/schema-designer/docs/glossary",
         "skills",
     ),
     repo_test(

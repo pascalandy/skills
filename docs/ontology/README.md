@@ -2,7 +2,9 @@
 
 The vocabulary, relations and actors of the software lifecycle that the skills of this repository share: delegation, planning, delivery and verification. It has five rungs, and each rung uses only the rungs below it. This ontology is in light mode, so 04 and 05 hold only their placeholder
 
-Read it before you name a lifecycle concept in a skill. An agent that runs a skill never loads this ontology: each term names, in `Note`, the skill that defines it, and that skill carries its own definition
+Read it before you name a lifecycle concept in a skill. An agent that runs a skill never loads this ontology: the linked procedures own the rules and permissions behind each term
+
+Use the [decision register](decisions.md) to compare meanings across procedures. The [marketing glossary](../marketing/README.md) covers audience, offer and conversion decisions shared by marketing routes.
 
 ## Rungs
 
@@ -22,6 +24,10 @@ The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy
 - QA `qa:`, supporting: the functional QA of `qa-loop`, defined in its glossary
 - Grooming `groom:`, supporting: the levels of a `grooming-mode` plan
 - GitHub `gh:`, generic: issues, sub-issues, labels, pull requests and review threads, as GitHub defines them
+- Authoring `doc:`, supporting. How procedures select sources and separate terminology from project decisions
+- Presentation `view:`, supporting. How the review question determines the artifact and evidence
+- Authoring → Shared lifecycle, conformist. A mode route selects a procedure. Its name alone conveys no authority
+- Presentation → Shared lifecycle, customer-supplier. A prototype can inform an implementation handoff. The implementation still needs its own authorization
 - QA → Shared lifecycle, conformist: the shared lifecycle uses Check, Code review, Proof, QA and UAT as the `qa-loop` glossary defines them
 - Wave plan → Brigade, customer-supplier: an implementation batch covers one epic or part of it, independently of graph batches. The demo has its own batch. A Cook can also have a record-only batch. Head Chef acts as Coordinator and owns plan changes. Epic Check is the closing Cook. The brigade calls the independent QA agent QA
 - Wave plan and Grooming, separate-ways: a project follows one of them, and a project with `plan/01-project.md` plans with `rolling-wave-planning`. A grooming Epic is close to a wave-plan Epic (`skos:closeMatch`); a grooming Sub-task is a GitHub sub-issue, and a wave-plan Subtask never is. `grooming-mode` uses no wave as a level
@@ -33,7 +39,7 @@ The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy
 - `Is not`: a neighbouring concept that is confused with this one
 - `Note`: the skill that defines the term for an agent at run time; its numbers and rules stay in that skill
 - `Why`: the reason for a terminology decision; do not undo it without that reason
-- Terms in bold in a relation are terms of 01-taxonomy.md
+- Terms in bold in a relation or actor entry are terms of 01-taxonomy.md
 - A skill imported from upstream, such as `matt-mode` or `poteto-mode`, keeps its words; translate them with `Avoid` instead of editing that skill
 - `tk`: an ambiguity left by an agent; `0o0o`: a flag left by a human
 - In each family, terms follow alphabetical order

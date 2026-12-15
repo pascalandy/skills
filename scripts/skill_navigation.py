@@ -134,6 +134,180 @@ def source_link(key: str, source: Any) -> str:
     return source
 
 
+GLOSSARIES = (
+    "docs/ontology",
+    "authoring/andy/qa-loop/docs/glossary",
+    "authoring/andy/schema-designer/docs/glossary",
+    "docs/marketing",
+)
+REGISTER = Path("docs/ontology/decisions.md")
+
+
+def semantic_error(source: str, reason: str) -> ScriptError:
+    return ScriptError(
+        f"{source}: {reason}. Check the source, definition and relation, then run just skill-navigation"
+    )
+
+
+def sections(path: Path):
+    """Yield entries with their section's bounded context, never a whole-file match."""
+    context = ""
+    for block in re.split(r"(?m)(?=^## |^- )", path.read_text(encoding="utf-8")):
+        title, _, body = block.partition("\n")
+        if title.startswith("## "):
+            match = re.search(r"\(([a-z0-9-]+:)\)$", title)
+            if not match:
+                raise semantic_error(str(path), f"missing context in {title}")
+            context = match[1]
+        elif title.startswith("- "):
+            yield context, title[2:], body
+
+
+def glossary() -> tuple[set[str], set[frozenset[str]]]:
+    names: set[str] = set()
+    actors: set[str] = set()
+    values: set[str] = set()
+    relations: set[frozenset[str]] = set()
+    actor_links: set[frozenset[str]] = set()
+    for directory in GLOSSARIES:
+        folder = ROOT / directory
+        local: set[str] = set()
+        for file, label in (("01-taxonomy.md", "Def"), ("03-actors.md", "Role")):
+            for context, title, body in sections(folder / file):
+                term = normalized(context + title.partition(": ")[0])
+                if term in names:
+                    raise semantic_error(directory, f"duplicate meaning {term}")
+                if not context or not re.search(
+                    rf"^  - {label}: \S.*\w", body, re.MULTILINE
+                ):
+                    raise semantic_error(directory, f"missing {label} for {term}")
+                names.add(term)
+                if label == "Role":
+                    actors.add(term)
+                    for ref in re.findall(r"\*\*([^*]+)\*\*", body):
+                        target = context + normalized(ref)
+                        matches = [
+                            n for n in local if n.endswith(":" + normalized(ref))
+                        ]
+                        if target not in local and len(matches) == 1:
+                            target = matches[0]
+                        if target not in local:
+                            raise semantic_error(
+                                directory, f"orphan actor relation {term} / {ref}"
+                            )
+                        actor_links.add(frozenset((term, target)))
+                    continue
+                local.add(term)
+                if term == "core:delivery mode":
+                    for name in re.findall(
+                        r"^    - (full send|full stop): \S.+", body, re.MULTILINE
+                    ):
+                        values.add(context + name)
+
+        for context, title, _ in sections(folder / "02-ontology.md"):
+            ends: set[str] = set()
+            for name in re.findall(r"\*\*([^*]+)\*\*", title):
+                label = normalized(name)
+                target = context + label
+                if target not in local:
+                    # Nachos adopts the wave Epic. Grooming has its own meaning.
+                    if target == "kitchen:epic":
+                        target = "plan:epic"
+                    else:
+                        matches = [t for t in local if t.endswith(":" + label)]
+                        if len(matches) != 1:
+                            raise semantic_error(
+                                directory, f"orphan or ambiguous relation {target}"
+                            )
+                        target = matches[0]
+                if target not in local:
+                    raise semantic_error(directory, f"unknown endpoint {target}")
+                ends.add(target)
+            if len(ends) < 2:
+                raise semantic_error(
+                    directory, f"relation needs distinct terms in {title}"
+                )
+            relations.add(frozenset(ends))
+    linked = set().union(*relations)
+    missing = names - linked - actors
+    if missing:
+        raise semantic_error("02-ontology", f"no relation for {sorted(missing)}")
+    return names | values, relations | actor_links
+
+
+def check_decisions(relations: set[frozenset[str]]) -> None:
+    expected: set[str] = set()
+    unsupported: set[str] = set()
+    gaps = []
+    sources: dict[Path, str] = {}
+    for number, line in enumerate(
+        (ROOT / REGISTER).read_text(encoding="utf-8").splitlines(), 1
+    ):
+        if not line.startswith("|") or line.startswith(("| Term |", "| --- |")):
+            continue
+        row = re.fullmatch(r"\| `([^`]+)` \| `([^`]+)` \| ([^|]+) \| (.+) \|", line)
+        if not row or not row[3].strip():
+            raise semantic_error(f"{REGISTER}:{number}", "invalid decision")
+        pair = {normalized(row[1]), normalized(row[2])}
+        expected.update(pair)
+        previous = len(gaps)
+        if len(pair) != 2 or not any(pair <= ends for ends in relations):
+            gaps.append(f"{number}: missing relation {row[1]} / {row[2]}")
+        paths = set()
+        for ref in row[4].split(" · "):
+            link = re.fullmatch(r"\[([^]]+)\]\(\.\./\.\./(skills/[^)]+\.md)\)", ref)
+            if not link or not normalized(link[1]):
+                raise semantic_error(
+                    f"{REGISTER}:{number}", "expected a procedure and excerpt"
+                )
+            source = ROOT / source_link(str(REGISTER), link[2])
+            if source not in sources:
+                body = re.sub(
+                    r"\A---\n.*?\n---\n",
+                    "",
+                    source.read_text(encoding="utf-8"),
+                    count=1,
+                    flags=re.DOTALL,
+                )
+                sources[source] = normalized(body)
+            if normalized(link[1]) not in sources[source]:
+                gaps.append(f"{number}: missing passage {link[1]} in {link[2]}")
+            paths.add(source.resolve())
+        if len(paths) < 2:
+            gaps.append(f"{number}: cite two distinct sources")
+        if len(gaps) > previous:
+            unsupported.update(pair)
+    score = f"{len(expected - unsupported)}/{len(expected)} registered senses"
+    if not expected or gaps:
+        raise semantic_error(
+            str(REGISTER),
+            score + " — " + (", ".join(gaps) or "empty decision register"),
+        )
+    logging.getLogger(__name__).info("Verified %s", score)
+
+
+def check_meanings(entries: dict[str, Entry]) -> None:
+    try:
+        names, relations = glossary()
+        owners: dict[str, str] = {}
+        for key, entry in entries.items():
+            for concept in entry.defines:
+                label = normalized(concept)
+                matches = [n for n in names if n == label or n.endswith(":" + label)]
+                if len(matches) != 1:
+                    raise semantic_error(
+                        key, f"missing or ambiguous glossary definition for {concept}"
+                    )
+                previous = owners.setdefault(matches[0], key)
+                if previous != key:
+                    raise semantic_error(
+                        key, f"{concept} already defined by {previous}"
+                    )
+        check_decisions(relations)
+    except (OSError, UnicodeError) as error:
+        raise semantic_error("glossary", str(error)) from error
+
+
 def catalog() -> list[Entry]:
     try:
         data = tomllib.loads((ROOT / INPUT).read_text(encoding="utf-8"))
@@ -223,6 +397,7 @@ def catalog() -> list[Entry]:
         for concept in entry.uses:
             if normalized(concept) not in owners:
                 raise invalid(key, f"no definition for {concept}")
+    check_meanings(entries)
     return list(entries.values())
 
 
@@ -270,7 +445,7 @@ def readme(entries: list[Entry]) -> str:
         "",
         (
             "[Ready, QA, brief or orchestration?](decisions.md) · "
-            "[Full descriptions](catalog.json) · [Edit assignments](annotations.toml)"
+            "[Decisions and sources](../ontology/decisions.md) · [Full descriptions](catalog.json) · [Edit assignments](annotations.toml)"
         ),
         "",
     ]

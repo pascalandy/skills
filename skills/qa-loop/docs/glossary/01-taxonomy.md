@@ -53,6 +53,10 @@
   - Def: recording the QA report, verdict and state on the assigned issue
   - Is not: evidence transfer, which only delivers copies
   - Note: For final Epic QA, the plan requires a matching integration and a claim on the ready issue before publication
+- Loop outcome
+  - Def: the author’s report of how the QA loop ended on a revision, accounting for disputes, blockers and the round budget
+  - Is not: a verdict issued by a QA agent for one round
+  - Note: `qa-loop` reports accepted, rejected, stuck or blocked
 - QA machine
   - Def: the machine where the QA agent runs and the app is tested
   - Note: The default QA role names a candidate. It establishes neither the presence of a project clone nor access to a GUI session. The coordination host can be a different machine
