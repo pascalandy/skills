@@ -1,5 +1,6 @@
 ---
 name: "babysit-pr"
+id: "137639"
 description: "Use when asked to monitor, watch, or babysit a PR."
 kind: "dev"
 ---

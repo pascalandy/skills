@@ -1,5 +1,6 @@
 ---
 name: "code-review-mode"
+id: "460349"
 description: "Use for a code review of a branch or code area, an architecture review, a test audit, a thermonuclear review, or a sweep for bugs and unfinished code outside any diff, and whenever writing or changing tests."
 kind: "dev"
 ---

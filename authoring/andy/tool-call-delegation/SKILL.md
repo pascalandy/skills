@@ -1,5 +1,6 @@
 ---
 name: "tool-call-delegation"
+id: "882710"
 description: "Use to delegate tool calls, offload context-heavy or mechanical work to cheaper models, or execute an authorized routine PR merge."
 kind: "dev"
 configuration-is-needed: true

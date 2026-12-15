@@ -1,5 +1,6 @@
 ---
 name: "diagnose"
+id: "951092"
 description: "Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a project’s verification run fails, or to check a claimed cause, repro, or fix."
 kind: "dev"
 ---

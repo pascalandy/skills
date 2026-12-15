@@ -1,5 +1,6 @@
 ---
 name: "full-stop"
+id: "712192"
 description: "Use only when explicitly invoked as `full stop`."
 kind: "dev"
 ---

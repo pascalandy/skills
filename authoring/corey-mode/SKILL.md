@@ -1,5 +1,6 @@
 ---
 name: "corey-mode"
+id: "818707"
 description: "Use when a request contains the word `marketing`, or when invoked as `corey-mode`."
 kind: "general"
 ---

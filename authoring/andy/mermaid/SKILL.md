@@ -1,5 +1,6 @@
 ---
 name: "mermaid"
+id: "478126"
 description: "Use when choosing, creating, editing, or validating Mermaid diagrams to explain concepts, systems, processes, or data."
 kind: "general"
 ---

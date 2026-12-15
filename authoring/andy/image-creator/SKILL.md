@@ -1,5 +1,6 @@
 ---
 name: "image-creator"
+id: "878027"
 description: "Use when generating or editing images or animated GIFs from the terminal with OpenAI GPT Image (default), or through Antigravity and Nano Banana, including requests that name Flare, Sunburst, a quality level, or the API."
 kind: "general"
 api-key: "openrouter"

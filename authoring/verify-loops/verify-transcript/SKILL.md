@@ -1,5 +1,6 @@
 ---
 name: "verify-transcript"
+id: "245164"
 description: "Use when validating transcript CLI behavior, locating its verification features, or running the paid YouTube end-to-end check."
 kind: "dev"
 ---

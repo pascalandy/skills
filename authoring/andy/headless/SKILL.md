@@ -1,5 +1,6 @@
 ---
 name: "headless"
+id: "477705"
 description: "Use when running `codex exec`, Claude Code, Grok, OpenCode, or Pi headlessly, including a scripted review. `headless` may arrive dictated as `endless` or `adless`."
 kind: "dev"
 ---

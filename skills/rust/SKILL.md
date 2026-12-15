@@ -1,5 +1,6 @@
 ---
 name: "rust"
+id: "977956"
 description: "Use when writing, fixing, or reviewing Rust code, setting up a new Cargo crate or workspace, adding lints or a check recipe to an existing Rust project, or when a Clippy lint, a failing test, or a borrow-checker error tempts a shortcut."
 kind: "dev"
 ---

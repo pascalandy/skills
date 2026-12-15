@@ -1,5 +1,6 @@
 ---
 name: "search-online"
+id: "749963"
 description: "Use for any web research or scout, including X or Twitter, or a request naming Tavily, Firecrawl, or Exa, even dictated as « ta vidéo », « Tavilly », « fire crawl » or « exact ». Not for local files or the codebase."
 kind: "general"
 configuration-is-needed: true

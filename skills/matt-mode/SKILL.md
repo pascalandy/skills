@@ -1,5 +1,6 @@
 ---
 name: "matt-mode"
+id: "248699"
 description: "Use only when explicitly invoked as `matt-mode`."
 kind: "dev"
 ---

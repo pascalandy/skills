@@ -1,5 +1,6 @@
 ---
 name: "colorfigures"
+id: "954148"
 description: "Use for a colourful, hand-drawn isometric figure or cutaway of an everyday object, as one HTML page. Use `anatomy` for a precise technical figure that explains an idea."
 kind: "general"
 ---

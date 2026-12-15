@@ -17,7 +17,7 @@ Never set `disable-model-invocation: true` in skill frontmatter or `policy.allow
 
 The compile script maps each package, a folder with a root `SKILL.md` at `authoring/<category>/<skill-name>/` or `authoring/<skill-name>/`, to `skills/<skill-name>/`. It includes supporting files, excludes ignored local artifacts, and fails on duplicate skill names, a package inside another package, or files outside a package
 
-`SKILL.md` frontmatter string values use double quotes; `just check-frontmatter` enforces it
+`SKILL.md` frontmatter string values use double quotes. Give each new package a random `id` from `"100000"` to `"999999"`. Keep it across renames and moves. Give a fork a fresh ID and never recycle a retired one. Run `just check-frontmatter` to check format and uniqueness
 
 `SKILL.md` frontmatter sets `kind: "general"` when someone who never writes code would ask for the skill, and `kind: "dev"` otherwise. A `general` skill must not need a `dev` skill to run. When `kind` is missing, compiling publishes `kind: "unknown"` and no check fails; `docs/references/remote-skills.md` lists those skills under Unknown
 

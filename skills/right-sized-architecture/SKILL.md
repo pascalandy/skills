@@ -1,5 +1,6 @@
 ---
 name: "right-sized-architecture"
+id: "919943"
 description: "Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size."
 kind: "dev"
 ---

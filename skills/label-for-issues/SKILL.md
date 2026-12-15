@@ -1,5 +1,6 @@
 ---
 name: "label-for-issues"
+id: "205192"
 description: "Use when triaging GitHub issues, managing issue labels or decision comments, creating issues or PRs, or starting work on an issue."
 kind: "dev"
 ---

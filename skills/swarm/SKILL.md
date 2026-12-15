@@ -1,5 +1,6 @@
 ---
 name: "swarm"
+id: "427096"
 description: "Use for /swarm, 'swarm this', or parallel coverage, races, gauntlets, and exploration."
 kind: "dev"
 role: "helper"

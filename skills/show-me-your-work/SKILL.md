@@ -1,5 +1,6 @@
 ---
 name: "show-me-your-work"
+id: "407093"
 description: "Use when the user invokes `show-me-your-work`, for long-running, autonomous, or multi-phase work, or for work a human will review after stepping away."
 kind: "dev"
 role: "helper"

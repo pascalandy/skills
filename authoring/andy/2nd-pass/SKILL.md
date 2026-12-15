@@ -1,5 +1,6 @@
 ---
 name: "2nd-pass"
+id: "593854"
 description: "Use when the user asks for a `2pass` or a second pass, fresh-eyes review, final cleanliness check, or pre-delivery audit of work and related artifacts."
 kind: "general"
 ---

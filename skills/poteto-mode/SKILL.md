@@ -1,5 +1,6 @@
 ---
 name: "poteto-mode"
+id: "528442"
 description: "Use only when explicitly invoked as `poteto` or `poteto-mode`."
 kind: "dev"
 ---

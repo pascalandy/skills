@@ -1,5 +1,6 @@
 ---
 name: "asd-ste100"
+id: "809513"
 description: "Use when the user requests ASD-STE100 Simplified Technical English (STE) for writing, rewriting, or review, or cites an `STE_NN` checklist ID."
 kind: "general"
 ---

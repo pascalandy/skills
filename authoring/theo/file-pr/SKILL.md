@@ -1,5 +1,6 @@
 ---
 name: "file-pr"
+id: "379986"
 description: "Use to file, open, create or update a PR, write its title or description, or check identity before a GitHub push."
 kind: "dev"
 ---

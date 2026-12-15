@@ -1,5 +1,6 @@
 ---
 name: "handoff"
+id: "980993"
 description: "Use when the user asks to prepare a handoff for another agent."
 kind: "general"
 argument-hint: "What will the next session be used for?"

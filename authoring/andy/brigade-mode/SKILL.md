@@ -1,5 +1,6 @@
 ---
 name: "brigade-mode"
+id: "113680"
 description: "Use only when explicitly invoked as `brigade` or `brigade-mode`, followed by `;` and a route name, where `brigade` may be any voice-to-text spelling that sounds like it, such as `brigad` or `brigade mode`."
 kind: "dev"
 version: "5.1.1"

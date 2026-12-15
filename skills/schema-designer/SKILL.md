@@ -1,5 +1,6 @@
 ---
 name: "schema-designer"
+id: "907057"
 description: "Use to design, review, change, or validate structured data: its data model, its format (JSON, JSON Lines, YAML, TOML, SQLite, Markdown frontmatter), and its schema. Covers files, API messages, CLI output, graphs, and databases."
 kind: "dev"
 ---

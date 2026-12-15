@@ -1,5 +1,6 @@
 ---
 name: "dsf-loop"
+id: "639375"
 description: "Use when the user says 'dsf loop', 'deepseek loop', or 'better call deepseek'."
 kind: "dev"
 configuration-is-needed: true

@@ -1,5 +1,6 @@
 ---
 name: "no-comments"
+id: "140746"
 description: "Use only when explicitly invoked as `no-comments`, including `No comments` as an instruction."
 kind: "dev"
 role: "helper"
