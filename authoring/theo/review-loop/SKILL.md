@@ -70,7 +70,7 @@ If none can run, stop as blocked.
 
 ## 1. Subject
 
-For reviews with a saved brief, follow **Use a saved brief** in `review-brief`.
+For reviews with a saved brief, follow `review-brief` only for **Use a saved brief**.
 This rule applies when the caller requests a saved brief or this conversation has one for the subject.
 Otherwise, state the goal and exclusions in one or two sentences.
 

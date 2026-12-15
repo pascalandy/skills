@@ -28,6 +28,11 @@ Package the diff (or file contents) plus any surrounding context files the revie
 
 ## Step 2, State the Intent
 
+For each reviewer with a saved brief, follow `review-brief` only for **Use a saved brief**.
+This rule applies when the caller requests a saved brief or this conversation has one for the subject.
+Replace the intent paragraph in the prompt with the reference and verification instructions.
+In the final report, cite the reference under **Intent**. Continue with Step 3.
+
 Before spawning reviewers, state the intent explicitly. Derive this from:
 
 - The user's message
