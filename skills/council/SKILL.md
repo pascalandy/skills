@@ -20,6 +20,9 @@ report. Read only the card. Do not run `review-loop`.
 | 3 | `codex-loop` |
 | 4 | `dsf-loop` |
 
+For reviews with a saved brief, apply **Use a saved brief** in `review-brief` to each seat.
+This rule applies when the caller requests a saved brief or this conversation has one for the subject.
+
 A member or effort the user names wins. In T3 Code, call
 `orchestrator_capabilities` with `search` set to each model name, then start
 the four delegates in parallel with `delegate_task`. Outside T3, use each card's route. If a seat

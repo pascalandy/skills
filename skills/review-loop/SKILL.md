@@ -70,16 +70,9 @@ If none can run, stop as blocked.
 
 ## 1. Subject
 
-Use the first matching rule for the independent brief from `review-brief`.
-
-- If the caller supplies a complete reference, use that absolute path and full SHA-256 hash
-- If the caller supplies only part of the reference, ask for the missing value
-- If this conversation has one current reference for the same subject, reuse it
-- If several references could apply or a requested reference is missing, ask for the original path and hash
-- Otherwise, state the goal and exclusions in one or two sentences
-
-If the user changed the goal, scope or criteria of a saved brief, obtain a new version before review.
-Fixes alone keep the same brief.
+For reviews with a saved brief, follow **Use a saved brief** in `review-brief`.
+This rule applies when the caller requests a saved brief or this conversation has one for the subject.
+Otherwise, state the goal and exclusions in one or two sentences.
 
 **Code change.** Run `git status --short`. Do not stash, discard, or include
 unrelated changes. Limit review to the change paths if they separate cleanly.
@@ -134,7 +127,7 @@ Reconcile its findings with the ledger yourself, keeping stable IDs for
 duplicates and checking unresolved items against the current subject.
 Silence on an earlier finding does not resolve it.
 
-For a saved brief, follow [Verify the brief](references/verify-brief.md) for every round and retry.
+For a saved brief, replace the goal and scope line below with the reference and verification instructions.
 Keep the subject block and round instructions separate.
 Keep rechecks targeted as in step 4.
 

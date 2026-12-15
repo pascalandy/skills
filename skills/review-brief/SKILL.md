@@ -78,12 +78,10 @@ An empty folder alone does not show a failure.
 If any step fails, stop and report the failure instead of a reference.
 Leave delegation, review and QA to the lead agent.
 
-## Handoff
+## Use a saved brief
 
-The lead agent passes the worker's path and hash unchanged to each requested review of the same subject.
-Keep the current revision and round instructions separate.
-Only an authorized QA step receives the functional questions for execution.
-The brief grants no permission to edit or publish the work.
+Reuse an existing reference without starting another worker.
+For example, the second step uses the reference from the first step.
 
 ```text
 ENSUITE ;
@@ -94,6 +92,22 @@ ENSUITE ;
 ```
 
 In another conversation, supply the absolute path and full hash from the original message.
-The reviewer needs read access to that file.
-For changes to the brief or requirements, use a fresh worker to save a new version.
+Each reviewer needs read access to the file.
+
+The lead agent selects the reference by the first matching rule.
+
+- If the caller supplies a complete reference, use that absolute path and full SHA-256 hash
+- If the caller supplies only part of the reference, ask for the missing value
+- If this conversation has one current reference for the same subject, reuse it
+- Otherwise, ask for the original path and hash
+
+Code fixes alone keep the same brief.
+If the brief, goal, scope or criteria change, repeat preparation to save a new version.
 For a different subject, require a separate invocation.
+
+For every reviewer, round and retry, follow [Verify the brief](references/verify-brief.md).
+This rule also applies outside `review-loop`.
+Keep the current revision and round instructions separate.
+Withhold earlier findings and verdicts from independent full reviews.
+Only an authorized QA step receives the functional questions for execution.
+The brief grants no permission to edit or publish the work.
