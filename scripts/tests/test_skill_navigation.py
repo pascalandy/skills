@@ -1,17 +1,23 @@
 """Exercise navigation with a compiled mode and both published route layouts."""
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 import skill_navigation as nav
 
-BASE = 'demo-mode = {domains=["sdlc"], facets=["planning"], defines=["Plan"], aliases=["préparer"]}'
-ROUTE = '"demo-mode/write" = {domains=["knowledge", "sdlc"], facets=["delivery"], uses=["Plan"]}'
+BASE = 'demo-mode = {domains=["sdlc"], facets=["planning"], defines=["Wave"], aliases=["préparer"]}'
+ROUTE = '"demo-mode/write" = {domains=["knowledge", "sdlc"], facets=["delivery"], uses=["Wave"]}'
 
 
 @pytest.fixture
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    for directory in nav.GLOSSARIES:
+        shutil.copytree(nav.ROOT / directory, tmp_path / directory)
+    (tmp_path / nav.REGISTER).write_text(
+        "| `plan:Wave` | `plan:Epic` | Group work | [Next step](../../skills/demo-mode/SKILL.md) · [Next step](../../skills/demo-mode/playbooks/write.md) |\n"
+    )
     monkeypatch.setattr(nav, "ROOT", tmp_path)
     (tmp_path / nav.DOCS).mkdir(parents=True)
     (tmp_path / nav.INPUT).write_text(f"[entries]\n{BASE}\n{ROUTE}\n")
@@ -62,7 +68,7 @@ def test_build_and_check(root: Path, capsys: pytest.CaptureFixture[str]):
         "source": "skills/demo-mode/playbooks/plan/plan.md",
         "description": "First sentence. More detail.",
     }
-    assert write["uses"] == ["Plan"] and write["facets"] == ["delivery"]
+    assert write["uses"] == ["Wave"] and write["facets"] == ["delivery"]
     assert (
         page.read_text().count(
             "[`demo-mode/write`](../../skills/demo-mode/playbooks/write.md)"
@@ -89,10 +95,10 @@ def test_build_and_check(root: Path, capsys: pytest.CaptureFixture[str]):
     [
         ("", "missing skills"),
         (BASE + "\n" + BASE, "entries"),
-        (BASE + '\n"demo-mode/write" = {defines=["plan"]}', "already defined"),
+        (BASE + '\n"demo-mode/write" = {defines=["wave"]}', "already defined"),
         (BASE + '\n"demo-mode/write" = {uses=["Lost"]}', "no definition"),
         (
-            BASE.replace("Plan", "Decision log")
+            BASE.replace("Wave", "Decision log")
             + '\n"demo-mode/write" = {defines=["decision  LOG"]}',
             "already defined",
         ),
@@ -171,3 +177,62 @@ def test_matches_published_routes():
                 expected.append(name)
                 expected.extend(f"{name}/{route}" for route in routes)
     assert sorted(nav.published()) == sorted(expected)
+
+
+def test_empty_owner_is_not_a_definition(
+    root: Path, capsys: pytest.CaptureFixture[str]
+):
+    path = root / nav.INPUT
+    path.write_text(path.read_text().replace("Wave", "SondeOntologieXYZ"))
+    assert (
+        "glossary definition for SondeOntologieXYZ" in run(capsys, code=1)["errors"][0]
+    )
+
+
+@pytest.mark.parametrize(
+    ("filename", "before", "after", "error"),
+    [
+        ("01-taxonomy.md", "  - Def: one goal", "  - Note: one goal", "missing Def"),
+        (
+            "01-taxonomy.md",
+            "- Wave\n",
+            "- Wave\n  - Def: another sense\n- Wave\n",
+            "duplicate meaning",
+        ),
+        (
+            "02-ontology.md",
+            "**Wave** holds several **Epic**",
+            "**Wave** holds several **Task**",
+            "missing relation",
+        ),
+        (
+            "02-ontology.md",
+            "**Wave** holds several **Epic**",
+            "**Wave** holds several **Ghost**",
+            "orphan",
+        ),
+        ("decisions.md", "Next step", "First sentence", "missing passage"),
+        ("decisions.md", "playbooks/write.md", "SKILL.md", "distinct sources"),
+    ],
+)
+def test_glossary_drift(
+    root: Path, capsys: pytest.CaptureFixture[str], filename, before, after, error
+):
+    run(capsys)
+    catalog = root / nav.DOCS / "catalog.json"
+    original = catalog.read_bytes()
+    path = root / "docs/ontology" / filename
+    text = path.read_text()
+    assert before in text
+    path.write_text(text.replace(before, after))
+    assert error in run(capsys, "--check", code=1)["errors"][0]
+    assert original == catalog.read_bytes()
+
+
+def test_homonyms_need_context(root: Path, capsys: pytest.CaptureFixture[str]):
+    path = root / nav.INPUT
+    original = path.read_text()
+    path.write_text(original.replace("Wave", "Brief"))
+    assert "ambiguous" in run(capsys, code=1)["errors"][0]
+    path.write_text(original.replace("Wave", "plan:Brief"))
+    run(capsys)

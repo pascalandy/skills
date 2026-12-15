@@ -11,6 +11,7 @@ from pathlib import Path
 
 import check
 import pytest
+import skill_navigation
 from check import Check
 from conftest import commit, skill
 
@@ -777,6 +778,15 @@ def test_brigade_scripts_runs_when_brigade_mode_changes(
         publish_base(routing_repo, changed_path)
 
     assert (check.in_scope([row]) == [row]) is selected
+
+
+@pytest.mark.parametrize("directory", skill_navigation.GLOSSARIES)
+def test_navigation_runs_on_glossary_changes(
+    monkeypatch: pytest.MonkeyPatch, directory: str
+) -> None:
+    row = next(row for row in check.CHECKS if row.name == "test-skill-navigation")
+    monkeypatch.setattr(check, "changed", lambda: [f"{directory}/01-taxonomy.md"])
+    assert check.in_scope([row]) == [row]
 
 
 @pytest.mark.parametrize("args", [("--list",), ("--only", "test-known"), ()])
