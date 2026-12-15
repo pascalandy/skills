@@ -20,7 +20,7 @@ Call the handoff last. Put the goal, base, branch, remaining work and verificati
 
 For a local project switch or binding an existing worktree, there is no verified local move. `t3_thread_update` changes the title. Never repoint a shared project. Reserve `t3_thread_handoff` for an actual move to another machine. When only commands run remotely, verify Git there and explain the local visibility limit. Local T3 status cannot verify a remote checkout.
 
-If the workspace cannot be matched, pause before edits. Name both locations and offer a new conversation or explicit paths here with limited Git visibility. Ask once. If the user stays, prepare any required worktree under repository rules and apply the Git and reporting checks above.
+If T3 cannot match the workspace, stay in this thread by default without asking where to continue. Ask which repository to edit only if the target remains ambiguous. Prepare any required worktree under repository rules. Verify the target checkout and branch independently of T3 before editing, then use the explicit paths and reporting rules above.
 
 ## Continue in a new conversation
 
