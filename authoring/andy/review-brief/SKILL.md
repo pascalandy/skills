@@ -14,6 +14,25 @@ This step uses no review round.
 
 ## Lead agent
 
+### Select the worker
+
+Choose the worker for preparation independently of the reviewers in later steps.
+
+- If the caller names a preparation model, use it with its provider.
+  For a Fleet alias, run `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias>` for its ID and effort
+- Otherwise, with Fleet, run `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile review-brief`.
+  Use the first candidate's driver, model and effort together
+- Without Fleet or an explicit model, use the host's default worker
+
+An explicit preparation effort overrides the selected effort.
+
+In T3, check `orchestrator_capabilities` before launch.
+Pass the selected settings to `delegate_task` using the driver's effort option
+(`thought_level` for Antigravity, `reasoningEffort` for Codex, `effort` for Claude).
+If resolution or launch fails, report the failure and stop. Do not substitute another model.
+
+### Prepare the brief
+
 1. Identify the subject and its location. If several subjects fit, ask the user which one to review.
 2. Before delegation in T3, capture the parent conversation.
    - Get `currentThreadId` from `t3_thread_list` and the local `environmentId` from `t3_environment_read`
@@ -30,6 +49,7 @@ This step uses no review round.
 6. On that machine, run [Reviewer steps 1–3](references/verify-brief.md#reviewer) with the worker's path and full hash.
    If either check fails, report the failure and stop before sharing the reference or starting a review.
 7. Return the subject, a clickable absolute path and the full hash to the user.
+   Report the worker's model and effort. Identify any setting the host did not confirm.
    Keep the original reference in the conversation.
 8. Unless the user requested a later step, stop here.
 
