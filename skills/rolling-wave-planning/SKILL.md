@@ -2,7 +2,7 @@
 name: "rolling-wave-planning"
 description: "Use to create and maintain a rolling-wave plan, capture ideas, prepare waves, triage findings, report progress and sync plan/ to GitHub. In Nachos, Head Chef coordinates the plan. An agent working one task follows its brief instead."
 kind: "dev"
-version: "5.1.0"
+version: "5.1.1"
 ---
 
 # Rolling Wave Planning

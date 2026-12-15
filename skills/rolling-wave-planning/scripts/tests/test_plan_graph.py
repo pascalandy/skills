@@ -282,6 +282,8 @@ class PlanGraph(unittest.TestCase):
         )
 
     def test_past_verdict_cannot_cover_new_work(self):
+        finished = self.closing_wave().replace("State: todo", "State: done", 3)
+        self.certify(finished.replace("Verdict: —", "Verdict: accepted"))
         body = self.closing_wave().replace('["E04-T01", "E04-T02"]', '["E04-T02"]')
         start = body.index("#### E04-T02")
         body = body[:start] + body[start:].replace(
