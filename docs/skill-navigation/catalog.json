@@ -1737,7 +1737,7 @@
         "PR description"
       ],
       "source": "skills/file-pr/SKILL.md",
-      "description": "Use to file, open, create or update a PR, write its title or description, or check identity before a GitHub push."
+      "description": "Use to plan the PR split before branching or delegating implementation, to file, open, create or update a PR, write its title or description, or check identity before a GitHub push."
     },
     {
       "skill": "skills:firecrawl",

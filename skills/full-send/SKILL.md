@@ -55,7 +55,8 @@ one appears.
 
 1. **Finish the change.** Complete the goal from the user's request with the
    smallest change that works. Fix the case that happened, not every case
-   that could. If you are on the default branch, create a branch first.
+   that could. Before creating branches or delegating, plan the PR split
+   with the `file-pr` skill. Give each planned PR its own branch.
 2. **Prove it.** Get proof for every change you made. See "Proof".
 3. **Get feedback.** Rebase onto the latest default branch first, so the
    reviews below see the commit you will merge. Use the `codex-loop` skill to
@@ -63,7 +64,7 @@ one appears.
 4. **Get QA.** When the change alters what an end user sees or does in a
    running app, run the `qa-loop` skill on the head of the change. Otherwise
    write `QA: none, <reason>` in the report.
-5. **File the PR** with the `file-pr` skill. Add one short line to the
+5. **File each PR** with the `file-pr` skill. Add one short line to the
    description that says how you proved the change.
 6. **Babysit the PR** with the `babysit-pr` skill. Fix real findings and CI
    failures. Get proof for each fix before you push it.
