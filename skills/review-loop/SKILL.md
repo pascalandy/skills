@@ -125,6 +125,11 @@ Reconcile its findings with the ledger yourself, keeping stable IDs for
 duplicates and checking unresolved items against the current subject.
 Silence on an earlier finding does not resolve it.
 
+If the caller supplies an independent `review-brief` for this subject,
+replace the goal and scope line below with it verbatim. Keep the subject
+block and round instructions. Its questions guide each full review.
+Rechecks stay targeted as in step 4.
+
 Round 1 brief (T3 children get no history):
 
 ```

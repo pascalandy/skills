@@ -135,6 +135,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/autopilot-stack`](../../skills/poteto-mode/playbooks/autopilot-stack.md) | stack handoff, ready for review | — | Stack, Proof |
 | [`poteto-mode/pause-safely`](../../skills/poteto-mode/playbooks/pause-safely.md) | checkpoint, suspend work | — | — |
 | [`poteto-mode/session-pickup`](../../skills/poteto-mode/playbooks/session-pickup.md) | resume work, reprendre une session | — | — |
+| [`review-brief`](../../skills/review-brief/SKILL.md) | review questions, mandat de revue, questions de revue | — | core:Brief, Worker |
 | [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Activation, plan:Contract, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
 | [`swarm`](../../skills/swarm/SKILL.md) | parallel coverage, fan out, orchestration des agents | — | Worker, core:Brief |
 | [`t3-runtime`](../../authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism) | T3 mechanics, delegate_task, orchestration des agents, sous-agent | Thread, Delegate, Subagent | Recurring job |
@@ -201,6 +202,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`leaving-pr-comments`](../../skills/leaving-pr-comments/SKILL.md) | GitHub comments, review feedback | — | — |
 | [`no-comments`](../../skills/no-comments/SKILL.md) | source comments, comment audit | — | — |
 | [`poteto-mode/babysit`](../../skills/poteto-mode/playbooks/babysit.md) | resolve review threads, PR conflicts | — | Watch, Stack, Merge-ready |
+| [`review-brief`](../../skills/review-brief/SKILL.md) | review questions, mandat de revue, questions de revue | — | core:Brief, Worker |
 | [`review-loop`](../../skills/review-loop/SKILL.md) | independent review, approval, approbation, revue, APPROVE, CHANGES | Review verdict, Finding ledger, Review approval, Review budget, Review round, Review severity, core:Finding | Code review |
 | [`rust`](../../skills/rust/SKILL.md) | Cargo, crate setup | — | — |
 | [`show-me-your-work`](../../skills/show-me-your-work/SKILL.md) | audit trail, journal des décisions | Decision log, Log review | — |
@@ -265,6 +267,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/worktree-cleanup`](../../skills/poteto-mode/playbooks/worktree-cleanup.md) | prune checkouts, disk cleanup | — | Worktree |
 | [`recall`](../../skills/recall/SKILL.md) | working context, recent sessions | — | — |
 | [`reflect`](../../skills/reflect/SKILL.md) | skill maintenance, session lessons | — | — |
+| [`review-brief`](../../skills/review-brief/SKILL.md) | review questions, mandat de revue, questions de revue | — | core:Brief, Worker |
 | [`review-loop`](../../skills/review-loop/SKILL.md) | independent review, approval, approbation, revue, APPROVE, CHANGES | Review verdict, Finding ledger, Review approval, Review budget, Review round, Review severity, core:Finding | Code review |
 | [`show-me-your-work`](../../skills/show-me-your-work/SKILL.md) | audit trail, journal des décisions | Decision log, Log review | — |
 | [`swarm`](../../skills/swarm/SKILL.md) | parallel coverage, fan out, orchestration des agents | — | Worker, core:Brief |

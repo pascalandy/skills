@@ -3286,6 +3286,30 @@
       "description": "Use only when explicitly invoked as `reframe`. Find the terms for a problem and rewrite the request before implementation."
     },
     {
+      "skill": "skills:review-brief",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "review",
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [
+        "core:Brief",
+        "Worker"
+      ],
+      "aliases": [
+        "review questions",
+        "mandat de revue",
+        "questions de revue"
+      ],
+      "source": "skills/review-brief/SKILL.md",
+      "description": "Use only when explicitly invoked as `review-brief`."
+    },
+    {
       "skill": "skills:review-loop",
       "procedure": "",
       "domains": [
