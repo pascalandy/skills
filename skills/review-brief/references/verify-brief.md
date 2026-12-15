@@ -10,12 +10,14 @@ Keep the brief on disk. Never substitute a summary or a new hash for the origina
 
 ## Subject revision
 
-The lead agent and reviewer use the same revision rule for the assigned paths.
+Outside Git, include each assigned file's path and SHA-256.
 
-- Clean Git checkout: use the full commit ID
-- Local Git changes: use the full `HEAD` ID plus the SHA-256 of `git diff --binary --no-ext-diff --no-textconv HEAD -- <paths>`.
+In Git, the lead agent and reviewer check only the assigned paths from the repository root.
+For the whole checkout, omit `-- <paths>` from both commands.
+
+- If `git status --short --untracked-files=all [-- <paths>]` is empty, use the full commit ID
+- For local changes in scope, use the full `HEAD` ID plus the SHA-256 of `git diff --binary --no-ext-diff --no-textconv HEAD [-- <paths>]`.
   For each assigned untracked file, include its relative path and SHA-256
-- Documents outside Git: include each assigned file's path and SHA-256
 
 ## Reviewer
 

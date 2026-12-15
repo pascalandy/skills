@@ -194,7 +194,8 @@ from step 2. Apply the following rules only after all full reviews.
 2. Stop for approval, persistent dispute or exhausted budget as in step 5.
    Otherwise recheck only open blockers or shoulds, substantive changes
    and parts the approval does not cover.
-3. Start the recheck as in step 2. Send the round 1 brief, changes since
+3. Start the recheck as in step 2. For a saved brief, keep the reference and update the subject revision.
+   Send the round 1 instructions, changes since
    the last round and the ledger (`fixed:` / `disagree:` / `declined:` with
    evidence). Include each open finding's original focus if any, and the
    changes addressing it even from earlier rounds. Ask the reviewer to

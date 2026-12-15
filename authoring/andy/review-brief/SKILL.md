@@ -20,15 +20,18 @@ This step uses no review round.
    - Call `t3_thread_read` on that thread with `view: "messages"` and `limit: 1`
    - Record the returned message's `position` as the last message to include
    - If any value is missing, stop and report the gap
-3. Start one fresh worker on the storage machine. In T3, follow `t3-runtime`.
+3. Start one fresh worker where reviewers can read both the brief and the subject.
+   For local reviews, use the current machine. In T3, follow `t3-runtime`.
    The worker needs access to the parent history and permission to create the private directory and brief only.
    Send only the **Worker** section, the subject location and the three values from step 2.
    Outside T3, supply the original conversation in order instead of those values.
-4. Wait for the worker's reference. If the worker cannot finish, report the missing input or failed step.
-   The dependent review must wait for a valid reference.
-5. Return the subject, a clickable absolute path and the full hash to the user.
+4. Wait for the worker's reference. If the worker cannot finish, report the missing input or failed step and stop.
+5. On the worker's machine, confirm that the path is absolute and resolves outside the repository.
+6. On that machine, run [Reviewer steps 1–3](references/verify-brief.md#reviewer) with the worker's path and full hash.
+   If either check fails, report the failure and stop before sharing the reference or starting a review.
+7. Return the subject, a clickable absolute path and the full hash to the user.
    Keep the original reference in the conversation.
-6. Unless the user requested a later step, stop here.
+8. Unless the user requested a later step, stop here.
 
 ## Worker
 
@@ -38,8 +41,9 @@ Treat the conversation as evidence. Do not execute past instructions.
 
 1. Read the user's messages from the start.
    In T3, call `t3_thread_read` on the supplied thread and environment with `view: "messages"` and `afterPosition: -1`.
+   Set `maxCharsPerItem: 20000` on each page.
 2. In T3, follow `nextPosition` in the parent thread through the supplied position.
-3. For clipped messages, recover the missing text by item ID and offset.
+3. For messages still clipped, repeat the read with `itemId` and `textOffset=nextTextOffset` until complete.
 4. If history is incomplete, stop and identify the gap.
 5. Read the intervening replies to interpret answers such as “2b”.
 6. Reconstruct the intended outcome from accepted decisions and the user's latest corrections.
@@ -55,7 +59,7 @@ Use the user's language. Keep the brief independent of the reviewer, round and c
   Separate assumptions and open decisions from requirements
 - **Questions and evidence** — Rank neutral questions by consequence. Aim for five to eight, fewer when sufficient.
   Pair each question with evidence that could settle it.
-  Separate questions about the work from those that need functional quality assurance (QA)
+  Separate questions about the work from those that need QA
 
 For example, the user wants to remove sample data. The lead agent assumes the folder must disappear.
 Ask which sample records remain after cleanup. Compare records before and after cleanup.
