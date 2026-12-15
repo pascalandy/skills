@@ -3589,7 +3589,7 @@
         "sous-agent"
       ],
       "source": "authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism",
-      "description": "Use inside T3 Code before delegating, launching, naming, grouping, messaging or checking a thread, linking or watching a PR, scheduling, settling, or reading thread history."
+      "description": "Use inside T3 Code before the first repository edit in a top-level thread, or before delegating, launching, naming, grouping, messaging or checking a thread, linking or watching a PR, scheduling, settling, or reading thread history."
     },
     {
       "skill": "skills:takeover",
