@@ -96,6 +96,9 @@ Ask the user.
 
 ## Merge gate
 
+“Ready for review” means the pull request has left draft. Review can begin.
+Wait for the required evidence below before merging, even if the PR watcher has stopped.
+
 Full confidence means all of these are true on the latest commit:
 
 - Your proof covers every change in the diff.

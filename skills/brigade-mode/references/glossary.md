@@ -10,7 +10,6 @@ Pascal decides product scope as Product Manager. The primary roles are Head Chef
 |---|---|---|
 | Executive Chef | The user as a CTO. Oversees several kitchens, one per project. No route uses it yet | New |
 | Product Manager | The user managing one project. Decides what to build and why, and has the last word | Not renamed. The user, USER in the CU diagrams |
-| Product Owner | Retired. Head Chef maintains the plan and handles triage and wave review. Epic Check closes eligible Epic issues. Historical runs may show this name or Planner | Planner |
 | Head Chef | Owns planning, triage, wave review and plan PRs, splits batches, creates each Cook's worktree and launches its Cook. Settles a gate doubt itself; only a hard stop goes to the Product Manager, never a merge permission | New |
 | Cook<n> | Owns one worktree and stack, implements each card, writes docs and runs the first review loop. For a closing stack it hands over to Epic Check | COD<n> |
 | Epic Check Cook | Fresh successor in the same slot. Owns the Epic council, requests independent QA, runs Full, fixes issues, merges and certifies delivery. Closes the Epic issue when all closure conditions hold | New |

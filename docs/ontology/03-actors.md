@@ -27,7 +27,7 @@
   - Role: the agent session that executes each assigned **Task** from its brief. A designated successor can take over verification and delivery
 - Coordinator
   - Role: the single session that maintains the plan for each **Wave** and coordinates execution when requested
-  - Note: Head Chef in Nachos. The separate Product Owner role is retired. Outside a brigade, the session running `rolling-wave-planning` works on behalf of the PM
+  - Note: Head Chef in Nachos. Outside a brigade, the session running `rolling-wave-planning` works on behalf of the PM. See the [role decision](decisions.md#plan-ownership-and-epic-closure)
 
 ## Brigade (kitchen:)
 

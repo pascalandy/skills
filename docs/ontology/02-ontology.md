@@ -32,7 +32,7 @@
 - A **Review round** consumes **Review budget** when it returns a valid **Review verdict**
 - A **Finding ledger** records the **Review severity** of each **Finding**
 - A **Watch** can stop before its **PR** is **Merge-ready**
-- A **Tool-call delegate** can run a **Call batch** for a Cook
+- A **Tool-call delegate** can run a **Call batch** for its Lead agent
 - A **Brief** records the limits of **Delegation authority**
 - A separate **Worktree** provides **Checkout isolation**
 - A **Read-only review** leaves the subject of a **Procedure** unchanged

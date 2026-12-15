@@ -31,6 +31,8 @@ Each playbook is one of Corey's skills, copied from a pinned upstream revision. 
 - A playbook names its neighbors as skills, as in "see signup", "the `ads` skill", or `/marketing-plan`. Each name is the route of that name here. A name with no route, such as `positioning`, has no playbook.
 - `SKILL.md` inside a playbook means that playbook's own file. A path into another copy of a skill, such as `.agents/skills/social/`, `.claude/skills/social/`, or `skills/social/` in the `marketingskills` repo, means that route's folder in this skill, such as `playbooks/social/`.
 - Links resolve from the file that holds them. Links into upstream `tools/` and `evals/` open on GitHub at the pinned revision. A command such as `node tools/clis/<tool>.js` needs a checkout of that repository.
+- Apply the [offers discount rules](playbooks/offers/offers.md#when-not-to-use-offer-design-tactics) to examples in every playbook. Reserve discounts for existing customers upgrading or buying another product, or for genuine seasonal windows. To acquire new customers, replace discount examples with added value.
+- The [default effect](playbooks/marketing-psychology/marketing-psychology.md#default-effect) can guide which pricing plan to preselect. A preselected plan gives no consent to marketing. Leave opt-ins unchecked. Where explicit consent is required, verify the recipient's choice for that channel and purpose.
 
 ## Routes
 

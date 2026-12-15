@@ -9,6 +9,12 @@ Include a sense when two procedures need it to choose an action, scope, actor, p
 
 Run `just skill-navigation --check --verbose` to count distinct qualified terms with definitions, required relationships and source passages. Review changes to these decisions against the procedures. The check cannot discover every implicit concept, decide whether a quotation still supports a rule or certify a translation.
 
+## Plan ownership and Epic closure
+
+Decision of 2026-12-15. We no longer assign a Product Owner. The [Coordinator](03-actors.md#wave-plan-plan) maintains the plan and handles triage and wave review. In Nachos, Head Chef is the Coordinator. The Epic Check Cook closes an Epic with a Nachos implementation stack once [E2](../../skills/rolling-wave-planning/references/state-machines.md#epic) is satisfied. Otherwise the Coordinator checks eligibility at wave review. Historical names in records and replay fixtures grant no authority.
+
+An open `blocker` or `should` keeps the independent [QA verdict](../../skills/qa-loop/references/qa-agent.md#7-report) at `REJECTED`, including when the defect is an edge case. Apply the same rule when [publishing the result](../../skills/rolling-wave-planning/SKILL.md#findings-and-verdicts) outside Nachos.
+
 ## Planning and implementation
 
 | Term | Related term | Decision | Source passages |

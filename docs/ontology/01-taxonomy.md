@@ -71,9 +71,9 @@
 - Throughput checkpoint
   - Def: a review of potential parallel work, conflicting writes and blocking steps before execution
 - Tool-call delegate
-  - Def: a delegate that runs tool calls or related work for the Head Chef or a Cook
+  - Def: a delegate that runs tool calls or related work for its Lead agent
   - Avoid: tool worker
-  - Note: `brigade-mode`, nachos route, section Roles
+  - Note: `tool-call-delegation`. In `brigade-mode`, the Nachos route limits this lead role to the Head Chef or a Cook. See Roles
 - Uncertain launch
   - Def: a request whose outcome leaves it unclear whether a task started
 - Wake mechanism
