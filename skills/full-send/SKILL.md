@@ -18,15 +18,15 @@ assume full autonomy. If they did, everything below applies.
 
 The user grants you permission to:
 
-- Merge the PR once the merge gate passes.
-- Force-push the PR's own branch with `--force-with-lease` after a rebase.
+- Merge each PR once the merge gate passes.
+- Force-push this task's PR branches with `--force-with-lease` after a rebase.
 - Use the test methods that Proof needs, without asking first.
 
 ## Execution agent
 
 - Load `fleet`. Run `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile full-send`. Use the resolved driver, model and effort unless the user overrides them. If the registry or model is unavailable, report a blocker and stop.
 - In T3, pass those settings to `delegate_task` through `t3-runtime`. Otherwise, use a native subagent that supports them. Follow harness worktree rules.
-- Include goal, scope, repository, base, head, permitted writes, full-send authorization, proof requirements and merge gate in the brief.
+- Include goal, scope, repository, base, the PR split planned with `file-pr` and each head, permitted writes, full-send authorization, proof requirements and merge gate in the brief.
 - The worker executes steps, returns evidence and blockers, and never delegates full-send or watches PRs.
 - The parent owns independent code review, QA and T3 watches. The parent checks the merge gate before assigning merge. The parent continues with the selected model until merge and required deployment are verified.
 
@@ -56,9 +56,9 @@ one appears.
 1. **Finish the change.** Complete the goal from the user's request with the
    smallest change that works. Fix the case that happened, not every case
    that could. Before creating branches or delegating, plan the PR split
-   with the `file-pr` skill. Give each planned PR its own branch.
+   with the `file-pr` skill.
 2. **Prove it.** Get proof for every change you made. See "Proof".
-3. **Get feedback.** Rebase onto the latest default branch first, so the
+3. **Get feedback.** Rebase onto the latest base first, so the
    reviews below see the commit you will merge. Use the `codex-loop` skill to
    verify changes.
 4. **Get QA.** When the change alters what an end user sees or does in a
@@ -115,8 +115,8 @@ Full confidence means all of these are true on the latest commit:
 - When step 4 applies, `qa-loop` accepted this commit. A later commit that
   only promotes the accepted scenarios keeps that acceptance, as the "Contract
   with code review" section of `qa-loop` says.
-- The branch is up to date with the default branch, and GitHub reports it as
-  mergeable.
+- The branch is up to date with its base (the default branch or the stack
+  layer below), and GitHub reports it as mergeable.
 
 Merge with the method the repo uses. Check the allowed methods and recent merged
 PRs. If the repo uses a merge queue or auto-merge, stay until GitHub reports the
