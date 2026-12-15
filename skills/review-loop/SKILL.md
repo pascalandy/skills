@@ -1,5 +1,6 @@
 ---
 name: "review-loop"
+id: "661700"
 description: "Use when the user says 'review loop', 'deep review', or 'review-loop deep', or when codex-loop, cc-loop, ag-loop, or dsf-loop hands over its reviewer."
 kind: "dev"
 role: "helper"

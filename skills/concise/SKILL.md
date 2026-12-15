@@ -1,5 +1,6 @@
 ---
 name: "concise"
+id: "443986"
 description: "Use when the user wants a concise answer or asks to shorten an existing text."
 kind: "general"
 ---

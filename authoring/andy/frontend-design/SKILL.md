@@ -1,5 +1,6 @@
 ---
 name: "frontend-design"
+id: "856568"
 description: "Use when choosing the visual direction, typography, or aesthetic of a new or reshaped UI. Use `impeccable` to critique or polish an existing interface."
 license: "Complete terms in LICENSE.txt"
 kind: "general"

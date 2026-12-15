@@ -1,5 +1,6 @@
 ---
 name: "i18n"
+id: "107347"
 description: "Use when designing, reviewing, or implementing internationalization (i18n), localization (l10n), BCP 47 locale tags, regional variants such as fr-CA vs fr-FR, language rollout priorities, message schemas, or language selectors."
 kind: "dev"
 ---

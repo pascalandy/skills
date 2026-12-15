@@ -1,5 +1,6 @@
 ---
 name: "modernize"
+id: "114982"
 description: "Use when asked to rebase or modernize an old PR."
 kind: "dev"
 ---

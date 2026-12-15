@@ -1,5 +1,6 @@
 ---
 name: "council"
+id: "329873"
 description: "Use only when explicitly invoked as `council`."
 kind: "dev"
 configuration-is-needed: true

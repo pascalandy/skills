@@ -1,5 +1,6 @@
 ---
 name: "recall"
+id: "169905"
 description: "Use only when explicitly invoked as `recall`."
 kind: "dev"
 role: "helper"

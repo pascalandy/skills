@@ -1,5 +1,6 @@
 ---
 name: "qa-loop"
+id: "442172"
 description: "Use when the user says 'qa loop', asks for QA or a functional review of a running app, or when another skill hands over a change or a wave for QA."
 kind: "dev"
 ---

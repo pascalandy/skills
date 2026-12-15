@@ -1,5 +1,6 @@
 ---
 name: "principle-prove-it-works"
+id: "755883"
 description: "Use before declaring done, before acting on a claim or hypothesis, or when asked to prove something empirically."
 kind: "dev"
 role: "helper"

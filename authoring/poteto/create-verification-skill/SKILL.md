@@ -1,5 +1,6 @@
 ---
 name: "create-verification-skill"
+id: "946236"
 description: "Use only when explicitly invoked as `create-verification-skill`."
 kind: "dev"
 ---

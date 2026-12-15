@@ -1,5 +1,6 @@
 ---
 name: "leaving-pr-comments"
+id: "929450"
 description: "Use whenever leaving comments on GitHub."
 kind: "dev"
 ---

@@ -1,5 +1,6 @@
 ---
 name: "pele"
+id: "470176"
 description: "Use when a request names pele or pele.run, or a project depends on the `pele` npm package: writing, rendering, or theming its diagrams, or calling its API."
 kind: "general"
 ---

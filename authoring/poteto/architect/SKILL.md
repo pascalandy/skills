@@ -1,5 +1,6 @@
 ---
 name: "architect"
+id: "397399"
 description: "Use when the user invokes `architect` or requests software architecture design."
 kind: "dev"
 ---

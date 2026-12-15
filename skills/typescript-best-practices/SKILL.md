@@ -1,5 +1,6 @@
 ---
 name: "typescript-best-practices"
+id: "732923"
 description: "Use when TypeScript work centers on type safety, domain modeling, narrowing, casts, or runtime boundaries. Use `coding-language` for general TypeScript implementation and tooling."
 kind: "dev"
 role: "helper"

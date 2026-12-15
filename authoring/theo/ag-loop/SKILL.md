@@ -1,5 +1,6 @@
 ---
 name: "ag-loop"
+id: "805821"
 description: "Use when the user says 'ag loop', 'antigravity loop', 'neon loop', or 'better call neon'."
 kind: "dev"
 ---

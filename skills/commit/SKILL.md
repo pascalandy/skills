@@ -1,5 +1,6 @@
 ---
 name: "commit"
+id: "850929"
 description: "Use when creating atomic git commits, staging logical changes, splitting commits, or formatting commit messages."
 kind: "dev"
 ---

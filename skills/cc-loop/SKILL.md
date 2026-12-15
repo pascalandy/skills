@@ -1,5 +1,6 @@
 ---
 name: "cc-loop"
+id: "866391"
 description: "Use when the user says 'cc loop', 'claude loop', 'opus loop', or 'better call opus'."
 kind: "dev"
 ---

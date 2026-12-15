@@ -1,5 +1,6 @@
 ---
 name: "html-mode"
+id: "585043"
 description: "Use for standalone HTML artifacts or HTML presentations, including shorthand such as 'plan; html'. Exclude ordinary application code changes."
 kind: "general"
 ---

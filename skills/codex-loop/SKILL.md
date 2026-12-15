@@ -1,5 +1,6 @@
 ---
 name: "codex-loop"
+id: "252492"
 description: "Use when the user says 'codex loop', 'sol loop', or 'better call sol'."
 kind: "dev"
 ---

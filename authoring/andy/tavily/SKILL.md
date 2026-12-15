@@ -1,5 +1,6 @@
 ---
 name: "tavily"
+id: "303014"
 description: "Use when a request names Tavily, or when `search-online` reaches level 2."
 kind: "general"
 configuration-is-needed: true

@@ -1,5 +1,6 @@
 ---
 name: "gh-stack"
+id: "996819"
 description: "Use for stacked or dependent PRs, splitting work into reviewable branches, any `gh stack` command, or when a stack is checked out."
 kind: "dev"
 ---

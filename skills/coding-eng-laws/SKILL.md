@@ -1,5 +1,6 @@
 ---
 name: "coding-eng-laws"
+id: "160196"
 description: "Use when analyzing code, architecture, team, or planning decisions using software engineering laws and principles, or when `coding-eng-laws` is mentioned."
 kind: "dev"
 ---

@@ -1,5 +1,6 @@
 ---
 name: "create-formal-verification-skill"
+id: "499440"
 description: "Use only when explicitly invoked as `create-formal-verification-skill`."
 kind: "dev"
 ---

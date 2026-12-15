@@ -1,5 +1,6 @@
 ---
 name: "reframe"
+id: "464673"
 description: "Use only when explicitly invoked as `reframe`. Find the terms for a problem and rewrite the request before implementation."
 kind: "general"
 ---

@@ -1,5 +1,6 @@
 ---
 name: "writing-for-agents"
+id: "356478"
 description: "Use when creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, or another document agents read. Also use for skill evaluations."
 kind: "general"
 ---

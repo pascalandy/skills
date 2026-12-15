@@ -1,5 +1,6 @@
 ---
 name: "git-local"
+id: "280769"
 description: "Use instead of `git clone` when a request gives a GitHub URL or `owner/repo`, or when a task needs the code of an external GitHub repository."
 kind: "dev"
 ---

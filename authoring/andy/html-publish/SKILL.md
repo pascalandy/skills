@@ -1,5 +1,6 @@
 ---
 name: "html-publish"
+id: "852156"
 description: "Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service. Use html-mode for artifact design and browser review."
 kind: "general"
 configuration-is-needed: true

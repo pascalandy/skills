@@ -1,5 +1,6 @@
 ---
 name: "oem"
+id: "496647"
 description: "Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead."
 kind: "general"
 ---

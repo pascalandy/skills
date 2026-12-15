@@ -1,5 +1,6 @@
 ---
 name: "maintain-verification-skill"
+id: "513579"
 description: "Use when the user invokes `maintain-verification-skill` or asks to audit a project's existing verification skill."
 kind: "dev"
 ---

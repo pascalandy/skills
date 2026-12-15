@@ -1,5 +1,6 @@
 ---
 name: "verify-skills"
+id: "639421"
 description: "Use when verifying `just compile-skills`, `just remote-skills`, `just install-skills`, or `just skills-discover` in the skills repository, such as after changing their scripts or adding, renaming, or moving a skill."
 kind: "dev"
 ---

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import subprocess
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -31,7 +32,11 @@ def run(*argv: str) -> tuple[int, str, str]:
 
 
 def test_quoted_frontmatter_answers_ok(authoring: Path) -> None:
-    write(authoring, "example", 'name: "example"\nkeywords: ["foo, bar", 3]\n')
+    write(
+        authoring,
+        "example",
+        'name: "example"\nid: "100000"\nkeywords: ["foo, bar", 3]\n',
+    )
 
     assert run() == (0, '{"ok":true}\n', "")
     assert run("--verbose") == (
@@ -45,7 +50,7 @@ def test_commas_inside_quoted_inline_items_keep_their_quotes(authoring: Path) ->
     write(
         authoring,
         "example",
-        'keywords: ["foo, bar", "baz"]\ninvalid: ["foo, bar", plain]\n',
+        'keywords: ["foo, bar", "baz"]\ninvalid: ["foo, bar", plain]\nid: "999999"\n',
     )
 
     assert run() == (
@@ -56,3 +61,53 @@ def test_commas_inside_quoted_inline_items_keep_their_quotes(authoring: Path) ->
             'inline list string items must be double-quoted"]}\n'
         ),
     )
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "",
+        "id: 123456",
+        'id: "012345"',
+        'id: "12345"',
+        'id: "1234567"',
+        'id: "123456"\nid: "654321"',
+        'id: "123456"\n"id": "654321"',
+    ],
+)
+def test_requires_one_six_digit_string(authoring: Path, field: str) -> None:
+    write(authoring, "example", f'name: "example"\n{field}\n')
+    code, out, err = run()
+    assert (code, out) == (1, "")
+    assert "expected exactly one id" in err
+
+
+def test_duplicate_id_names_both_packages(authoring: Path) -> None:
+    for name in ("one", "two"):
+        write(authoring, name, f'name: "{name}"\nid: "123456"\n')
+    code, out, err = run()
+    assert (code, out) == (1, "")
+    assert "one/SKILL.md" in err and "two/SKILL.md" in err and "123456" in err
+
+
+def test_cannot_change_an_existing_number(authoring: Path) -> None:
+    write(authoring, "one", 'name: "one"\nid: "123456"\n')
+    for args in (
+        ["init", "-q"],
+        ["add", "authoring"],
+        [
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "base",
+        ],
+    ):
+        subprocess.run(["git", *args], cwd=authoring.parent, check=True)
+    path = authoring / "devtools/one/SKILL.md"
+    path.write_text(path.read_text().replace("123456", "654321"))
+    code, out, err = run()
+    assert (code, out) == (1, "")
+    assert "keep the existing id 123456" in err

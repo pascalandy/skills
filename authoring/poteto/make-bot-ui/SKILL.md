@@ -1,5 +1,6 @@
 ---
 name: "make-bot-ui"
+id: "607745"
 description: "Use when building a custom UI that starts agent tasks through a webhook or local runner."
 kind: "dev"
 role: "helper"

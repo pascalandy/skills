@@ -1,5 +1,6 @@
 ---
 name: "firecrawl"
+id: "759738"
 description: "Use when `search-online` reaches level 3, or to search, scrape, map, or crawl the web with the `firecrawl` CLI."
 kind: "general"
 role: "helper"

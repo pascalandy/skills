@@ -1,5 +1,6 @@
 ---
 name: "brainstorm"
+id: "262291"
 description: "Use only when explicitly invoked as `brainstorm`."
 kind: "general"
 ---

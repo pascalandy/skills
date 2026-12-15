@@ -1,5 +1,6 @@
 ---
 name: "full-send"
+id: "180928"
 description: "Use only when explicitly invoked as `full send`."
 kind: "dev"
 configuration-is-needed: true

@@ -1,5 +1,6 @@
 ---
 name: "takeover"
+id: "378634"
 description: "Use when asked to take over a PR, branch, or agent thread."
 kind: "dev"
 ---

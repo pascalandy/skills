@@ -1,5 +1,6 @@
 ---
 name: "t3-jobs"
+id: "324690"
 description: "Use when Pascal asks to create, change or audit a recurring T3 Code job, including « créer une job », « modifier une job » or « mettre à jour une veille »."
 kind: "dev"
 configuration-is-needed: true
