@@ -72,6 +72,7 @@ code-review-mode = {domains=["sdlc"], facets=["review"], uses=["Code review"], a
 "code-review-mode/sweep" = {domains=["sdlc"], facets=["review"], aliases=["unchanged code","bug sweep"]}
 "code-review-mode/test-audit" = {domains=["sdlc"], facets=["review","verification"], aliases=["test quality","audit des tests"]}
 "code-review-mode/thermo-quality-review" = {domains=["sdlc"], facets=["review"], aliases=["strict production review"]}
+review-brief = {domains=["sdlc","agents"], facets=["review","coordination"], uses=["core:Brief","Worker"], aliases=["review questions","mandat de revue","questions de revue"]}
 review-loop = {domains=["sdlc","agents"], facets=["review"], defines=["Review verdict","Finding ledger","Review approval","Review budget","Review round","Review severity","core:Finding"], uses=["Code review"], aliases=["independent review","approval","approbation","revue","APPROVE","CHANGES"]}
 ag-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases=["Antigravity reviewer"]}
 cc-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases=["Claude reviewer"]}

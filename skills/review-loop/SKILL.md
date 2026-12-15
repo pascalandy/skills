@@ -70,7 +70,9 @@ If none can run, stop as blocked.
 
 ## 1. Subject
 
-State the goal and out-of-scope in 1-2 sentences.
+For reviews with a saved brief, follow `review-brief` only for **Use a saved brief**.
+This rule applies when the caller requests a saved brief or this conversation has one for the subject.
+Otherwise, state the goal and exclusions in one or two sentences.
 
 **Code change.** Run `git status --short`. Do not stash, discard, or include
 unrelated changes. Limit review to the change paths if they separate cleanly.
@@ -118,12 +120,16 @@ approval. Before replacing a failed run, cancel it if still active and
 verify it stopped. Retry the same brief once on a transient failure.
 If it still fails, report the blocker.
 
-For each Deep full review, add the entry's `focus` to the round 1 brief.
-Withhold prior verdicts and findings so the reviewer forms its own opinion.
+Withhold prior verdicts and findings from each independent full review.
+For each Deep full review, add the entry's `focus` to the round 1 instructions.
 Ask it to assess risks in scope for the focus even when rare.
 Reconcile its findings with the ledger yourself, keeping stable IDs for
 duplicates and checking unresolved items against the current subject.
 Silence on an earlier finding does not resolve it.
+
+For a saved brief, replace the goal and scope line below with the reference and verification instructions.
+Keep the subject block and round instructions separate.
+Keep rechecks targeted as in step 4.
 
 Round 1 brief (T3 children get no history):
 
@@ -188,7 +194,8 @@ from step 2. Apply the following rules only after all full reviews.
 2. Stop for approval, persistent dispute or exhausted budget as in step 5.
    Otherwise recheck only open blockers or shoulds, substantive changes
    and parts the approval does not cover.
-3. Start the recheck as in step 2. Send the round 1 brief, changes since
+3. Start the recheck as in step 2. For a saved brief, keep the reference and update the subject revision.
+   Send the round 1 instructions, changes since
    the last round and the ledger (`fixed:` / `disagree:` / `declined:` with
    evidence). Include each open finding's original focus if any, and the
    changes addressing it even from earlier rounds. Ask the reviewer to
