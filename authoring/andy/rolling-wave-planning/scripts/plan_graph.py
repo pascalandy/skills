@@ -1482,10 +1482,12 @@ class WaveIndex:
                     status=front.get("status"),
                 )
                 self.copies.setdefault(name, []).append(brief)
-                number = brief["issue"]
+            epics = epics_in(text) if version_of(front, creation=True) >= (5,) else {}
+            for name, entry in (briefs | epics).items():
+                number = entry.get("issue")
                 if number is not None and issues.setdefault(number, name) != name:
                     self.errors.append(
-                        f"{path}:{brief['line']}: issue #{number} names both {issues[number]} and {name}; give each task its own issue"
+                        f"{path}:{entry['line']}: issue #{number} names both {issues[number]} and {name}; give each ID its own issue"
                     )
         for name, copies in self.copies.items():
             owners = [b for b in copies if not is_carried(b)]
@@ -1969,14 +1971,22 @@ def check(
             if own and all(b["state"] == "dropped" or is_carried(b) for b in own):
                 continue
             if any(b["qa"] for b in own):
-                if version_of(front) >= (4, 8) and not any(
-                    b["qa"]
-                    and b.get("Final epic QA")
-                    and b["state"] in ("todo", "done")
-                    and b.get("verdict") != "rejected"
-                    for b in own
+                finals = [b for b in own if b["qa"] and b.get("Final epic QA")]
+                if version_of(front) < (4, 8) or any(
+                    b["state"] == "todo" for b in finals
                 ):
-                    errors.append(f"{wave_file}: identify the Final epic QA for {epic}")
+                    continue
+                pending = [b for b in own if not b["qa"] and b["state"] == "todo"]
+                if not pending and any(
+                    b.get("verdict") in PASSING or (is_active(front) and is_carried(b))
+                    for b in finals
+                ):
+                    continue
+                if all(b.get("fix") for b in pending) and any(
+                    b.get("verdict") == "accepted-with-findings" for b in finals
+                ):
+                    continue
+                errors.append(f"{wave_file}: identify the Final epic QA for {epic}")
                 continue
             # A carried fix after accepted-with-findings needs only a reproduction check.
             if not (

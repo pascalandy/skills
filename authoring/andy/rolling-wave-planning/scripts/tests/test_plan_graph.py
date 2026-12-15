@@ -266,6 +266,46 @@ class PlanGraph(unittest.TestCase):
                     + demo.replace(demo_line, json.dumps(data))
                 )
 
+    def test_partial_transfer_keeps_the_finished_work_in_the_demo(self):
+        body = self.closing_wave().replace("State: todo", "State: carried→W03", 3)
+        start = body.index("#### E04-T02")
+        body = body[:start] + body[start:].replace(
+            "State: carried→W03", "State: done", 1
+        )
+        body = body.replace('{"id": "E04-T01", "why": "contract"}, ', "")
+        graph = self.certify(body)
+        self.assertEqual(
+            graph["nodes"][-1]["blocked_by"], [{"id": "E04-T02", "why": "show"}]
+        )
+        self.assertIn(
+            "Final epic QA", self.fails(head=body.replace("State: done", "State: todo"))
+        )
+
+    def test_past_verdict_cannot_cover_new_work(self):
+        finished = self.closing_wave().replace("State: todo", "State: done", 3)
+        self.certify(finished.replace("Verdict: —", "Verdict: accepted"))
+        body = self.closing_wave().replace('["E04-T01", "E04-T02"]', '["E04-T02"]')
+        start = body.index("#### E04-T02")
+        body = body[:start] + body[start:].replace(
+            "State: todo", "State: done", 2
+        ).replace("Verdict: —", "Verdict: accepted")
+        self.assertIn("Final epic QA", self.fails(head=body))
+        fix = body.replace("- Kind: feature", "- Fixes finding: #71\n- Kind: fix", 1)
+        self.certify(
+            fix.replace("Verdict: accepted", "Verdict: accepted-with-findings")
+        )
+
+    def test_v5_epic_cannot_share_a_task_issue(self):
+        body = self.closing_wave().replace("4.8.0", "5.0.0")
+        self.assertIn("issue #41", self.fails(head=body.replace("→ #23", "→ #41")))
+        prior = (
+            wave(status="implemented", version="5.0.0")
+            .replace("W02", "W01")
+            .replace("#1", "#23")
+        )
+        (self.waves / "W01-x.md").write_text(prior)
+        self.certify(body.replace("### E04: Login", "### E04 (continued from W01)"))
+
     def test_decision_boundaries(self):
         log = self.waves.parent / "decisions.md"
         for prefix in ("## ", "## Architecture\n### "):
