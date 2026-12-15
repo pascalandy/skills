@@ -33,7 +33,7 @@ Remaining triggers:
 - Multiple dependent PRs for one coherent effort → before implementation, load `gh-stack` unless the active playbook already owns stack topology or landing.
 - Asked to land or ship a green stack → the **Shipping** playbook (`playbooks/shipping.md`). Green is not safe. Nothing gets armed before an independent per-PR verdict, and only the contiguous verified run from the root lands.
 - A configured PR review agent commented → skeptical posture. They catch real bugs and also file non-issues and nitpicks, so assess each on its merits and dismiss noise with a concrete reason instead of churning code. Triage fix / dismiss / ask per `references/review-bot-triage.md`.
-- Broken skill mid-task → fix it in its own PR. Don't block. Don't silently work around it.
+- Broken skill mid-task → report the failure and continue any unaffected work. Keep an Investigation read-only. Fix the skill in a separate PR only when the user authorizes both the fix and the PR.
 - Long, autonomous, or multi-phase work, or any task the user steps away from to review later ("going to bed", "trust it when i'm back", "continue until X") → a decision trail via the **show-me-your-work** skill. Commit it when stakes need an auditable record. Keep it local otherwise.
 
 Use [stack routing acceptance cases](references/stack-routing-cases.md) when changing this decision.

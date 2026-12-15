@@ -446,10 +446,10 @@ QA is not UAT: see [Actors](#actors).
 
 ### Findings and verdicts
 
-The verdict of a QA task is:
+Apply the first matching verdict. Keep an independent QA rejection in force while a `blocker` or `should` remains open, including outside Nachos.
 
-- `rejected` if a QA scenario fails, if an acceptance item or the `Verify` command of a tested task fails on the tested revision, or if a traced success criterion is not met. A `rejected` verdict has one finding or more
-- `accepted-with-findings` if each scenario passes and each finding is cosmetic or an edge case
+- `rejected` if a QA scenario fails, if an acceptance item or the `Verify` command of a tested task fails on the tested revision, if a traced success criterion is not met, or if any `blocker` or `should` is open. A `rejected` verdict has one finding or more
+- `accepted-with-findings` if each scenario passes and the only remaining findings are nonblocking cosmetic issues or edge cases rated `nit`
 - `accepted` in all other cases
 
 Apply the rules below to published findings and verdicts. Before publication, use the [candidate correction loop](references/qa-task.md#before-merge).

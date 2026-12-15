@@ -59,6 +59,10 @@ unresolved threads, PR closed), and 2 on bad input.
   Macroscope.
 - `any-change`: exit on the first event.
 
+The `ready` condition ends the watch. Check the user's merge authorization
+and the delivery workflow's merge gate separately. GitHub's “Ready for review”
+only means reviewers can start examining the PR.
+
 In Claude Code, run it with the Monitor tool (`timeout_ms: 3600000`), so each
 line wakes you. Without a monitor, run it as one long command. It ends on its
 own.

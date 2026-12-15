@@ -9,7 +9,7 @@ kind: "dev"
 
 Read [the agent runtime contract](../poteto-mode/references/agent-runtime.md) before using runtime tools, loading related skills, or delegating. Use only capabilities and model IDs verified in this session.
 
-Design before implementing. Sketch types, function signatures, class shapes, and module boundaries with `not implemented` bodies and pseudocode. Synthesize independent candidate designs, using different model families when available and declaring the actual diversity, then fill in code against the chosen sketch. If implementation proves the sketch wrong, throw it out and redesign.
+Design before implementing. Sketch types, function signatures, class shapes, and module boundaries with `not implemented` bodies and pseudocode. Synthesize independent candidate designs, using different model families when available and declaring the actual diversity. If authorized to implement, fill in code against the chosen sketch. If implementation proves the sketch wrong, throw it out and redesign.
 
 ## Start
 
@@ -47,9 +47,9 @@ Arena returns one synthesized design package. The synthesis decision populates t
 
 ## Phase C: Agree (opt-in)
 
-Default: proceed directly to implementation with the synthesized design. No human checkpoint.
+For design-only work, return the synthesized design package and stop. Approval of the design alone does not authorize Phase D.
 
-Opt in to a checkpoint when the invoker explicitly asks: "/architect with checkpoint," "stop and show me before implementing," or similar. Then surface the synthesized design and pause for sign-off.
+When the caller has authorized implementation, proceed to Phase D unless the caller requested a checkpoint. In that case, show the synthesized design and wait for sign-off first.
 
 The synthesis can ship as its own commit either way, as the "scaffold first" mode of poteto-mode's **Foundational Thinking** principle. Planned and scoped breakage during fill-in is fine, per poteto-mode's **Outcome-Oriented Execution** principle. For adversarial pressure on the design before implementing, run the **interrogate** skill on the synthesized sketch.
 
