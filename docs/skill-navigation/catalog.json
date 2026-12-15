@@ -12,7 +12,9 @@
         "review"
       ],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Self-review"
+      ],
       "aliases": [
         "self-review",
         "vérification en solo",
@@ -48,7 +50,9 @@
         "knowledge"
       ],
       "facets": [],
-      "defines": [],
+      "defines": [
+        "Route"
+      ],
       "uses": [],
       "aliases": [
         "andy mode",
@@ -131,7 +135,9 @@
         "knowledge"
       ],
       "facets": [],
-      "defines": [],
+      "defines": [
+        "Glossary"
+      ],
       "uses": [],
       "aliases": [
         "canonical vocabulary",
@@ -196,8 +202,13 @@
         "knowledge"
       ],
       "facets": [],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Corpus",
+        "Ontology map"
+      ],
+      "uses": [
+        "Source"
+      ],
       "aliases": [
         "concept map",
         "ontologie",
@@ -433,8 +444,13 @@
       "facets": [
         "delivery"
       ],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Watch",
+        "Review thread"
+      ],
+      "uses": [
+        "PR"
+      ],
       "aliases": [
         "PR monitoring",
         "ready mode",
@@ -521,7 +537,14 @@
         "Batch",
         "Card",
         "kitchen:Blocker",
-        "Tool-call delegate"
+        "core:Tool-call delegate",
+        "Delivery ledger",
+        "Fast track",
+        "Shipped behavior",
+        "Loop 1",
+        "Loop 2",
+        "Review seat",
+        "Review tier"
       ],
       "uses": [
         "Head Chef",
@@ -536,8 +559,21 @@
         "Stack",
         "Proof",
         "Review verdict",
-        "QA",
-        "Merge-ready"
+        "qa:QA",
+        "Merge-ready",
+        "Finding ledger",
+        "Review approval",
+        "Review budget",
+        "Review round",
+        "Review severity",
+        "Final Epic QA",
+        "Intermediate QA",
+        "QA waiver",
+        "Full check",
+        "Fast check",
+        "Closing candidate",
+        "Frozen head",
+        "Merge gate"
       ],
       "aliases": [
         "approval",
@@ -814,8 +850,12 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Primary metric"
+      ],
+      "uses": [
+        "Conversion"
+      ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/ab-testing/ab-testing.md",
       "description": "When the user wants to plan, design, or implement an A/B test or experiment, or build a growth experimentation program. Also use when the user mentions \"A/B test,\" \"split test,\" \"experiment,\" \"test this change,\" \"variant copy,\" \"multivariate test,\" \"hypothesis,\" \"should I test this,\" \"which version is better,\" \"test two versions,\" \"statistical significance,\" \"how long should I run this test,\" \"growth experiments,\" \"experiment velocity,\" \"experiment backlog,\" \"ICE score,\" \"experimentation program,\" or \"experiment playbook.\" Use this whenever someone is comparing two approaches and wants to measure which performs better, or when they want to build a systematic experimentation practice. For tracking implementation, see analytics. For page-level conversion optimization, see cro."
@@ -841,7 +881,10 @@
       ],
       "facets": [],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Offer",
+        "Primary metric"
+      ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/ads/ads.md",
       "description": "When the user wants help with paid advertising campaigns on Google Ads, Meta (Facebook/Instagram), LinkedIn, Twitter/X, or other ad platforms. Also use when the user mentions 'PPC,' 'paid media,' 'ROAS,' 'CPA,' 'ad campaign,' 'retargeting,' 'audience targeting,' 'Google Ads,' 'Facebook ads,' 'LinkedIn ads,' 'ad budget,' 'cost per click,' 'ad spend,' 'should I run ads,' 'ABM,' 'account-based marketing,' 'B2B ads,' 'lead quality,' 'negative keywords,' 'Performance Max,' 'thought leader ads,' or 'when should I kill an ad.' Use this for campaign strategy, audience targeting, bidding, and optimization. For bulk ad creative generation and iteration, see ad-creative. For landing page optimization, see cro."
@@ -867,7 +910,9 @@
       ],
       "facets": [],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Conversion"
+      ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/analytics/analytics.md",
       "description": "When the user wants to set up, improve, or audit analytics tracking and measurement. Also use when the user mentions \"set up tracking,\" \"GA4,\" \"Google Analytics,\" \"conversion tracking,\" \"event tracking,\" \"UTM parameters,\" \"tag manager,\" \"GTM,\" \"analytics implementation,\" \"tracking plan,\" \"how do I measure this,\" \"track conversions,\" \"Mixpanel,\" \"Segment,\" \"are my events firing,\" or \"analytics isn't working.\" Use this whenever someone asks how to know if something is working or wants to measure marketing results. For choosing attribution models, comparing multi-touch/MMM/incrementality, or reconciling conflicting numbers across tools, see attribution. For A/B test measurement, see ab-testing."
@@ -1029,8 +1074,12 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Conversion"
+      ],
+      "uses": [
+        "Product marketing context"
+      ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/cro/cro.md",
       "description": "When the user wants to optimize, improve, or increase conversions on any marketing page or form — including homepage, landing pages, pricing pages, feature pages, lead capture forms, or contact forms. Also use when the user says 'CRO,' 'conversion rate optimization,' 'this page isn't converting,' 'improve conversions,' 'why isn't this page working,' 'my landing page sucks,' 'form abandonment,' 'nobody's converting,' 'low conversion rate,' or 'this page needs work.' Use this even if the user just shares a URL and asks for feedback. For signup/registration flows, see signup. For post-signup activation, see onboarding. For popups/modals, see popups."
@@ -1227,8 +1276,12 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Offer"
+      ],
+      "uses": [
+        "Product marketing context"
+      ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/offers/offers.md",
       "description": "When the user wants to design, construct, or improve an offer — the thing they actually sell — including value framing, bonus stacking, guarantee design, scarcity/urgency, naming, and payment structure. Also use when the user mentions 'offer,' 'offer design,' 'build an offer,' 'grand slam offer,' 'irresistible offer,' 'value stack,' 'bonus stack,' 'guarantee,' 'risk reversal,' 'money-back guarantee,' 'scarcity,' 'urgency,' 'high-ticket offer,' 'productize a service,' 'naming an offer,' 'payment plan,' 'down-sell,' 'upsell offer,' or 'why isn't my offer converting.' Best for services, agencies, courses, coaching, info products, high-ticket B2B, and direct-response. If you run pure self-serve SaaS, read pricing first — tiers and packaging do more work there. For price level itself (tiers, freemium, value metric), see pricing. For the page that presents the offer, see copywriting. For the launch moment, see launch. For sales collateral, see sales-enablement."
@@ -1240,8 +1293,12 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Activation"
+      ],
+      "uses": [
+        "Signup"
+      ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/onboarding/onboarding.md",
       "description": "When the user wants to optimize post-signup onboarding, user activation, first-run experience, or time-to-value. Also use when the user mentions \"onboarding flow,\" \"activation rate,\" \"user activation,\" \"first-run experience,\" \"empty states,\" \"onboarding checklist,\" \"aha moment,\" \"new user experience,\" \"users aren't activating,\" \"nobody completes setup,\" \"low activation rate,\" \"users sign up but don't use the product,\" \"time to value,\" or \"first session experience.\" Use this whenever users are signing up but not sticking around. For signup/registration optimization, see signup. For ongoing email sequences, see emails."
@@ -1292,7 +1349,10 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
+      "defines": [
+        "Product marketing context",
+        "Ideal customer profile"
+      ],
       "uses": [],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/product-marketing/product-marketing.md",
@@ -1319,7 +1379,10 @@
       ],
       "facets": [],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Lead",
+        "Ideal customer profile"
+      ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/prospecting/prospecting.md",
       "description": "When the user wants to find, qualify, and build a list of prospects to reach out to — across B2B SaaS, general B2B, or local small businesses. Also use when the user mentions \"prospecting,\" \"build a prospect list,\" \"find prospects,\" \"find leads,\" \"lead gen list,\" \"find SaaS companies that,\" \"find B2B companies,\" \"find local businesses,\" \"ICP-fit accounts,\" \"who should we go after,\" \"outbound list,\" \"target account list,\" \"find clients near me,\" \"businesses without websites,\" \"prospect research,\" \"qualified leads,\" \"find my first customers,\" \"early adopters,\" \"design partners,\" \"beta users,\" or \"who has this problem.\" Use this for the list-building and qualification phase. For writing the outbound copy after the list is built, see cold-email. For deep competitive research on specific accounts, see competitor-profiling."
@@ -1357,7 +1420,9 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
+      "defines": [
+        "Lead"
+      ],
       "uses": [],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/revops/revops.md",
@@ -1413,8 +1478,12 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Signup"
+      ],
+      "uses": [
+        "Activation"
+      ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/signup/signup.md",
       "description": "When the user wants to optimize signup, registration, account creation, or trial activation flows. Also use when the user mentions \"signup conversions,\" \"registration friction,\" \"signup form optimization,\" \"free trial signup,\" \"reduce signup dropoff,\" \"account creation flow,\" \"people aren't signing up,\" \"signup abandonment,\" \"trial conversion rate,\" \"nobody completes registration,\" \"too many steps to sign up,\" or \"simplify our signup.\" Use this whenever the user has a signup or registration flow that isn't performing. For post-signup onboarding, see onboarding. For lead capture forms (not account creation), see cro."
@@ -1547,7 +1616,8 @@
         "verification"
       ],
       "defines": [
-        "Verification skill"
+        "Verification skill",
+        "Feature map"
       ],
       "uses": [],
       "aliases": [
@@ -1654,8 +1724,13 @@
       "facets": [
         "delivery"
       ],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "PR",
+        "Ready for review"
+      ],
+      "uses": [
+        "Stack"
+      ],
       "aliases": [
         "open pull request",
         "ready for review",
@@ -1712,11 +1787,15 @@
       ],
       "defines": [
         "full send",
-        "Merge-ready"
+        "Merge-ready",
+        "Review waiver",
+        "Merge gate"
       ],
       "uses": [
         "Proof",
-        "Signoff"
+        "Signoff",
+        "Review approval",
+        "Independent verification"
       ],
       "aliases": [
         "delivery mode",
@@ -1744,7 +1823,8 @@
       ],
       "uses": [
         "Merge-ready",
-        "Proof"
+        "Proof",
+        "Merge gate"
       ],
       "aliases": [
         "delivery mode",
@@ -1765,9 +1845,12 @@
         "coordination"
       ],
       "defines": [
-        "Stack"
+        "Stack",
+        "Frozen head"
       ],
-      "uses": [],
+      "uses": [
+        "PR"
+      ],
       "aliases": [
         "dependent PRs",
         "stacked pull requests"
@@ -1819,8 +1902,12 @@
         "framing",
         "planning"
       ],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Material unknown"
+      ],
+      "uses": [
+        "Acceptance criterion"
+      ],
       "aliases": [
         "implementation risks",
         "unknowns"
@@ -1839,7 +1926,10 @@
         "framing"
       ],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Glossary",
+        "Architecture decision record"
+      ],
       "aliases": [
         "stress-test a plan",
         "entretien"
@@ -1863,7 +1953,8 @@
         "Rank",
         "Story",
         "Sub-task",
-        "groom:Ready"
+        "groom:Ready",
+        "Proposal approval"
       ],
       "uses": [],
       "aliases": [
@@ -1933,6 +2024,7 @@
       "defines": [],
       "uses": [
         "groom:Ready",
+        "Proposal approval",
         "Story",
         "groom:Epic",
         "Milestone"
@@ -2009,8 +2101,12 @@
         "knowledge"
       ],
       "facets": [],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "HTML artifact"
+      ],
+      "uses": [
+        "Publication receipt"
+      ],
       "aliases": [
         "html mode",
         "HTML presentation",
@@ -2126,8 +2222,13 @@
         "framing",
         "implementation"
       ],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Prototype",
+        "Mockup"
+      ],
+      "uses": [
+        "HTML artifact"
+      ],
       "aliases": [
         "HTML mockup",
         "maquette"
@@ -2160,7 +2261,9 @@
         "verification"
       ],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "State invariant"
+      ],
       "aliases": [
         "interactive state machine"
       ],
@@ -2193,8 +2296,12 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Publication receipt"
+      ],
+      "uses": [
+        "HTML artifact"
+      ],
       "aliases": [
         "publish HTML",
         "page recovery"
@@ -2310,7 +2417,8 @@
       ],
       "defines": [],
       "uses": [
-        "Verification skill"
+        "Verification skill",
+        "Feature map"
       ],
       "aliases": [
         "verification maintenance",
@@ -2349,8 +2457,12 @@
         "framing",
         "planning"
       ],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Implementation handoff"
+      ],
+      "uses": [
+        "Specification"
+      ],
       "aliases": [
         "matt mode",
         "Matt handoff",
@@ -2391,8 +2503,12 @@
         "framing",
         "architecture"
       ],
-      "defines": [],
-      "uses": [],
+      "defines": [
+        "Architecture decision record"
+      ],
+      "uses": [
+        "Glossary"
+      ],
       "aliases": [
         "domain vocabulary",
         "modèle de domaine"
@@ -2446,7 +2562,9 @@
       "facets": [
         "planning"
       ],
-      "defines": [],
+      "defines": [
+        "Specification"
+      ],
       "uses": [],
       "aliases": [
         "specification",
@@ -2466,7 +2584,9 @@
         "planning"
       ],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Specification"
+      ],
       "aliases": [
         "vertical slices",
         "blocking dependencies"
@@ -2597,12 +2717,16 @@
       "defines": [
         "core:Brief",
         "Worker",
-        "Worktree"
+        "Worktree",
+        "Independent verification",
+        "Self-review",
+        "Task checkpoint"
       ],
       "uses": [
         "Verification skill",
         "Stack",
-        "Decision log"
+        "Decision log",
+        "Implementation handoff"
       ],
       "aliases": [
         "poteto mode",
@@ -2667,7 +2791,8 @@
       "defines": [],
       "uses": [
         "Proof",
-        "Merge-ready"
+        "Merge-ready",
+        "Ready for review"
       ],
       "aliases": [
         "independent PR queue",
@@ -2711,6 +2836,7 @@
       ],
       "defines": [],
       "uses": [
+        "Watch",
         "Stack",
         "Merge-ready"
       ],
@@ -2732,7 +2858,10 @@
         "verification"
       ],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Regression test",
+        "Verification run"
+      ],
       "aliases": [
         "reproduce a defect",
         "corriger un bogue"
@@ -2769,7 +2898,10 @@
         "verification"
       ],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Independent verification",
+        "Surface"
+      ],
       "aliases": [
         "data shape",
         "build a feature"
@@ -3038,7 +3170,9 @@
         "verification"
       ],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "Source"
+      ],
       "aliases": [
         "solo verification",
         "vérification en solo",
@@ -3064,16 +3198,29 @@
         "Code review",
         "Demo",
         "Proof",
-        "QA",
+        "qa:QA",
         "UAT",
         "QA agent",
-        "Finding",
+        "qa:Finding",
         "qa:Verdict",
         "Scenario",
         "QA map",
-        "Regression graph"
+        "Regression graph",
+        "Issue publication",
+        "QA machine",
+        "GUI session",
+        "Evidence",
+        "Promotion",
+        "Surface",
+        "Run folder",
+        "Round"
       ],
-      "uses": [],
+      "uses": [
+        "Finding ledger",
+        "Review waiver",
+        "Final Epic QA",
+        "Intermediate QA"
+      ],
       "aliases": [
         "functional review",
         "acceptance testing",
@@ -3149,11 +3296,16 @@
         "review"
       ],
       "defines": [
-        "Review verdict"
+        "Review verdict",
+        "Finding ledger",
+        "Review approval",
+        "Review budget",
+        "Review round",
+        "Review severity",
+        "core:Finding"
       ],
       "uses": [
-        "Code review",
-        "Finding"
+        "Code review"
       ],
       "aliases": [
         "independent review",
@@ -3206,14 +3358,23 @@
         "Graph batch",
         "Demo task",
         "QA task",
-        "Coordinator",
-        "Implementer"
+        "plan:Coordinator",
+        "Implementer",
+        "plan:Blocker",
+        "Closing candidate",
+        "Fast check",
+        "Full check",
+        "Final Epic QA",
+        "Intermediate QA",
+        "QA waiver",
+        "Acceptance criterion"
       ],
       "uses": [
-        "QA",
+        "qa:QA",
         "UAT",
         "Check",
-        "Demo"
+        "Demo",
+        "Issue publication"
       ],
       "aliases": [
         "planification",
@@ -3285,7 +3446,9 @@
         "knowledge"
       ],
       "facets": [],
-      "defines": [],
+      "defines": [
+        "Source"
+      ],
       "uses": [],
       "aliases": [
         "web research",
@@ -3344,7 +3507,9 @@
         "architecture",
         "verification"
       ],
-      "defines": [],
+      "defines": [
+        "State invariant"
+      ],
       "uses": [],
       "aliases": [
         "state machine",
@@ -3385,7 +3550,9 @@
         "operations"
       ],
       "facets": [],
-      "defines": [],
+      "defines": [
+        "Recurring job"
+      ],
       "uses": [],
       "aliases": [
         "recurring job",
@@ -3410,7 +3577,9 @@
         "Delegate",
         "Subagent"
       ],
-      "uses": [],
+      "uses": [
+        "Recurring job"
+      ],
       "aliases": [
         "T3 mechanics",
         "delegate_task",
@@ -3465,7 +3634,9 @@
         "implementation",
         "verification"
       ],
-      "defines": [],
+      "defines": [
+        "Regression test"
+      ],
       "uses": [],
       "aliases": [
         "test-driven development",

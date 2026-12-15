@@ -6,7 +6,7 @@ Choose a domain or search for an alias. Follow a skill to its source. For `mode/
 
 A skill can appear under several intents. **Defines** points to the owner of a term. **Uses** shows where the term comes up. Definitions stay in the linked sources.
 
-[Ready, QA, brief or orchestration?](decisions.md) · [Full descriptions](catalog.json) · [Edit assignments](annotations.toml)
+[Ready, QA, brief or orchestration?](decisions.md) · [Decisions and sources](../ontology/decisions.md) · [Full descriptions](catalog.json) · [Edit assignments](annotations.toml)
 
 - [SDLC orchestration](#sdlc-orchestration)
 - [Agents and environment](#agents-and-environment)
@@ -25,13 +25,13 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`coding-eng-laws`](../../skills/coding-eng-laws/SKILL.md) | engineering tradeoffs | — | — |
 | [`feel-me`](../../skills/feel-me/SKILL.md) | goal alignment, acceptance criteria, clarifier le mandat | — | — |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
-| [`grill-for-unknowns`](../../skills/grill-for-unknowns/SKILL.md) | implementation risks, unknowns | — | — |
-| [`grilling`](../../skills/grilling/SKILL.md) | stress-test a plan, entretien | — | — |
+| [`grill-for-unknowns`](../../skills/grill-for-unknowns/SKILL.md) | implementation risks, unknowns | Material unknown | Acceptance criterion |
+| [`grilling`](../../skills/grilling/SKILL.md) | stress-test a plan, entretien | — | Glossary, Architecture decision record |
 | [`how`](../../skills/how/SKILL.md) | code walkthrough, expliquer le code | — | — |
-| [`html-mode/prototype`](../../skills/html-mode/playbooks/prototype.md) | HTML mockup, maquette | — | — |
+| [`html-mode/prototype`](../../skills/html-mode/playbooks/prototype.md) | HTML mockup, maquette | Prototype, Mockup | HTML artifact |
 | [`html-mode/wireframe`](../../skills/html-mode/playbooks/wireframe.md) | low fidelity mockup | — | — |
-| [`matt-mode`](../../authoring/matt/matt-mode/SKILL.md#choose-the-order) | matt mode, Matt handoff, PStack handoff, handoff to Poteto, implementation planning, planification | — | — |
-| [`matt-mode/domain-modeling`](../../skills/matt-mode/playbooks/domain-modeling/domain-modeling.md) | domain vocabulary, modèle de domaine | — | — |
+| [`matt-mode`](../../authoring/matt/matt-mode/SKILL.md#choose-the-order) | matt mode, Matt handoff, PStack handoff, handoff to Poteto, implementation planning, planification | Implementation handoff | Specification |
+| [`matt-mode/domain-modeling`](../../skills/matt-mode/playbooks/domain-modeling/domain-modeling.md) | domain vocabulary, modèle de domaine | Architecture decision record | Glossary |
 | [`matt-mode/grill-me`](../../skills/matt-mode/playbooks/grill-me/grill-me.md) | design interview | — | — |
 | [`matt-mode/grill-with-docs`](../../skills/matt-mode/playbooks/grill-with-docs/grill-with-docs.md) | ADR, record decisions | — | — |
 | [`matt-mode/wayfinder`](../../skills/matt-mode/playbooks/wayfinder/wayfinder.md) | decision map, multi-session planning | — | — |
@@ -46,20 +46,20 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
-| [`grill-for-unknowns`](../../skills/grill-for-unknowns/SKILL.md) | implementation risks, unknowns | — | — |
-| [`grooming-mode`](../../skills/grooming-mode/SKILL.md) | grooming mode, backlog refinement, Definition of Ready, ready issue, planification, user approval, approbation | Backlog, groom:Epic, Milestone, Rank, Story, Sub-task, groom:Ready | — |
+| [`grill-for-unknowns`](../../skills/grill-for-unknowns/SKILL.md) | implementation risks, unknowns | Material unknown | Acceptance criterion |
+| [`grooming-mode`](../../skills/grooming-mode/SKILL.md) | grooming mode, backlog refinement, Definition of Ready, ready issue, planification, user approval, approbation | Backlog, groom:Epic, Milestone, Rank, Story, Sub-task, groom:Ready, Proposal approval | — |
 | [`grooming-mode/epic`](../../skills/grooming-mode/playbooks/epic.md) | group issues | — | Backlog, groom:Epic, Story, Rank |
 | [`grooming-mode/milestone`](../../skills/grooming-mode/playbooks/milestone.md) | jalon | — | groom:Epic, Milestone, Rank |
-| [`grooming-mode/refine`](../../skills/grooming-mode/playbooks/refine.md) | refine issues | — | groom:Ready, Story, groom:Epic, Milestone |
+| [`grooming-mode/refine`](../../skills/grooming-mode/playbooks/refine.md) | refine issues | — | groom:Ready, Proposal approval, Story, groom:Epic, Milestone |
 | [`html-mode/plan`](../../skills/html-mode/playbooks/plan.md) | visual plan | — | — |
 | [`label-for-issues`](../../skills/label-for-issues/SKILL.md) | issue triage, GitHub labels, dependencies, étiquettes | — | — |
-| [`matt-mode`](../../authoring/matt/matt-mode/SKILL.md#choose-the-order) | matt mode, Matt handoff, PStack handoff, handoff to Poteto, implementation planning, planification | — | — |
-| [`matt-mode/to-spec`](../../skills/matt-mode/playbooks/to-spec/to-spec.md) | specification, user stories, test strategy | — | — |
-| [`matt-mode/to-tickets`](../../skills/matt-mode/playbooks/to-tickets/to-tickets.md) | vertical slices, blocking dependencies | — | — |
+| [`matt-mode`](../../authoring/matt/matt-mode/SKILL.md#choose-the-order) | matt mode, Matt handoff, PStack handoff, handoff to Poteto, implementation planning, planification | Implementation handoff | Specification |
+| [`matt-mode/to-spec`](../../skills/matt-mode/playbooks/to-spec/to-spec.md) | specification, user stories, test strategy | Specification | — |
+| [`matt-mode/to-tickets`](../../skills/matt-mode/playbooks/to-tickets/to-tickets.md) | vertical slices, blocking dependencies | — | Specification |
 | [`matt-mode/wayfinder`](../../skills/matt-mode/playbooks/wayfinder/wayfinder.md) | decision map, multi-session planning | — | — |
 | [`poteto-mode/multi-phase-plan`](../../skills/poteto-mode/playbooks/multi-phase-plan.md) | phased rollout, planification | — | Stack |
 | [`right-sized-architecture`](../../skills/right-sized-architecture/SKILL.md) | architecture section, build plan | — | — |
-| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, Coordinator, Implementer | QA, UAT, Check, Demo |
+| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
 
 ### Architecture
 
@@ -72,17 +72,17 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`coding-eng-laws`](../../skills/coding-eng-laws/SKILL.md) | engineering tradeoffs | — | — |
 | [`coding-standard`](../../skills/coding-standard/SKILL.md) | script design, coding conventions | — | — |
 | [`how`](../../skills/how/SKILL.md) | code walkthrough, expliquer le code | — | — |
-| [`html-mode/statechart`](../../skills/html-mode/playbooks/statechart.md) | interactive state machine | — | — |
+| [`html-mode/statechart`](../../skills/html-mode/playbooks/statechart.md) | interactive state machine | — | State invariant |
 | [`i18n`](../../skills/i18n/SKILL.md) | localization, internationalisation | — | — |
 | [`interrogate`](../../skills/interrogate/SKILL.md) | adversarial review, design challenge | — | — |
 | [`matt-mode/codebase-design`](../../skills/matt-mode/playbooks/codebase-design/codebase-design.md) | deep modules, module seams | — | — |
-| [`matt-mode/domain-modeling`](../../skills/matt-mode/playbooks/domain-modeling/domain-modeling.md) | domain vocabulary, modèle de domaine | — | — |
+| [`matt-mode/domain-modeling`](../../skills/matt-mode/playbooks/domain-modeling/domain-modeling.md) | domain vocabulary, modèle de domaine | Architecture decision record | Glossary |
 | [`matt-mode/grill-with-docs`](../../skills/matt-mode/playbooks/grill-with-docs/grill-with-docs.md) | ADR, record decisions | — | — |
-| [`poteto-mode/feature`](../../skills/poteto-mode/playbooks/feature.md) | data shape, build a feature | — | — |
+| [`poteto-mode/feature`](../../skills/poteto-mode/playbooks/feature.md) | data shape, build a feature | — | Independent verification, Surface |
 | [`poteto-mode/refactoring`](../../skills/poteto-mode/playbooks/refactoring.md) | preserve behavior, restructurer le code | — | — |
 | [`right-sized-architecture`](../../skills/right-sized-architecture/SKILL.md) | architecture section, build plan | — | — |
 | [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, Contract, Schema validation, Migration, Practice ID | — |
-| [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | — | — |
+| [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | State invariant | — |
 | [`typescript-best-practices`](../../skills/typescript-best-practices/SKILL.md) | type safety, domain types | — | — |
 
 ### Implementation
@@ -90,21 +90,21 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
 | [`andy-mode/docs`](../../skills/andy-mode/playbooks/docs.md) | documentation maintenance, mettre à jour la documentation | — | — |
-| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, Tool-call delegate | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, QA, Merge-ready |
+| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`coding-language`](../../skills/coding-language/SKILL.md) | language conventions, linting, programmation | — | — |
 | [`coding-standard`](../../skills/coding-standard/SKILL.md) | script design, coding conventions | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`diagnose`](../../skills/diagnose/SKILL.md) | debugging, repro parity, root cause, diagnostic | Verification run | Verification skill |
 | [`frontend-design`](../../skills/frontend-design/SKILL.md) | UI design, typography | — | — |
 | [`git-local`](../../skills/git-local/SKILL.md) | opensrc, repository cache | — | — |
-| [`html-mode/prototype`](../../skills/html-mode/playbooks/prototype.md) | HTML mockup, maquette | — | — |
+| [`html-mode/prototype`](../../skills/html-mode/playbooks/prototype.md) | HTML mockup, maquette | Prototype, Mockup | HTML artifact |
 | [`i18n`](../../skills/i18n/SKILL.md) | localization, internationalisation | — | — |
 | [`make-bot-ui`](../../skills/make-bot-ui/SKILL.md) | agent interface, webhook | — | — |
 | [`modernize`](../../skills/modernize/SKILL.md) | rebase old PR, refresh branch | — | — |
-| [`poteto-mode`](../../authoring/poteto/poteto-mode/references/agent-runtime.md#delegate) | poteto mode, worker brief, mandat, delegation, Matt handoff, independent verification | core:Brief, Worker, Worktree | Verification skill, Stack, Decision log |
+| [`poteto-mode`](../../authoring/poteto/poteto-mode/references/agent-runtime.md#delegate) | poteto mode, worker brief, mandat, delegation, Matt handoff, independent verification | core:Brief, Worker, Worktree, Independent verification, Self-review, Task checkpoint | Verification skill, Stack, Decision log, Implementation handoff |
 | [`poteto-mode/autonomous-run`](../../skills/poteto-mode/playbooks/autonomous-run.md) | autonomous execution | — | Decision log |
-| [`poteto-mode/bug-fix`](../../skills/poteto-mode/playbooks/bug-fix.md) | reproduce a defect, corriger un bogue | — | — |
-| [`poteto-mode/feature`](../../skills/poteto-mode/playbooks/feature.md) | data shape, build a feature | — | — |
+| [`poteto-mode/bug-fix`](../../skills/poteto-mode/playbooks/bug-fix.md) | reproduce a defect, corriger un bogue | — | Regression test, Verification run |
+| [`poteto-mode/feature`](../../skills/poteto-mode/playbooks/feature.md) | data shape, build a feature | — | Independent verification, Surface |
 | [`poteto-mode/hillclimb`](../../skills/poteto-mode/playbooks/hillclimb.md) | metric optimization, benchmark | — | — |
 | [`poteto-mode/perf-issue`](../../skills/poteto-mode/playbooks/perf-issue.md) | performance regression, latence | — | — |
 | [`poteto-mode/prototype`](../../skills/poteto-mode/playbooks/prototype.md) | design experiment, throwaway prototype | — | — |
@@ -112,7 +112,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/visual-parity`](../../skills/poteto-mode/playbooks/visual-parity.md) | pixel comparison, UI migration | — | — |
 | [`rust`](../../skills/rust/SKILL.md) | Cargo, crate setup | — | — |
 | [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, Contract, Schema validation, Migration, Practice ID | — |
-| [`tdd`](../../skills/tdd/SKILL.md) | test-driven development, red green refactor | — | — |
+| [`tdd`](../../skills/tdd/SKILL.md) | test-driven development, red green refactor | Regression test | — |
 | [`technical-writing`](../../skills/technical-writing/SKILL.md) | technical documentation, rédaction technique | — | — |
 | [`typescript-best-practices`](../../skills/typescript-best-practices/SKILL.md) | type safety, domain types | — | — |
 
@@ -122,22 +122,22 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | --- | --- | --- | --- |
 | [`arena`](../../skills/arena/SKILL.md) | competing solutions, parallel attempts, orchestration des agents | — | Worker |
 | [`brigade-mode`](../../authoring/andy/brigade-mode/references/glossary.md) | brigade mode, orchestration des agents, brigade roles | Head Chef, Cook, Epic Check Cook, Watchdog, Barrage | — |
-| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, Tool-call delegate | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, QA, Merge-ready |
+| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
-| [`gh-stack`](../../skills/gh-stack/SKILL.md) | dependent PRs, stacked pull requests | Stack | — |
+| [`gh-stack`](../../skills/gh-stack/SKILL.md) | dependent PRs, stacked pull requests | Stack, Frozen head | PR |
 | [`handoff`](../../skills/handoff/SKILL.md) | transfer context, passer le relais | — | — |
 | [`headless`](../../skills/headless/SKILL.md) | CLI agents, scripted review | — | — |
 | [`label-for-issues`](../../skills/label-for-issues/SKILL.md) | issue triage, GitHub labels, dependencies, étiquettes | — | — |
-| [`poteto-mode`](../../authoring/poteto/poteto-mode/references/agent-runtime.md#delegate) | poteto mode, worker brief, mandat, delegation, Matt handoff, independent verification | core:Brief, Worker, Worktree | Verification skill, Stack, Decision log |
+| [`poteto-mode`](../../authoring/poteto/poteto-mode/references/agent-runtime.md#delegate) | poteto mode, worker brief, mandat, delegation, Matt handoff, independent verification | core:Brief, Worker, Worktree, Independent verification, Self-review, Task checkpoint | Verification skill, Stack, Decision log, Implementation handoff |
 | [`poteto-mode/autonomous-run`](../../skills/poteto-mode/playbooks/autonomous-run.md) | autonomous execution | — | Decision log |
-| [`poteto-mode/autopilot-full`](../../skills/poteto-mode/playbooks/autopilot-full.md) | independent PR queue, ready for review | — | Proof, Merge-ready |
+| [`poteto-mode/autopilot-full`](../../skills/poteto-mode/playbooks/autopilot-full.md) | independent PR queue, ready for review | — | Proof, Merge-ready, Ready for review |
 | [`poteto-mode/autopilot-stack`](../../skills/poteto-mode/playbooks/autopilot-stack.md) | stack handoff, ready for review | — | Stack, Proof |
 | [`poteto-mode/pause-safely`](../../skills/poteto-mode/playbooks/pause-safely.md) | checkpoint, suspend work | — | — |
 | [`poteto-mode/session-pickup`](../../skills/poteto-mode/playbooks/session-pickup.md) | resume work, reprendre une session | — | — |
-| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, Coordinator, Implementer | QA, UAT, Check, Demo |
+| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
 | [`swarm`](../../skills/swarm/SKILL.md) | parallel coverage, fan out, orchestration des agents | — | Worker, core:Brief |
-| [`t3-runtime`](../../authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism) | T3 mechanics, delegate_task, orchestration des agents, sous-agent | Thread, Delegate, Subagent | — |
+| [`t3-runtime`](../../authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism) | T3 mechanics, delegate_task, orchestration des agents, sous-agent | Thread, Delegate, Subagent | Recurring job |
 | [`takeover`](../../skills/takeover/SKILL.md) | inherit a branch, reprendre une PR | — | — |
 | [`tool-call-delegation`](../../skills/tool-call-delegation/SKILL.md) | delegate tools, offload context, délégation | Call batch | Worker |
 
@@ -148,28 +148,28 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`code-review-mode/test-audit`](../../skills/code-review-mode/playbooks/test-audit.md) | test quality, audit des tests | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) | formal methods, model checking, formal verification setup | — | — |
-| [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill | — |
+| [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill, Feature map | — |
 | [`diagnose`](../../skills/diagnose/SKILL.md) | debugging, repro parity, root cause, diagnostic | Verification run | Verification skill |
-| [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready | Proof, Signoff |
-| [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof |
-| [`html-mode/statechart`](../../skills/html-mode/playbooks/statechart.md) | interactive state machine | — | — |
-| [`maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) | verification maintenance, audit feature coverage, mise à jour des vérifications | — | Verification skill |
-| [`poteto-mode/autopilot-full`](../../skills/poteto-mode/playbooks/autopilot-full.md) | independent PR queue, ready for review | — | Proof, Merge-ready |
+| [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready, Review waiver, Merge gate | Proof, Signoff, Review approval, Independent verification |
+| [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof, Merge gate |
+| [`html-mode/statechart`](../../skills/html-mode/playbooks/statechart.md) | interactive state machine | — | State invariant |
+| [`maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) | verification maintenance, audit feature coverage, mise à jour des vérifications | — | Verification skill, Feature map |
+| [`poteto-mode/autopilot-full`](../../skills/poteto-mode/playbooks/autopilot-full.md) | independent PR queue, ready for review | — | Proof, Merge-ready, Ready for review |
 | [`poteto-mode/autopilot-stack`](../../skills/poteto-mode/playbooks/autopilot-stack.md) | stack handoff, ready for review | — | Stack, Proof |
-| [`poteto-mode/bug-fix`](../../skills/poteto-mode/playbooks/bug-fix.md) | reproduce a defect, corriger un bogue | — | — |
-| [`poteto-mode/feature`](../../skills/poteto-mode/playbooks/feature.md) | data shape, build a feature | — | — |
+| [`poteto-mode/bug-fix`](../../skills/poteto-mode/playbooks/bug-fix.md) | reproduce a defect, corriger un bogue | — | Regression test, Verification run |
+| [`poteto-mode/feature`](../../skills/poteto-mode/playbooks/feature.md) | data shape, build a feature | — | Independent verification, Surface |
 | [`poteto-mode/hillclimb`](../../skills/poteto-mode/playbooks/hillclimb.md) | metric optimization, benchmark | — | — |
 | [`poteto-mode/perf-issue`](../../skills/poteto-mode/playbooks/perf-issue.md) | performance regression, latence | — | — |
 | [`poteto-mode/runtime-forensics`](../../skills/poteto-mode/playbooks/runtime-forensics.md) | memory leak, CPU spin | — | — |
 | [`poteto-mode/shipping`](../../skills/poteto-mode/playbooks/shipping.md) | land a stack, independent verification | — | Stack |
 | [`poteto-mode/trace-forensics`](../../skills/poteto-mode/playbooks/trace-forensics.md) | profile analysis, profilage | — | — |
 | [`poteto-mode/visual-parity`](../../skills/poteto-mode/playbooks/visual-parity.md) | pixel comparison, UI migration | — | — |
-| [`principle-prove-it-works`](../../skills/principle-prove-it-works/SKILL.md) | solo verification, vérification en solo, self-check, empirical evidence, verify a claim | — | — |
-| [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, QA, UAT, QA agent, Finding, qa:Verdict, Scenario, QA map, Regression graph | — |
+| [`principle-prove-it-works`](../../skills/principle-prove-it-works/SKILL.md) | solo verification, vérification en solo, self-check, empirical evidence, verify a claim | — | Source |
+| [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, QA map, Regression graph, Issue publication, QA machine, GUI session, Evidence, Promotion, Surface, Run folder, Round | Finding ledger, Review waiver, Final Epic QA, Intermediate QA |
 | [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, Contract, Schema validation, Migration, Practice ID | — |
 | [`show-me-your-work`](../../skills/show-me-your-work/SKILL.md) | audit trail, journal des décisions | Decision log, Log review | — |
-| [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | — | — |
-| [`tdd`](../../skills/tdd/SKILL.md) | test-driven development, red green refactor | — | — |
+| [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | State invariant | — |
+| [`tdd`](../../skills/tdd/SKILL.md) | test-driven development, red green refactor | Regression test | — |
 | [`verify-skills`](../../skills/verify-skills/SKILL.md) | catalog checks, installation checks, skill discovery | — | Verification skill |
 | [`verify-transcript`](../../skills/verify-transcript/SKILL.md) | transcript CLI tests | — | Verification skill |
 | [`verify-video-archive`](../../skills/verify-video-archive/SKILL.md) | video conversion tests, archive recovery | — | Verification skill |
@@ -178,10 +178,10 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
-| [`2nd-pass`](../../skills/2nd-pass/SKILL.md) | self-review, vérification en solo, second look, relecture | — | — |
+| [`2nd-pass`](../../skills/2nd-pass/SKILL.md) | self-review, vérification en solo, second look, relecture | — | Self-review |
 | [`ag-loop`](../../skills/ag-loop/SKILL.md) | Antigravity reviewer | — | Review verdict |
 | [`blast-radius`](../../skills/blast-radius/SKILL.md) | impact analysis, risque de régression | — | — |
-| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, Tool-call delegate | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, QA, Merge-ready |
+| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`cc-loop`](../../skills/cc-loop/SKILL.md) | Claude reviewer | — | Review verdict |
 | [`code-review-mode`](../../skills/code-review-mode/SKILL.md) | code review mode, branch review, revue de code | — | Code review |
 | [`code-review-mode/architecture-review`](../../skills/code-review-mode/playbooks/architecture-review.md) | module boundaries, revue d’architecture | — | — |
@@ -193,15 +193,15 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`coding-standard`](../../skills/coding-standard/SKILL.md) | script design, coding conventions | — | — |
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
 | [`dsf-loop`](../../skills/dsf-loop/SKILL.md) | DeepSeek reviewer | — | Review verdict |
-| [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready | Proof, Signoff |
-| [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof |
+| [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready, Review waiver, Merge gate | Proof, Signoff, Review approval, Independent verification |
+| [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof, Merge gate |
 | [`headless`](../../skills/headless/SKILL.md) | CLI agents, scripted review | — | — |
 | [`i18n`](../../skills/i18n/SKILL.md) | localization, internationalisation | — | — |
 | [`interrogate`](../../skills/interrogate/SKILL.md) | adversarial review, design challenge | — | — |
 | [`leaving-pr-comments`](../../skills/leaving-pr-comments/SKILL.md) | GitHub comments, review feedback | — | — |
 | [`no-comments`](../../skills/no-comments/SKILL.md) | source comments, comment audit | — | — |
-| [`poteto-mode/babysit`](../../skills/poteto-mode/playbooks/babysit.md) | resolve review threads, PR conflicts | — | Stack, Merge-ready |
-| [`review-loop`](../../skills/review-loop/SKILL.md) | independent review, approval, approbation, revue, APPROVE, CHANGES | Review verdict | Code review, Finding |
+| [`poteto-mode/babysit`](../../skills/poteto-mode/playbooks/babysit.md) | resolve review threads, PR conflicts | — | Watch, Stack, Merge-ready |
+| [`review-loop`](../../skills/review-loop/SKILL.md) | independent review, approval, approbation, revue, APPROVE, CHANGES | Review verdict, Finding ledger, Review approval, Review budget, Review round, Review severity, core:Finding | Code review |
 | [`rust`](../../skills/rust/SKILL.md) | Cargo, crate setup | — | — |
 | [`show-me-your-work`](../../skills/show-me-your-work/SKILL.md) | audit trail, journal des décisions | Decision log, Log review | — |
 | [`technical-writing`](../../skills/technical-writing/SKILL.md) | technical documentation, rédaction technique | — | — |
@@ -210,26 +210,26 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
-| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, Tool-call delegate | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, QA, Merge-ready |
-| [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, QA, UAT, QA agent, Finding, qa:Verdict, Scenario, QA map, Regression graph | — |
-| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, Coordinator, Implementer | QA, UAT, Check, Demo |
+| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
+| [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, QA map, Regression graph, Issue publication, QA machine, GUI session, Evidence, Promotion, Surface, Run folder, Round | Finding ledger, Review waiver, Final Epic QA, Intermediate QA |
+| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
 
 ### Delivery
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
-| [`babysit-pr`](../../skills/babysit-pr/SKILL.md) | PR monitoring, ready mode, review threads, surveiller une PR | — | — |
-| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, Tool-call delegate | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, QA, Merge-ready |
+| [`babysit-pr`](../../skills/babysit-pr/SKILL.md) | PR monitoring, ready mode, review threads, surveiller une PR | Watch, Review thread | PR |
+| [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`commit`](../../skills/commit/SKILL.md) | atomic commits, staging | — | — |
-| [`file-pr`](../../skills/file-pr/SKILL.md) | open pull request, ready for review, PR description | — | — |
-| [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready | Proof, Signoff |
-| [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof |
-| [`gh-stack`](../../skills/gh-stack/SKILL.md) | dependent PRs, stacked pull requests | Stack | — |
+| [`file-pr`](../../skills/file-pr/SKILL.md) | open pull request, ready for review, PR description | PR, Ready for review | Stack |
+| [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready, Review waiver, Merge gate | Proof, Signoff, Review approval, Independent verification |
+| [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof, Merge gate |
+| [`gh-stack`](../../skills/gh-stack/SKILL.md) | dependent PRs, stacked pull requests | Stack, Frozen head | PR |
 | [`leaving-pr-comments`](../../skills/leaving-pr-comments/SKILL.md) | GitHub comments, review feedback | — | — |
 | [`modernize`](../../skills/modernize/SKILL.md) | rebase old PR, refresh branch | — | — |
-| [`poteto-mode/autopilot-full`](../../skills/poteto-mode/playbooks/autopilot-full.md) | independent PR queue, ready for review | — | Proof, Merge-ready |
+| [`poteto-mode/autopilot-full`](../../skills/poteto-mode/playbooks/autopilot-full.md) | independent PR queue, ready for review | — | Proof, Merge-ready, Ready for review |
 | [`poteto-mode/autopilot-stack`](../../skills/poteto-mode/playbooks/autopilot-stack.md) | stack handoff, ready for review | — | Stack, Proof |
-| [`poteto-mode/babysit`](../../skills/poteto-mode/playbooks/babysit.md) | resolve review threads, PR conflicts | — | Stack, Merge-ready |
+| [`poteto-mode/babysit`](../../skills/poteto-mode/playbooks/babysit.md) | resolve review threads, PR conflicts | — | Watch, Stack, Merge-ready |
 | [`poteto-mode/shipping`](../../skills/poteto-mode/playbooks/shipping.md) | land a stack, independent verification | — | Stack |
 | [`poteto-mode/worktree-cleanup`](../../skills/poteto-mode/playbooks/worktree-cleanup.md) | prune checkouts, disk cleanup | — | Worktree |
 | [`takeover`](../../skills/takeover/SKILL.md) | inherit a branch, reprendre une PR | — | — |
@@ -248,7 +248,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
 | [`create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) | formal methods, model checking, formal verification setup | — | — |
-| [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill | — |
+| [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill, Feature map | — |
 | [`feel-me`](../../skills/feel-me/SKILL.md) | goal alignment, acceptance criteria, clarifier le mandat | — | — |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
 | [`git-local`](../../skills/git-local/SKILL.md) | opensrc, repository cache | — | — |
@@ -265,11 +265,11 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/worktree-cleanup`](../../skills/poteto-mode/playbooks/worktree-cleanup.md) | prune checkouts, disk cleanup | — | Worktree |
 | [`recall`](../../skills/recall/SKILL.md) | working context, recent sessions | — | — |
 | [`reflect`](../../skills/reflect/SKILL.md) | skill maintenance, session lessons | — | — |
-| [`review-loop`](../../skills/review-loop/SKILL.md) | independent review, approval, approbation, revue, APPROVE, CHANGES | Review verdict | Code review, Finding |
+| [`review-loop`](../../skills/review-loop/SKILL.md) | independent review, approval, approbation, revue, APPROVE, CHANGES | Review verdict, Finding ledger, Review approval, Review budget, Review round, Review severity, core:Finding | Code review |
 | [`show-me-your-work`](../../skills/show-me-your-work/SKILL.md) | audit trail, journal des décisions | Decision log, Log review | — |
 | [`swarm`](../../skills/swarm/SKILL.md) | parallel coverage, fan out, orchestration des agents | — | Worker, core:Brief |
-| [`t3-jobs`](../../skills/t3-jobs/SKILL.md) | recurring job, scheduled tasks, tâche récurrente | — | — |
-| [`t3-runtime`](../../authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism) | T3 mechanics, delegate_task, orchestration des agents, sous-agent | Thread, Delegate, Subagent | — |
+| [`t3-jobs`](../../skills/t3-jobs/SKILL.md) | recurring job, scheduled tasks, tâche récurrente | Recurring job | — |
+| [`t3-runtime`](../../authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism) | T3 mechanics, delegate_task, orchestration des agents, sous-agent | Thread, Delegate, Subagent | Recurring job |
 | [`takeover`](../../skills/takeover/SKILL.md) | inherit a branch, reprendre une PR | — | — |
 | [`tool-call-delegation`](../../skills/tool-call-delegation/SKILL.md) | delegate tools, offload context, délégation | Call batch | Worker |
 | [`writing-for-agents`](../../skills/writing-for-agents/SKILL.md) | skill authoring, agent instructions, AGENTS.md | — | — |
@@ -278,15 +278,15 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
-| [`2nd-pass`](../../skills/2nd-pass/SKILL.md) | self-review, vérification en solo, second look, relecture | — | — |
-| [`andy-mode`](../../skills/andy-mode/SKILL.md) | andy mode, writing and research | — | — |
+| [`2nd-pass`](../../skills/2nd-pass/SKILL.md) | self-review, vérification en solo, second look, relecture | — | Self-review |
+| [`andy-mode`](../../skills/andy-mode/SKILL.md) | andy mode, writing and research | Route | — |
 | [`andy-mode/distill-prompt`](../../skills/andy-mode/playbooks/distill-prompt.md) | reusable prompts | — | — |
 | [`andy-mode/distill`](../../skills/andy-mode/playbooks/distill.md) | text synthesis, synthèse | — | — |
 | [`andy-mode/docs`](../../skills/andy-mode/playbooks/docs.md) | documentation maintenance, mettre à jour la documentation | — | — |
-| [`andy-mode/glossary`](../../skills/andy-mode/playbooks/glossary.md) | canonical vocabulary, glossaire, terminologie | — | — |
+| [`andy-mode/glossary`](../../skills/andy-mode/playbooks/glossary.md) | canonical vocabulary, glossaire, terminologie | Glossary | — |
 | [`andy-mode/idea`](../../skills/andy-mode/playbooks/idea.md) | capture an idea, noter une idée | — | — |
 | [`andy-mode/illustration`](../../skills/andy-mode/playbooks/illustration.md) | illustrate a text | — | — |
-| [`andy-mode/ontology`](../../skills/andy-mode/playbooks/ontology.md) | concept map, ontologie, carte des concepts | — | — |
+| [`andy-mode/ontology`](../../skills/andy-mode/playbooks/ontology.md) | concept map, ontologie, carte des concepts | Corpus, Ontology map | Source |
 | [`andy-mode/qmd`](../../skills/andy-mode/playbooks/qmd.md) | local search, collection maintenance | — | — |
 | [`asd-ste100`](../../skills/asd-ste100/SKILL.md) | simplified technical English | — | — |
 | [`brainstorm`](../../skills/brainstorm/SKILL.md) | idea capture, déposer mes idées | — | — |
@@ -299,26 +299,26 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`firecrawl`](../../skills/firecrawl/SKILL.md) | web scraping, site crawl | — | — |
 | [`frontend-design`](../../skills/frontend-design/SKILL.md) | UI design, typography | — | — |
 | [`graphviz`](../../skills/graphviz/SKILL.md) | DOT diagrams | — | — |
-| [`grilling`](../../skills/grilling/SKILL.md) | stress-test a plan, entretien | — | — |
+| [`grilling`](../../skills/grilling/SKILL.md) | stress-test a plan, entretien | — | Glossary, Architecture decision record |
 | [`how`](../../skills/how/SKILL.md) | code walkthrough, expliquer le code | — | — |
-| [`html-mode`](../../skills/html-mode/SKILL.md) | html mode, HTML presentation, interactive document | — | — |
+| [`html-mode`](../../skills/html-mode/SKILL.md) | html mode, HTML presentation, interactive document | HTML artifact | Publication receipt |
 | [`html-mode/plan`](../../skills/html-mode/playbooks/plan.md) | visual plan | — | — |
-| [`html-mode/prototype`](../../skills/html-mode/playbooks/prototype.md) | HTML mockup, maquette | — | — |
-| [`html-mode/statechart`](../../skills/html-mode/playbooks/statechart.md) | interactive state machine | — | — |
+| [`html-mode/prototype`](../../skills/html-mode/playbooks/prototype.md) | HTML mockup, maquette | Prototype, Mockup | HTML artifact |
+| [`html-mode/statechart`](../../skills/html-mode/playbooks/statechart.md) | interactive state machine | — | State invariant |
 | [`html-mode/wireframe`](../../skills/html-mode/playbooks/wireframe.md) | low fidelity mockup | — | — |
-| [`html-publish`](../../skills/html-publish/SKILL.md) | publish HTML, page recovery | — | — |
+| [`html-publish`](../../skills/html-publish/SKILL.md) | publish HTML, page recovery | Publication receipt | HTML artifact |
 | [`image-creator`](../../skills/image-creator/SKILL.md) | image editing, animated GIF | — | — |
-| [`matt-mode/domain-modeling`](../../skills/matt-mode/playbooks/domain-modeling/domain-modeling.md) | domain vocabulary, modèle de domaine | — | — |
+| [`matt-mode/domain-modeling`](../../skills/matt-mode/playbooks/domain-modeling/domain-modeling.md) | domain vocabulary, modèle de domaine | Architecture decision record | Glossary |
 | [`matt-mode/grill-with-docs`](../../skills/matt-mode/playbooks/grill-with-docs/grill-with-docs.md) | ADR, record decisions | — | — |
 | [`mermaid`](../../skills/mermaid/SKILL.md) | Markdown diagrams | — | — |
 | [`pele`](../../skills/pele/SKILL.md) | Mermaid rendering | — | — |
 | [`poteto-mode/investigation`](../../skills/poteto-mode/playbooks/investigation.md) | read-only research, code archaeology | — | — |
-| [`principle-prove-it-works`](../../skills/principle-prove-it-works/SKILL.md) | solo verification, vérification en solo, self-check, empirical evidence, verify a claim | — | — |
+| [`principle-prove-it-works`](../../skills/principle-prove-it-works/SKILL.md) | solo verification, vérification en solo, self-check, empirical evidence, verify a claim | — | Source |
 | [`reframe`](../../skills/reframe/SKILL.md) | problem vocabulary, reformuler le problème | — | — |
 | [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, Contract, Schema validation, Migration, Practice ID | — |
-| [`search-online`](../../skills/search-online/SKILL.md) | web research, recherche en ligne | — | — |
+| [`search-online`](../../skills/search-online/SKILL.md) | web research, recherche en ligne | Source | — |
 | [`sharpen`](../../skills/sharpen/SKILL.md) | clarify scope, expert methods | — | — |
-| [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | — | — |
+| [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | State invariant | — |
 | [`tavily`](../../skills/tavily/SKILL.md) | web search | — | — |
 | [`teach`](../../skills/teach/SKILL.md) | guided explanation, apprendre | — | — |
 | [`technical-writing`](../../skills/technical-writing/SKILL.md) | technical documentation, rédaction technique | — | — |
@@ -342,18 +342,28 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | --- | --- | --- | --- |
 | [`andy-mode/trello`](../../skills/andy-mode/playbooks/trello.md) | board management, cartes Trello | — | — |
 | [`corey-mode`](../../skills/corey-mode/SKILL.md) | corey mode, marketing, growth | — | — |
+| [`corey-mode/ab-testing`](../../skills/corey-mode/playbooks/ab-testing/ab-testing.md) | — | Primary metric | Conversion |
+| [`corey-mode/ads`](../../skills/corey-mode/playbooks/ads/ads.md) | — | — | Offer, Primary metric |
+| [`corey-mode/analytics`](../../skills/corey-mode/playbooks/analytics/analytics.md) | — | — | Conversion |
 | [`corey-mode/content-strategy`](../../skills/corey-mode/playbooks/content-strategy/content-strategy.md) | editorial calendar | — | — |
 | [`corey-mode/copywriting`](../../skills/corey-mode/playbooks/copywriting/copywriting.md) | marketing copy, rédaction publicitaire | — | — |
+| [`corey-mode/cro`](../../skills/corey-mode/playbooks/cro/cro.md) | — | Conversion | Product marketing context |
 | [`corey-mode/image`](../../skills/corey-mode/playbooks/image/image.md) | campaign imagery | — | — |
+| [`corey-mode/offers`](../../skills/corey-mode/playbooks/offers/offers.md) | — | Offer | Product marketing context |
+| [`corey-mode/onboarding`](../../skills/corey-mode/playbooks/onboarding/onboarding.md) | — | Activation | Signup |
+| [`corey-mode/product-marketing`](../../skills/corey-mode/playbooks/product-marketing/product-marketing.md) | — | Product marketing context, Ideal customer profile | — |
+| [`corey-mode/prospecting`](../../skills/corey-mode/playbooks/prospecting/prospecting.md) | — | — | Lead, Ideal customer profile |
+| [`corey-mode/revops`](../../skills/corey-mode/playbooks/revops/revops.md) | — | Lead | — |
 | [`corey-mode/schema`](../../skills/corey-mode/playbooks/schema/schema.md) | SEO structured data, schema.org, JSON-LD | — | — |
+| [`corey-mode/signup`](../../skills/corey-mode/playbooks/signup/signup.md) | — | Signup | Activation |
 | [`corey-mode/video`](../../skills/corey-mode/playbooks/video/video.md) | marketing video | — | — |
-| [`html-publish`](../../skills/html-publish/SKILL.md) | publish HTML, page recovery | — | — |
-| [`t3-jobs`](../../skills/t3-jobs/SKILL.md) | recurring job, scheduled tasks, tâche récurrente | — | — |
+| [`html-publish`](../../skills/html-publish/SKILL.md) | publish HTML, page recovery | Publication receipt | HTML artifact |
+| [`t3-jobs`](../../skills/t3-jobs/SKILL.md) | recurring job, scheduled tasks, tâche récurrente | Recurring job | — |
 | [`verify-video-archive`](../../skills/verify-video-archive/SKILL.md) | video conversion tests, archive recovery | — | Verification skill |
 
 **Routes in `corey-mode`**
 
-[`ab-testing`](../../skills/corey-mode/playbooks/ab-testing/ab-testing.md) · [`ad-creative`](../../skills/corey-mode/playbooks/ad-creative/ad-creative.md) · [`ads`](../../skills/corey-mode/playbooks/ads/ads.md) · [`ai-seo`](../../skills/corey-mode/playbooks/ai-seo/ai-seo.md) · [`analytics`](../../skills/corey-mode/playbooks/analytics/analytics.md) · [`aso`](../../skills/corey-mode/playbooks/aso/aso.md) · [`attribution`](../../skills/corey-mode/playbooks/attribution/attribution.md) · [`churn-prevention`](../../skills/corey-mode/playbooks/churn-prevention/churn-prevention.md) · [`co-marketing`](../../skills/corey-mode/playbooks/co-marketing/co-marketing.md) · [`cold-email`](../../skills/corey-mode/playbooks/cold-email/cold-email.md) · [`community-marketing`](../../skills/corey-mode/playbooks/community-marketing/community-marketing.md) · [`competitor-profiling`](../../skills/corey-mode/playbooks/competitor-profiling/competitor-profiling.md) · [`competitors`](../../skills/corey-mode/playbooks/competitors/competitors.md) · [`copy-editing`](../../skills/corey-mode/playbooks/copy-editing/copy-editing.md) · [`cro`](../../skills/corey-mode/playbooks/cro/cro.md) · [`customer-research`](../../skills/corey-mode/playbooks/customer-research/customer-research.md) · [`directory-submissions`](../../skills/corey-mode/playbooks/directory-submissions/directory-submissions.md) · [`emails`](../../skills/corey-mode/playbooks/emails/emails.md) · [`events`](../../skills/corey-mode/playbooks/events/events.md) · [`free-tools`](../../skills/corey-mode/playbooks/free-tools/free-tools.md) · [`influencer-marketing`](../../skills/corey-mode/playbooks/influencer-marketing/influencer-marketing.md) · [`launch`](../../skills/corey-mode/playbooks/launch/launch.md) · [`lead-magnets`](../../skills/corey-mode/playbooks/lead-magnets/lead-magnets.md) · [`marketing-council`](../../skills/corey-mode/playbooks/marketing-council/marketing-council.md) · [`marketing-ideas`](../../skills/corey-mode/playbooks/marketing-ideas/marketing-ideas.md) · [`marketing-loops`](../../skills/corey-mode/playbooks/marketing-loops/marketing-loops.md) · [`marketing-plan`](../../skills/corey-mode/playbooks/marketing-plan/marketing-plan.md) · [`marketing-psychology`](../../skills/corey-mode/playbooks/marketing-psychology/marketing-psychology.md) · [`offers`](../../skills/corey-mode/playbooks/offers/offers.md) · [`onboarding`](../../skills/corey-mode/playbooks/onboarding/onboarding.md) · [`paywalls`](../../skills/corey-mode/playbooks/paywalls/paywalls.md) · [`popups`](../../skills/corey-mode/playbooks/popups/popups.md) · [`pricing`](../../skills/corey-mode/playbooks/pricing/pricing.md) · [`product-marketing`](../../skills/corey-mode/playbooks/product-marketing/product-marketing.md) · [`programmatic-seo`](../../skills/corey-mode/playbooks/programmatic-seo/programmatic-seo.md) · [`prospecting`](../../skills/corey-mode/playbooks/prospecting/prospecting.md) · [`public-relations`](../../skills/corey-mode/playbooks/public-relations/public-relations.md) · [`referrals`](../../skills/corey-mode/playbooks/referrals/referrals.md) · [`revops`](../../skills/corey-mode/playbooks/revops/revops.md) · [`sales-enablement`](../../skills/corey-mode/playbooks/sales-enablement/sales-enablement.md) · [`seo-audit`](../../skills/corey-mode/playbooks/seo-audit/seo-audit.md) · [`signup`](../../skills/corey-mode/playbooks/signup/signup.md) · [`site-architecture`](../../skills/corey-mode/playbooks/site-architecture/site-architecture.md) · [`sms`](../../skills/corey-mode/playbooks/sms/sms.md) · [`social`](../../skills/corey-mode/playbooks/social/social.md)
+[`ad-creative`](../../skills/corey-mode/playbooks/ad-creative/ad-creative.md) · [`ai-seo`](../../skills/corey-mode/playbooks/ai-seo/ai-seo.md) · [`aso`](../../skills/corey-mode/playbooks/aso/aso.md) · [`attribution`](../../skills/corey-mode/playbooks/attribution/attribution.md) · [`churn-prevention`](../../skills/corey-mode/playbooks/churn-prevention/churn-prevention.md) · [`co-marketing`](../../skills/corey-mode/playbooks/co-marketing/co-marketing.md) · [`cold-email`](../../skills/corey-mode/playbooks/cold-email/cold-email.md) · [`community-marketing`](../../skills/corey-mode/playbooks/community-marketing/community-marketing.md) · [`competitor-profiling`](../../skills/corey-mode/playbooks/competitor-profiling/competitor-profiling.md) · [`competitors`](../../skills/corey-mode/playbooks/competitors/competitors.md) · [`copy-editing`](../../skills/corey-mode/playbooks/copy-editing/copy-editing.md) · [`customer-research`](../../skills/corey-mode/playbooks/customer-research/customer-research.md) · [`directory-submissions`](../../skills/corey-mode/playbooks/directory-submissions/directory-submissions.md) · [`emails`](../../skills/corey-mode/playbooks/emails/emails.md) · [`events`](../../skills/corey-mode/playbooks/events/events.md) · [`free-tools`](../../skills/corey-mode/playbooks/free-tools/free-tools.md) · [`influencer-marketing`](../../skills/corey-mode/playbooks/influencer-marketing/influencer-marketing.md) · [`launch`](../../skills/corey-mode/playbooks/launch/launch.md) · [`lead-magnets`](../../skills/corey-mode/playbooks/lead-magnets/lead-magnets.md) · [`marketing-council`](../../skills/corey-mode/playbooks/marketing-council/marketing-council.md) · [`marketing-ideas`](../../skills/corey-mode/playbooks/marketing-ideas/marketing-ideas.md) · [`marketing-loops`](../../skills/corey-mode/playbooks/marketing-loops/marketing-loops.md) · [`marketing-plan`](../../skills/corey-mode/playbooks/marketing-plan/marketing-plan.md) · [`marketing-psychology`](../../skills/corey-mode/playbooks/marketing-psychology/marketing-psychology.md) · [`paywalls`](../../skills/corey-mode/playbooks/paywalls/paywalls.md) · [`popups`](../../skills/corey-mode/playbooks/popups/popups.md) · [`pricing`](../../skills/corey-mode/playbooks/pricing/pricing.md) · [`programmatic-seo`](../../skills/corey-mode/playbooks/programmatic-seo/programmatic-seo.md) · [`public-relations`](../../skills/corey-mode/playbooks/public-relations/public-relations.md) · [`referrals`](../../skills/corey-mode/playbooks/referrals/referrals.md) · [`sales-enablement`](../../skills/corey-mode/playbooks/sales-enablement/sales-enablement.md) · [`seo-audit`](../../skills/corey-mode/playbooks/seo-audit/seo-audit.md) · [`site-architecture`](../../skills/corey-mode/playbooks/site-architecture/site-architecture.md) · [`sms`](../../skills/corey-mode/playbooks/sms/sms.md) · [`social`](../../skills/corey-mode/playbooks/social/social.md)
 
 ## Catalog and audit
 
@@ -362,7 +372,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`andy-mode/meta-skill-creator`](../../skills/andy-mode/playbooks/meta-skill-creator.md) | skill router, multi-route skill | — | — |
 | [`andy-mode/retro-global`](../../skills/andy-mode/playbooks/retro-global.md) | session retrospective, environment improvements | — | — |
 | [`andy-mode/retro-skill-usage`](../../skills/andy-mode/playbooks/retro-skill-usage.md) | skill audit, skill usage, rétrospective | — | — |
-| [`maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) | verification maintenance, audit feature coverage, mise à jour des vérifications | — | Verification skill |
+| [`maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) | verification maintenance, audit feature coverage, mise à jour des vérifications | — | Verification skill, Feature map |
 | [`poteto-mode/authoring-a-skill`](../../skills/poteto-mode/playbooks/authoring-a-skill.md) | skill authoring, skill maintenance | — | — |
 | [`poteto-mode/eval`](../../skills/poteto-mode/playbooks/eval.md) | prompt evaluation, skill regression | — | — |
 | [`reflect`](../../skills/reflect/SKILL.md) | skill maintenance, session lessons | — | — |

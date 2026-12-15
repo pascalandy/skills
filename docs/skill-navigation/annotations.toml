@@ -1,30 +1,30 @@
 [entries]
 # Planning and execution
-rolling-wave-planning = {domains=["sdlc"], facets=["planning","coordination","qa"], defines=["Wave","plan:Epic","Task","Subtask","plan:Brief","plan:Ready","Graph batch","Demo task","QA task","Coordinator","Implementer"], uses=["QA","UAT","Check","Demo"], aliases=["planification","task brief","ready task","final epic QA","intermediate QA","QA finale","QA intermédiaire","single-task QA"]}
-grooming-mode = {domains=["sdlc"], facets=["planning"], defines=["Backlog","groom:Epic","Milestone","Rank","Story","Sub-task","groom:Ready"], aliases=["backlog refinement","Definition of Ready","ready issue","planification","user approval","approbation"]}
+rolling-wave-planning = {domains=["sdlc"], facets=["planning","coordination","qa"], defines=["Wave","plan:Epic","Task","Subtask","plan:Brief","plan:Ready","Graph batch","Demo task","QA task","plan:Coordinator","Implementer","plan:Blocker","Closing candidate","Fast check","Full check","Final Epic QA","Intermediate QA","QA waiver","Acceptance criterion"], uses=["qa:QA","UAT","Check","Demo","Issue publication"], aliases=["planification","task brief","ready task","final epic QA","intermediate QA","QA finale","QA intermédiaire","single-task QA"]}
+grooming-mode = {domains=["sdlc"], facets=["planning"], defines=["Backlog","groom:Epic","Milestone","Rank","Story","Sub-task","groom:Ready","Proposal approval"], aliases=["backlog refinement","Definition of Ready","ready issue","planification","user approval","approbation"]}
 "grooming-mode/epic" = {domains=["sdlc"], facets=["planning"], uses=["Backlog","groom:Epic","Story","Rank"], aliases=["group issues"]}
 "grooming-mode/milestone" = {domains=["sdlc"], facets=["planning"], uses=["groom:Epic","Milestone","Rank"], aliases=["jalon"]}
-"grooming-mode/refine" = {domains=["sdlc"], facets=["planning"], uses=["groom:Ready","Story","groom:Epic","Milestone"], aliases=["refine issues"]}
+"grooming-mode/refine" = {domains=["sdlc"], facets=["planning"], uses=["groom:Ready","Proposal approval","Story","groom:Epic","Milestone"], aliases=["refine issues"]}
 label-for-issues = {domains=["sdlc"], facets=["planning","coordination"], aliases=["issue triage","GitHub labels","dependencies","étiquettes"]}
 brigade-mode = {domains=["sdlc"], facets=["coordination"], defines=["Head Chef","Cook","Epic Check Cook","Watchdog","Barrage"], aliases=["orchestration des agents","brigade roles"], source="authoring/andy/brigade-mode/references/glossary.md"}
-"brigade-mode/nachos" = {domains=["sdlc"], facets=["coordination","implementation","review","qa","delivery"], defines=["Batch","Card","kitchen:Blocker","Tool-call delegate"], uses=["Head Chef","Cook","Epic Check Cook","Wave","plan:Epic","Task","Demo task","plan:Brief","plan:Ready","Stack","Proof","Review verdict","QA","Merge-ready"], aliases=["approval","approbation","QA finale","QA intermédiaire","merge gates","orchestration des agents"]}
-matt-mode = {domains=["sdlc"], facets=["framing","planning"], aliases=["Matt handoff","PStack handoff","handoff to Poteto","implementation planning","planification"], source="authoring/matt/matt-mode/SKILL.md#choose-the-order"}
+"brigade-mode/nachos" = {domains=["sdlc"], facets=["coordination","implementation","review","qa","delivery"], defines=["Batch","Card","kitchen:Blocker","core:Tool-call delegate","Delivery ledger","Fast track","Shipped behavior","Loop 1","Loop 2","Review seat","Review tier"], uses=["Head Chef","Cook","Epic Check Cook","Wave","plan:Epic","Task","Demo task","plan:Brief","plan:Ready","Stack","Proof","Review verdict","qa:QA","Merge-ready","Finding ledger","Review approval","Review budget","Review round","Review severity","Final Epic QA","Intermediate QA","QA waiver","Full check","Fast check","Closing candidate","Frozen head","Merge gate"], aliases=["approval","approbation","QA finale","QA intermédiaire","merge gates","orchestration des agents"]}
+matt-mode = {domains=["sdlc"], facets=["framing","planning"], aliases=["Matt handoff","PStack handoff","handoff to Poteto","implementation planning","planification"], source="authoring/matt/matt-mode/SKILL.md#choose-the-order", defines=["Implementation handoff"], uses=["Specification"]}
 "matt-mode/codebase-design" = {domains=["sdlc"], facets=["architecture"], aliases=["deep modules","module seams"]}
-"matt-mode/domain-modeling" = {domains=["sdlc","knowledge"], facets=["framing","architecture"], aliases=["domain vocabulary","modèle de domaine"]}
+"matt-mode/domain-modeling" = {domains=["sdlc","knowledge"], facets=["framing","architecture"], aliases=["domain vocabulary","modèle de domaine"], defines=["Architecture decision record"], uses=["Glossary"]}
 "matt-mode/grill-me" = {domains=["sdlc"], facets=["framing"], aliases=["design interview"]}
 "matt-mode/grill-with-docs" = {domains=["sdlc","knowledge"], facets=["framing","architecture"], aliases=["ADR","record decisions"]}
-"matt-mode/to-spec" = {domains=["sdlc"], facets=["planning"], aliases=["specification","user stories","test strategy"]}
-"matt-mode/to-tickets" = {domains=["sdlc"], facets=["planning"], aliases=["vertical slices","blocking dependencies"]}
+"matt-mode/to-spec" = {domains=["sdlc"], facets=["planning"], aliases=["specification","user stories","test strategy"], defines=["Specification"]}
+"matt-mode/to-tickets" = {domains=["sdlc"], facets=["planning"], aliases=["vertical slices","blocking dependencies"], uses=["Specification"]}
 "matt-mode/wayfinder" = {domains=["sdlc"], facets=["framing","planning"], aliases=["decision map","multi-session planning"]}
-poteto-mode = {domains=["sdlc"], facets=["implementation","coordination"], defines=["core:Brief","Worker","Worktree"], uses=["Verification skill","Stack","Decision log"], aliases=["worker brief","mandat","delegation","Matt handoff","independent verification"], source="authoring/poteto/poteto-mode/references/agent-runtime.md#delegate"}
+poteto-mode = {domains=["sdlc"], facets=["implementation","coordination"], defines=["core:Brief","Worker","Worktree","Independent verification","Self-review","Task checkpoint"], uses=["Verification skill","Stack","Decision log","Implementation handoff"], aliases=["worker brief","mandat","delegation","Matt handoff","independent verification"], source="authoring/poteto/poteto-mode/references/agent-runtime.md#delegate"}
 "poteto-mode/authoring-a-skill" = {domains=["agents","catalog"], aliases=["skill authoring","skill maintenance"]}
 "poteto-mode/autonomous-run" = {domains=["sdlc","agents"], facets=["coordination","implementation"], uses=["Decision log"], aliases=["autonomous execution"]}
-"poteto-mode/autopilot-full" = {domains=["sdlc"], facets=["coordination","verification","delivery"], uses=["Proof","Merge-ready"], aliases=["independent PR queue","ready for review"]}
+"poteto-mode/autopilot-full" = {domains=["sdlc"], facets=["coordination","verification","delivery"], uses=["Proof","Merge-ready","Ready for review"], aliases=["independent PR queue","ready for review"]}
 "poteto-mode/autopilot-stack" = {domains=["sdlc"], facets=["coordination","verification","delivery"], uses=["Stack","Proof"], aliases=["stack handoff","ready for review"]}
-"poteto-mode/babysit" = {domains=["sdlc"], facets=["review","delivery"], uses=["Stack","Merge-ready"], aliases=["resolve review threads","PR conflicts"]}
-"poteto-mode/bug-fix" = {domains=["sdlc"], facets=["implementation","verification"], aliases=["reproduce a defect","corriger un bogue"]}
+"poteto-mode/babysit" = {domains=["sdlc"], facets=["review","delivery"], uses=["Watch","Stack","Merge-ready"], aliases=["resolve review threads","PR conflicts"]}
+"poteto-mode/bug-fix" = {domains=["sdlc"], facets=["implementation","verification"], aliases=["reproduce a defect","corriger un bogue"], uses=["Regression test","Verification run"]}
 "poteto-mode/eval" = {domains=["catalog","agents"], aliases=["prompt evaluation","skill regression"]}
-"poteto-mode/feature" = {domains=["sdlc"], facets=["architecture","implementation","verification"], aliases=["data shape","build a feature"]}
+"poteto-mode/feature" = {domains=["sdlc"], facets=["architecture","implementation","verification"], aliases=["data shape","build a feature"], uses=["Independent verification","Surface"]}
 "poteto-mode/hillclimb" = {domains=["sdlc"], facets=["implementation","verification"], aliases=["metric optimization","benchmark"]}
 "poteto-mode/investigation" = {domains=["sdlc","knowledge"], facets=["framing"], aliases=["read-only research","code archaeology"]}
 "poteto-mode/multi-phase-plan" = {domains=["sdlc"], facets=["planning"], uses=["Stack"], aliases=["phased rollout","planification"]}
@@ -47,32 +47,32 @@ coding-language = {domains=["sdlc"], facets=["implementation","review"], aliases
 coding-standard = {domains=["sdlc"], facets=["architecture","implementation","review"], aliases=["script design","coding conventions"]}
 correct = {domains=["sdlc","agents"], facets=["implementation","verification"], aliases=["prevent recurring mistakes","repository guardrails"]}
 create-formal-verification-skill = {domains=["sdlc","agents"], facets=["verification"], aliases=["formal methods","model checking","formal verification setup"]}
-create-verification-skill = {domains=["sdlc","agents"], facets=["verification"], defines=["Verification skill"], aliases=["verification setup","feature map","verify an app"]}
-maintain-verification-skill = {domains=["sdlc","catalog"], facets=["verification"], uses=["Verification skill"], aliases=["verification maintenance","audit feature coverage","mise à jour des vérifications"]}
+create-verification-skill = {domains=["sdlc","agents"], facets=["verification"], defines=["Verification skill","Feature map"], aliases=["verification setup","feature map","verify an app"]}
+maintain-verification-skill = {domains=["sdlc","catalog"], facets=["verification"], uses=["Verification skill","Feature map"], aliases=["verification maintenance","audit feature coverage","mise à jour des vérifications"]}
 diagnose = {domains=["sdlc"], facets=["verification","implementation"], defines=["Verification run"], uses=["Verification skill"], aliases=["debugging","repro parity","root cause","diagnostic"]}
 figure-it-out = {domains=["sdlc","agents"], facets=["framing","planning","coordination"], uses=["Decision log"], aliases=["migration plan","workflow design"]}
 frontend-design = {domains=["sdlc","knowledge"], facets=["implementation"], aliases=["UI design","typography"]}
-grill-for-unknowns = {domains=["sdlc"], facets=["framing","planning"], aliases=["implementation risks","unknowns"]}
+grill-for-unknowns = {domains=["sdlc"], facets=["framing","planning"], aliases=["implementation risks","unknowns"], defines=["Material unknown"], uses=["Acceptance criterion"]}
 how = {domains=["sdlc","knowledge"], facets=["framing","architecture"], aliases=["code walkthrough","expliquer le code"]}
 i18n = {domains=["sdlc"], facets=["architecture","implementation","review"], aliases=["localization","internationalisation"]}
 make-bot-ui = {domains=["sdlc","agents"], facets=["implementation"], aliases=["agent interface","webhook"]}
-principle-prove-it-works = {domains=["sdlc","knowledge"], facets=["verification"], aliases=["solo verification","vérification en solo","self-check","empirical evidence","verify a claim"]}
+principle-prove-it-works = {domains=["sdlc","knowledge"], facets=["verification"], aliases=["solo verification","vérification en solo","self-check","empirical evidence","verify a claim"], uses=["Source"]}
 right-sized-architecture = {domains=["sdlc"], facets=["planning","architecture"], aliases=["architecture section","build plan"]}
 rust = {domains=["sdlc"], facets=["implementation","review"], aliases=["Cargo","crate setup"]}
 schema-designer = {domains=["sdlc","knowledge"], facets=["architecture","implementation","verification"], defines=["Data model","Schema","Format","Contract","Schema validation","Migration","Practice ID"], aliases=["structured data","data contract","schéma de données","format compatibility"], source="authoring/andy/schema-designer/docs/glossary/01-taxonomy.md"}
-statechart = {domains=["sdlc","knowledge"], facets=["architecture","verification"], aliases=["state machine","TLC","automate à états"]}
-tdd = {domains=["sdlc"], facets=["implementation","verification"], aliases=["test-driven development","red green refactor"]}
+statechart = {domains=["sdlc","knowledge"], facets=["architecture","verification"], aliases=["state machine","TLC","automate à états"], defines=["State invariant"]}
+tdd = {domains=["sdlc"], facets=["implementation","verification"], aliases=["test-driven development","red green refactor"], defines=["Regression test"]}
 typescript-best-practices = {domains=["sdlc"], facets=["architecture","implementation"], aliases=["type safety","domain types"]}
 why = {domains=["sdlc","knowledge"], facets=["framing"], aliases=["design rationale","regression history"]}
 
 # Review, functional QA and delivery
-2nd-pass = {domains=["knowledge","sdlc"], facets=["review"], aliases=["self-review","vérification en solo","second look","relecture"]}
+2nd-pass = {domains=["knowledge","sdlc"], facets=["review"], aliases=["self-review","vérification en solo","second look","relecture"], uses=["Self-review"]}
 code-review-mode = {domains=["sdlc"], facets=["review"], uses=["Code review"], aliases=["branch review","revue de code"]}
 "code-review-mode/architecture-review" = {domains=["sdlc"], facets=["architecture","review"], aliases=["module boundaries","revue d’architecture"]}
 "code-review-mode/sweep" = {domains=["sdlc"], facets=["review"], aliases=["unchanged code","bug sweep"]}
 "code-review-mode/test-audit" = {domains=["sdlc"], facets=["review","verification"], aliases=["test quality","audit des tests"]}
 "code-review-mode/thermo-quality-review" = {domains=["sdlc"], facets=["review"], aliases=["strict production review"]}
-review-loop = {domains=["sdlc","agents"], facets=["review"], defines=["Review verdict"], uses=["Code review","Finding"], aliases=["independent review","approval","approbation","revue","APPROVE","CHANGES"]}
+review-loop = {domains=["sdlc","agents"], facets=["review"], defines=["Review verdict","Finding ledger","Review approval","Review budget","Review round","Review severity","core:Finding"], uses=["Code review"], aliases=["independent review","approval","approbation","revue","APPROVE","CHANGES"]}
 ag-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases=["Antigravity reviewer"]}
 cc-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases=["Claude reviewer"]}
 codex-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases=["Codex reviewer"]}
@@ -80,14 +80,14 @@ dsf-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliase
 council = {domains=["sdlc","agents"], facets=["review","coordination"], uses=["Delegate"], aliases=["review panel","multi-model feedback"]}
 interrogate = {domains=["sdlc","agents"], facets=["review","architecture"], aliases=["adversarial review","design challenge"]}
 no-comments = {domains=["sdlc"], facets=["review"], aliases=["source comments","comment audit"]}
-qa-loop = {domains=["sdlc"], facets=["qa","verification"], defines=["Check","Code review","Demo","Proof","QA","UAT","QA agent","Finding","qa:Verdict","Scenario","QA map","Regression graph"], aliases=["functional review","acceptance testing","QA finale","QA intermédiaire","assurance qualité","test fonctionnel","author proof"]}
+qa-loop = {domains=["sdlc"], facets=["qa","verification"], defines=["Check","Code review","Demo","Proof","qa:QA","UAT","QA agent","qa:Finding","qa:Verdict","Scenario","QA map","Regression graph","Issue publication","QA machine","GUI session","Evidence","Promotion","Surface","Run folder","Round"], aliases=["functional review","acceptance testing","QA finale","QA intermédiaire","assurance qualité","test fonctionnel","author proof"], uses=["Finding ledger","Review waiver","Final Epic QA","Intermediate QA"]}
 show-me-your-work = {domains=["agents","sdlc"], facets=["verification","review"], defines=["Decision log","Log review"], aliases=["audit trail","journal des décisions"]}
-babysit-pr = {domains=["sdlc"], facets=["delivery"], aliases=["PR monitoring","ready mode","review threads","surveiller une PR"]}
+babysit-pr = {domains=["sdlc"], facets=["delivery"], aliases=["PR monitoring","ready mode","review threads","surveiller une PR"], defines=["Watch","Review thread"], uses=["PR"]}
 commit = {domains=["sdlc"], facets=["delivery"], aliases=["atomic commits","staging"]}
-file-pr = {domains=["sdlc"], facets=["delivery"], aliases=["open pull request","ready for review","PR description"]}
-full-send = {domains=["sdlc"], facets=["delivery","verification","review"], defines=["full send","Merge-ready"], uses=["Proof","Signoff"], aliases=["delivery mode","merge gate","autonomous merge","fusion automatique","author proof"]}
-full-stop = {domains=["sdlc"], facets=["delivery","verification","review"], defines=["full stop"], uses=["Merge-ready","Proof"], aliases=["delivery mode","manual merge","sans fusion"]}
-gh-stack = {domains=["sdlc"], facets=["delivery","coordination"], defines=["Stack"], aliases=["dependent PRs","stacked pull requests"]}
+file-pr = {domains=["sdlc"], facets=["delivery"], aliases=["open pull request","ready for review","PR description"], defines=["PR","Ready for review"], uses=["Stack"]}
+full-send = {domains=["sdlc"], facets=["delivery","verification","review"], defines=["full send","Merge-ready","Review waiver","Merge gate"], uses=["Proof","Signoff","Review approval","Independent verification"], aliases=["delivery mode","merge gate","autonomous merge","fusion automatique","author proof"]}
+full-stop = {domains=["sdlc"], facets=["delivery","verification","review"], defines=["full stop"], uses=["Merge-ready","Proof","Merge gate"], aliases=["delivery mode","manual merge","sans fusion"]}
+gh-stack = {domains=["sdlc"], facets=["delivery","coordination"], defines=["Stack","Frozen head"], aliases=["dependent PRs","stacked pull requests"], uses=["PR"]}
 leaving-pr-comments = {domains=["sdlc"], facets=["review","delivery"], aliases=["GitHub comments","review feedback"]}
 modernize = {domains=["sdlc"], facets=["implementation","delivery"], aliases=["rebase old PR","refresh branch"]}
 takeover = {domains=["sdlc","agents"], facets=["coordination","delivery"], aliases=["inherit a branch","reprendre une PR"]}
@@ -106,22 +106,22 @@ oem = {domains=["agents"], defines=["Procedure","core:Reference","Skill call","S
 recall = {domains=["agents"], aliases=["working context","recent sessions"]}
 reflect = {domains=["catalog","agents"], aliases=["skill maintenance","session lessons"]}
 swarm = {domains=["agents","sdlc"], facets=["coordination"], uses=["Worker","core:Brief"], aliases=["parallel coverage","fan out","orchestration des agents"]}
-t3-jobs = {domains=["agents","operations"], aliases=["recurring job","scheduled tasks","tâche récurrente"]}
-t3-runtime = {domains=["agents","sdlc"], facets=["coordination"], defines=["Thread","Delegate","Subagent"], aliases=["T3 mechanics","delegate_task","orchestration des agents","sous-agent"], source="authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism"}
+t3-jobs = {domains=["agents","operations"], defines=["Recurring job"], aliases=["recurring job","scheduled tasks","tâche récurrente"]}
+t3-runtime = {domains=["agents","sdlc"], facets=["coordination"], defines=["Thread","Delegate","Subagent"], uses=["Recurring job"], aliases=["T3 mechanics","delegate_task","orchestration des agents","sous-agent"], source="authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism"}
 tool-call-delegation = {domains=["agents","sdlc"], facets=["coordination"], defines=["Call batch"], uses=["Worker"], aliases=["delegate tools","offload context","délégation"]}
 writing-for-agents = {domains=["agents","knowledge","catalog"], aliases=["skill authoring","agent instructions","AGENTS.md"]}
 
 # Knowledge, creation and operations
-andy-mode = {domains=["knowledge"], aliases=["writing and research"]}
+andy-mode = {domains=["knowledge"], aliases=["writing and research"], defines=["Route"]}
 "andy-mode/cass" = {domains=["agents"], aliases=["session history","index maintenance"]}
 "andy-mode/distill" = {domains=["knowledge"], aliases=["text synthesis","synthèse"]}
 "andy-mode/distill-prompt" = {domains=["knowledge","agents"], aliases=["reusable prompts"]}
 "andy-mode/docs" = {domains=["knowledge","sdlc"], facets=["implementation"], aliases=["documentation maintenance","mettre à jour la documentation"]}
-"andy-mode/glossary" = {domains=["knowledge"], aliases=["canonical vocabulary","glossaire","terminologie"]}
+"andy-mode/glossary" = {domains=["knowledge"], aliases=["canonical vocabulary","glossaire","terminologie"], defines=["Glossary"]}
 "andy-mode/idea" = {domains=["knowledge"], aliases=["capture an idea","noter une idée"]}
 "andy-mode/illustration" = {domains=["knowledge"], aliases=["illustrate a text"]}
 "andy-mode/meta-skill-creator" = {domains=["agents","catalog"], aliases=["skill router","multi-route skill"]}
-"andy-mode/ontology" = {domains=["knowledge"], aliases=["concept map","ontologie","carte des concepts"]}
+"andy-mode/ontology" = {domains=["knowledge"], aliases=["concept map","ontologie","carte des concepts"], defines=["Corpus","Ontology map"], uses=["Source"]}
 "andy-mode/qmd" = {domains=["knowledge","agents"], aliases=["local search","collection maintenance"]}
 "andy-mode/retro-global" = {domains=["agents","catalog"], aliases=["session retrospective","environment improvements"]}
 "andy-mode/retro-skill-usage" = {domains=["catalog"], aliases=["skill audit","skill usage","rétrospective"]}
@@ -138,21 +138,32 @@ corey-mode = {domains=["operations"], aliases=["marketing","growth"]}
 "corey-mode/schema" = {domains=["operations"], aliases=["SEO structured data","schema.org","JSON-LD"]}
 firecrawl = {domains=["knowledge"], aliases=["web scraping","site crawl"]}
 graphviz = {domains=["knowledge"], aliases=["DOT diagrams"]}
-grilling = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["stress-test a plan","entretien"]}
-html-mode = {domains=["knowledge"], aliases=["HTML presentation","interactive document"]}
+grilling = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["stress-test a plan","entretien"], uses=["Glossary","Architecture decision record"]}
+html-mode = {domains=["knowledge"], aliases=["HTML presentation","interactive document"], defines=["HTML artifact"], uses=["Publication receipt"]}
 "html-mode/plan" = {domains=["knowledge","sdlc"], facets=["planning"], aliases=["visual plan"]}
-"html-mode/prototype" = {domains=["knowledge","sdlc"], facets=["framing","implementation"], aliases=["HTML mockup","maquette"]}
-"html-mode/statechart" = {domains=["knowledge","sdlc"], facets=["architecture","verification"], aliases=["interactive state machine"]}
+"html-mode/prototype" = {domains=["knowledge","sdlc"], facets=["framing","implementation"], aliases=["HTML mockup","maquette"], defines=["Prototype","Mockup"], uses=["HTML artifact"]}
+"html-mode/statechart" = {domains=["knowledge","sdlc"], facets=["architecture","verification"], aliases=["interactive state machine"], uses=["State invariant"]}
 "html-mode/wireframe" = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["low fidelity mockup"]}
-html-publish = {domains=["knowledge","operations"], aliases=["publish HTML","page recovery"]}
+html-publish = {domains=["knowledge","operations"], aliases=["publish HTML","page recovery"], defines=["Publication receipt"], uses=["HTML artifact"]}
 image-creator = {domains=["knowledge"], aliases=["image editing","animated GIF"]}
 mermaid = {domains=["knowledge"], aliases=["Markdown diagrams"]}
 pele = {domains=["knowledge"], aliases=["Mermaid rendering"]}
 reframe = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["problem vocabulary","reformuler le problème"]}
-search-online = {domains=["knowledge"], aliases=["web research","recherche en ligne"]}
+search-online = {domains=["knowledge"], aliases=["web research","recherche en ligne"], defines=["Source"]}
 sharpen = {domains=["knowledge"], aliases=["clarify scope","expert methods"]}
 tavily = {domains=["knowledge"], aliases=["web search"]}
 teach = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["guided explanation","apprendre"]}
 technical-writing = {domains=["knowledge","sdlc"], facets=["implementation","review"], aliases=["technical documentation","rédaction technique"]}
 transcript = {domains=["knowledge"], aliases=["audio transcription","transcrire"]}
 unslop = {domains=["knowledge"], aliases=["plain language","prose editing"]}
+
+"corey-mode/product-marketing" = {defines=["Product marketing context","Ideal customer profile"]}
+"corey-mode/offers" = {defines=["Offer"], uses=["Product marketing context"]}
+"corey-mode/ads" = {uses=["Offer","Primary metric"]}
+"corey-mode/signup" = {defines=["Signup"], uses=["Activation"]}
+"corey-mode/onboarding" = {defines=["Activation"], uses=["Signup"]}
+"corey-mode/cro" = {defines=["Conversion"], uses=["Product marketing context"]}
+"corey-mode/ab-testing" = {defines=["Primary metric"], uses=["Conversion"]}
+"corey-mode/analytics" = {uses=["Conversion"]}
+"corey-mode/revops" = {defines=["Lead"]}
+"corey-mode/prospecting" = {uses=["Lead","Ideal customer profile"]}

@@ -7,13 +7,13 @@ tags:
   - kind/wiki
   - status/open
 date_created: 2026-09-26
-date_updated: 2026-12-14
+date_updated: 2026-12-15
 ---
 
 # Docs
 
 > Content catalog. Read this first to find relevant pages
-> **Total pages:** 49 | **Last updated:** 2026-12-14
+> **Total pages:** 56 | **Last updated:** 2026-12-15
 
 `AGENTS.md` holds what every session needs. These pages hold procedures that only some tasks need, and the guide teaches readers who never open a terminal
 
@@ -46,6 +46,7 @@ date_updated: 2026-12-14
 
 | File | Description |
 |------|-------------|
+| `marketing/README.md` | Shared terms for choosing an audience, conversion goal and measure across marketing playbooks |
 | `ontology/README.md` | The SDLC ontology in five rungs: the canonical terms, relations and actors that skills share for delegation, planning, delivery and verification, and the skill that defines each term. Read before naming a lifecycle concept in a skill |
 | `references/checks.md` | How `just check`, signoff, merge, commit hooks, and the manual CI workflow fit together, how a stack lands, and how to change them |
 | `references/install-skills.md` | Profiles, the private clone, ownership, syncing this machine, and cutover for `just install-skills` |
