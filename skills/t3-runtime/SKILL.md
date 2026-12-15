@@ -20,6 +20,7 @@ A delegate shares the checkout by default. Find delegates in the parent’s Line
 
 ## Load only what the step needs
 
+- Before the first repository edit in a top-level thread, follow [Primary repository](references/primary-repository.md). Skip this for read-only work
 - Before launching a sidebar thread, awaiting its report or settling, read [Thread lifecycle](references/lifecycle.md)
 - Before naming or grouping threads, read [Sidebar](references/sidebar.md). For a custom group name or to include early delegates, do this before starting any worker
 - To send a message, check a thread or recover a failed run, read [Messages and run status](references/messages.md)
