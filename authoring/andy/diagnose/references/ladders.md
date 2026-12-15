@@ -8,7 +8,7 @@ Each stack has a ladder of layers, from the cheapest to read (the report, logs) 
 - **Read-only in production.** Probes read; they never change config, restart, or inject code. A live hotfix or a debugger attach on a production or daily-driver surface needs Pascal's explicit authority
 - **Mind the probe's cost.** A tracer on a hot path can slow the process it measures. Start with sampling and counts, and note the overhead in the fact's source
 - **One host is a sample.** Read several failing instances and several control instances before trusting a reading
-- **Pascal's machines.** Reach them through the `fleet` skill with read-only commands. They need no approval
+- **Pascal's machines.** Reach them through the `fleet` skill with read-only commands where `fleet/references/ACCESS.md` permits them. Authorized probes need no extra approval; restricted hosts such as `mbp` keep their `ACCESS.md` limits
 
 ## CLI, Pascal's main stack
 
