@@ -1,6 +1,6 @@
 [entries]
 # Planning and execution
-rolling-wave-planning = {domains=["sdlc"], facets=["planning","coordination","qa"], defines=["Wave","plan:Epic","Task","Subtask","plan:Brief","plan:Ready","Graph batch","Demo task","QA task","plan:Coordinator","Implementer","plan:Blocker","Closing candidate","Fast check","Full check","Final Epic QA","Intermediate QA","QA waiver","Acceptance criterion"], uses=["qa:QA","UAT","Check","Demo","Issue publication"], aliases=["planification","task brief","ready task","final epic QA","intermediate QA","QA finale","QA intermédiaire","single-task QA"]}
+rolling-wave-planning = {domains=["sdlc"], facets=["planning","coordination","qa"], defines=["Wave","plan:Activation","plan:Contract","plan:Epic","Task","Subtask","plan:Brief","plan:Ready","Graph batch","Demo task","QA task","plan:Coordinator","Implementer","plan:Blocker","Closing candidate","Fast check","Full check","Final Epic QA","Intermediate QA","QA waiver","Acceptance criterion"], uses=["qa:QA","UAT","Check","Demo","Issue publication"], aliases=["planification","task brief","ready task","final epic QA","intermediate QA","QA finale","QA intermédiaire","single-task QA"]}
 grooming-mode = {domains=["sdlc"], facets=["planning"], defines=["Backlog","groom:Epic","Milestone","Rank","Story","Sub-task","groom:Ready","Proposal approval"], aliases=["backlog refinement","Definition of Ready","ready issue","planification","user approval","approbation"]}
 "grooming-mode/epic" = {domains=["sdlc"], facets=["planning"], uses=["Backlog","groom:Epic","Story","Rank"], aliases=["group issues"]}
 "grooming-mode/milestone" = {domains=["sdlc"], facets=["planning"], uses=["groom:Epic","Milestone","Rank"], aliases=["jalon"]}
@@ -59,7 +59,7 @@ make-bot-ui = {domains=["sdlc","agents"], facets=["implementation"], aliases=["a
 principle-prove-it-works = {domains=["sdlc","knowledge"], facets=["verification"], aliases=["solo verification","vérification en solo","self-check","empirical evidence","verify a claim"], uses=["Source"]}
 right-sized-architecture = {domains=["sdlc"], facets=["planning","architecture"], aliases=["architecture section","build plan"]}
 rust = {domains=["sdlc"], facets=["implementation","review"], aliases=["Cargo","crate setup"]}
-schema-designer = {domains=["sdlc","knowledge"], facets=["architecture","implementation","verification"], defines=["Data model","Schema","Format","Contract","Schema validation","Migration","Practice ID"], aliases=["structured data","data contract","schéma de données","format compatibility"], source="authoring/andy/schema-designer/docs/glossary/01-taxonomy.md"}
+schema-designer = {domains=["sdlc","knowledge"], facets=["architecture","implementation","verification"], defines=["Data model","Schema","Format","data:Contract","Schema validation","Migration","Practice ID"], aliases=["structured data","data contract","schéma de données","format compatibility"], source="authoring/andy/schema-designer/docs/glossary/01-taxonomy.md"}
 statechart = {domains=["sdlc","knowledge"], facets=["architecture","verification"], aliases=["state machine","TLC","automate à états"], defines=["State invariant"]}
 tdd = {domains=["sdlc"], facets=["implementation","verification"], aliases=["test-driven development","red green refactor"], defines=["Regression test"]}
 typescript-best-practices = {domains=["sdlc"], facets=["architecture","implementation"], aliases=["type safety","domain types"]}
@@ -160,8 +160,8 @@ unslop = {domains=["knowledge"], aliases=["plain language","prose editing"]}
 "corey-mode/product-marketing" = {defines=["Product marketing context","Ideal customer profile"]}
 "corey-mode/offers" = {defines=["Offer"], uses=["Product marketing context"]}
 "corey-mode/ads" = {uses=["Offer","Primary metric"]}
-"corey-mode/signup" = {defines=["Signup"], uses=["Activation"]}
-"corey-mode/onboarding" = {defines=["Activation"], uses=["Signup"]}
+"corey-mode/signup" = {defines=["Signup"], uses=["market:Activation"]}
+"corey-mode/onboarding" = {defines=["market:Activation"], uses=["Signup"]}
 "corey-mode/cro" = {defines=["Conversion"], uses=["Product marketing context"]}
 "corey-mode/ab-testing" = {defines=["Primary metric"], uses=["Conversion"]}
 "corey-mode/analytics" = {uses=["Conversion"]}

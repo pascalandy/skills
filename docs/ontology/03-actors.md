@@ -11,6 +11,8 @@
 - Agent
   - Role: a model session that runs skills for the user
   - Note: a worker is an agent that another agent starts (01-taxonomy.md)
+- Lead agent
+  - Role: the agent that assigns a **Worker** a task and takes responsibility for its result
 - Reviewer
   - Role: an agent that reads work it did not write and reports each **Finding**
   - Limit: never reviews its own work; a second pass by the same agent is self-review

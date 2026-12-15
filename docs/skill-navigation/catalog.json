@@ -1294,7 +1294,7 @@
       ],
       "facets": [],
       "defines": [
-        "Activation"
+        "market:Activation"
       ],
       "uses": [
         "Signup"
@@ -1482,7 +1482,7 @@
         "Signup"
       ],
       "uses": [
-        "Activation"
+        "market:Activation"
       ],
       "aliases": [],
       "source": "skills/corey-mode/playbooks/signup/signup.md",
@@ -3350,6 +3350,8 @@
       ],
       "defines": [
         "Wave",
+        "plan:Activation",
+        "plan:Contract",
         "plan:Epic",
         "Task",
         "Subtask",
@@ -3424,7 +3426,7 @@
         "Data model",
         "Schema",
         "Format",
-        "Contract",
+        "data:Contract",
         "Schema validation",
         "Migration",
         "Practice ID"

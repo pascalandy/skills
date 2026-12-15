@@ -5,23 +5,77 @@
 - Activation
   - Def: the action that shows a new user has experienced the product’s value
   - Is not: creating an account alone
+- Affiliate
+  - Def: a partner paid a commission for results credited by a referral program
+- AI citation
+  - Def: a reference to material consulted in an answer produced by an AI system
+- Attribution
+  - Def: allocation of credit for a result among interactions under a specified model
+- Attribution window
+  - Def: the period after an interaction during which a channel may claim credit
+- Buyer persona
+  - Def: an evidence-based portrait of one participant in a purchase and the criteria they use
+- Call to action
+  - Def: a prompt to take a specific step in a message or interface
+- Channel consent
+  - Def: a recipient’s permission for a particular channel and purpose
+- Competitor profile
+  - Def: a dated collection of sourced facts about a competing product or organization
+- Content usage rights
+  - Def: the agreed media, duration and forms of reuse for material made by another party
 - Conversion
   - Def: completion of the specified goal by an eligible visitor or user
   - Note: name the goal before choosing which page or event to change
+- Customer language
+  - Def: the actual words customers use to describe their problems and outcomes
+- Experiment
+  - Def: a planned comparison that tests a change on a specified population
+- Guardrail metric
+  - Def: a measure monitored for harm while pursuing another goal
 - Ideal customer profile
   - Def: the characteristics of a high-fit customer used to choose whom to target
   - Avoid: ICP without its expansion
+- Indexation
+  - Def: observed inclusion of a page in a particular search engine’s index
+- Internal link
+  - Def: a link from one page of a site to another page on the same site
 - Lead
   - Def: an identifiable prospect whose progress toward a sale can be tracked
   - Is not: a qualified sales opportunity
+- Lead capture gate
+  - Def: a requirement to provide contact details before accessing part or all of a resource
+- Lead qualification
+  - Def: assessment of fit and observed signals to decide how to handle a prospect
+- Message sequence
+  - Def: a series of communications with defined entry, timing and exit conditions
 - Offer
   - Def: the package of value, terms and commitments a buyer can accept
   - Is not: the copy on its landing page
+- Owned channel
+  - Def: a channel where an organization maintains a direct relationship with its audience
+- Payment recovery
+  - Def: the sequence of retries and communications after a failed payment
+- Positioning
+  - Def: the choice of audience, category and meaningful difference from alternatives
+- Pricing tier
+  - Def: a plan combining a price with features and limits
 - Primary metric
   - Def: the preselected measure that decides whether the tested change achieved its objective
   - Is not: a secondary signal examined after the test
 - Product marketing context
   - Def: the reusable document recording the product, audience, positioning and customer language that inform a campaign
   - Note: product-marketing owns the document and the consuming playbooks use it for context
+- Retention
+  - Def: continued use or subscription after the initial experience of value
+- Scarcity
+  - Def: a genuine limit on availability or duration relevant to a purchase
+- Schema markup
+  - Def: machine-readable descriptions of visible page content for search engines
+- Search intent
+  - Def: the need a person is trying to meet by making a query
 - Signup
   - Def: completion of the registration flow that creates an account
+- Social proof
+  - Def: verifiable indications of other customers’ experience with a product
+- Tracking event
+  - Def: a named observation recorded when a defined condition occurs

@@ -59,7 +59,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`matt-mode/wayfinder`](../../skills/matt-mode/playbooks/wayfinder/wayfinder.md) | decision map, multi-session planning | — | — |
 | [`poteto-mode/multi-phase-plan`](../../skills/poteto-mode/playbooks/multi-phase-plan.md) | phased rollout, planification | — | Stack |
 | [`right-sized-architecture`](../../skills/right-sized-architecture/SKILL.md) | architecture section, build plan | — | — |
-| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
+| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Activation, plan:Contract, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
 
 ### Architecture
 
@@ -81,7 +81,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/feature`](../../skills/poteto-mode/playbooks/feature.md) | data shape, build a feature | — | Independent verification, Surface |
 | [`poteto-mode/refactoring`](../../skills/poteto-mode/playbooks/refactoring.md) | preserve behavior, restructurer le code | — | — |
 | [`right-sized-architecture`](../../skills/right-sized-architecture/SKILL.md) | architecture section, build plan | — | — |
-| [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, Contract, Schema validation, Migration, Practice ID | — |
+| [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, data:Contract, Schema validation, Migration, Practice ID | — |
 | [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | State invariant | — |
 | [`typescript-best-practices`](../../skills/typescript-best-practices/SKILL.md) | type safety, domain types | — | — |
 
@@ -111,7 +111,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/refactoring`](../../skills/poteto-mode/playbooks/refactoring.md) | preserve behavior, restructurer le code | — | — |
 | [`poteto-mode/visual-parity`](../../skills/poteto-mode/playbooks/visual-parity.md) | pixel comparison, UI migration | — | — |
 | [`rust`](../../skills/rust/SKILL.md) | Cargo, crate setup | — | — |
-| [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, Contract, Schema validation, Migration, Practice ID | — |
+| [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, data:Contract, Schema validation, Migration, Practice ID | — |
 | [`tdd`](../../skills/tdd/SKILL.md) | test-driven development, red green refactor | Regression test | — |
 | [`technical-writing`](../../skills/technical-writing/SKILL.md) | technical documentation, rédaction technique | — | — |
 | [`typescript-best-practices`](../../skills/typescript-best-practices/SKILL.md) | type safety, domain types | — | — |
@@ -135,7 +135,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/autopilot-stack`](../../skills/poteto-mode/playbooks/autopilot-stack.md) | stack handoff, ready for review | — | Stack, Proof |
 | [`poteto-mode/pause-safely`](../../skills/poteto-mode/playbooks/pause-safely.md) | checkpoint, suspend work | — | — |
 | [`poteto-mode/session-pickup`](../../skills/poteto-mode/playbooks/session-pickup.md) | resume work, reprendre une session | — | — |
-| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
+| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Activation, plan:Contract, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
 | [`swarm`](../../skills/swarm/SKILL.md) | parallel coverage, fan out, orchestration des agents | — | Worker, core:Brief |
 | [`t3-runtime`](../../authoring/andy/t3-runtime/SKILL.md#pick-the-mechanism) | T3 mechanics, delegate_task, orchestration des agents, sous-agent | Thread, Delegate, Subagent | Recurring job |
 | [`takeover`](../../skills/takeover/SKILL.md) | inherit a branch, reprendre une PR | — | — |
@@ -166,7 +166,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/visual-parity`](../../skills/poteto-mode/playbooks/visual-parity.md) | pixel comparison, UI migration | — | — |
 | [`principle-prove-it-works`](../../skills/principle-prove-it-works/SKILL.md) | solo verification, vérification en solo, self-check, empirical evidence, verify a claim | — | Source |
 | [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, QA map, Regression graph, Issue publication, QA machine, GUI session, Evidence, Promotion, Surface, Run folder, Round | Finding ledger, Review waiver, Final Epic QA, Intermediate QA |
-| [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, Contract, Schema validation, Migration, Practice ID | — |
+| [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, data:Contract, Schema validation, Migration, Practice ID | — |
 | [`show-me-your-work`](../../skills/show-me-your-work/SKILL.md) | audit trail, journal des décisions | Decision log, Log review | — |
 | [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | State invariant | — |
 | [`tdd`](../../skills/tdd/SKILL.md) | test-driven development, red green refactor | Regression test | — |
@@ -212,7 +212,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | --- | --- | --- | --- |
 | [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, QA map, Regression graph, Issue publication, QA machine, GUI session, Evidence, Promotion, Surface, Run folder, Round | Finding ledger, Review waiver, Final Epic QA, Intermediate QA |
-| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
+| [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task brief, ready task, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Activation, plan:Contract, plan:Epic, Task, Subtask, plan:Brief, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo, Issue publication |
 
 ### Delivery
 
@@ -315,7 +315,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/investigation`](../../skills/poteto-mode/playbooks/investigation.md) | read-only research, code archaeology | — | — |
 | [`principle-prove-it-works`](../../skills/principle-prove-it-works/SKILL.md) | solo verification, vérification en solo, self-check, empirical evidence, verify a claim | — | Source |
 | [`reframe`](../../skills/reframe/SKILL.md) | problem vocabulary, reformuler le problème | — | — |
-| [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, Contract, Schema validation, Migration, Practice ID | — |
+| [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, data:Contract, Schema validation, Migration, Practice ID | — |
 | [`search-online`](../../skills/search-online/SKILL.md) | web research, recherche en ligne | Source | — |
 | [`sharpen`](../../skills/sharpen/SKILL.md) | clarify scope, expert methods | — | — |
 | [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | State invariant | — |
@@ -350,12 +350,12 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`corey-mode/cro`](../../skills/corey-mode/playbooks/cro/cro.md) | — | Conversion | Product marketing context |
 | [`corey-mode/image`](../../skills/corey-mode/playbooks/image/image.md) | campaign imagery | — | — |
 | [`corey-mode/offers`](../../skills/corey-mode/playbooks/offers/offers.md) | — | Offer | Product marketing context |
-| [`corey-mode/onboarding`](../../skills/corey-mode/playbooks/onboarding/onboarding.md) | — | Activation | Signup |
+| [`corey-mode/onboarding`](../../skills/corey-mode/playbooks/onboarding/onboarding.md) | — | market:Activation | Signup |
 | [`corey-mode/product-marketing`](../../skills/corey-mode/playbooks/product-marketing/product-marketing.md) | — | Product marketing context, Ideal customer profile | — |
 | [`corey-mode/prospecting`](../../skills/corey-mode/playbooks/prospecting/prospecting.md) | — | — | Lead, Ideal customer profile |
 | [`corey-mode/revops`](../../skills/corey-mode/playbooks/revops/revops.md) | — | Lead | — |
 | [`corey-mode/schema`](../../skills/corey-mode/playbooks/schema/schema.md) | SEO structured data, schema.org, JSON-LD | — | — |
-| [`corey-mode/signup`](../../skills/corey-mode/playbooks/signup/signup.md) | — | Signup | Activation |
+| [`corey-mode/signup`](../../skills/corey-mode/playbooks/signup/signup.md) | — | Signup | market:Activation |
 | [`corey-mode/video`](../../skills/corey-mode/playbooks/video/video.md) | marketing video | — | — |
 | [`html-publish`](../../skills/html-publish/SKILL.md) | publish HTML, page recovery | Publication receipt | HTML artifact |
 | [`t3-jobs`](../../skills/t3-jobs/SKILL.md) | recurring job, scheduled tasks, tâche récurrente | Recurring job | — |
