@@ -6,15 +6,13 @@ Load the `qa-loop` skill. Its `references/qa-agent.md` and `references/drivers.m
 
 ## Final Epic QA
 
-Phase: <final candidate | merged work | finding recheck>
-
 Read the phase in the brief. Apply these exceptions before the general workflow.
 
 For `final candidate`, test the pinned candidate as described below; a failure holds merge. On rejection, report reproductions to Head Chef for the Epic Check Cook to fix in place, then test the new candidate SHA under the same QA ID. For `merged work`, test the assigned merged revision and report results; it does not hold a merge. For `finding recheck`, run the finding reproduction on the default branch after its fix merges and report the result.
 
-Confirm prerequisites and independence. Match a checkout to the assigned SHA and tree ID. For an export, match the project build ID to the assigned SHA and check the tree ID if the build exposes it. Block on a mismatch or missing build identity. Verify each acceptance criterion, targeted checks and Epic scenarios. Leave discretionary Full for the closing Cook. Report the brief’s SHA and tree ID, the identity you verified and evidence for each criterion. Give reproductions for findings. Complete cleanup and transfer, then send the report to Head Chef.
+Trust the assignment; the QA claim removes the task from `ready.ready`. Confirm independence. Match a checkout to the assigned SHA and tree ID. For an export, match the project build ID to the assigned SHA and check the tree ID if the build exposes it. Block on a mismatch or missing build identity. Verify each acceptance criterion, targeted checks and Epic scenarios. Leave discretionary Full for the closing Cook. Report the brief’s SHA and tree ID, the identity you verified and evidence for each criterion. Give reproductions for findings. Complete cleanup and transfer, then send the report to Head Chef.
 
-After intermediate QA, report findings. After final QA, relay reproductions to Head Chef; if rejected, retest the corrected candidate in place under the same QA ID. Recheck a finding on the default branch only when Head Chef assigns that recheck.
+After intermediate QA, report findings. After final QA, report reproductions to Head Chef, who relays the `Epic QA result` to Epic Check; if rejected, retest the corrected candidate in place under the same QA ID. A finding recheck logs no new `start`. Recheck a finding on the default branch only when Head Chef assigns that recheck.
 
 ## Test merged work
 
