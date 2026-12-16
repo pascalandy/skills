@@ -7,22 +7,32 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 ## Vocabulary
 
 - **SOP**: a role's procedure in `sop/`
-- **Batch**: one Cook's work in one repository, tracked in `watch.toml`. For implementation, group cards by epic under [Decisions](#decisions). The wave demo has its own batch. Head Chef can also assign a record-only batch. In messages to Pascal, use wave-plan terms (Wave, Epic, Task, QA, Demo). Never call a batch a "lot"
-- **Card**: unit of work within a batch
-- **Blocker**: a reason a card waits for another card. Four reasons count: the card uses the other card's contract or output; its acceptance needs the other card; both cards change the same file; the plan orders their groups, e.g. waves or phases, and does not mark them independent
-- **Wave map**: Head Chef's Align view of the active wave's epics, Cook execution batches, blockers with their reasons, parallel work and critical path length in cards
-- **QA item**: a plan item for independent tests. Final Epic QA tests the closing revision before merge. Intermediate QA tests merged cards. It opens no PR and has no Cook
-- **Wave plan**: a plan that follows 🧰 rolling-wave-planning. Its file `plan/01-project.md` is in the repository. Several waves can be `ready` with full briefs. Execute only the active wave after Head Chef confirms `agent_ready: true`
+- **Batch**: one Cook's work in one repository, tracked in `watch.toml`. For implementation, group cards by epic under [Decisions](#decisions). The wave demo has its own batch. In messages to Pascal, use wave-plan terms (Wave, Epic, Task, QA, Demo). Never call a batch a "lot"
+- **Card**: the complete output of `plan_graph.py show <ID>`
+- **Blocker**: a graph edge from the RWP 6.0.0 plan. A shared file is not a blocker; stack cards that change the same file in one batch
+- **Wave map**: Head Chef's view of graph batches, dependencies, parallel work and the critical path
+- **QA item**: a plan task for independent tests. Final Epic QA tests the candidate before merge. Intermediate QA tests merged cards. It opens no PR and has no Cook
+- **Wave plan**: a rolling-wave-planning 6.0.0 JSON plan in `plan/project.json`, `plan/waves/*.json` and `plan/events.jsonl`. Execute only the active wave after `check` passes, `status.agent_ready` is true and `ready` lists the card
 - **PM item**: a point for which a wave plan waits on Pascal, such as a human task, a `tbd` item or an open question. Head Chef identifies PM items and asks Pascal directly
-- **Demo task**: the task `WNN-DEMO` of a wave plan. Each active wave has one by default. It gives Pascal a demo that is easy to watch: guided videos and screenshots of what the wave changed for a user, or the reason that nothing visible changed. It tests nothing. Its Cook follows the `Demo steps` of the verified hand-off. These steps come from `references/demo-task.md` of rolling-wave-planning and from the `## Demo` section of `plan/qa.md`
+- **Demo task**: the task `WNN-DEMO` of a wave plan. Each active wave has one by default. It gives Pascal a demo that is easy to watch: guided videos and screenshots of what the wave changed for a user, or the reason that nothing visible changed. It tests nothing. The `show <ID>` card gives the demo recipe, based on `references/demo-task.md` of rolling-wave-planning and the `## Demo` section of `plan/qa.md`
 - **Tool-call delegate**: a delegate that runs tool calls for its lead under 🧰 tool-call-delegation. The lead is the role that schedules those calls
 - **Chain**: reviewer or tool-call delegate reports to its lead, Cook and QA to Head Chef, Head Chef to Pascal
 - **Review tier**: `high` or `low` for one PR, from the rule the repository's `AGENTS.md` gives, applied to the files the PR changes. Without such a rule, every PR is high
-- **Loop 1**: 🧰 review-loop on one high PR, using the manic-1 (adversarial) and manic-2 (blast radius) barrages. A low PR skips it except for a judgment call under [Record review](sop/cook-run.md#record-review)
+- **Loop 1**: 🧰 review-loop on one high PR, using the manic-1 (adversarial) and manic-2 (blast radius) barrages
 - **Loop 2**: the epic council. A seat is one reviewer that `[loop-2]` names. Both seats review independently within one 🧰 review-loop budget on what will merge together, whole stack or single PR, using the manic-3 (Outcome and docs) and manic-5 (simplicity and tests) barrages. Each reviewer gives a score out of 10
-- **Epic Check Cook**: the fresh `🍳 Cook · Epic Check 01` that takes over the closing Cook's slot and worktree after implementation, docs and Loop 1. It owns Loop 2, independent QA coordination, discretionary Full, fixes and merge; it certifies delivery and closes the Epic issue once eligible
+- **Epic Check Cook**: the fresh `🍳 Cook · Epic Check 01` that takes over the closing Cook's slot and worktree after implementation, docs and Loop 1. It owns Loop 2, independent QA coordination, discretionary Full, fixes and merge
 - **Fast track**: `$brigade ; onigiri ; manic-4` or Pascal’s request during a run. Skip docs and both review loops where permitted. Keep the hand-off, required release content, QA and mandatory checks
 - **Shipped behavior**: what a user or caller of the cards' work can observe. A comment, wording, format, docs or test-only change keeps approval when it leaves that unchanged, even if a reviewer proposed it. Text an agent executes, e.g. a prompt or a skill instruction, is behavior
+
+## Plan and journal contract
+
+Use the RWP 6.0.0 CLI and JSON plan. Head Chef alone runs `log` and edits `plan/`. Cooks, QA and the Watchdog never run `log` or edit the plan; they report facts to Head Chef. The card is the brief: Head Chef pastes `show <ID>` verbatim and adds only route execution rules and reviewer selections. Do not write a second implementation brief or file analysis.
+
+Head Chef uses `check -v`, `status`, `ready`, `show`, `log` and `render`. Require a clean check, `status.agent_ready: true` and `ready` eligibility before launch. Graph dependencies determine order. A `touches` overlap means stack those cards in one batch, not a blocker. Before launching, Head Chef logs a `start` event for each task with `by` set to its slot ID (for a Cook, `cook-<b>.1`; for QA, `qa-<q>`); the event is the claim. Use `ready --by cook-<b>.1` to find stackable work.
+
+After merge, Head Chef logs task `done` with merged `pr` in dependency order; `stop` (`replan` or `impediment`), `resume`, `discovery`, `release` with `why` identifying split or abandon, QA `verdict` (`revision`, `report`), each `finding`, and `finding_closed` after QA recheck. Demo uses `start` then `done` with `result`. At review, follow `status.next`: `carry`, PM-authorized `drop`, PM decision and `close` with each exit criterion and evidence. Use `status.epics_done` and `status.epics`. See [Planning](sop/planning.md).
+
+Journal-only commits need no plan review. Triage text gets one review round. A new or restructured wave or `project.json` keeps the two plan review rounds.
 
 ## Roles
 
@@ -31,11 +41,11 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 | Role | Runs as | Title | Statuses | Responsibility |
 |---|---|---|---|---|
 | Head Chef | Pascal's pinned thread in the brigade's T3 group | Group: `<project> <id4> <status> <wave>`; Title: `Head Chef <id4> <done>/<epics> epics` | 🟢 ⏳ ❓ ⛳ ⏹️ | Bridges needs and requirements, splits batches, creates each Cook's worktree, launches and guides Cooks, resumes coordination on escalation, relays QA evidence and the wave demo record, retains and removes Cook and QA worktrees under Coordinate. Edits only `plan/` in the project and opens only plan PRs during the run |
-| Cook | Thread bound to its own worktree | `🧑‍🍳 Cook <b>.1 <id4> <status> <batch>` or `🍳 Cook · Epic Check 01` | 🍳 ⏸️ 🍽️ 🔀 🧹 ⛳ ⏹️ | Implementation Cook delivers cards, fast checks, docs and required Loop 1. Epic Check Cook takes over its same slot and worktree, owns Loop 2, QA coordination, discretionary Full, fixes and merge. Epic Check closes the GitHub Epic under [Epic closure](sop/cook-closing.md#epic-closure) |
+| Cook | Thread bound to its own worktree | `🧑‍🍳 Cook <b>.1 <id4> <status> <batch>` or `🍳 Cook · Epic Check 01` | 🍳 ⏸️ 🍽️ 🔀 🧹 ⛳ ⏹️ | Implementation Cook delivers cards, fast checks, docs and required Loop 1. Epic Check Cook takes over its same slot and worktree, owns Loop 2, QA coordination, discretionary Full, fixes and merge. Epic Check verifies and merges the Epic |
 | Watchdog | Head Chef's delegate | `🐕 Watchdog · Head Chef <id4>` | none | Ticks in its own thread, wakes a thread whose last turn failed, alerts Head Chef when that failure persists or a thread ends without its report |
 | Reviewer | Cook's or Head Chef's delegate, one review-loop round | `👀 loop-<n> · Cook <b>.1 <id4>` or `👀 plan-review-<n> · Head Chef <id4>` | none | Reviews one round of loop or plan review `<n>` under its brief |
 | Tool-call delegate | Delegate of its lead: a Head Chef or Cook | `🔧 <task> · <role and number of its lead> <id4>` | none | Runs the tool calls or the side work that its lead delegates, such as the Verify of the repository |
-| QA | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Verifies the acceptance criteria and scenarios on the assigned revision, with no implementation context. Files its findings and delivers durable evidence with its PM report |
+| QA | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the QA card on its pinned revision without implementation context. Reports its verdict, findings and evidence to Head Chef |
 
 `<id4>` = last four characters of first Head Chef's threadId; a Head Chef that takes over the run keeps it. `<b>` numbers batches in launch order. The implementation title keeps `.1`. Number Epic Check hand-offs from `01` within the run, separately from Epic IDs. Keep the assigned number on recovery. The first active title is `🍳 Cook · Epic Check 01`. Use the slot and thread ID for routing. `<n>` is `1` or `2`. `<q>` numbers QA items in launch order. `<task>` names the side work in one word, e.g. `verify`. `<done>/<epics>` counts completed epics in the displayed wave scope. Status is always the emoji alone (never add an item label after ❓). Words in the Statuses table are a glossary; never put them in a title or group name. For multi-repo runs, the group name uses `<projects> <id4> <status> <waves>` within T3's 80-character limit; before the wave ID is known during initial hand-off, omit `<wave>`. Progress goes in `📍` lines, never in a title.
 
@@ -70,7 +80,7 @@ Cook, in priority order:
 4. 🍽️ after `🍽️ Batch ready`, while waiting for Head Chef's decision
 5. 🍳 otherwise
 
-For a return after delivery, show 🍳 while handling `🧪 QA findings` or a [closure-only request](sop/head-chef.md#closure-only-returns). Send `🧪 QA fixed` or `Epic closure` respectively, then show ⛳ and settle. The batch stays delivered. Count it once.
+For a return after delivery, show 🍳 while handling a queued QA fix. Then show ⛳ and settle. The batch stays delivered. Count it once.
 
 Batch without PRs: finishing Cook's own work satisfies its checks, merge and merged facts. A release is done when completed, not required or cut by Pascal.
 
@@ -79,28 +89,28 @@ Head Chef's 5-state machine (group status, emoji alone):
 - **Open run**, in priority order:
   1. ❓ while Pascal owes an answer to an item in Asking Pascal. A held batch adds an item once no other batch or Head Chef work can progress
   2. 🟢 while doing its own work, answering a Cook or preparing Close
-  3. ⏳ while any in-scope batch (including `WNN-DEMO`), plan change, closure check, QA item or QA fix is unfinished, launched or not, or any launched Cook is not yet settled
+  3. ⏳ while any in-scope batch (including `WNN-DEMO`), plan change, QA task or QA fix is unfinished, launched or not, or any launched Cook is not yet settled
 - **Completed Close** (terminal states, superseding non-blocking unanswered items retained in `Reste pour toi`):
   4. ⛳ when every launched Cook is final and settled, at least one in-scope item was delivered and no Stop came
   5. ⏹️ otherwise once Close completes (after Stop or when nothing was delivered)
 
 Head Chef keeps two separate counts:
 
-- **Displayed epic count (`Head Chef <id4> <done>/<epics> epics`):** tracks the displayed wave scope per repository in `watch.toml` (`displayedWaves`), identifying each epic by `<repo>:<epicId>`. `<epics>` counts non-dropped in-scope epics of the displayed wave scope (`WNN-DEMO` belongs to the wave, not to an epic, and keeps the group at ⏳ until done); splitting one epic across Cooks does not change `<epics>`. `<done>` counts epics meeting the rolling-wave-planning closure conditions, including any required QA record PR, Full evidence on the final candidate, every task `done` or `dropped`, each non-dropped QA task's passing latest re-QA or Pascal's waiver, and every `qa-finding` closed. Verify the issue and evidence before counting it. For implementation stacks follow [Epic closure](sop/cook-closing.md#epic-closure). For an Epic without a stack, Head Chef applies E2 at wave review. If triage adds a task or QA rejects an epic, `<done>` recomputes downward. When a wave review opens a new active wave in scope, advance that repository's displayed wave scope; when the final wave review leaves no active wave, retain the completed wave scope through Close
-- **Internal delivery ledger (`watch.toml`):** counts delivered Cook batches over in-scope batch slots for Cook completion and wave-review readiness. A cut batch, or one whose cards were all cut, leaves that ledger count. A stopped thread keeps the count it had. A replaced thread leaves the tree when archived; its replacement takes the slot. Only `⛳ Batch delivered` increments the ledger count. `Batch merged` notice does not. Plan changes and closure retries stay out of that count
+- **Displayed epic count (`Head Chef <id4> <done>/<epics> epics`):** tracks the displayed wave scope per repository in `watch.toml` (`displayedWaves`), identifying each epic by `<repo>:<epicId>`. `<epics>` counts non-dropped in-scope epics of the displayed wave scope (`WNN-DEMO` belongs to the wave, not to an epic, and keeps the group at ⏳ until done); splitting one epic across Cooks does not change `<epics>`. `<done>` counts epics whose tasks are done or dropped, whose current final QA passed or was waived, and whose blocker and should findings are closed or waived. Apply the same plan conditions at wave review. If triage adds a task or QA rejects an epic, `<done>` recomputes downward. When a wave review opens a new active wave in scope, advance that repository's displayed wave scope; when the final wave review leaves no active wave, retain the completed wave scope through Close
+- **Internal delivery ledger (`watch.toml`):** counts delivered Cook batches over in-scope batch slots for Cook completion and wave-review readiness. A cut batch, or one whose cards were all cut, leaves that ledger count. A stopped thread keeps the count it had. A replaced thread leaves the tree when archived; its replacement takes the slot. Only `⛳ Batch delivered` increments the ledger count. `Batch merged` notice does not. Plan changes stay out of that count
 
 ## Messages
 
 Use the resulting status emoji. For a handoff that needs a reply, follow 🧰 t3-runtime through receipt and stay live until the receiver acts. Acknowledge by acting, not with a separate progress message.
 
-For final Cook reports, send once and settle in the same turn on success. A queued send permits settlement, not a receipt. Resolve uncertainty with the same `clientRequestId`. Head Chef records receipt only on seeing the outcome; reconcile a missing report under [Coordinate](sop/head-chef.md#coordinate). QA uses its [report fallback](sop/qa.md#report-and-handoff).
+For final Cook reports, send once and settle in the same turn on success. A queued send permits settlement, not a receipt. Resolve uncertainty with the same `clientRequestId`. Head Chef records receipt only on seeing the outcome; reconcile a missing report under [Coordinate](sop/head-chef.md#coordinate). QA follows [QA](sop/qa.md).
 
 | Message | From → to | Effect |
 |---|---|---|
 | 🍽️ Batch ready | Cook → Head Chef | A real doubt or hard stop remains; Cook freezes its stack, waits for a decision |
 | 🔀 Merge | Head Chef → Cook | Settles the doubted gate for the heads of its freeze under Decisions and authorizes their merge |
 | 🔀 Batch merging | Cook → Head Chef | Notifies a merge the merge rule allows |
-| Cards merged | Cook → Head Chef | Names the PRs that landed, before deploy, so Head Chef can arrange publication of matching QA results or start intermediate QA; counts nothing |
+| Cards merged | Cook → Head Chef | Names the PRs that landed so Head Chef can log completion in dependency order; counts nothing |
 | Batch merged, with deploy results | Cook → Head Chef | Records merge progress, without counting delivery |
 | Readiness withdrawn | Cook → Head Chef | Records a return to Fix, withdraws its freeze and any merge decision for it |
 | ⛳ Batch delivered or ⏹️ Batch stopped | Cook → Head Chef | Counts final batch outcome |
@@ -108,16 +118,14 @@ For final Cook reports, send once and settle in the same turn on success. A queu
 | ⛳ or ⏹️ `<done>/<epics>` épics livrés | Head Chef → Pascal | Reports final run outcome across all executed waves |
 | ⏳ Rework, 🍽️ Hold, ⏹️ Drop | Head Chef → Cook | Records Head Chef's decision or relays Pascal's answer; only Pascal can Drop |
 | Epic Check ready | Implementation Cook → Head Chef | Transfers the closing slot under [Epic Check hand-off](sop/head-chef.md#epic-check-hand-off). Never counts as delivery |
-| Epic closure | Head Chef ↔ Epic Check | Requests a closure check or reports the issue URL, evidence and outcome. Reconcile a pending closure without repeating delivery |
 | Epic QA request | Cook → Head Chef | Names the Epic, final QA item, closing SHA and tree ID for [final Epic QA](sop/head-chef.md#final-epic-qa) |
 | Epic QA result | Head Chef → Cook | Relays the independent verdict, evidence and findings for that revision. A failed or blocked run holds the merge |
 | QA start | QA → Head Chef → Pascal | Announces the reserved GUI session under [QA items](sop/head-chef.md#qa-items) |
 | 🧪 QA evidence ready | QA → Head Chef | Starts the authorized transfer actor that the brief names, for the durable relay copies and the run record |
 | 🧪 QA evidence received | Head Chef → QA | Confirms the readback on the receiver side. QA reports done only after it |
 | 🧪 QA end | QA → Head Chef → Pascal | Reports a blocked or cancelled run and its available evidence. Releases the GUI reservation. The QA item stays incomplete |
-| 🧪 QA done | QA → Head Chef → Pascal | Gives the verdict, scenario results, reproductions before merge or issue URLs after publication, and the PM evidence report. Head Chef relays the full report inline. Only a published passing verdict releases the batches that wait on the QA item, as the QA item row of Decisions says |
-| 🧪 QA findings | Head Chef → record Cook | When the repository requires a committed QA record, sends the record step to the record Cook, with no finding issue URLs; Head Chef queues the findings under [Planning](sop/head-chef.md#planning). Other batches keep running |
-| 🧪 QA fixed | Returning Cook → Head Chef | Reports the merged record PR without recounting the batch. A new record-only batch includes that URL in its sole `⛳ Batch delivered` |
+| 🧪 QA done | QA → Head Chef → Pascal | Gives the verdict, scenario results, findings and PM evidence report. Head Chef relays the full report inline. A passing verdict releases tasks that wait on QA |
+
 | `🙋 <card> : <URL>` | Cook → Head Chef | Reports a ready Pascal-owned card to Head Chef, which verifies it against the Plan and presents it to Pascal under Asking Pascal |
 | ⏹️ Cut `<card>` | Head Chef → Cook | Removes scope Pascal cut |
 | `🐕 Watchdog <id4>: wake` | Watchdog → watched thread | Queues a resume turn after a failed turn |
@@ -133,16 +141,17 @@ Invoking this route is Pascal's "full send" request: it decides that a batch mer
 
 | Choice | Rule | Decides |
 |---|---|---|
-| Wave plan | Head Chef follows [Planning](sop/head-chef.md#planning) for hand-off, triage and wave review. Only Head Chef and plan reviewers load 🧰 rolling-wave-planning. Give each other role its steps in the brief. Launch only after `--hitl` confirms `validation: current` and `agent_ready: true` on the published plan | Head Chef |
+| Wave plan | Head Chef follows [Planning](sop/head-chef.md#planning) for hand-off, triage and wave review. Only Head Chef and plan reviewers load 🧰 rolling-wave-planning. For each Cook or QA task, paste the `show <ID>` output verbatim and add only route execution rules and reviewer selections. Launch only after `check -v` passes and `status` confirms `agent_ready: true` | Head Chef |
 | PM item | For the initial plan and wave review, apply Pascal’s existing authorization only within scope. Ask about unresolved blockers for the current decision or the next wave to start. Preserve all hard stops, explicit refusals and PM-only waivers. Keep later items by wave for `Reste pour toi` without pausing | Head Chef |
-| Parallel or serial | Give each epic one batch, so that loop 2 reads one epic. Split an epic across batches only when a blocker or a common file makes it necessary. Run two batches in parallel when no blocker connects their cards in either direction and the batches change no common file. This rule applies also to two batches of one repository. If in doubt, run them in series. Stay within `max-parallel`. A batch has one Cook, which implements its cards in Plan's order. A card blocked by a card of another batch goes to a later batch, which launches once the blocking batch is delivered | Head Chef |
+| Implementation | Cook decides implementation details and states them in its PR; escalate only a replan, an impediment or a hard stop | Cook |
+| Parallel or serial | Give each epic one batch, so that loop 2 reads one epic. Graph edges are dependencies. Cards that change the same file go in one stack and one batch. Run two batches in parallel when no graph edge connects their cards in either direction and the batches change no common file. This rule applies also to two batches of one repository. If in doubt, run them in series. Stay within `max-parallel`. A batch has one Cook, which implements its cards in graph order | Head Chef |
 | Epic Check | After implementation, required docs and Loop 1, Head Chef replaces the closing Cook with a fresh Cook in the same slot. The successor runs the required reviews, requests independent QA, then runs discretionary Full after QA passes. It fixes failures, preserves all required checks and merges under the existing gates | Epic Check Cook; Head Chef controls hand-off and QA |
 | Merge | Apply [Merge gates](#merge-gates) to frozen heads, then follow [cook-closing](sop/cook-closing.md#merge-gate-and-merge) | Current Cook; Head Chef settles doubts |
 | Release | If repository's `AGENTS.md` or release doc requires a release after a merge, release. Otherwise do not release | Head Chef, at Align |
 | Docs | Put a card's doc change in that card's layer. Open a top docs PR only for docs no card owns | Cook |
 | Another machine, e.g. macOS | Use 🧰 fleet from the machine of the run. For macOS, follow its Roles section for the machine and who runs the check. When the Roles section calls for a handoff, give Pascal the commit and exact check command and collect the result. Use the remote procedures below when the fleet access matrix lets you run the check. Name the machine in the report. Public repository: use fleet's `check_remote.py` receipt for the tested head and exact `--command`. Private repository: record in your Detail host, worktree, folder and tested SHA, plus borrowed checkout's `git worktree list --porcelain` and `git for-each-ref` before adding yours. Create a detached worktree at `HEAD`, fetch with `git fetch --no-tags --no-prune <repository URL> <tested SHA>` inside it, then check out that SHA there; only its `FETCH_HEAD` is written. Before your final report, remove that worktree without `--force`, then your folder under Work folders. Check both paths are gone and borrowed checkout's refs match your record. If either procedure fails, stop, keep what remains and report remaining paths to Head Chef with the reason. Leave borrowed checkouts. Optional check: explain why its absence cannot change the result | Cook |
 | Pascal-owned card ready, e.g. a mockup | Align marks these cards in the Plan. When one is ready, Cook sends `🙋 <card> : <URL>` at once and keeps other work running. Head Chef checks the card against the Plan, then presents it to Pascal under [Asking Pascal](#asking-pascal) in same turn or returns the card with each mismatch | Cook sends; Head Chef checks and presents |
-| QA item | For Epic closure, launch independent QA after required reviews and before discretionary Full. Do not wait for issue readiness; keep the QA issue unclaimed and make no issue writes before Ready. Head Chef reserves machines, relays notices, handles cleanup and returns verdict and evidence. A blocked or missing result holds advancement. After merge, publish matching evidence without replaying it. Only a published passing verdict releases a declared QA dependency. Before publication, the Epic Check Cook handles corrections. After publication, use the finding workflow. Head Chef handles each published finding under [Planning](sop/head-chef.md#planning) and adds its fix task. When the repository requires a committed QA record, its record PR goes to the record Cook that Head Chef named before launch. After `rejected`, Head Chef also adds the re-QA task, and the batch waits on that task. Pascal reads the report on his own, so no thread waits on him for it | Head Chef |
+| QA item | For final Epic QA, launch independent QA after required reviews and before discretionary Full. Head Chef reserves machines, relays notices, handles cleanup and returns verdict and evidence. A blocked or missing result holds advancement. Head Chef logs the verdict and findings once before merge. After `rejected`, add fix tasks and a replacement QA task with `replaces`; a dependency moves to the replacement. If Full changes an accepted candidate, add a fresh final QA task. Pascal reads the report on his own, so no thread waits on him for it | Head Chef |
 | Work after Close | Reopen the run. Align the addition, rewrite `rules.md`, re-arm the Watchdog, launch a Cook | Head Chef |
 | Anything else with a safe default, e.g. a cost trade-off | If you have the context, decide and log it. Otherwise send it one level up with your default | Lowest role that has the context |
 
@@ -154,8 +163,8 @@ Each gate passes when its purpose holds on frozen heads; its mechanics show how.
 |---|---|---|
 | Checks | The code that merges is the code that was tested | Required checks pass on every frozen head. When the repository requires no status on each layer's head and merges with merge commits, one pass on the stack's top head covers every layer below it: post the owner status there, land the layers at their frozen heads as [cook-closing](sop/cook-closing.md#merge-gate-and-merge) step 3 says, and cite the tested SHA in each PR. When that pass fails, check each layer to find the cause. `no checks reported` proves no pass. A check on another machine follows the Another machine row; never skip it because it runs elsewhere. A pass holds when trunk moves after it. Rebase and run the checks again when GitHub reports a conflict, or when a trunk commit since the head's base touches a file that the PR changes. Do the same when that commit uses a type, function or file that the PR changes. After a rebase, record `git diff --stat <base>..origin/<trunk>` in Detail |
 | Proof | Each acceptance criterion has evidence a reader can check | [Proof](sop/cook-run.md#proof) records it in the PR. Epic Check needs independent QA first, then passing discretionary Full on the same candidate, subject only to a recorded PM waiver of the specified QA. Preserve every repository-required check |
-| Review | A reviewer other than the author read every change to shipped behavior | Loop 2 and Loop 1 on each high PR have APPROVE under [Approval](#approval), no open `blocker` or `should`. For a standalone QA record, apply [Record review](sop/cook-run.md#record-review) instead. A stop without APPROVE leaves this gate open. Fast track records the permitted skips |
-| Undo | Everything the batch does can be undone: by a revert, by an edit history, or by a restore the Cook ran once | Reverting its PRs undoes its code. A GitHub edit a card requires, e.g. an issue, label or milestone change, keeps its own edit history. Real data the batch or a job it schedules removes or rewrites has the restore proof Shared rules require; with none, it is a hard stop |
+| Review | A reviewer other than the author read every change to shipped behavior | Loop 2 and Loop 1 on each high PR have APPROVE under [Approval](#approval), no open `blocker` or `should`. A stop without APPROVE leaves this gate open. Fast track records the permitted skips |
+| Undo | Everything the batch does can be undone: by a revert, by an edit history, or by a restore the Cook ran once | Reverting its PRs undoes its code. A required external edit keeps its own edit history. Real data the batch or a job it schedules removes or rewrites has the restore proof Shared rules require; with none, it is a hard stop |
 | Reach | The merge changes nothing the public sees, or Pascal authorized what it changes | Deploy to Pascal's machines is not public. Deploy to a public site or live service is a hard stop. A required release follows the Release row |
 | Judgment | The remaining risk cannot change the result | Apply Pareto 90-10 to work left. Challenge your verdict with 🧰 andy-mode ; sparring. Report confidence, evidence and low-impact remainder |
 
@@ -180,7 +189,7 @@ Pascal's answer clears a hard stop. So does an advance authorization from Align,
 
 Only these items set the group status to ❓ (emoji alone, with no extra label):
 
-1. Align: a question the plan, issues and agreed requirements leave open, at Align or for work added during the run. Never ask Pascal a choice a Decisions row covers
+1. Align: a question the plan and agreed requirements leave open, at Align or for work added during the run. Never ask Pascal a choice a Decisions row covers
 2. A hard stop above. At Align, ask in advance for each one the batch's own cards will hit
 3. A fact only Pascal knows that the work needs now. Use a safe default when available and list it in `Reste pour toi`
 4. Fault the brigade cannot repair, incl. a replacement Cook that fails again or a merge that fails twice for the same cause
@@ -226,12 +235,12 @@ Follow only your role's steps:
 | 0 | Arm Watchdog, verify the published wave plan and prepare the wave map | Head Chef and Pascal, `head-chef` |
 | 1 | For each card in Plan's order: diagnose first for a bug card, implement it on a new stack layer, open its PR, rate its tier, run loop 1 on a high PR until it ends; only then start next card | Cook, `cook-run` Implement and Loops |
 | 2 | Docs and required release content; loop 1 on each high PR this step opens | Cook, `cook-run` Docs |
-| 3 | For an Epic closing stack, [hand off](sop/head-chef.md#epic-check-hand-off) once. The current Cook runs Loop 2 on the stack unless fast track or Record review permits a skip | Head Chef and Cook, `cook-run` Loops |
+| 3 | For an Epic closing stack, [hand off](sop/head-chef.md#epic-check-hand-off) once. Epic Check runs Loop 2 on the stack unless fast track permits a skip | Head Chef and Cook, `cook-run` Loops |
 | 4 | On the closing candidate obtain independent QA, then Full. All Cooks collect proof and babysit checks | Current Cook, `cook-run` Proof. Head Chef and QA for final QA |
 | 5 | Merge gate, merge and release | Current Cook, `cook-closing`. Head Chef for doubts |
 | 6 | Closing, remove Cook's worktree, then the Watchdog at run end | Cook and Head Chef, `cook-closing` and `head-chef` |
 
-Only the last implementation stack of each Epic needs a successor. Intermediate batches, the Demo and record PRs keep their Cook and never wait on final Epic QA unless the plan declares a dependency. Only [verified record copies](sop/cook-run.md#record-review) have a separate review rule. Start eligible work under the existing wave scope. Keep the [wave review](sop/head-chef.md#planning) and repeat Align for the next ready wave.
+Only the last implementation stack of each Epic needs a successor. Intermediate batches and the Demo keep their Cook and never wait on final Epic QA unless the plan declares a dependency. Start eligible work under the existing wave scope. Keep the [wave review](sop/head-chef.md#planning) and repeat Align for the next ready wave.
 
 The [numbered sequence diagram](diagram.md) shows the Epic Check execution sequence. Use the roles and steps above for execution.
 
@@ -239,7 +248,7 @@ A Cook without a PR reports that choice and goes directly to Closing after its w
 
 ## Shared rules
 
-- Head Chef plans one stack per batch. Cards that blockers link go in one stack, unless a card needs another card's merge, release or QA result: that card goes to a later batch. An independent chain of cards goes in that stack, or in a separate batch that runs in parallel under Decisions. Cook uses 🧰 gh-stack for one PR per card. Assign each PR to `pr-assignee` with `gh pr edit <n> --add-assignee <pr-assignee>`, since T3's PR tools cannot set an assignee; 🧰 file-pr writes each description
+- Head Chef plans one stack per batch. Graph edges determine order. Same-file cards go in one stack; a card that needs another card's merge, release or QA result goes in a later batch. An independent chain of cards goes in that stack, or in a separate batch that runs in parallel under Decisions. Cook uses 🧰 gh-stack for one PR per card; 🧰 file-pr writes each description
 - Cook is sole writer in its worktree and owns every restack and the merge
 - Every role isolates test launches, including preflight checks. On a boundary breach or unintended data change, stop affected work, preserve evidence and notify the lead immediately. Escalate to Head Chef, who informs Pascal, records the incident and applies [Hard stops](#hard-stops) before resuming
 - Head Chef and Cook use 🧰 tool-call-delegation to decide which calls to offload and select the worker profile. Keep small reads local by default. Other roles run their own calls. Workers return cited evidence verbatim, in the lead's work folder if long
@@ -248,11 +257,11 @@ A Cook without a PR reports that choice and goes directly to Closing after its w
 - Before a reviewer probe patches an installed dependency, the reviewer asks Cook for a package copy. Cook copies it into a separate private scratch directory per reviewer, without hardlinks or symlinks to installed files. Run the probe against that copy; keep installed packages and shared package caches unchanged
 - While a delegate reads your worktree directly, e.g. a Verify run needing uncommitted changes, keep its files, index and commit unchanged until completion or confirmed cancellation. Reviewers follow the checkout choice in [Loops](sop/cook-run.md#loops) and [Plan review](sop/planning.md#plan-review)
 - Put each fix in the layer whose change added the faulty text, even when a later layer also changed its line; for text from trunk, use the layer whose change made it wrong
-- Cook follows repository's `AGENTS.md` procedure first: recipes, gates and commands, never the decision to merge, which [Decisions](#decisions) owns. Solo skills [cook-run](sop/cook-run.md#solo-recipe) names, starting with 🧰 poteto-mode, fill what it leaves open. Treat issue proposals as drafts: verify each command, flag and message against the tool's source or a throwaway run before copying it. Report each false line and its fix to Head Chef
+- Cook follows repository's `AGENTS.md` procedure first: recipes, gates and commands, never the decision to merge, which [Decisions](#decisions) owns. Solo skills [cook-run](sop/cook-run.md#solo-recipe) names, starting with 🧰 poteto-mode, fill what it leaves open. Verify proposed commands and messages against the tool's source or a throwaway run before copying them. Report each false line and its fix to Head Chef
 - Head Chef writes `<run-root>/rules.md` once per machine: the judgment rule that opens [Decisions](#decisions), these Shared rules, [Work folders](#work-folders) and Pascal's standing instructions, leaving out any rule a role's loaded skills already give, e.g. oem's signature line. Every launch message, loop brief and brief for a tool-call delegate carries `Rules: <rules.md path>`, plus the additions it inherited and its own. A delegate that tests how an agent acts without the run's context gets a separate `rules.md` with both data-safety rules and only its checkout, work-folder, deletion, repository, concurrency and GitHub limits
 - A comment posted via Pascal's account does not wake the Cook's watch; Head Chef also sends it to the Cook with `t3_thread_send`
 - When Pascal writes to a Cook directly, act, record the change in Detail and include it in next allowed message to Head Chef
-- Keep going without Pascal within agreed repositories and their PRs and issues. The run may push, open or update PRs and issues, and force-push its own branches with `--force-with-lease`. Merge deploys under the merge rule in Decisions and retro issues in Pascal's repositories are allowed
+- Keep going without Pascal within agreed repositories and their PRs. The run may push, open or update PRs, and force-push its own branches with `--force-with-lease`. Merge deploys under the merge rule in Decisions are allowed
 - Before a live proof removes, rewrites or refreshes real data, or before merging a job that will, Cook takes a backup or snapshot, runs the restore path once and checks restored data. Include needed token and API budget. A scheduled job writes and verifies a backup of each item before deleting it, outside every path any scheduled job prunes. Record restore result and backup location in Detail
 - Never print the text or diff of a file that can hold a secret, e.g. a shell startup file, keyring template, `.env` or credentials file, context lines included. Record only its path, status and line count; check a move with a count or a hash
 - Before retrying a launch, merge, deploy or release, check in T3, GitHub or deploy output whether it already happened
@@ -260,9 +269,9 @@ A Cook without a PR reports that choice and goes directly to Closing after its w
 
 ### Retros
 
-If enabled, review your Detail once. For a skill defect use 🧰 andy-mode ; retro-skill-usage. For a broader process issue use 🧰 andy-mode ; retro-global. Record `no findings` when neither applies. On a return, consider only new evidence. Head Chef covers cross-role gaps and reuses existing issue links.
+If enabled, review your Detail once. For a skill defect use 🧰 andy-mode ; retro-skill-usage. For a broader process issue use 🧰 andy-mode ; retro-global. Record `no findings` when neither applies. On a return, consider only new evidence. Head Chef covers cross-role gaps and reuses existing evidence links.
 
-File each finding once, up to `retro-max-issues` per thread per retro. Quote the evidence, including command and exit code when applicable. Describe screenshots. Read back the issue before cleanup. Never cite a temporary path.
+File each finding once, up to `retro-max-issues` per thread per retro. Quote the evidence, including command and exit code when applicable. Describe screenshots. Never cite a temporary path.
 
 ## Work folders
 
@@ -306,13 +315,13 @@ For the final report, compare the first Loop 2 round of each paired implementati
 
 ## Report
 
-Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the freeze number and frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its [review ledger](sop/cook-run.md#review-ledger), each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. When a `Detail` exceeds what one message takes, e.g. `send_to_user`'s 4000 characters, post it as numbered parts, each starting `Detail · <role and id> (<k>/<n>)`. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
+Before sending `🍽️ Batch ready`, `🔀 Batch merging` or a final outcome, each Cook posts a message in its own thread starting with `Detail · <role and id>`, e.g. `Detail · Cook 1.1 7f3a`. Name the freeze number and frozen heads it covers. Give each acceptance criterion of its cards with its evidence. Record each loop's rounds, reviewer and end, its review ledger, each merge gate's result, skipped steps, gaps not filed, and exceptional decisions. Post a new `Detail` after a changed head. When a `Detail` exceeds what one message takes, e.g. `send_to_user`'s 4000 characters, post it as numbered parts, each starting `Detail · <role and id> (<k>/<n>)`. Head Chef reads that thread and cites its threadId, but does not copy the Detail. Detail survives work-folder cleanup.
 
 A Report message uses only its field set below. Max 8 lines and 1200 characters, excluding Head Chef's Detail and any [Asking Pascal](#asking-pascal) `$feel-me` block. A QA report uses [QA report and handoff](sop/qa.md#report-and-handoff) instead. So does a wave-feedback report, when the repository defines that round. These reports include their pictures inline.
 
 Each freeze takes the next freeze number, from 1, even when its heads did not change. A Cook gives the freeze number in `🍽️ Batch ready`, `🔀 Batch merging` and `Readiness withdrawn`, and lists the freeze's PRs and heads in the first two. Head Chef's `🔀 Merge`, `⏳ Rework` and `🍽️ Hold` repeat the freeze number of the ready they answer. Later messages give the range only if needed to identify a partial outcome.
 
-Head Chef's Close removes the disposable cache folders. A message to Pascal can cite PR, issue and artifact URLs, durable QA-disk paths, durable display copies and demo folder paths. It never cites a worktree or cache path as evidence. A follow-up can name a folder kept after a failed cleanup. Translate the explanatory text into the language of Pascal. Keep the summary fields, the factual results and the artifact references as they are.
+Head Chef's Close removes the disposable cache folders. A message to Pascal can cite PR and artifact URLs, durable QA-disk paths, durable display copies and demo folder paths. It never cites a worktree or cache path as evidence. A follow-up can name a folder kept after a failed cleanup. Translate the explanatory text into the language of Pascal. Keep the summary fields, the factual results and the artifact references as they are.
 
 For clock times in messages and Details, follow [Report times](../../SKILL.md#report-times).
 
@@ -329,7 +338,7 @@ Detail: <Cook threadId, read with t3_thread_configure without arguments>
 For Pascal: <🙋 lines, or none>
 ```
 
-For `🔀 Batch merging`, replace first line's message. For `⛳ Batch delivered` or `⏹️ Batch stopped`, send outcome, deploy result, Detail threadId and `For Pascal: <items with GitHub URLs, or none>`. Give PR range only for a partial outcome. A batch that holds the `WNN-DEMO` card adds `Demo: <first line of the demo record, record PR URL, demo folder and the paths of its screenshots or captures>` to `⛳ Batch delivered`.
+For `🔀 Batch merging`, replace first line's message. For `⛳ Batch delivered` or `⏹️ Batch stopped`, send outcome, deploy result, Detail threadId and `For Pascal: <items with relevant URLs, or none>`. Give PR range only for a partial outcome. A batch that holds the `WNN-DEMO` card adds `Demo: <first line of the demo record, record PR URL, demo folder and the paths of its screenshots or captures>` to `⛳ Batch delivered`.
 
 Head Chef → Pascal, in Canadian French. At Align, send Align plan below, followed by any open questions or advance authorizations formatted under [Asking Pascal](#asking-pascal) (`$feel-me`). Repeat the `Épic` (or `Démo`) block per Cook batch in launch order, one line per acceptance criterion; omit an empty line. The `Épic`, `Démo`, `QA` and `Chemin critique` lines show the wave map. Align plan has no line limit. For a later ask, send only the `$feel-me` block.
 
