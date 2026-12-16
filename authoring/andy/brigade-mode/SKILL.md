@@ -33,4 +33,4 @@ Use the time zone the user states for clock times in messages and Details. If th
 | Route | Aliases | Use when |
 |---|---|---|
 | [`nachos`](playbooks/nachos/nachos.md) | | Deliver a wave plan in batches under one Head Chef. Cooks merge under the route's gates |
-| [`onigiri`](playbooks/onigiri/onigiri.md) | | Deliver a wave plan in batches under one Head Chef. Cooks merge under the route's gates |
+| [`onigiri`](playbooks/onigiri/onigiri.md) | | Deliver a rolling-wave-planning 6.0.0 plan (JSON plan and journal) in batches under one Head Chef. Cooks merge under the route's gates |

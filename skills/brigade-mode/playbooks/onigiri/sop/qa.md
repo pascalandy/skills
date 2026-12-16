@@ -10,7 +10,7 @@ Read the phase in the brief. Apply these exceptions before the general workflow.
 
 For `final candidate`, test the pinned candidate as described below; a failure holds merge. On rejection, report reproductions to Head Chef for the Epic Check Cook to fix in place, then test the new candidate SHA under the same QA ID. For `merged work`, test the assigned merged revision and report results; it does not hold a merge. For `finding recheck`, run the finding reproduction on the default branch after its fix merges and report the result.
 
-Trust the assignment; the QA claim removes the task from `ready.ready`. Confirm independence. Match a checkout to the assigned SHA and tree ID. For an export, match the project build ID to the assigned SHA and check the tree ID if the build exposes it. Block on a mismatch or missing build identity. Verify each acceptance criterion, targeted checks and Epic scenarios. Leave discretionary Full for the closing Cook. Report the brief’s SHA and tree ID, the identity you verified and evidence for each criterion. Give reproductions for findings. Complete cleanup and transfer, then send the report to Head Chef.
+Trust the assignment; the QA claim moves the task from `ready` into `taken`. Confirm independence. Match a checkout to the assigned SHA and tree ID. For an export, match the project build ID to the assigned SHA and check the tree ID if the build exposes it. Block on a mismatch or missing build identity. Verify each acceptance criterion, targeted checks and Epic scenarios. Leave discretionary Full for the closing Cook. Report the brief’s SHA and tree ID, the identity you verified and evidence for each criterion. Give reproductions for findings. Complete cleanup and transfer, then send the report to Head Chef.
 
 After intermediate QA, report findings. After final QA, report reproductions to Head Chef, who relays the `Epic QA result` to Epic Check; if rejected, retest the corrected candidate in place under the same QA ID. A finding recheck logs no new `start`. Recheck a finding on the default branch only when Head Chef assigns that recheck.
 
@@ -37,7 +37,7 @@ Copy and check off this workflow:
 
 ## Report and handoff
 
-Use step 7 of `qa-agent.md` to derive the verdict. For `ACCEPTED` with open `nit` findings, report acceptance with findings.
+Use step 7 of `qa-agent.md` to derive the verdict, and apply the verdict rules of the QA card (RWP `qa-task.md`): a failed acceptance item or check also rejects. For `ACCEPTED` with open `nit` findings, report acceptance with findings.
 
 **Blocked or cancelled run**
 

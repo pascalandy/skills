@@ -12,7 +12,7 @@ This sequence gives **🍳 Cook · Epic Check 01** responsibility for verifying 
 - **3.1–3.4** hand off the same closing slot and worktree to Epic Check, then run both Loop 2 seats on the complete stack
 - **3.5–3.8** Head Chef launches independent QA after Loop 2; Epic Check runs discretionary Full. A Full fix is a retest under the same QA ID. On rejection, Head Chef relays the `Epic QA result` and Epic Check fixes the candidate in place; QA tests its new SHA under the same QA ID
 - **3.9–3.11** keep fixes with Epic Check, the sole writer after the hand-off. Refresh docs, tests and required reviews, then repeat QA before Full. Rejected attempts are not logged as verdicts; the settling verdict and findings are logged once
-- **3.12** merges only after all required gates pass on that revision. **4.1–4.5** verify the landed revision, log task `done` in dependency order after merge, and hand off. A mismatch holds completion
+- **3.12** merges only after all required gates pass on that revision. **4.1–4.5** verify the landed revision, log the settling final-QA verdict and findings, then task `done` in dependency order, and hand off. A mismatch holds completion
 
 ## Scope
 
