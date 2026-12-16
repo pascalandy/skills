@@ -121,7 +121,7 @@ For final Cook reports, send once and settle in the same turn on success. A queu
 | ⏳ Rework, 🍽️ Hold, ⏹️ Drop | Head Chef → Cook | notes Head Chef's decision or relays Pascal's answer; only Pascal can Drop |
 | Epic Check ready | Implementation Cook → Head Chef | Transfers the closing slot under [Epic Check hand-off](sop/head-chef.md#epic-check-hand-off). Never counts as delivery |
 | Epic QA request | Cook → Head Chef | Names the Epic, final QA item, closing SHA and tree ID for [final Epic QA](sop/head-chef.md#final-epic-qa) |
-| Epic QA result | Head Chef → Cook | Relays the independent verdict, evidence and findings for that revision. A failed or blocked run holds the merge |
+| Epic QA result | Head Chef → Cook | After each attempt report, relays its SHA, verdict, evidence and reproductions. A failed or blocked run holds the merge |
 | QA start | QA → Head Chef → Pascal | Announces the reserved GUI session under [QA items](sop/head-chef.md#qa-items) |
 | 🧪 QA evidence ready | QA → Head Chef | Starts the authorized transfer actor that the brief names, for the durable relay copies and the run summary |
 | 🧪 QA evidence received | Head Chef → QA | Confirms the readback on the receiver side. QA reports done only after it |
