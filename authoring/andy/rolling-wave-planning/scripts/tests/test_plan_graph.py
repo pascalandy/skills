@@ -698,3 +698,53 @@ def test_graph_shows_earlier_waves_it_waits_for(plan: Path) -> None:
     ]
     view = (plan / "views" / "W02-sign-in.md").read_text()
     assert 'E01_T01["E01-T01 (W01)"]' in view
+
+
+def test_a_whole_wave_from_gate_to_close(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "question", "scope": "E02-T02", "text": "One error message?"})
+    log(plan, {"type": "decision", "text": "Yes.", "why": "PM", "resolves": ["Q002"]})
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    assert run(plan, "ready")[1]["candidate"] == ["E02-QA1"]
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#10"})
+    log(plan, {"type": "done", "task": "E02-T02", "pr": "#11"})
+    verdict = {"type": "verdict", "revision": "abc", "report": "qa/r1.json"}
+    log(plan, {**verdict, "qa": "E02-QA1", "verdict": "rejected"})
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    log(plan, {"type": "discovery", "from": "E02-T02", "text": "Lockout"})
+    assert run(plan, "status")[1]["next"] == "triage"
+
+    fix = {"id": "E02-T04", "title": "Fix 500", "today": "500", "after": "401"}
+    fix |= {"acceptance": ["A wrong password returns 401."], "fixes": "F001"}
+    extra = {"id": "E02-T05", "title": "Lock out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["Five failures lock the account."], "from": "X001"}
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+
+    def triage(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"] += [fix, extra]
+        wave["epics"][0]["qa"].append(reqa)
+
+    edit_wave(plan, "W02-sign-in.json", triage)
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "execute"
+    log(plan, {"type": "start", "task": "E02-T04", "by": "cook-2"})
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#12"})
+    move_task(plan, "E02-T05", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T05", "to": "W03"})
+    log(plan, {**verdict, "qa": "E02-QA2", "verdict": "accepted"})
+    log(plan, {"type": "finding_closed", "finding": "F001", "evidence": "qa/r2.json"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, {"type": "decision", "text": "W02 is implemented.", "why": "QA2 passed"})
+    exit_ = [{"criterion": c, "met": True, "evidence": "E02-QA2"} for c in ("a", "b")]
+    log(plan, {"type": "close", "wave": "W02", "decision": "D005", "exit": exit_})
+    code, status = run(plan, "status")
+    assert code == 0
+    assert status["waves"][1]["status"] == "implemented"
+    assert status["waves"][1]["late_questions"] == ["Q002"]
+    assert status["next"] == "plan"
+    assert run(plan, "render", "--check")[0] == 0

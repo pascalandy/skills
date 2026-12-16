@@ -1168,9 +1168,8 @@ class Plan:
         problem = self.work_problem(item, by)
         if problem:
             return problem
-        waiting = self.blockers(item)
-        if item in self.qa and self.qa[item].get("final", True):
-            waiting = [b for b in waiting if b["state"] != "started"]
+        # A QA start only claims the test; the plan can add tasks to its epic later
+        waiting = [] if item in self.qa else self.blockers(item)
         stacked = [
             b
             for b in waiting
@@ -1251,13 +1250,6 @@ class Plan:
             return f"{qa_id} is dropped or waived"
         if qa_id in self.verdict_of:
             return f"{qa_id} has its verdict; add a re-QA task for a new test"
-        untested = [
-            t
-            for t in self.verified(qa_id)
-            if self.state.get(t) not in {"started", "done", "dropped"}
-        ]
-        if untested:
-            return f"{qa_id} tests {', '.join(untested)}, which nobody started"
         self.state[qa_id] = event["verdict"]
         self.holder.pop(qa_id, None)
         epic_id = self.epic_of[qa_id]
