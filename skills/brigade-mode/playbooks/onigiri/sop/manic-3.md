@@ -1,6 +1,6 @@
 # manic-3
 
-Compare the Epic Outcome with what the stack and previously merged PRs deliver. For an intermediate batch, distinguish work assigned to later cards from a gap in this batch. Trace each promise in scope to observable behavior and evidence. For a demo or record, use its own acceptance criteria.
+Compare the Epic Outcome with what the stack and previously merged PRs deliver. For an intermediate batch, distinguish work assigned to later cards from a gap in this batch. Trace each promise in scope to observable behavior and evidence. For a demo or report, use its own acceptance criteria.
 
 Use 🧰 technical-writing to check the docs against that behavior, including unchanged instructions, examples and the no-docs decision. Check concision with 🧰 concise.
 
