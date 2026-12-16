@@ -74,13 +74,22 @@
     },
     "epic_ready": {
       "type": "object",
-      "required": ["tasks"],
       "properties": {
-        "tasks": {"minItems": 1, "items": {"$ref": "#/$defs/task_ready"}},
+        "tasks": {"items": {"$ref": "#/$defs/task_ready"}},
         "qa": {"items": {"$ref": "#/$defs/qa_ready"}, "description": "check requires a final QA task here, unless one was carried to a later part of the epic"}
       },
       "if": {"not": {"required": ["continued_from"]}},
-      "then": {"required": ["outcome", "problem", "traces"]}
+      "then": {
+        "required": ["tasks", "outcome", "problem", "traces"],
+        "properties": {"tasks": {"minItems": 1}}
+      },
+      "else": {
+        "description": "A continued part holds tasks, a carried QA task, or both",
+        "anyOf": [
+          {"required": ["tasks"], "properties": {"tasks": {"minItems": 1}}},
+          {"required": ["qa"], "properties": {"qa": {"minItems": 1}}}
+        ]
+      }
     },
     "task": {
       "type": "object",

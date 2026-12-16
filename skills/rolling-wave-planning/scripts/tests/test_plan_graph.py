@@ -882,9 +882,14 @@ def test_close_needs_the_pm_and_the_exact_criteria(plan: Path) -> None:
     log(plan, {"type": "decision", "text": "Close.", "why": "x", "by": "coordinator"})
     exit_ = [{"criterion": "bogus", "met": True, "evidence": "x"}] * 2
     close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
-    assert "the PM's review decision D004" in refused(plan, close)
-    log(plan, {"type": "decision", "text": "Close.", "why": "x"})
+    assert "D004 is not one" in refused(plan, close)
+    close["decision"] = "D001"
+    assert "D001 is not one" in refused(plan, close)
+    log(plan, {"type": "decision", "text": "Close.", "why": "x", "scope": "W03"})
     close["decision"] = "D005"
+    assert "D005 is not one" in refused(plan, close)
+    log(plan, {"type": "decision", "text": "Close.", "why": "x"})
+    close["decision"] = "D006"
     assert "with its exact text" in refused(plan, close)
 
 
@@ -1129,6 +1134,14 @@ def test_carry_the_only_final_qa(plan: Path) -> None:
     assert "add a final QA task in this wave" in errors_of(plan)
     log(plan, {"type": "carry", "task": "E02-QA1", "to": "W03"})
     assert run(plan, "check")[0] == 0
+    ready = {
+        "status": "ready",
+        "exit_criteria": ["QA accepts sign-in.", "Support sees no error."],
+        "demo": {"none": "QA only."},
+    }
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(ready))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
 
 
 def test_help_wins_over_an_unknown_command(tmp_path: Path) -> None:
@@ -1171,3 +1184,88 @@ def test_citation_with_a_dotted_file_name(plan: Path) -> None:
         lambda w: task(w, "E02-T02").update(verify="See src/auth/login.test.proto:42"),
     )
     assert "cites `src/auth/login.test.proto:42`" in errors_of(plan)
+
+
+def test_active_wave_stays_ready(plan: Path) -> None:
+    edit_wave(plan, "W02-sign-in.json", lambda w: w.update(status="draft"))
+    assert "W02 is active; keep its status `ready`" in errors_of(plan)
+
+
+def test_qa_never_tests_stopped_work(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {"type": "stop", "task": "E02-T02", "kind": "impediment", "why": "key"})
+    assert "E02-QA1 cannot test E02-T02 yet" in refused(
+        plan, {"type": "start", "task": "E02-QA1", "by": "qa-1"}
+    )
+    assert "E02-QA1 cannot test E02-T02 yet" in refused(
+        plan, {**REJECTED, "verdict": "accepted"}
+    )
+
+
+def test_fixes_in_a_dropped_wave_do_not_count(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, REJECTED)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix = {"id": "E02-T04", "title": "Fix 500", "fixes": "F001"}
+    reqa = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            status="dropped",
+            dropped={"why": "x", "decision": "D001"},
+            epics=[
+                {"id": "E02", "continued_from": "W02", "tasks": [fix], "qa": [reqa]}
+            ],
+        ),
+    )
+    _, status = run(plan, "status")
+    assert status["next"] == "triage"
+    assert "E02-QA1" in status["reason"] and "F001" in status["reason"]
+
+
+def test_wait_on_qa_checks_the_wave_of_its_re_qa(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T03").update(waits_for=[{"id": "E01-QA1", "why": "qa"}]),
+    )
+    reqa = {"id": "E01-QA2", "replaces": "E01-QA1"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[{"id": "E01", "continued_from": "W01", "tasks": [], "qa": [reqa]}]
+        ),
+    )
+    assert "whose re-QA E01-QA2 is in a later wave" in errors_of(plan)
+
+
+def test_new_question_takes_its_wave_from_the_journal(plan: Path) -> None:
+    human_done(plan)
+    log(
+        plan,
+        {
+            "type": "question",
+            "scope": "project",
+            "text": "Keep Postgres?",
+            "wave": "W03",
+        },
+    )
+    _, status = run(plan, "status")
+    assert status["waves"][1]["late_questions"] == ["Q002"]
+    assert "late_questions" not in status["waves"][2]
+
+
+def test_event_text_must_be_utf8(plan: Path) -> None:
+    code, answer = run(
+        plan, "log", '{"type":"question","scope":"W02","text":"\\ud800"}'
+    )
+    assert code == 2
+    assert "not UTF-8" in answer["errors"][0]

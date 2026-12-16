@@ -849,6 +849,10 @@ class Plan:
             for w in self.queue
             if self.waves[w]["status"] == "ready" and w not in self.closed
         ]
+        if self.active and self.waves[self.active]["status"] != "ready":
+            self.errors.append(
+                f"{self.active} is active; keep its status `ready` until it closes"
+            )
         for wave_id in ready_open:
             self.check_ready_wave(wave_id, limits)
         waiting = [w for w in ready_open if w != self.active]
@@ -891,6 +895,14 @@ class Plan:
         elif self.position(self.wave_of[target]) > here:
             self.errors.append(
                 f"{task_id}: waits for {target} of a later wave; move one of them"
+            )
+        elif (
+            target in self.qa
+            and self.position(self.wave_of[self.current_qa(target)]) > here
+        ):
+            self.errors.append(
+                f"{task_id}: waits for {target}, whose re-QA {self.current_qa(target)} "
+                "is in a later wave; move one of them"
             )
         elif wait["why"] == "qa" and target not in self.qa:
             self.errors.append(f"{task_id}: why `qa` needs a QA task, not {target}")
@@ -1117,12 +1129,10 @@ class Plan:
             return f"{event['id']} is used; take the next ID"
         if not self.known_scope(event["scope"]):
             return f"unknown scope {event['scope']}; use project, a wave, an epic or a task"
-        if (
-            "wave" not in event
-            and self.active
-            and self.in_scope(event["scope"], self.active)
-        ):
-            event["wave"] = self.active
+        if self.checking:
+            event.pop("wave", None)
+            if self.active and self.in_scope(event["scope"], self.active):
+                event["wave"] = self.active
         event["_index"] = self.journal_index
         self.questions[event["id"]] = event
         return None
@@ -1132,6 +1142,7 @@ class Plan:
             return f"{event['id']} is used; take the next ID"
         if "scope" in event and not self.known_scope(event["scope"]):
             return f"unknown scope {event['scope']}"
+        event["_index"] = self.journal_index
         self.decisions[event["id"]] = event
         by_pm = event.get("by", "pm") == "pm"
         if event.get("scope") in self.epic_parts and by_pm:
@@ -1203,8 +1214,16 @@ class Plan:
         if wave_id != self.active:
             return f"{wave_id} is not the active wave"
         decision = self.decisions.get(event["decision"])
-        if decision is None or decision.get("by", "pm") != "pm":
-            return f"log the PM's review decision {event['decision']} before closing the wave"
+        if (
+            decision is None
+            or decision.get("by", "pm") != "pm"
+            or decision["_index"] < self.activated.get(wave_id, 0)
+            or decision.get("scope", wave_id) not in {wave_id, "project"}
+        ):
+            return (
+                f"log the PM's review decision on {wave_id} after its activation, "
+                f"then close with it; {event['decision']} is not one"
+            )
         wave = self.waves[wave_id]
         unfinished = [t for t in self.wave_tasks(wave_id) if not self.finished(t)]
         unfinished += [
@@ -1222,7 +1241,7 @@ class Plan:
         if sorted(entry["criterion"] for entry in event.get("exit", [])) != criteria:
             return "give one `exit` entry for each exit criterion, with its exact text"
         qa_ids = self.wave_qa(wave_id)
-        replaced = {qa["replaces"] for qa in self.qa.values() if "replaces" in qa}
+        replaced = self.live_replacements()
         unplanned = [
             q
             for q in qa_ids
@@ -1230,7 +1249,7 @@ class Plan:
             and q not in replaced
             and q not in self.waived
         ]
-        fixes = {task.get("fixes") for task in self.tasks.values()}
+        fixes = self.live_fixes()
         unplanned += [
             f
             for f in self.open_findings(qa_ids)
@@ -1239,6 +1258,29 @@ class Plan:
         if unplanned:
             return f"plan a re-QA or a fix for {', '.join(unplanned)}, or ask the PM to waive it"
         return None
+
+    def live(self, item_id: str) -> bool:
+        """Whether an item can still happen: not dropped, not in a dropped wave."""
+        wave_id = self.wave_of_item(item_id)
+        return (
+            self.state.get(item_id) != "dropped"
+            and wave_id is not None
+            and self.waves[wave_id]["status"] != "dropped"
+        )
+
+    def live_fixes(self) -> set[str]:
+        return {
+            task["fixes"]
+            for task_id, task in self.tasks.items()
+            if "fixes" in task and self.live(task_id)
+        }
+
+    def live_replacements(self) -> set[str]:
+        return {
+            qa["replaces"]
+            for qa_id, qa in self.qa.items()
+            if "replaces" in qa and self.live(qa_id)
+        }
 
     @property
     def verdict_of(self) -> set[str]:
@@ -1306,7 +1348,8 @@ class Plan:
         missing = [
             t
             for t in self.verified(qa_id)
-            if self.state.get(t) != "dropped" and self.state.get(t) not in need
+            if self.state.get(t) != "dropped"
+            and (self.state.get(t) not in need or t in self.stopped)
         ]
         if missing:
             return f"{qa_id} cannot test {', '.join(missing)} yet"
@@ -1673,13 +1716,13 @@ class Plan:
             return "pm", reason
         triage = [d for d in self.discoveries if d not in self.resolved]
         triage += [s for s, kind in self.stopped.items() if kind == "replan"]
-        fixes = {task.get("fixes") for task in self.tasks.values()}
+        fixes = self.live_fixes()
         triage += [
             f
             for f in self.open_findings()
             if f not in fixes and self.findings[f]["severity"] in OPEN_FINDING
         ]
-        replaced = {qa["replaces"] for qa in self.qa.values() if "replaces" in qa}
+        replaced = self.live_replacements()
         triage += [
             q
             for q in self.wave_qa(wave_id)
@@ -2113,7 +2156,7 @@ def command_log(args: argparse.Namespace) -> Mapping[str, Any]:
     text = args.event
     if text == "-":
         try:
-            text = sys.stdin.read()
+            text = sys.stdin.buffer.read().decode("utf-8")
         except UnicodeDecodeError as error:
             raise UsageError(f"the event is not UTF-8: {error}") from None
     try:
@@ -2122,6 +2165,10 @@ def command_log(args: argparse.Namespace) -> Mapping[str, Any]:
         raise UsageError(f"the event is not JSON: {error}") from None
     if not isinstance(event, dict):
         raise UsageError("the event is one JSON object")
+    try:
+        json.dumps(event, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        raise UsageError("the event holds text that is not UTF-8") from None
     # The plan can be invalid until this event lands, such as a task moved for a carry
     plan = Plan(Path(args.plan).expanduser())
     event.setdefault(
