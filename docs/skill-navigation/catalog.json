@@ -587,6 +587,21 @@
       "description": "Run a wave plan under one Head Chef. Head Chef prepares the wave, Cooks deliver reviewed PR stacks in parallel where possible, and independent QA verifies Epic acceptance before merge. Route findings to triage, preserve evidence and close each wave with a demo."
     },
     {
+      "skill": "skills:brigade-mode",
+      "procedure": "onigiri",
+      "domains": [
+        "sdlc"
+      ],
+      "facets": [
+        "coordination"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [],
+      "source": "skills/brigade-mode/playbooks/onigiri/onigiri.md",
+      "description": "Run a wave plan under one Head Chef. Head Chef prepares the wave, Cooks deliver reviewed PR stacks in parallel where possible, and independent QA verifies Epic acceptance before merge. Route findings to triage, preserve evidence and close each wave with a demo."
+    },
+    {
       "skill": "skills:cc-loop",
       "procedure": "",
       "domains": [

@@ -13,6 +13,7 @@ A mode's routes run through that mode's SKILL.md.
 
 - `brigade-mode`: Use only when explicitly invoked as `brigade` or `brigade-mode`, followed by `;` and a route name, where `brigade` may be any voice-to-text spelling that sounds like it, such as `brigad` or `brigade mode`.
   - `nachos`: Run a wave plan under one Head Chef.
+  - `onigiri`: Run a wave plan under one Head Chef.
 - `code-review-mode`: Use for a code review of a branch or code area, an architecture review, a test audit, a thermonuclear review, or a sweep for bugs and unfinished code outside any diff, and whenever writing or changing tests.
   - `architecture-review`: Review the module shape across a code area and propose refactors that turn shallow modules into deep ones.
   - `sweep`: Sweep code that no diff touches for bugs, hard-coded values that should vary, and unfinished code, and draft one issue per finding.
