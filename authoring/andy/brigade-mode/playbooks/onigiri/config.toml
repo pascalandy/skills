@@ -1,6 +1,5 @@
 service-tier = "standard" # Launching role: default for thread and delegate selections
 runtime-mode = "inherit" # All threads: retain inherited modes throughout the run
-pr-assignee = "pascalandy" # Cook and Head Chef: assign every PR
 retro-max-issues = 2 # Head Chef and Cook: issue limit per thread per retro
 
 [head-chef]
