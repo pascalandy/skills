@@ -8,24 +8,23 @@ configuration-is-needed: true
 
 # Council
 
-Bring in four delegates to help with the user's request, usually for review
-or feedback. Each seat takes the reviewer card of a loader skill: model,
-effort, T3 provider and effort option, route outside T3, and name in the
-report. Read only the card. Do not run `review-loop`.
+Bring in delegates to help with the user's request, usually for review or
+feedback. Get the seats with
+`uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council`.
+Each candidate is one seat with its driver, model and effort. Without fleet,
+stop and report it.
 
-| Seat | Card |
-| --- | --- |
-| 1 | `cc-loop` |
-| 2 | `ag-loop` |
-| 3 | `codex-loop` |
-| 4 | `dsf-loop` |
+For each seat, read only the reviewer card of the loader skill for that driver
+(`ag-loop` for `antigravity`, `cc-loop` for `claudeAgent`, `codex-loop` for
+`codex`): T3 effort option, route outside T3 and name in the report. Use the
+profile's effort, not the card's loop effort. Do not run `review-loop`.
 
 For each seat with a saved brief, follow `review-brief` only for **Use a saved brief**.
 This rule applies when the caller requests a saved brief or this conversation has one for the subject.
 
 A member or effort the user names wins. In T3 Code, call
 `orchestrator_capabilities` with `search` set to each model name, then start
-the four delegates in parallel with `delegate_task`. Outside T3, use each card's route. If a seat
+all seats in parallel with `delegate_task`. Outside T3, use each card's route. If a seat
 cannot run, report it instead of substituting.
 
 Give each delegate the request and relevant context. For review or feedback,
@@ -46,10 +45,9 @@ Rounds: 2
 
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
-| Opus | 7/10 | 9/10 |
 | Neon | 7/10 | 9/10 |
+| Opus | 7/10 | 9/10 |
 | Astra | 8/10 | 10/10 |
-| DeepSeek Flash (`ds4p1-slow`) | 7/10 | 9/10 |
 ```
 
 If a delegate gives no score, write `no score`. Do not invent one.
