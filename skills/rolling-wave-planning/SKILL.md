@@ -56,6 +56,7 @@ The schemas in [references/](references/) define each JSON file: [project](refer
 
 - Write the plan text in the PM's language. Keep IDs, JSON keys, file names, commands and the `Want: … Not: …` form of `traps` in English
 - The wave file holds the plan only. Activation, progress, verdicts and decisions are events
+- A decision without `by` is the PM's. Set `"by": "coordinator"` on each decision you make yourself
 - Append to the journal only with `log`. Never edit or delete a journal line: a later event corrects an earlier one. `log` checks the rules of each transition when the event arrives. `check` reads the journal as history, so a later plan change never makes a past event invalid
 - A wave file stays `draft`, `ready` or `dropped`. The journal makes it `active` and then `implemented`
 - The views use English headings around the plan text
@@ -152,7 +153,7 @@ When a task shows work that the plan did not include:
 
 **Triage** when `status` says `next: triage`:
 
-- For a discovery: add a task with `"from": "X001"` to the active wave, or log a decision that `resolves` it and defers it to the review. When the epic's final QA task already passed, also add a new final QA task: `check` refuses other work added after a final verdict, except a fix task
+- For a discovery: add a task with `"from": "X001"` to the active wave, or log a decision with `"by": "coordinator"` that `resolves` it and defers it to the review. When the epic's final QA task already passed, also add a new final QA task: `check` refuses other work added after a final verdict, except a fix task
 - For a stopped task: change the plan, then log a decision that `resolves` the task, or `drop` the task
 - For a finding: add a fix task with `"fixes": "F001"`. After a `rejected` verdict, also add a re-QA task with `"replaces"` and the same `final` value. A task that waited for the rejected QA task now waits for its replacement
 - Keep the wave at `wave_tasks` tasks or fewer. Run `check`, commit `plan: triage`
@@ -164,11 +165,11 @@ Each epic has a final QA task in each wave where it has agent tasks. It tests th
 - **Feasibility:** when you plan a scenario, make sure QA can run it: a fixture it can reach, a permitted environment and an observable result. Otherwise plan the harness first
 - **Independence:** a fresh session on the QA machine, with no implementation context. A session that wrote or reviewed a task never tests it
 - **Run:** QA follows [QA task](references/qa-task.md). `ready` lists a final QA task as a `candidate` when each of its tasks is started, so QA can test the combined candidate before merge
-- **Blocking:** by default no task waits for QA. Add `waits_for` with `why: qa` only for a shared contract, security, data loss, money, an irreversible migration or a release
+- **Blocking:** by default no task waits for QA. Add `waits_for` with `why: qa` only for a shared contract, security, data loss, money, an irreversible migration or a release. Such a wait ends when the verdict passes and each tested task is merged
 
 [QA task](references/qa-task.md) gives the verdict rules. Only QA closes a finding, with `finding_closed`, after its reproduction passes on the default branch. Only the PM waives a QA task or a finding, with a decision that `waives` it. Only a PM decision drops a QA task, a human task, or a wave that holds an open QA task. After two `rejected` verdicts in a row on one epic, `status` says `next: pm`: ask the PM and log the answer as a decision with that epic as `scope`.
 
-An epic is done when each task is done or dropped, its current final QA passed or was waived, and no `blocker` or `should` finding is open.
+An epic is done when each task is done or dropped, its current final QA passed or was waived (an epic with no agent task left needs none), and no `blocker` or `should` finding is open.
 
 ## Demo
 
@@ -179,9 +180,9 @@ Each ready wave has a `demo`: what a user can see now (`after`), or why nothing 
 Do this when `status` says `next: review`.
 
 1. Map each exit criterion to evidence: QA reports, PRs or a check you run now. Ask for new QA only for criteria without evidence
-2. For each unfinished task or QA task, decide: carry it to the next wave (move it with its ID into that wave file and log `carry`), or `drop` it with a decision. Move and log one item at a time. Started work moves only with its `carry`. Until its new wave starts, a carried item can move again with a new `carry`. A carried task returns to `todo`. A carried final QA task still verifies the epic tasks it left behind. Never carry the demo: trim its `after` instead
+2. For each unfinished task or QA task, decide: carry it to the next wave (move it with its ID into that wave file and log `carry`), or `drop` it with a decision. Move and log one item at a time. Started work moves only with its `carry`. Until its new wave starts, a carried item can move again with a new `carry`. A carried task returns to `todo`. A carried final QA task still verifies the epic tasks it left behind. Never carry or drop the demo: trim its `after` instead
 3. For each open discovery, compare it with the default branch: still needed, already fixed, or gone. Put the work in the next wave, in a new wave inserted before it (`W02B`), in a later wave, or drop a wave it makes invalid
-4. Write `learnings` in the wave file, including the cause of each late question and each `replan`. Adjust the limits of `project.json` from the PR sizes and rejections
+4. Write `learnings` in the wave file, including the cause of each late question and each `replan`. After `close`, adjust the limits of `project.json` from the PR sizes and rejections: the limits also apply to the active wave
 5. Plan or recheck the next wave, as [Plan a wave](#plan-a-wave) says
 6. **Checkpoint:** show the PM the demo record, the QA verdicts, open findings, unmet criteria and plan changes. After approval, log the PM's decision, then `close` with one `exit` entry for each exit criterion, with its exact text and evidence. `log` refuses `close` while a PM question of the wave, a task, a QA task without a verdict or the demo stays open, or while a rejected QA task or a `blocker` or `should` finding has no planned re-QA or fix. Commit `plan: review WNN`
 

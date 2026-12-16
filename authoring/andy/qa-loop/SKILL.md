@@ -45,7 +45,7 @@ QA loop:
 
 State the goal and what is out of scope in 1-2 sentences. Then pin three things.
 
-**Commit.** Outside a plan, the head of the change, before the merge. In a wave plan or brigade, test the pinned closing candidate for final Epic QA before merge. Publish the saved verdict only after the plan verifies the integration and QA claims the ready issue. Test intermediate and single-task QA on the default branch after merge. Run the project's checks on that commit first, and send only a build that passes them.
+**Commit.** Outside a plan, the head of the change, before the merge. In a wave plan or brigade, test the pinned closing candidate for final Epic QA before merge. Publish the saved verdict only after the plan verifies the integration. In a brigade, QA also claims the ready issue first. In a `rolling-wave-planning` plan, the Coordinator logs the verdict in the plan's journal. Test intermediate and single-task QA on the default branch after merge. Run the project's checks on that commit first, and send only a build that passes them.
 
 **Launch.** The commands that get that commit on the QA machine, then build and start the app from an empty state, with disposable data. Push the commit first. Use a separate checkout unless the project requires a build export. For an export, include the project's command to match the build ID to the assigned commit. Leave existing clones untouched. Take the build and start commands from the project's verification skill (`verify-<app>`), else from the `Setup` table of the QA map, else from the project's `AGENTS.md`.
 

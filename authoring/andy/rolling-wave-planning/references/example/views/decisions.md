@@ -5,15 +5,18 @@
 ## D001: Start with a walking skeleton, then sign-in, then billing.
 
 - Date: 2026-12-01
+- By: pm
 - Why: Sign-in carries the most risk; billing needs it.
 
 ## D002: W01 is implemented. Start W02.
 
 - Date: 2026-12-03
+- By: pm
 - Why: Each exit criterion has evidence in E01-QA1.
 
 ## D003: Sessions expire after 7 days.
 
 - Date: 2026-12-03
+- By: pm
 - Why: Shared computers in the support office.
 - Answers Q001: Do sessions expire after 7 days or 30 days?

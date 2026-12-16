@@ -101,7 +101,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "at", "task", "by"],
-      "properties": {"type": {"const": "start"}, "at": {"$ref": "#/$defs/at"}, "task": {"$ref": "#/$defs/work_id"}, "by": {"$ref": "#/$defs/text"}}
+      "properties": {"type": {"const": "start"}, "at": {"$ref": "#/$defs/at"}, "task": {"$ref": "#/$defs/work_id"}, "by": {"$ref": "#/$defs/text"}, "wave": {"$ref": "#/$defs/wave_id", "description": "Set by `log`: the wave of the item when it started. It moves only with a carry"}}
     },
     "release": {
       "type": "object",

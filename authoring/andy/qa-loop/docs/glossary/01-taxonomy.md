@@ -52,7 +52,7 @@
 - Issue publication
   - Def: recording the QA report, verdict and state on the assigned issue
   - Is not: evidence transfer, which only delivers copies
-  - Note: For final Epic QA, the plan requires a matching integration and a claim on the ready issue before publication
+  - Note: For final Epic QA, the plan requires a matching integration before publication, and a brigade also requires a claim on the ready issue
 - Loop outcome
   - Def: the author’s report of how the QA loop ended on a revision, accounting for disputes, blockers and the round budget
   - Is not: a verdict issued by a QA agent for one round

@@ -797,7 +797,9 @@ class Plan:
                     )
         unique: dict[tuple[str, str], dict[str, str]] = {}
         for edge in found:
-            unique.setdefault((edge["from"], edge["to"]), edge)
+            # Work that never happens waits for nothing
+            if self.live(edge["to"]):
+                unique.setdefault((edge["from"], edge["to"]), edge)
         return list(unique.values())
 
     def definers(self) -> dict[str, str]:
@@ -861,8 +863,11 @@ class Plan:
                     self.errors.append(
                         f"{qa_id}: verifies {task_id}, which is not a task of {epic_id}"
                     )
-                elif self.position(self.wave_of[task_id]) > self.position(
-                    self.wave_of[qa_id]
+                elif (
+                    self.live(qa_id)
+                    and qa_id not in self.waived
+                    and self.position(self.wave_of[task_id])
+                    > self.position(self.wave_of[qa_id])
                 ):
                     self.errors.append(f"{qa_id}: verifies {task_id} of a later wave")
                 elif (
@@ -880,6 +885,12 @@ class Plan:
                 if old is None or self.epic_of[qa["replaces"]] != epic_id:
                     self.errors.append(
                         f"{qa_id}: replaces {qa['replaces']}, which is not a QA task of {epic_id}"
+                    )
+                elif self.position(self.wave_of[qa_id]) < self.position(
+                    self.wave_of[qa["replaces"]]
+                ):
+                    self.errors.append(
+                        f"{qa_id}: a re-QA sits in a wave before {qa['replaces']}; move it"
                     )
                 elif old.get("final", True) != final:
                     self.errors.append(
@@ -912,7 +923,9 @@ class Plan:
             if current == qa_id and qa.get("replaces") != qa_id:
                 self.errors.append(f"{qa_id}: `replaces` forms a cycle")
         for epic_id in self.epic_parts:
-            for _, part in self.live_parts(epic_id):
+            for part_wave, part in self.live_parts(epic_id):
+                if self.carried_final(epic_id, part_wave):
+                    continue
                 finals = [
                     qa["id"]
                     for qa in part.get("qa", [])
@@ -978,11 +991,27 @@ class Plan:
                     and q not in self.verdict_of
                     and q not in self.waived
                 ]
+                held += [
+                    t
+                    for t in self.wave_tasks(wave_id)
+                    if self.tasks[t].get("executor") == "human" and not self.finished(t)
+                ]
                 decision = self.decisions.get(wave["dropped"]["decision"], {})
                 if held and decision and decision.get("by", "pm") != "pm":
                     self.errors.append(
-                        f"{wave_id} holds QA task {', '.join(held)}; only a PM decision drops it"
+                        f"{wave_id} holds {', '.join(held)}; only a PM decision drops it"
                     )
+
+    def carried_final(self, epic_id: str, wave_id: str) -> bool:
+        """Whether a final QA task of this epic part was carried to a later wave."""
+        return any(
+            qa.get("final", True)
+            and qa["id"] in self.carried
+            and self.live(qa["id"])
+            and self.position(w) > self.position(wave_id)
+            for w, part in self.live_parts(epic_id)
+            for qa in part.get("qa", [])
+        )
 
     def check_coverage(self, qa_id: str) -> None:
         """A passing final QA tested each task of its part, except later fixes."""
@@ -1018,6 +1047,14 @@ class Plan:
             elif not any(self.position(w) <= here for w, _ in self.live_parts(target)):
                 self.errors.append(
                     f"{task_id}: waits for {target}, which has no live part in this "
+                    "wave or before; change the plan"
+                )
+            elif self.live(task_id) and not any(
+                self.live(t)
+                for t in self.epic_tasks(target, until=self.wave_of[task_id])
+            ):
+                self.errors.append(
+                    f"{task_id}: waits for {target}, which has no task left in this "
                     "wave or before; change the plan"
                 )
             return
@@ -1082,14 +1119,7 @@ class Plan:
                 self.errors.append(
                     f"{wave_id}/{epic['id']}: {count} tasks; split the epic (limit {limits['epic_tasks']})"
                 )
-            carried_final = any(
-                qa.get("final", True)
-                and qa["id"] in self.carried
-                and self.live(qa["id"])
-                and self.position(w) > self.position(wave_id)
-                for w, part in self.live_parts(epic["id"])
-                for qa in part.get("qa", [])
-            )
+            carried_final = self.carried_final(epic["id"], wave_id)
             if (
                 any(t.get("executor") != "human" for t in epic.get("tasks", []))
                 and not carried_final
@@ -1182,7 +1212,8 @@ class Plan:
     def check_cycles(self) -> None:
         after: dict[str, list[str]] = {}
         for edge in self.edges():
-            after.setdefault(edge["from"], []).append(edge["to"])
+            if self.live(edge["from"]):
+                after.setdefault(edge["from"], []).append(edge["to"])
         state: dict[str, int] = {}
 
         def visit(node: str, path: list[str]) -> None:
@@ -1223,6 +1254,7 @@ class Plan:
         self.closed_index: dict[str, int] = {}
         self.carried: dict[str, str] = {}
         self.started_in: dict[str, str] = {}
+        self.settled_at: dict[str, int] = {}
         self.covers: dict[str, list[str]] = {}
         self.rejections: dict[str, int] = {}
         self.journal_index = 0
@@ -1387,6 +1419,13 @@ class Plan:
             )
         if not self.checking:
             return None  # the rest reads the plan, which may have changed since
+        wave_work = self.wave_qa(wave_id) + [self.demo_id(wave_id)]
+        last = max((self.settled_at.get(item, -1) for item in wave_work), default=-1)
+        if decision["_index"] < last:
+            return (
+                f"log the PM's review decision on {wave_id} after the demo and the last "
+                f"verdict, then close with it; {event['decision']} came before"
+            )
         waiting = [q["id"] for q in self.open_questions(wave_id)]
         if waiting:
             return f"{wave_id} has open PM questions {', '.join(waiting)}; answer them first"
@@ -1491,8 +1530,12 @@ class Plan:
             return problem
         self.holder[item] = by
         self.state[item] = "started"
-        if self.active and self.tasks.get(item, {}).get("executor") != "human":
-            self.started_in[item] = self.active
+        if self.checking:
+            event["wave"] = self.wave_of_item(item)
+        human = self.tasks.get(item, {}).get("executor") == "human"
+        started_in = event.get("wave") or (None if human else self.active)
+        if started_in:
+            self.started_in[item] = started_in
         return None
 
     def idle_problem(self, item: str) -> str | None:
@@ -1569,6 +1612,7 @@ class Plan:
         if problem:
             return problem
         self.state[item] = "done"
+        self.settled_at[item] = self.journal_index
         self.holder.pop(item, None)
         self.started_in.pop(item, None)
         self.stopped.pop(item, None)
@@ -1588,6 +1632,8 @@ class Plan:
         item = event["task"]
         if self.kind(item) == "unknown":
             return f"unknown {item}"
+        if self.kind(item) not in {"task", "qa"}:
+            return f"never drop the demo {item}; trim its `after` or give `none`"
         if event["decision"] not in self.decisions:
             return f"log {event['decision']} before dropping {item}"
         if self.finished(item) or item in self.verdict_of or item in self.waived:
@@ -1652,6 +1698,7 @@ class Plan:
         if "covers" in event:
             self.covers[qa_id] = event["covers"]
         self.state[qa_id] = event["verdict"]
+        self.settled_at[qa_id] = self.journal_index
         self.holder.pop(qa_id, None)
         self.started_in.pop(qa_id, None)
         epic_id = self.epic_of[qa_id]
@@ -1765,6 +1812,15 @@ class Plan:
             wave_id
         )
 
+    def needs_qa(self, tasks: list[str]) -> list[str]:
+        """The agent tasks that a final QA task has to test."""
+        return [
+            t
+            for t in tasks
+            if self.tasks[t].get("executor") != "human"
+            and self.state.get(t) != "dropped"
+        ]
+
     def epic_done(self, epic_id: str) -> bool:
         tasks = self.epic_tasks(epic_id)
         final = self.final_qa(epic_id)
@@ -1780,7 +1836,7 @@ class Plan:
         ]
         return (
             all(self.finished(task) for task in tasks)
-            and (self.qa_passed(final) if final else not tasks)
+            and (self.qa_passed(final) if final else not self.needs_qa(tasks))
             and not blocking
         )
 
@@ -1805,8 +1861,12 @@ class Plan:
                 continue
             source = edge["from"]
             if source in self.qa:
-                satisfied = self.qa_passed(source)
-                source = self.current_qa(source)
+                # A verdict on a candidate counts once the tested work is merged
+                current = self.current_qa(source)
+                satisfied = self.qa_passed(source) and all(
+                    self.finished(t) for t in self.verified(current)
+                )
+                source = current
             elif edge["why"] in DELIVERY or edge["why"].startswith("result of "):
                 satisfied = self.finished(source)
             else:
@@ -1913,6 +1973,7 @@ class Plan:
         if self.active is None:
             if not open_waves:
                 left = [q for q in self.questions if q not in self.resolved]
+                left += [d for d in self.discoveries if d not in self.resolved]
                 left += self.unplanned_rejections()
                 left += [
                     f
@@ -2125,6 +2186,7 @@ def task_text(task: Mapping[str, Any]) -> list[str]:
         task.get("traps", ""),
     ]
     parts += task.get("acceptance", []) + task.get("out_of_scope", [])
+    parts += task.get("traces", [])
     parts += [wait["note"] for wait in task.get("waits_for", []) if "note" in wait]
     parts += [task.get("verify", "")]
     parts += [f"{need['what']} {need['check']}" for need in task.get("needs", [])]
@@ -2239,6 +2301,7 @@ def render_decisions(plan: Plan) -> str:
             f"## {decision['id']}: {decision['text']}",
             "",
             f"- Date: {decision['at'][:10]}",
+            f"- By: {decision.get('by', 'pm')}",
             f"- Why: {decision['why']}",
         ]
         for question_id in decision.get("resolves", []):
@@ -2427,13 +2490,25 @@ def command_log(args: argparse.Namespace) -> Mapping[str, Any]:
             output.write(separator + line + "\n")
         try:
             write_views(Plan(plan.root), dry_run=False)
-        except OSError as error:
+        except ViewError as error:
             raise ScriptError(
-                f"the event is in the journal, but a view failed: {error}; fix it and run "
-                "`plan_graph.py render`, and do not log the event again",
-                report={"changes": changes[:1], "event": event},
+                f"the event is in the journal, but a view failed: {error}; "
+                "do not log the event again",
+                report={"changes": changes[:1] + error.done, "event": event},
             ) from None
     return {"event": event, "changes": changes}
+
+
+class ViewError(ScriptError):
+    """A view write failed; `done` lists the writes and deletions before it."""
+
+    def __init__(self, error: OSError, done: list[list[str]]) -> None:
+        name = Path(error.filename).name if error.filename else "views/"
+        super().__init__(
+            f"{name}: {error.strerror}; fix it, then run `plan_graph.py render`",
+            report={"changes": done},
+        )
+        self.done = done
 
 
 VIEW_NAME = re.compile(r"(?:README|decisions)\.md|W\d{2}[A-Z]?-.+\.(?:md|graph\.json)")
@@ -2476,9 +2551,6 @@ def write_views(plan: Plan, dry_run: bool) -> list[list[str]]:
             current = None
         if current != content:
             changes.append(["write", f"views/{name}"])
-            if not dry_run:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(content.encode("utf-8"))
     if folder.is_dir():
         for path in sorted(folder.iterdir()):
             # Only a view this script made goes stale; other files stay
@@ -2490,8 +2562,20 @@ def write_views(plan: Plan, dry_run: bool) -> list[list[str]]:
                 and generated(path)
             ):
                 changes.append(["delete", f"views/{path.name}"])
-                if not dry_run:
-                    path.unlink()
+    if dry_run:
+        return changes
+    done: list[list[str]] = []
+    try:
+        for action, name in changes:
+            path = plan.root / name
+            if action == "write":
+                folder.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(wanted[path.name].encode("utf-8"))
+            else:
+                path.unlink()
+            done.append([action, name])
+    except OSError as error:
+        raise ViewError(error, done) from None
     return changes
 
 
