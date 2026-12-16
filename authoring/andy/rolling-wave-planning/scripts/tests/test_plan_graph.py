@@ -2304,6 +2304,32 @@ def test_a_carry_never_releases_a_qa_wait(plan: Path) -> None:
     assert "E03-T01" not in run(plan, "ready")[1]["ready"]
 
 
+def test_a_drop_never_releases_a_qa_wait(plan: Path) -> None:
+    after = {
+        "id": "E03-T01",
+        "title": "Release",
+        "waits_for": [{"id": "E02-QA1", "why": "qa"}],
+    }
+    add_epic(plan, "W02-sign-in.json", ready_epic("E03", after))
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {**REJECTED, "verdict": "accepted"})
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+    log(plan, {"type": "decision", "id": "D050", "text": "Drop it.", "why": "x"})
+    log(plan, {"type": "drop", "task": "E02-T02", "why": "x", "decision": "D050"})
+    assert "E03-T01" not in run(plan, "ready")[1]["ready"]
+    again = {"id": "E02-QA2", "scenarios": [{"steps": "Sign in", "expect": "Done"}]}
+
+    def retest(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["qa"].append(again)
+        task(wave, "E03-T01")["waits_for"] = [{"id": "E02-QA2", "why": "qa"}]
+
+    edit_wave(plan, "W02-sign-in.json", retest)
+    log(plan, {**REJECTED, "qa": "E02-QA2", "verdict": "accepted"})
+    assert "E03-T01" in run(plan, "ready")[1]["ready"]
+
+
 def test_a_past_qa_shows_what_it_tested(plan: Path) -> None:
     reject_qa1(plan)
     log(

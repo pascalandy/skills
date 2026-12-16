@@ -36,7 +36,7 @@ The plan says **what** to build and how QA tests it. The executing agents decide
 QA tasks and the demo are L4 work with a special role. The script derives their dependencies.
 
 - **Task size:** a task gives one result that someone can verify, hand off or use in another task. Merge steps that make sense only together. Split work that defines a contract and also uses it
-- **Task text:** describe the behavior today and after, the contracts and the checks. Never cite `file:line`, a helper or a test name: the code changes, and the agent finds it. The script refuses line citations and tasks over `task_words`
+- **Task text:** describe the behavior today and after, the contracts and the checks. Never cite `file:line`, a commit SHA, a helper or a test name: the code changes, and the agent finds it. The script refuses line citations and tasks over `task_words`
 - **Acceptance:** each item is a command or steps with an expected result that stays true after integration. Put a temporary measure, such as a per-PR size budget, in `verify`, not in `acceptance`
 - **Epic size:** at most `epic_tasks` tasks in one wave. One task is fine when it gives the whole outcome
 
@@ -60,7 +60,7 @@ The schemas in [references/](references/) define each JSON file: [project](refer
 - Append to the journal only with `log`. Never edit or delete a journal line: a later event corrects an earlier one. `log` checks the rules of each transition when the event arrives. `check` reads the journal as history, so a later plan change never makes a past event invalid
 - A wave file stays `draft`, `ready` or `dropped`. The journal makes it `active` and then `implemented`
 - The views use English headings around the plan text
-- **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Number new epics after the archive's highest epic: `next_ids.epic` does not see the archive. Log in this order: `activate` for the wave that runs now, then the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"` (later IDs continue from it), then `done` for each finished human task, then `done` for each task already merged, in dependency order, then a `verdict` for each QA task that already passed. While a human task of that wave is open, the gate refuses those `done` events: finish it first, or carry it to the next wave when the merged work did not need it. Remove each `uses` of a contract that only an archived wave defines. Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
+- **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Number new epics after the archive's highest epic: `next_ids.epic` does not see the archive. Log in this order: `activate` for the wave that runs now, then the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"` (later IDs continue from it), then `done` for each finished human task, then `done` for each task already merged and a `verdict` for each QA task that already passed, together in dependency order: a task that waits for a QA task comes after its verdict. While a human task of that wave is open, the gate refuses those `done` events: finish it first, or carry it to the next wave when the merged work did not need it. Remove each `uses` of a contract that only an archived wave defines. Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
 - **Nachos** (brigade-mode) cannot run any plan until it adopts this CLI: it calls `plan_graph.py` with a wave file and with options that 6.0.0 removed, such as `--ready` and `--release`, and it reads GitHub issues. Run a plan outside Nachos until then
 
 ## The script
@@ -202,7 +202,7 @@ Run `status`. Lead with the active wave and whether agents can start. Then list 
 | Question, decision, discovery, finding | `Q001`, `D001`, `X001`, `F001`; `log` assigns them |
 
 - Never renumber or reuse an ID. A dropped item keeps its ID
-- In commits, PRs, branches and code, name a task by its ID without the wave
+- Put the task ID in each PR title. In commits, branches and code, name a task by its ID without the wave
 - A task never changes epics. To move it, drop it and add a new task that names the old ID in its text
 - An epic that continues in a later wave repeats its ID there with `continued_from`
 

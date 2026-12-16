@@ -748,12 +748,9 @@ class Plan:
         """The tasks the plan gives a QA task to test now."""
         qa = self.qa[qa_id]
         if qa.get("final", True):
-            return [
-                t
-                for t in self.epic_tasks(self.epic_of[qa_id], until=self.wave_of[qa_id])
-                if self.tasks[t].get("executor") != "human"
-            ]
-        return list(qa.get("verifies", []))
+            epic_id = self.epic_of[qa_id]
+            return self.needs_qa(self.epic_tasks(epic_id, until=self.wave_of[qa_id]))
+        return [t for t in qa.get("verifies", []) if self.state.get(t) != "dropped"]
 
     def current_qa(self, qa_id: str) -> str:
         """The QA task that replaces `qa_id`, through every re-QA."""
@@ -1298,7 +1295,6 @@ class Plan:
         self.active: str | None = None
         self.activated: dict[str, int] = {}
         self.closed: dict[str, dict[str, Any]] = {}
-        self.closed_index: dict[str, int] = {}
         self.carried: dict[str, str] = {}
         self.started_in: dict[str, str] = {}
         self.settled_at: dict[str, int] = {}
@@ -1367,7 +1363,6 @@ class Plan:
             event.pop("wave", None)
             if self.active and self.in_scope(event["scope"], self.active):
                 event["wave"] = self.active
-        event["_index"] = self.journal_index
         self.questions[event["id"]] = event
         return None
 
@@ -1444,7 +1439,6 @@ class Plan:
         if problem:
             return problem
         self.closed[wave_id] = event
-        self.closed_index[wave_id] = self.journal_index
         if self.active == wave_id:
             self.active = None
         return None
@@ -1647,8 +1641,7 @@ class Plan:
         missing = [
             t
             for t in self.verified(qa_id)
-            if self.state.get(t) != "dropped"
-            and (self.state.get(t) not in need or t in self.stopped)
+            if self.state.get(t) not in need or t in self.stopped
         ]
         if missing:
             return f"{qa_id} cannot test {', '.join(missing)} yet"
@@ -1808,12 +1801,11 @@ class Plan:
             if self.active and self.position(event["to"]) <= self.position(self.active):
                 return f"carry {item} to a wave after {self.active}"
         self.carried[item] = event["to"]
-        if not self.finished(item) and item not in self.verdict_of:
-            # The executor lets go; the item starts again in its new wave
-            self.holder.pop(item, None)
-            self.stopped.pop(item, None)
-            self.started_in.pop(item, None)
-            self.state[item] = "todo"
+        # The executor lets go; the item starts again in its new wave
+        self.holder.pop(item, None)
+        self.stopped.pop(item, None)
+        self.started_in.pop(item, None)
+        self.state[item] = "todo"
         return None
 
     # ---- derived state ---------------------------------------------------
@@ -1934,7 +1926,7 @@ class Plan:
                 # A verdict on a candidate counts once the tested work is merged
                 current = self.current_qa(source)
                 satisfied = self.qa_passed(source) and all(
-                    self.finished(t) for t in self.verified(current)
+                    self.state.get(t) == "done" for t in self.verified(current)
                 )
                 source = current
             elif edge["why"] in DELIVERY or edge["why"].startswith("result of "):
@@ -2187,9 +2179,7 @@ class Plan:
         }
         if item_id in self.qa:
             qa = self.qa[item_id]
-            verified = [
-                t for t in self.verified(item_id) if self.state.get(t) != "dropped"
-            ]
+            verified = self.verified(item_id)
             needs = {
                 json.dumps(need, sort_keys=True): need
                 for task_id in verified
