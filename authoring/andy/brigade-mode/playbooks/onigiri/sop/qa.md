@@ -16,7 +16,7 @@ After intermediate QA, report findings. After final QA, report reproductions to 
 
 ## Test merged work
 
-For an intermediate QA item (`final: false`), begin only when `ready.ready` lists it after its verified tasks are logged `done`. Test the merged revision assigned in the brief and report the verdict and findings. The Cook relay and the rule that failure holds merge apply only to final candidate QA.
+For an intermediate QA item (`final: false`), trust the assignment: Head Chef claims it from `ready.ready` after its verified tasks are logged `done`. Test the merged revision assigned in the brief and report the verdict and findings. The Cook relay and the rule that failure holds merge apply only to final candidate QA.
 
 ## Workflow
 

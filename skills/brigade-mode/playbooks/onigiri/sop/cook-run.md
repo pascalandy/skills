@@ -106,7 +106,7 @@ For `Release: yes`, add repository's required release content, e.g. `CHANGELOG.m
 
 Only Epic Check runs the three steps below. For other stacks continue at [Common checks](#common-checks). Preserve repository-required earlier gates, including pre-PR Full. Note the exception. Check which tests `Verify` selects before launch. Do not repeat Full inside QA when it can be deferred.
 
-1. Pin the run, slot, owner, attempt, base, ordered PR heads, top SHA, tree, scope and environment. Send `Epic QA request` to Head Chef for all final QA items with that identity. Never hold the gate lock while waiting
+1. Pin the run, slot, owner, attempt, base, ordered PR heads, top SHA, tree, scope and environment. Send `Epic QA request` to Head Chef for the current final QA items named in the brief's `Closing:` line, with that identity; never an ID that already has a verdict. Never hold the gate lock while waiting
 2. Wait for matching `Epic QA result` replies with evidence. A missing or blocked result holds the merge. Show ⏸️ and resume through Head Chef after clearance. Keep findings on passing verdicts. On rejection or Full failure follow [Fix](#fix). Escalate scope changes and repeated unresolved gate failures. Do not make plan changes; report QA findings to Head Chef
 3. After every required QA result passes or Pascal waives its scope, run Full in the inherited worktree under the gate lock. Reuse only a repository-valid result on that candidate. Note command, result, SHA, receipt and CI in the closing PR and Detail. A QA waiver never waives Full
 
