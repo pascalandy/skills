@@ -26,7 +26,7 @@ Batch: <b>, <name>, repository <absolute clone path>
 Worktree: <absolute path>, branch <branch>, base <trunk>
 Card: <paste the complete output of `plan_graph.py show <ID>` verbatim for each card, in batch order>
 
-Checks: <for implementation, the epic's Full check and final QA item or reportd waiver; the card contains each task's Verify. For older plans without task Verify fields, read the repository's verification rules. For other work, give its required checks>
+Checks: <for implementation, the epic's Full check and final QA item or reported waiver; the card contains each task's Verify. For other work, give its required checks>
 Execution rules: <route procedures and decisions the role must follow>
 
 Advance authorization: <hard-stop action, scope and conditions Pascal approved at Align, or none>
