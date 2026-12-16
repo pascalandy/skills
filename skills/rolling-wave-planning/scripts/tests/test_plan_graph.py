@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -345,9 +346,14 @@ def refused(plan: Path, event: dict[str, Any]) -> str:
 
 def test_activation_follows_the_queue(plan: Path) -> None:
     drop_lines(plan, '"wave":"W02"')
-    assert "only a ready wave starts" in refused(
-        plan, {"type": "activate", "wave": "W03"}
-    )
+    activate = {"type": "activate", "wave": "W03"}
+    assert "only a ready wave starts" in refused(plan, activate)
+    ready = {"status": "ready", "exit_criteria": ["One.", "Two."]}
+    ready |= {"demo": {"none": "x"}}
+    ready["epics"] = [{"id": "E02", "continued_from": "W02", "tasks": []}]
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(ready))
+    edit_wave(plan, "W02-sign-in.json", lambda w: w.update(status="draft"))
+    assert "W02 comes first in the queue" in refused(plan, activate)
 
 
 def test_show_gives_the_card_with_defaults(plan: Path) -> None:
@@ -1844,7 +1850,7 @@ def test_an_epic_can_lend_all_its_tasks_to_a_later_wave(plan: Path) -> None:
     code, answer = run(plan, "check")
     assert code == 0, answer
     edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[]))
-    assert "E02: no live task; add one or remove the epic" in errors_of(plan)
+    assert "E02: no task; add one or remove the epic" in errors_of(plan)
 
 
 def test_re_qa_never_loops(plan: Path) -> None:
@@ -1871,3 +1877,185 @@ def test_final_qa_never_tests_a_human_task(plan: Path) -> None:
     code, card = run(plan, "show", "E02-QA1")
     assert code == 0, card
     assert "E02-T03" not in json.dumps(card)
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+EXIT = [{"criterion": "x", "met": True, "evidence": "x"}]
+
+
+def close_w02_raw(plan: Path) -> None:
+    review = {
+        "type": "decision",
+        "id": "D010",
+        "text": "Close.",
+        "why": "x",
+        "at": now(),
+    }
+    close = {"type": "close", "wave": "W02", "decision": "D010", "exit": EXIT}
+    close["at"] = now()
+    append_raw(plan, review, close)
+
+
+def test_drop_every_task_of_an_epic(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Drop sign-in.", "why": "x"})
+    for item in ("E02-T02", "E02-T01", "E02-T03"):
+        log(plan, {"type": "drop", "task": item, "why": "x", "decision": "D004"})
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_carried_work_moves_again_between_waves(plan: Path) -> None:
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    close_w02_raw(plan)
+    shutil.copy(
+        plan / "waves" / "W03-billing.json", plan / "waves" / "W04-reports.json"
+    )
+    edit_wave(plan, "W04-reports.json", lambda w: w.update(id="W04"))
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[]))
+    edit_project(plan, lambda p: p["waves"].append("W04"))
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W04"})
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def accept_qa1(plan: Path) -> None:
+    reject_qa1(plan)
+    drop_lines(plan, '"verdict":"rejected"')
+    log(plan, {**REJECTED, "verdict": "accepted"})
+
+
+def test_dropped_final_qa_never_counts(plan: Path) -> None:
+    accept_qa1(plan)
+    log(plan, {"type": "discovery", "from": "E02-T02", "text": "Sign out"})
+    extra = {"id": "E02-T04", "title": "Sign out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["The session ends."], "from": "X001"}
+    again = {"id": "E02-QA2", "scenarios": [{"steps": "Sign out", "expect": "Done"}]}
+
+    def add(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"].append(extra)
+        wave["epics"][0]["qa"].append(again)
+
+    edit_wave(plan, "W02-sign-in.json", add)
+    log(plan, {"type": "decision", "text": "No sign-out QA.", "why": "x"})
+    drop = {"type": "drop", "task": "E02-QA2", "why": "x", "decision": "D004"}
+    assert "E02-T04 came after the verdict of E02-QA1" in refused(plan, drop)
+
+
+def test_a_later_final_qa_never_covers_this_wave(plan: Path) -> None:
+    accept_qa1(plan)
+    later = {"id": "E02", "continued_from": "W02", "tasks": []}
+    later["qa"] = [{"id": "E02-QA2", "scenarios": [{"steps": "x", "expect": "y"}]}]
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[later]))
+    extra = {"id": "E02-T04", "title": "Sign out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["The session ends."]}
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(extra))
+    assert "E02-T04 came after the verdict of E02-QA1" in errors_of(plan)
+
+
+def test_a_rejected_qa_of_a_closed_wave_still_needs_a_plan(plan: Path) -> None:
+    reject_qa1(plan)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix = {"id": "E02-T04", "title": "Fix 500", "today": "500", "after": "401"}
+    fix |= {"acceptance": ["A wrong password returns 401."], "fixes": "F001"}
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+    part = {"id": "E02", "continued_from": "W02", "tasks": [fix], "qa": [reqa]}
+    ready = {"status": "ready", "exit_criteria": ["QA accepts sign-in.", "No 500."]}
+    ready |= {"demo": {"none": "QA only."}, "epics": [part]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(ready))
+    close_w02_raw(plan)
+    pm = {"type": "decision", "id": "D011", "text": "Defer.", "why": "x", "at": now()}
+    append_raw(plan, {"type": "activate", "wave": "W03", "at": now()}, pm)
+    for item in ("E02-QA2", "E02-T04"):
+        append_raw(
+            plan,
+            {"type": "drop", "task": item, "why": "x", "decision": "D011", "at": now()},
+        )
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "triage"
+    assert "E02-QA1" in status["reason"] and "F001" in status["reason"]
+
+
+def test_agent_work_needs_an_active_wave_on_replay(plan: Path) -> None:
+    drop_lines(plan, '"type":"activate","at":"2026-12-03T12:30:00+00:00"')
+    append_raw(plan, {"type": "done", "task": "E02-T01", "pr": "#1", "at": now()})
+    assert "E02-T01: no wave is active" in errors_of(plan)
+
+
+def test_render_keeps_a_linked_view(plan: Path) -> None:
+    (plan / "views" / "W09-old.md").symlink_to("README.md")
+    run(plan, "render")
+    assert (plan / "views" / "W09-old.md").is_symlink()
+
+
+def test_only_the_pm_drops_a_human_task(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Skip it.", "why": "x", "by": "coordinator"})
+    drop = {"type": "drop", "task": "E02-T03", "why": "x", "decision": "D004"}
+    assert "only the PM drops human task E02-T03" in refused(plan, drop)
+
+
+def test_a_human_only_part_needs_no_final_qa(plan: Path) -> None:
+    def only_human(wave: dict[str, Any]) -> None:
+        epic = wave["epics"][0]
+        epic["tasks"] = [t for t in epic["tasks"] if t.get("executor") == "human"]
+        epic["qa"] = []
+
+    edit_wave(plan, "W02-sign-in.json", only_human)
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_schema_errors_name_the_full_path(plan: Path) -> None:
+    edit_wave(plan, "W02-sign-in.json", lambda w: w.update(demo={}))
+    assert "waves/W02-sign-in.json/demo" in errors_of(plan)
+
+
+def test_render_never_overwrites_a_handwritten_view(plan: Path) -> None:
+    (plan / "views" / "W03-billing.md").write_text("# My notes")
+    code, answer = run(plan, "render")
+    assert code == 1
+    assert "views/W03-billing.md was not written by render" in answer["errors"][0]
+    assert (plan / "views" / "W03-billing.md").read_text() == "# My notes"
+    human = {"type": "done", "task": "E02-T03", "result": "Provider chosen"}
+    assert "was not written by render" in refused(plan, human)
+    assert "E02-T03" not in (plan / "events.jsonl").read_text().split("\n")[-2]
+
+
+def test_close_and_done_wait_for_open_questions(plan: Path) -> None:
+    log(plan, {"type": "question", "scope": "project", "text": "Keep logs?"})
+    review = {"type": "decision", "id": "D010", "text": "Close.", "why": "x"}
+    close = {"type": "close", "wave": "W02", "decision": "D010", "exit": EXIT}
+    append_raw(plan, {**review, "at": now()}, {**close, "at": now()})
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "pm" and "Q002" in status["reason"]
+
+
+def test_close_refuses_an_open_question_of_the_wave(plan: Path) -> None:
+    log(plan, {"type": "question", "scope": "W02", "text": "Ship now?"})
+    log(plan, {"type": "decision", "text": "Close.", "why": "x"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())
+    exit_ = [
+        {"criterion": c, "met": True, "evidence": "x"}
+        for c in criteria["exit_criteria"]
+    ]
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "W02 has open PM questions Q002" in refused(plan, close)
+
+
+def test_next_epic_skips_ids_the_journal_names(plan: Path) -> None:
+    epic = {"id": "E03", "tasks": [{"id": "E03-T01", "title": "Refunds"}]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[epic]))
+    log(plan, {"type": "question", "scope": "E03-T01", "text": "Refunds now?"})
+    log(plan, {"type": "decision", "text": "No.", "why": "x", "resolves": ["Q002"]})
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[]))
+    _, status = run(plan, "status")
+    assert status["next_ids"]["epic"] == "E04"

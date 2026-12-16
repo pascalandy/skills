@@ -59,7 +59,7 @@ The schemas in [references/](references/) define each JSON file: [project](refer
 - Append to the journal only with `log`. Never edit or delete a journal line: a later event corrects an earlier one. `log` checks the rules of each transition when the event arrives. `check` reads the journal as history, so a later plan change never makes a past event invalid
 - A wave file stays `draft`, `ready` or `dropped`. The journal makes it `active` and then `implemented`
 - The views use English headings around the plan text
-- **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Number new epics after the archive's highest epic: `next_ids.epic` does not see the archive. Log in this order: `activate` for the wave that runs now, then the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"` (later IDs continue from it), then `done` for each finished human task, then `done` for each task already merged. While a human task of that wave is open, the gate refuses those `done` events: finish it first, or carry it to the next wave when the merged work did not need it. Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
+- **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Number new epics after the archive's highest epic: `next_ids.epic` does not see the archive. Log in this order: `activate` for the wave that runs now, then the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"` (later IDs continue from it), then `done` for each finished human task, then `done` for each task already merged. While a human task of that wave is open, the gate refuses those `done` events: finish it first, or carry it to the next wave when the merged work did not need it. Remove each `uses` of a contract that only an archived wave defines. Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
 - **Nachos** (brigade-mode) cannot run any plan until it adopts this CLI: it calls `plan_graph.py` with a wave file and with options that 6.0.0 removed, such as `--ready` and `--release`, and it reads GitHub issues. Run a plan outside Nachos until then
 
 ## The script
@@ -159,14 +159,14 @@ When a task shows work that the plan did not include:
 
 ## QA
 
-Each epic has a final QA task in each wave where it has tasks. It tests the combined work of the agent tasks of the epic up to that wave against the scenarios, which come from the traces of the epic. When the epic has several tasks, at least one scenario goes through more than one. Add an intermediate QA task (with `final: false` and `verifies`) only when a later task depends on a tested result.
+Each epic has a final QA task in each wave where it has agent tasks. It tests the combined work of the agent tasks of the epic up to that wave against the scenarios, which come from the traces of the epic. When the epic has several tasks, at least one scenario goes through more than one. Add an intermediate QA task (with `final: false` and `verifies`) only when a later task depends on a tested result.
 
 - **Feasibility:** when you plan a scenario, make sure QA can run it: a fixture it can reach, a permitted environment and an observable result. Otherwise plan the harness first
 - **Independence:** a fresh session on the QA machine, with no implementation context. A session that wrote or reviewed a task never tests it
 - **Run:** QA follows [QA task](references/qa-task.md). `ready` lists a final QA task as a `candidate` when each of its tasks is started, so QA can test the combined candidate before merge
 - **Blocking:** by default no task waits for QA. Add `waits_for` with `why: qa` only for a shared contract, security, data loss, money, an irreversible migration or a release
 
-[QA task](references/qa-task.md) gives the verdict rules. Only QA closes a finding, with `finding_closed`, after its reproduction passes on the default branch. Only the PM waives a QA task or a finding, with a decision that `waives` it. Only a PM decision drops a QA task, or a wave that holds an open one. After two `rejected` verdicts in a row on one epic, `status` says `next: pm`: ask the PM and log the answer as a decision with that epic as `scope`.
+[QA task](references/qa-task.md) gives the verdict rules. Only QA closes a finding, with `finding_closed`, after its reproduction passes on the default branch. Only the PM waives a QA task or a finding, with a decision that `waives` it. Only a PM decision drops a QA task, a human task, or a wave that holds an open QA task. After two `rejected` verdicts in a row on one epic, `status` says `next: pm`: ask the PM and log the answer as a decision with that epic as `scope`.
 
 An epic is done when each task is done or dropped, its current final QA passed or was waived, and no `blocker` or `should` finding is open.
 
@@ -179,11 +179,11 @@ Each ready wave has a `demo`: what a user can see now (`after`), or why nothing 
 Do this when `status` says `next: review`.
 
 1. Map each exit criterion to evidence: QA reports, PRs or a check you run now. Ask for new QA only for criteria without evidence
-2. For each unfinished task or QA task, decide: carry it to the next wave (move it with its ID into that wave file and log `carry`), or `drop` it with a decision. Move and log one item at a time. Started work moves only with its `carry`. A carried task returns to `todo`. A carried final QA task still verifies the epic tasks it left behind. Never carry the demo: trim its `after` instead
+2. For each unfinished task or QA task, decide: carry it to the next wave (move it with its ID into that wave file and log `carry`), or `drop` it with a decision. Move and log one item at a time. Started work moves only with its `carry`. Until its new wave starts, a carried item can move again with a new `carry`. A carried task returns to `todo`. A carried final QA task still verifies the epic tasks it left behind. Never carry the demo: trim its `after` instead
 3. For each open discovery, compare it with the default branch: still needed, already fixed, or gone. Put the work in the next wave, in a new wave inserted before it (`W02B`), in a later wave, or drop a wave it makes invalid
 4. Write `learnings` in the wave file, including the cause of each late question and each `replan`. Adjust the limits of `project.json` from the PR sizes and rejections
 5. Plan or recheck the next wave, as [Plan a wave](#plan-a-wave) says
-6. **Checkpoint:** show the PM the demo record, the QA verdicts, open findings, unmet criteria and plan changes. After approval, log the PM's decision, then `close` with one `exit` entry for each exit criterion, with its exact text and evidence. `log` refuses `close` while a task, a QA task without a verdict or the demo stays open, or while a rejected QA task or a `blocker` or `should` finding has no planned re-QA or fix. Commit `plan: review WNN`
+6. **Checkpoint:** show the PM the demo record, the QA verdicts, open findings, unmet criteria and plan changes. After approval, log the PM's decision, then `close` with one `exit` entry for each exit criterion, with its exact text and evidence. `log` refuses `close` while a PM question of the wave, a task, a QA task without a verdict or the demo stays open, or while a rejected QA task or a `blocker` or `should` finding has no planned re-QA or fix. Commit `plan: review WNN`
 
 ## Status report
 

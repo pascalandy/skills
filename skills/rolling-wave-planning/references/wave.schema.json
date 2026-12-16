@@ -82,13 +82,6 @@
       "then": {
         "required": ["tasks", "outcome", "problem", "traces"],
         "properties": {"traces": {"minItems": 1}}
-      },
-      "else": {
-        "description": "A continued part holds tasks, a carried QA task, or both",
-        "anyOf": [
-          {"required": ["tasks"], "properties": {"tasks": {"minItems": 1}}},
-          {"required": ["qa"], "properties": {"qa": {"minItems": 1}}}
-        ]
       }
     },
     "task": {

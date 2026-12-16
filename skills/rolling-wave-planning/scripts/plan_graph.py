@@ -384,6 +384,7 @@ EPILOG = """examples:
   plan_graph.py help render"""
 
 PASSING = {"accepted", "accepted-with-findings"}
+EPIC_ID = re.compile(r"E\d{2,}(?=-|$)")
 OPEN_FINDING = {"blocker", "should"}
 SOURCE_EXT = (
     "rs|py|pyi|ts|tsx|js|jsx|mjs|cjs|go|rb|java|kt|kts|swift|c|h|cc|cpp|hpp|cs|php|"
@@ -433,7 +434,7 @@ def schema_errors(
         if error.context:
             # anyOf/oneOf: name the branch that came closest, not the whole schema
             error = best_match(error.context) or error
-        path = "/".join(str(part) for part in error.path)
+        path = "/".join(str(part) for part in error.absolute_path)
         found.append(f"{where}{'/' + path if path else ''}: {error.message}")
     return found
 
@@ -710,7 +711,7 @@ class Plan:
             qa["id"]
             for _, epic in self.live_parts(epic_id)
             for qa in epic.get("qa", [])
-            if qa.get("final", True)
+            if qa.get("final", True) and self.live(qa["id"])
         ]
         return finals[-1] if finals else None
 
@@ -911,21 +912,14 @@ class Plan:
             if current == qa_id and qa.get("replaces") != qa_id:
                 self.errors.append(f"{qa_id}: `replaces` forms a cycle")
         for epic_id in self.epic_parts:
-            final = self.final_qa(epic_id)
-            current = self.current_qa(final) if final else None
-            if current in self.covers and self.state.get(current) in PASSING:
-                later = [
-                    t
-                    for t in self.verified(current)
-                    if t not in self.covers[current]
-                    and self.live(t)
-                    and "fixes" not in self.tasks[t]
+            for _, part in self.live_parts(epic_id):
+                finals = [
+                    qa["id"]
+                    for qa in part.get("qa", [])
+                    if qa.get("final", True) and self.live(qa["id"])
                 ]
-                if later:
-                    self.errors.append(
-                        f"{', '.join(later)} came after the verdict of {current}; "
-                        "add a final QA task that tests it"
-                    )
+                if finals:
+                    self.check_coverage(self.current_qa(finals[-1]))
         for old_id, new_ids in twins.items():
             if len(new_ids) > 1:
                 self.errors.append(
@@ -989,6 +983,23 @@ class Plan:
                     self.errors.append(
                         f"{wave_id} holds QA task {', '.join(held)}; only a PM decision drops it"
                     )
+
+    def check_coverage(self, qa_id: str) -> None:
+        """A passing final QA tested each task of its part, except later fixes."""
+        if qa_id not in self.covers or self.state.get(qa_id) not in PASSING:
+            return
+        later = [
+            t
+            for t in self.verified(qa_id)
+            if t not in self.covers[qa_id]
+            and self.live(t)
+            and "fixes" not in self.tasks[t]
+        ]
+        if later:
+            self.errors.append(
+                f"{', '.join(later)} came after the verdict of {qa_id}; "
+                "add a final QA task that tests it"
+            )
 
     def check_wait(self, task_id: str, wait: Mapping[str, str], here: int) -> None:
         target = wait["id"]
@@ -1057,12 +1068,8 @@ class Plan:
             ),
         )
         for epic in wave["epics"]:
-            if "continued_from" not in epic and not any(
-                self.live(t) for t in self.epic_tasks(epic["id"])
-            ):
-                self.errors.append(
-                    f"{epic['id']}: no live task; add one or remove the epic"
-                )
+            if "continued_from" not in epic and not self.epic_tasks(epic["id"]):
+                self.errors.append(f"{epic['id']}: no task; add one or remove the epic")
             first_wave, first = self.epic_parts[epic["id"]][0]
             missing = [k for k in ("outcome", "problem", "traces") if not first.get(k)]
             if missing:
@@ -1084,7 +1091,7 @@ class Plan:
                 for qa in part.get("qa", [])
             )
             if (
-                epic.get("tasks")
+                any(t.get("executor") != "human" for t in epic.get("tasks", []))
                 and not carried_final
                 and not any(qa.get("final", True) for qa in epic.get("qa", []))
             ):
@@ -1380,6 +1387,9 @@ class Plan:
             )
         if not self.checking:
             return None  # the rest reads the plan, which may have changed since
+        waiting = [q["id"] for q in self.open_questions(wave_id)]
+        if waiting:
+            return f"{wave_id} has open PM questions {', '.join(waiting)}; answer them first"
         wave = self.waves[wave_id]
         unfinished = [t for t in self.wave_tasks(wave_id) if not self.finished(t)]
         unfinished += [
@@ -1396,24 +1406,27 @@ class Plan:
         criteria = sorted(wave.get("exit_criteria", []))
         if sorted(entry["criterion"] for entry in event.get("exit", [])) != criteria:
             return "give one `exit` entry for each exit criterion, with its exact text"
-        qa_ids = self.wave_qa(wave_id)
-        replaced = self.live_replacements()
-        unplanned = [
-            q
-            for q in qa_ids
-            if self.state.get(q) == "rejected"
-            and q not in replaced
-            and q not in self.waived
-        ]
+        unplanned = self.unplanned_rejections()
         fixes = self.live_fixes()
         unplanned += [
             f
-            for f in self.open_findings(qa_ids)
+            for f in self.open_findings()
             if self.findings[f]["severity"] in OPEN_FINDING and f not in fixes
         ]
         if unplanned:
             return f"plan a re-QA or a fix for {', '.join(unplanned)}, or ask the PM to waive it"
         return None
+
+    def unplanned_rejections(self) -> list[str]:
+        """Rejected QA tasks of any wave with no live re-QA and no waiver."""
+        replaced = self.live_replacements()
+        return [
+            q
+            for q in self.qa
+            if self.state.get(q) == "rejected"
+            and q not in replaced
+            and q not in self.waived
+        ]
 
     def live(self, item_id: str) -> bool:
         """Whether an item can still happen: not dropped, not in a dropped wave."""
@@ -1469,8 +1482,10 @@ class Plan:
         item, by = event["task"], event["by"]
         if self.kind(item) == "unknown":
             return f"unknown {item}"
-        problem = self.held_problem(item, by) or (
-            self.start_problem(item, by) if self.checking else None
+        problem = (
+            self.idle_problem(item)
+            or self.held_problem(item, by)
+            or (self.start_problem(item, by) if self.checking else None)
         )
         if problem:
             return problem
@@ -1478,6 +1493,12 @@ class Plan:
         self.state[item] = "started"
         if self.active and self.tasks.get(item, {}).get("executor") != "human":
             self.started_in[item] = self.active
+        return None
+
+    def idle_problem(self, item: str) -> str | None:
+        """Agent work happens only in an active wave."""
+        if self.active is None and self.tasks.get(item, {}).get("executor") != "human":
+            return f"{item}: no wave is active"
         return None
 
     def held_problem(self, item: str, by: str) -> str | None:
@@ -1542,7 +1563,9 @@ class Plan:
             return f"{item} is already {self.state[item]}"
         if item in self.stopped:
             return f"{item} is stopped; resume it first"
-        problem = self.done_problem(item) if self.checking else None
+        problem = self.idle_problem(item) or (
+            self.done_problem(item) if self.checking else None
+        )
         if problem:
             return problem
         self.state[item] = "done"
@@ -1572,6 +1595,8 @@ class Plan:
         by = self.decisions[event["decision"]].get("by", "pm")
         if item in self.qa and by != "pm":
             return f"only the PM drops or waives QA task {item}"
+        if self.tasks.get(item, {}).get("executor") == "human" and by != "pm":
+            return f"only the PM drops human task {item}"
         self.state[item] = "dropped"
         self.holder.pop(item, None)
         self.started_in.pop(item, None)
@@ -1613,6 +1638,8 @@ class Plan:
             return f"{qa_id} has its verdict; add a re-QA task for a new test"
         if qa_id in self.stopped:
             return f"{qa_id} is stopped; resume it first"
+        if self.active is None:
+            return f"{qa_id}: no wave is active"
         if self.checking:
             started = self.state.get(qa_id) == "started"
             problem = self.work_problem(qa_id, gate=not started) or self.qa_problem(
@@ -1654,14 +1681,14 @@ class Plan:
             return f"unknown wave {event['to']}"
         if self.finished(item) or item in self.verdict_of or item in self.waived:
             return f"{item} is finished or waived; carry only open work"
-        if self.active is None:
+        if self.active is None and item not in self.carried:
             return "carry open work out of the active wave, at its review"
         if event["to"] in self.closed:
             return f"{event['to']} is implemented; carry to a later wave"
         if self.checking:
             if self.waves[event["to"]]["status"] == "dropped":
                 return f"{event['to']} is dropped; carry to a live wave"
-            if self.position(event["to"]) <= self.position(self.active):
+            if self.active and self.position(event["to"]) <= self.position(self.active):
                 return f"carry {item} to a wave after {self.active}"
         self.carried[item] = event["to"]
         if not self.finished(item) and item not in self.verdict_of:
@@ -1857,8 +1884,15 @@ class Plan:
             ]
             return f"{prefix}{max(numbers, default=0) + 1:0{width}d}"
 
+        # An epic ID that the journal names stays taken after the plan drops it
+        named = list(self.epic_parts)
+        for event in self.events:
+            for key in ("scope", "task", "qa", "from"):
+                named.append(str(event.get(key, "")))
+            named += [str(item) for item in event.get("resolves", [])]
+        epics = [m.group(0) for m in map(EPIC_ID.match, named) if m]
         return {
-            "epic": following("E", list(self.epic_parts), 2),
+            "epic": following("E", epics, 2),
             "question": following("Q", list(self.questions), 3),
             "decision": following("D", list(self.decisions), 3),
             "discovery": following("X", list(self.discoveries), 3),
@@ -1878,15 +1912,17 @@ class Plan:
         ]
         if self.active is None:
             if not open_waves:
-                left = [
+                left = [q for q in self.questions if q not in self.resolved]
+                left += self.unplanned_rejections()
+                left += [
                     f
                     for f in self.open_findings()
                     if self.findings[f]["severity"] in OPEN_FINDING
                 ]
                 if left:
                     return "pm", (
-                        f"{', '.join(left)} stays open; ask the PM to waive it or "
-                        "plan a wave that fixes it"
+                        f"{', '.join(left)} stays open; ask the PM to answer or waive "
+                        "it, or plan a wave for it"
                     )
                 return "done", "every wave is implemented or dropped"
             first = open_waves[0]
@@ -1920,14 +1956,7 @@ class Plan:
             for f in self.open_findings()
             if f not in fixes and self.findings[f]["severity"] in OPEN_FINDING
         ]
-        replaced = self.live_replacements()
-        triage += [
-            q
-            for q in self.wave_qa(wave_id)
-            if self.state.get(q) == "rejected"
-            and q not in replaced
-            and q not in self.waived
-        ]
+        triage += self.unplanned_rejections()
         if triage:
             return "triage", f"settle {', '.join(sorted(triage))}"
         gate = self.gate(wave_id)
@@ -2431,8 +2460,14 @@ def write_views(plan: Plan, dry_run: bool) -> list[list[str]]:
     wanted = render_views(plan)
     changes: list[list[str]] = []
     for name in wanted:
-        if (folder / name).is_symlink():
+        path = folder / name
+        if path.is_symlink():
             raise ScriptError(f"views/{name} is a link; remove it, then run `render`")
+        if path.exists() and not generated(path):
+            raise ScriptError(
+                f"views/{name} was not written by render; move it out of views/, "
+                "then run `render`"
+            )
     for name, content in wanted.items():
         path = folder / name
         try:
@@ -2450,6 +2485,7 @@ def write_views(plan: Plan, dry_run: bool) -> list[list[str]]:
             if (
                 path.name not in wanted
                 and path.is_file()
+                and not path.is_symlink()
                 and VIEW_NAME.fullmatch(path.name)
                 and generated(path)
             ):
