@@ -23,7 +23,7 @@ watch-on-codex = { instance = "codex", model = "terra" } # Head Chef on Codex: s
 watch-minutes = 15 # Watchdog: schedule interval
 
 [qa]
-agent = { instance = "codex", model = "sol", reasoning-level = "medium" } # Head Chef: QA selection
+agent = { instance = "antigravity", model = "neon", reasoning-level = "high" } # Head Chef: QA selection
 
 [loop-1] # Cook: reviewer of loop 1, on each high PR; review-loop owns the round budget
 reviewer = { instance = "codex", model = "sol" }
