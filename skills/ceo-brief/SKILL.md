@@ -17,7 +17,7 @@ Détermine s'il faut documenter les détails dans un fichier du projet ou dans u
 
 ## Cas 1 : Terminé
 
-Tout est dit et tout est fait : je peux fermer la conversation. Choisis ce cas seulement si tu as tout vérifié. Réponds sur une seule ligne, exactement `All good!`, suivi de ` [ticket](URL)` si tu as documenté.
+Tout est dit et tout est fait : on peut fermer la conversation. Choisis ce cas seulement si tu as tout vérifié. Réponds sur une seule ligne, exactement `All good!`, suivi de ` [ticket](URL)` au besoin. 
 
 ## Cas 2 : Action requise
 
