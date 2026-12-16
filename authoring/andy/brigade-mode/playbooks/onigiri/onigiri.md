@@ -26,7 +26,7 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 
 ## Plan and journal contract
 
-Use the RWP 6.0.0 CLI and JSON plan. Head Chef alone runs `log` and edits `plan/`. Cooks, QA and the Watchdog never run `log` or edit the plan; they report facts to Head Chef. The card is the brief: Head Chef pastes `show <ID>` verbatim and adds only route execution rules and reviewer selections. Do not write a second implementation brief or file analysis.
+Use the RWP 6.0.0 CLI and JSON plan. Head Chef alone runs `log` and edits `plan/`. Cooks, QA and the Watchdog never run `log` or edit the plan; they report facts to Head Chef. The launch brief contains the card: Head Chef pastes `show <ID>` verbatim and adds only route execution rules and reviewer selections. Do not write a second implementation brief or file analysis.
 
 Head Chef keeps one journal worktree and branch per repository for the wave and runs `log`, `status` and `ready` there. Each `log` appends to `events.jsonl` and re-renders `plan/views/`; commit each append. A commit that changes only `events.jsonl` and `plan/views/` is journal-only: it needs no plan review, no sparring, and merges in batches through a plan PR at checkpoints (with the next triage or review PR, after each epic merge, and before Close). Launch, Coordinate and QA items read `status`/`ready` on that journal branch, not on the published default branch. Recovery reads that branch. Cook PRs never touch `plan/`, so no rebase conflict arises except in `plan/views/`, which `render` regenerates.
 
