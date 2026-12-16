@@ -51,7 +51,7 @@ Available OpenCode agents: `1-glm`, `2-luna`, `3-sol`, `4-astra`, `5-qwen`
 
 Use `--list-models` to see each alias's ID.
 
-**`--effort {low,medium,high,max}`** - default: `high` (or `low` for Sonnet models)
+**`--effort {low,medium,high,max}`** - default: `high` (`low` for Sonnet models, `medium` for `astra`)
 Reasoning effort. Canonical vocabulary; the script translates per provider:
 
 | Canonical | Claude | Codex |
@@ -61,7 +61,7 @@ Reasoning effort. Canonical vocabulary; the script translates per provider:
 | `high` | `high` | `high` |
 | `max` | `max` | `xhigh` |
 
-**Note:** `sonnet` defaults to `low` effort for faster, more economical results. Opus defaults to `high`.
+**Note:** `sonnet` defaults to `low` effort for faster, more economical results. `astra` defaults to `medium`. Opus defaults to `high`.
 
 **OpenCode note:** `--effort` is not supported with `--provider opencode`. OpenCode reasoning behavior is defined by the selected curated agent.
 
@@ -107,7 +107,7 @@ Show program version and exit.
 | Model (claude) | `opus` |
 | Model (codex) | `astra` |
 | Model (opencode) | `1-glm` |
-| Effort | `high` (or `low` for Sonnet models) |
+| Effort | `high` (`low` for Sonnet models, `medium` for `astra`) |
 | Output dir | parent directory of the input file |
 | Run folder name | `{slug}_{timestamp}_{prompt}/` |
 | Timestamp format | `YYYY-MM-DD_HH-MM-SS` |

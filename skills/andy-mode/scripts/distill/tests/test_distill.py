@@ -258,7 +258,13 @@ class TestPromptDiscovery:
         assert models["codex"] == ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra"]
 
     def test_codex_defaults_to_astra(self, tmp_path: Path) -> None:
-        env = env_with_fake_claude(tmp_path)
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        codex = bin_dir / "codex"
+        codex.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        codex.chmod(0o755)
+        env = os.environ.copy()
+        env["PATH"] = f"{bin_dir}:{env['PATH']}"
         input_file = tmp_path / "article.md"
         input_file.write_text("hello world\n", encoding="utf-8")
 
@@ -267,7 +273,7 @@ class TestPromptDiscovery:
         )
 
         assert plan["model"] == "gpt-6.2-astra"
-        assert plan["effort"] == "high"
+        assert plan["effort"] == "medium"
 
     def test_the_fleet_registry_resolves_the_default_and_an_id_is_accepted(
         self, tmp_path: Path

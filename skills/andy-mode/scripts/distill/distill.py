@@ -400,6 +400,7 @@ VALID_CLAUDE_MODELS: tuple[str, ...] = ("opus", "sonnet")
 DEFAULT_CLAUDE_MODEL = "opus"
 
 SONNET_ALIAS = "sonnet"
+ASTRA_ALIAS = "astra"
 
 VALID_CODEX_MODELS: tuple[str, ...] = ("astra", "sol", "terra")
 DEFAULT_CODEX_MODEL = "astra"
@@ -746,7 +747,10 @@ def build_parser() -> DistillParser:
         "--effort",
         choices=CANONICAL_EFFORTS,
         default=None,
-        help=(f"Reasoning effort. Defaults: {DEFAULT_EFFORT} (low for Sonnet models)."),
+        help=(
+            f"Reasoning effort. Defaults: {DEFAULT_EFFORT}"
+            " (low for Sonnet models, medium for the astra alias)."
+        ),
     )
 
     parser.add_argument(
@@ -1003,6 +1007,9 @@ def build_plan(args: argparse.Namespace) -> ResolvedPlan:
         effort_vendor = translate_effort(provider, effort_canonical)
     elif alias == SONNET_ALIAS:
         effort_canonical = "low"
+        effort_vendor = translate_effort(provider, effort_canonical)
+    elif alias == ASTRA_ALIAS:
+        effort_canonical = "medium"
         effort_vendor = translate_effort(provider, effort_canonical)
     else:
         effort_canonical = DEFAULT_EFFORT
