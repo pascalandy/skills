@@ -12,13 +12,15 @@ Pascal decides product scope as Product Manager. The primary roles are Head Chef
 | Product Manager | The user managing one project. Decides what to build and why, and has the last word | Not renamed. The user, USER in the CU diagrams |
 | Head Chef | Owns planning, triage, wave review and plan PRs, splits batches, creates each Cook's worktree and launches its Cook. Settles a gate doubt itself; only a hard stop goes to the Product Manager, never a merge permission | New |
 | Cook<n> | Owns one worktree and stack, implements each card, writes docs and runs the first review loop. For a closing stack it hands over to Epic Check | COD<n> |
-| Epic Check Cook | Fresh successor in the same slot. Owns the Epic council, requests independent QA, runs Full, fixes findings, merges and certifies delivery. Onigiri logs task and QA outcomes through Head Chef before merge | New |
+| Epic Check Cook | Fresh successor in the same slot. Owns the Epic council, requests independent QA, runs Full, fixes issues, merges and certifies delivery. Closes the Epic issue when all closure conditions hold | New |
 | Watchdog | The Head Chef's hidden delegate, scheduled in its own thread. Wakes a thread whose last turn failed, and reports a failure that persists or a thread that ends without its report | New |
-| QA | The Head Chef’s independent delegate. Tests the pinned revision against acceptance criteria and scenarios. The Cook receives the verdict through the Head Chef. In Onigiri, Head Chef logs the verdict and findings before merge | QA agent |
+| QA | The Head Chef’s independent delegate. Tests the closing revision against acceptance criteria and scenarios. The Cook receives the verdict through the Head Chef. Published findings go to Head Chef for triage | QA agent |
 | Reviewer | Reviews a frozen change and reports findings and a verdict | New |
 | Tool-call delegate | Performs bounded work for its lead | New |
 
 ## Barrages
+
+In Onigiri, Head Chef logs QA verdicts and findings before merge and task `done` after merge.
 
 | Barrage | What it checks | Replaces |
 |---|---|---|

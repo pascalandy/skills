@@ -18,13 +18,13 @@ Rules: <rules.md path>
 ```
 
 1. Create your work folder and an empty `wake.toml`. Unless `list_scheduled_tasks` already shows a schedule with your title, create one with `schedule_task`, `bindToCurrentThread: true`, `schedule: {type: "interval", everyMs: <watch-minutes> * 60000}`, that title and the prompt `$brigade-mode ; onigiri ; watchdog — one tick. Read <absolute sop/watchdog.md>, <watch file> and <wake file>, then run one tick.` Done when the schedule exists
-2. Write its id in `wake.toml` and return `armed <scheduledTaskId>`, or the reason scheduling failed, as your delegation result. Head Chef records the id, retries a failure once, then escalates it. Done when the result is returned
+2. Write its id in `wake.toml` and return `armed <scheduledTaskId>`, or the reason scheduling failed, as your delegation result. Head Chef notes the id, retries a failure once, then escalates it. Done when the result is returned
 
 ## Files
 
-Head Chef sets the fields of `watch.toml` with `scripts/watch.py set` of this skill. Its root has `parentThreadId`, `projectId`, `subject`, `watchdogTaskId`, `watchdogThreadId` and `watchdogScheduleId`. Each `[[slots]]` record has `slot` (`head-chef` or `cook-<b>.1`), `threadId` (`""` before launch), `projectId`, `workFolder`, `lastReceivedPhase`, `hold`, `reportReceived` and, after a replacement or a split, `replacedBy`. A slot is watched when it has a threadId and no `replacedBy`, unless it is ⛳ or ⏹️ with `reportReceived = true`.
+Head Chef sets the fields of `watch.toml` with `scripts/watch.py set` of this skill. Its root has `parentThreadId`, `projectId`, `subject`, `watchdogTaskId`, `watchdogThreadId` and `watchdogScheduleId`. Each `[[slots]]` entry has `slot` (`head-chef` or `cook-<b>.1`), `threadId` (`""` before launch), `projectId`, `workFolder`, `lastReceivedPhase`, `hold`, `reportReceived` and, after a replacement or a split, `replacedBy`. A slot is watched when it has a threadId and no `replacedBy`, unless it is ⛳ or ⏹️ with `reportReceived = true`.
 
-In `wake.toml`, keep each finding under its key: slot, threadId, and the failed run id or `settled`. Record the tick that first saw it and whether its wake and its alert were delivered. Derive each send's `clientRequestId` from that key and `wake` or `alert`.
+In `wake.toml`, keep each finding under its key: slot, threadId, and the failed run id or `settled`. Note the tick that first saw it and whether its wake and its alert were delivered. Derive each send's `clientRequestId` from that key and `wake` or `alert`.
 
 ## One tick
 
