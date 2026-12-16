@@ -439,6 +439,24 @@ def schema_errors(
     return found
 
 
+class RepeatedKey(ValueError):
+    """A JSON object names one key twice; ordinary decoding keeps only the last."""
+
+
+def unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    found: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in found:
+            raise RepeatedKey(key)
+        found[key] = value
+    return found
+
+
+def loads(text: str) -> Any:
+    """JSON text, refusing an object that repeats a key."""
+    return json.loads(text, object_pairs_hook=unique_keys)
+
+
 def utf8(data: Any) -> bool:
     """Whether JSON data encodes as UTF-8: an escaped lone surrogate does not."""
     try:
@@ -450,11 +468,13 @@ def utf8(data: Any) -> bool:
 
 def read_json(path: Path) -> Any:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise ScriptError(f"{path} is missing; create it from references/") from None
     except OSError as error:
         raise ScriptError(f"{path} is unreadable: {error.strerror}") from None
+    except RepeatedKey as error:
+        raise ScriptError(f"{path} repeats the key `{error}`; keep one") from None
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ScriptError(f"{path} is not valid JSON: {error}") from None
     if not utf8(data):
@@ -581,7 +601,10 @@ class Plan:
                 self.errors.append(f"{where}: empty line; remove it")
                 continue
             try:
-                event = json.loads(line)
+                event = loads(line)
+            except RepeatedKey as error:
+                self.errors.append(f"{where}: repeats the key `{error}`; keep one")
+                continue
             except json.JSONDecodeError as error:
                 self.errors.append(f"{where}: not JSON ({error})")
                 continue
@@ -716,6 +739,13 @@ class Plan:
         return finals[-1] if finals else None
 
     def verified(self, qa_id: str) -> list[str]:
+        """The tasks a QA task tests: those its verdict covered, once it has one."""
+        if qa_id in self.covers and self.state.get(qa_id) in PASSING | {"rejected"}:
+            return list(self.covers[qa_id])
+        return self.planned(qa_id)
+
+    def planned(self, qa_id: str) -> list[str]:
+        """The tasks the plan gives a QA task to test now."""
         qa = self.qa[qa_id]
         if qa.get("final", True):
             return [
@@ -816,6 +846,16 @@ class Plan:
         if self.errors:
             return
         limits = self.project["limits"]
+        seen: set[str] = set()
+        for criterion in self.project["success_criteria"]:
+            if criterion["id"] in seen:
+                self.errors.append(
+                    f"project.json: success criterion {criterion['id']} appears twice"
+                )
+            seen.add(criterion["id"])
+        for wave_id in self.closed:
+            if self.waves[wave_id]["status"] != "ready":
+                self.errors.append(f"{wave_id} is implemented; keep its status `ready`")
         owners: dict[str, list[str]] = {}
         for task_id, task in self.tasks.items():
             if self.live(task_id):
@@ -931,8 +971,9 @@ class Plan:
                     for qa in part.get("qa", [])
                     if qa.get("final", True) and self.live(qa["id"])
                 ]
-                if finals:
-                    self.check_coverage(self.current_qa(finals[-1]))
+                current = self.current_qa(finals[-1]) if finals else None
+                if current and self.wave_of[current] == part_wave:
+                    self.check_coverage(current)
         for old_id, new_ids in twins.items():
             if len(new_ids) > 1:
                 self.errors.append(
@@ -1019,7 +1060,7 @@ class Plan:
             return
         later = [
             t
-            for t in self.verified(qa_id)
+            for t in self.planned(qa_id)
             if t not in self.covers[qa_id]
             and self.live(t)
             and "fixes" not in self.tasks[t]
@@ -1121,9 +1162,15 @@ class Plan:
                 )
             carried_final = self.carried_final(epic["id"], wave_id)
             if (
-                any(t.get("executor") != "human" for t in epic.get("tasks", []))
+                any(
+                    t.get("executor") != "human" and self.live(t["id"])
+                    for t in epic.get("tasks", [])
+                )
                 and not carried_final
-                and not any(qa.get("final", True) for qa in epic.get("qa", []))
+                and not any(
+                    qa.get("final", True) and self.live(qa["id"])
+                    for qa in epic.get("qa", [])
+                )
             ):
                 self.errors.append(
                     f"{wave_id}/{epic['id']}: add a final QA task in this wave"
@@ -1419,12 +1466,17 @@ class Plan:
             )
         if not self.checking:
             return None  # the rest reads the plan, which may have changed since
-        wave_work = self.wave_qa(wave_id) + [self.demo_id(wave_id)]
+        wave_work = self.wave_tasks(wave_id) + self.wave_qa(wave_id)
+        wave_work += [self.demo_id(wave_id)]
+        wave_work += [
+            f for f, x in self.findings.items() if x["qa"] in self.wave_qa(wave_id)
+        ]
         last = max((self.settled_at.get(item, -1) for item in wave_work), default=-1)
         if decision["_index"] < last:
             return (
-                f"log the PM's review decision on {wave_id} after the demo and the last "
-                f"verdict, then close with it; {event['decision']} came before"
+                f"log the PM's review decision on {wave_id} after the demo, the last "
+                f"verdict and the last fix, then close with it; {event['decision']} "
+                "came before"
             )
         waiting = [q["id"] for q in self.open_questions(wave_id)]
         if waiting:
@@ -1446,12 +1498,24 @@ class Plan:
         if sorted(entry["criterion"] for entry in event.get("exit", [])) != criteria:
             return "give one `exit` entry for each exit criterion, with its exact text"
         unplanned = self.unplanned_rejections()
-        fixes = self.live_fixes()
-        unplanned += [
+        pending = {
+            task["fixes"]
+            for task_id, task in self.tasks.items()
+            if "fixes" in task and self.live(task_id) and not self.finished(task_id)
+        }
+        merged = self.live_fixes() - pending
+        open_ = [
             f
             for f in self.open_findings()
-            if self.findings[f]["severity"] in OPEN_FINDING and f not in fixes
+            if self.findings[f]["severity"] in OPEN_FINDING and f not in pending
         ]
+        fixed = [f for f in open_ if f in merged]
+        if fixed:
+            return (
+                f"{', '.join(fixed)} has a merged fix; QA closes it with `finding_closed` "
+                "after its reproduction passes, or the PM waives it"
+            )
+        unplanned += open_
         if unplanned:
             return f"plan a re-QA or a fix for {', '.join(unplanned)}, or ask the PM to waive it"
         return None
@@ -1477,10 +1541,13 @@ class Plan:
         )
 
     def live_fixes(self) -> set[str]:
+        """Findings with a fix task that can still happen or merged in an open wave."""
         return {
             task["fixes"]
             for task_id, task in self.tasks.items()
-            if "fixes" in task and self.live(task_id)
+            if "fixes" in task
+            and self.live(task_id)
+            and self.wave_of[task_id] not in self.closed
         }
 
     def live_replacements(self) -> set[str]:
@@ -1585,6 +1652,8 @@ class Plan:
         ]
         if missing:
             return f"{qa_id} cannot test {', '.join(missing)} yet"
+        if not any(self.live(t) for t in self.verified(qa_id)):
+            return f"{qa_id} has no task left to test; carry or drop it"
         return None
 
     def on_release(self, event: dict[str, Any]) -> str | None:
@@ -1694,7 +1763,7 @@ class Plan:
             if problem:
                 return problem
         if self.checking:
-            event["covers"] = self.verified(qa_id)
+            event["covers"] = self.planned(qa_id)
         if "covers" in event:
             self.covers[qa_id] = event["covers"]
         self.state[qa_id] = event["verdict"]
@@ -1718,6 +1787,7 @@ class Plan:
         if event["finding"] not in self.findings:
             return f"unknown {event['finding']}"
         self.closed_findings.add(event["finding"])
+        self.settled_at[event["finding"]] = self.journal_index
         return None
 
     def on_carry(self, event: dict[str, Any]) -> str | None:
@@ -1909,6 +1979,10 @@ class Plan:
                 continue
             if item in self.holder:
                 taken[item] = self.holder[item]
+                continue
+            if item in self.qa and not any(self.live(t) for t in self.verified(item)):
+                left = {"id": item, "why": "no task left to test; carry or drop it"}
+                blocked[item] = [{**left, "state": self.task_state(item)}]
                 continue
             waiting = self.blockers(item)
             if not waiting:
@@ -2451,7 +2525,9 @@ def command_log(args: argparse.Namespace) -> Mapping[str, Any]:
         except UnicodeDecodeError as error:
             raise UsageError(f"the event is not UTF-8: {error}") from None
     try:
-        event = json.loads(text)
+        event = loads(text)
+    except RepeatedKey as error:
+        raise UsageError(f"the event repeats the key `{error}`; keep one") from None
     except json.JSONDecodeError as error:
         raise UsageError(f"the event is not JSON: {error}") from None
     if not isinstance(event, dict):
@@ -2630,7 +2706,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         ):
             word, words = topic, 2  # `help <typo>` gets the same answer as `<typo>`
         if word == "help":
-            argv = argv[:index] + argv[index + 1 : index + 2] + ["--help"]
+            topics = [topic] if topic in COMMANDS else []
+            argv = argv[:index] + topics + ["--help"]
         elif word not in COMMANDS and help_asked(argv):
             argv = argv[:index] + argv[index + words :]
         elif word not in COMMANDS:

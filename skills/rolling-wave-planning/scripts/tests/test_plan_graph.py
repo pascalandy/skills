@@ -2277,7 +2277,7 @@ def test_close_needs_a_review_after_the_demo_and_the_verdicts(plan: Path) -> Non
         for c in criteria["exit_criteria"]
     ]
     close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
-    assert "after the demo and the last verdict" in refused(plan, close)
+    assert "after the demo, the last verdict and the last fix" in refused(plan, close)
     log(plan, {"type": "decision", "text": "W02 is implemented.", "why": "Demo seen"})
     log(plan, {**close, "decision": "D005"})
 
@@ -2285,3 +2285,186 @@ def test_close_needs_a_review_after_the_demo_and_the_verdicts(plan: Path) -> Non
 def test_decisions_view_names_who_decided(plan: Path) -> None:
     log(plan, {"type": "decision", "text": "Retry.", "why": "x", "by": "coordinator"})
     assert "- By: coordinator" in (plan / "views" / "decisions.md").read_text()
+
+
+def test_a_carry_never_releases_a_qa_wait(plan: Path) -> None:
+    after = {
+        "id": "E03-T01",
+        "title": "Release",
+        "waits_for": [{"id": "E02-QA1", "why": "qa"}],
+    }
+    add_epic(plan, "W02-sign-in.json", ready_epic("E03", after))
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {**REJECTED, "verdict": "accepted"})
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    assert "E03-T01" not in run(plan, "ready")[1]["ready"]
+
+
+def test_a_past_qa_shows_what_it_tested(plan: Path) -> None:
+    reject_qa1(plan)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix_and_reqa(plan)
+    code, card = run(plan, "show", "E02-QA1")
+    assert code == 0, card
+    assert [t["id"] for t in card["verifies"]] == ["E02-T01", "E02-T02"]
+
+
+def test_close_needs_a_review_after_the_last_fix(plan: Path) -> None:
+    human_done(plan)
+    for item in ("E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {**REJECTED, "verdict": "accepted-with-findings"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, {"type": "decision", "text": "Labels stay English.", "why": "x"})
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "should", "text": "Typo"}
+    )
+    fix = {"id": "E02-T04", "title": "Fix typo", "today": "x", "after": "y"}
+    fix |= {"acceptance": ["No typo."], "fixes": "F001"}
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(fix))
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#2"})
+    log(plan, {"type": "finding_closed", "finding": "F001", "evidence": "qa/r2.json"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())
+    exit_ = [
+        {"criterion": c, "met": True, "evidence": "x"}
+        for c in criteria["exit_criteria"]
+    ]
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "came before" in refused(plan, close)
+
+
+def test_a_repeated_key_is_refused(plan: Path) -> None:
+    path = plan / "waves" / "W02-sign-in.json"
+    path.write_text(
+        path.read_text().replace(
+            '"executor": "human"', '"executor": "human", "executor": "agent"', 1
+        )
+    )
+    assert "repeats the key `executor`" in errors_of(plan)
+    code, answer = run(
+        plan,
+        "log",
+        '{"type": "decision", "text": "x", "why": "x", "by": "coordinator", "by": "pm"}',
+    )
+    assert code == 2
+    assert "repeats the key `by`" in answer["errors"][0]
+
+
+def test_dropping_the_only_final_qa_is_refused(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "No QA.", "why": "x"})
+    drop = {"type": "drop", "task": "E02-QA1", "why": "x", "decision": "D004"}
+    assert "W02/E02: add a final QA task in this wave" in refused(plan, drop)
+
+
+def test_success_criteria_ids_are_unique(plan: Path) -> None:
+    edit_project(plan, lambda p: p["success_criteria"][1].update(id="SC1"))
+    assert "success criterion SC1 appears twice" in errors_of(plan)
+
+
+def test_close_waits_for_qa_to_close_a_fixed_finding(plan: Path) -> None:
+    reject_qa1(plan)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix_and_reqa(plan)
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#4"})
+    log(plan, {**REJECTED, "qa": "E02-QA2", "verdict": "accepted"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, {"type": "decision", "text": "W02 is implemented.", "why": "x"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())
+    exit_ = [
+        {"criterion": c, "met": True, "evidence": "x"}
+        for c in criteria["exit_criteria"]
+    ]
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "F001 has a merged fix; QA closes it" in refused(plan, close)
+
+
+def test_each_wave_part_checks_its_own_final_qa(plan: Path) -> None:
+    reject_qa1(plan)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix = {"id": "E02-T04", "title": "Fix 500", "today": "500", "after": "401"}
+    fix |= {"acceptance": ["A wrong password returns 401."], "fixes": "F001"}
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+    part: dict[str, Any] = {
+        "id": "E02",
+        "continued_from": "W02",
+        "tasks": [fix],
+        "qa": [reqa],
+    }
+    ready = {"status": "ready", "exit_criteria": ["QA accepts sign-in.", "No 500."]}
+    ready |= {"demo": {"none": "QA only."}, "epics": [part]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(ready))
+    close_w02_raw(plan)
+    append_raw(plan, {"type": "activate", "wave": "W03", "at": now()})
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#4"})
+    log(plan, {**REJECTED, "qa": "E02-QA2", "verdict": "accepted"})
+    log(plan, {"type": "finding_closed", "finding": "F001", "evidence": "qa/r2.json"})
+    log(plan, {"type": "discovery", "from": "E02-T04", "text": "Lockout"})
+    extra = {"id": "E02-T05", "title": "Lock out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["Five failures lock."], "from": "X001"}
+    again = {
+        "id": "E02-QA3",
+        "scenarios": [{"steps": "Fail five times", "expect": "Locked"}],
+    }
+
+    def add(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"].append(extra)
+        wave["epics"][0]["qa"].append(again)
+
+    edit_wave(plan, "W03-billing.json", add)
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_an_implemented_wave_stays_ready(plan: Path) -> None:
+    edit_wave(plan, "W01-walking-skeleton.json", lambda w: w.update(DROPPED))
+    assert "W01 is implemented; keep its status `ready`" in errors_of(plan)
+
+
+def test_help_with_a_double_dash(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "help", "--"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "examples:" in result.stdout
+
+
+def carry_out(plan: Path, item: str) -> None:
+    """Move a W02 task into the E02 part of W03, then log its carry."""
+    moved: dict[str, Any] = {}
+
+    def take(wave: dict[str, Any]) -> None:
+        epic = wave["epics"][0]
+        moved.update(next(t for t in epic["tasks"] if t["id"] == item))
+        epic["tasks"] = [t for t in epic["tasks"] if t["id"] != item]
+
+    edit_wave(plan, "W02-sign-in.json", take)
+    edit_wave(plan, "W03-billing.json", lambda w: w["epics"][0]["tasks"].append(moved))
+    log(plan, {"type": "carry", "task": item, "to": "W03"})
+
+
+def test_a_final_qa_with_nothing_to_test_is_not_ready(plan: Path) -> None:
+    human_done(plan)
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E02", "continued_from": "W02", "tasks": []}]),
+    )
+    carry_out(plan, "E02-T02")
+    carry_out(plan, "E02-T01")
+    assert "E02-QA1" not in run(plan, "ready")[1]["ready"]
