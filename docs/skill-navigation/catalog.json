@@ -827,6 +827,28 @@
       "description": "Use when the user wants a concise answer or asks to shorten an existing text."
     },
     {
+      "skill": "skills:cookbook",
+      "procedure": "",
+      "domains": [
+        "sdlc",
+        "agents"
+      ],
+      "facets": [
+        "planning",
+        "implementation",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "YAML procedure",
+        "procedure cookbook",
+        "runbook"
+      ],
+      "source": "skills/cookbook/SKILL.md",
+      "description": "Use only when explicitly invoked as `cookbook`. Document a procedure as YAML cookbooks with a schema and dry-run simulation."
+    },
+    {
       "skill": "skills:corey-mode",
       "procedure": "",
       "domains": [

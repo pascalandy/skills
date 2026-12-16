@@ -45,6 +45,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
+| [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
 | [`grill-for-unknowns`](../../skills/grill-for-unknowns/SKILL.md) | implementation risks, unknowns | Material unknown | Acceptance criterion |
 | [`grooming-mode`](../../skills/grooming-mode/SKILL.md) | grooming mode, backlog refinement, Definition of Ready, ready issue, planification, user approval, approbation | Backlog, groom:Epic, Milestone, Rank, Story, Sub-task, groom:Ready, Proposal approval | — |
@@ -93,6 +94,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, plan:Brief, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`coding-language`](../../skills/coding-language/SKILL.md) | language conventions, linting, programmation | — | — |
 | [`coding-standard`](../../skills/coding-standard/SKILL.md) | script design, coding conventions | — | — |
+| [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`diagnose`](../../skills/diagnose/SKILL.md) | debugging, repro parity, root cause, diagnostic | Verification run | Verification skill |
 | [`frontend-design`](../../skills/frontend-design/SKILL.md) | UI design, typography | — | — |
@@ -147,6 +149,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
 | [`code-review-mode/test-audit`](../../skills/code-review-mode/playbooks/test-audit.md) | test quality, audit des tests | — | — |
+| [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) | formal methods, model checking, formal verification setup | — | — |
 | [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill, Feature map | — |
@@ -247,6 +250,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`andy-mode/retro-global`](../../skills/andy-mode/playbooks/retro-global.md) | session retrospective, environment improvements | — | — |
 | [`arena`](../../skills/arena/SKILL.md) | competing solutions, parallel attempts, orchestration des agents | — | Worker |
 | [`automate-me`](../../skills/automate-me/SKILL.md) | personal mode, agent preferences, setup | — | — |
+| [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
 | [`create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) | formal methods, model checking, formal verification setup | — | — |

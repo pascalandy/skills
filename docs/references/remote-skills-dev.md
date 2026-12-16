@@ -66,6 +66,7 @@ A mode's routes run through that mode's SKILL.md.
 - `coding-language`: Use when writing, debugging, linting, or reviewing Bash, Python, TypeScript, JavaScript-with-types, or Starlette/ASGI code.
 - `coding-standard`: Use when designing, implementing, or reviewing a script or an agent-friendly CLI, including commands, flags, help text, output, errors, and safety behavior.
 - `commit`: Use when creating atomic git commits, staging logical changes, splitting commits, or formatting commit messages.
+- `cookbook`: Use only when explicitly invoked as `cookbook`. Document a procedure as YAML cookbooks with a schema and dry-run simulation.
 - `correct`: Use only when explicitly invoked as `correct`.
 - `council`: Use only when explicitly invoked as `council`.
 - `create-formal-verification-skill`: Use only when explicitly invoked as `create-formal-verification-skill`.

@@ -45,6 +45,7 @@ blast-radius = {domains=["sdlc"], facets=["architecture","review"], aliases=["im
 coding-eng-laws = {domains=["sdlc"], facets=["framing","architecture"], aliases=["engineering tradeoffs"]}
 coding-language = {domains=["sdlc"], facets=["implementation","review"], aliases=["language conventions","linting","programmation"]}
 coding-standard = {domains=["sdlc"], facets=["architecture","implementation","review"], aliases=["script design","coding conventions"]}
+cookbook = {domains=["sdlc","agents"], facets=["planning","implementation","verification"], aliases=["YAML procedure","procedure cookbook","runbook"]}
 correct = {domains=["sdlc","agents"], facets=["implementation","verification"], aliases=["prevent recurring mistakes","repository guardrails"]}
 create-formal-verification-skill = {domains=["sdlc","agents"], facets=["verification"], aliases=["formal methods","model checking","formal verification setup"]}
 create-verification-skill = {domains=["sdlc","agents"], facets=["verification"], defines=["Verification skill","Feature map"], aliases=["verification setup","feature map","verify an app"]}
