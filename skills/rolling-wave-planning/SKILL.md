@@ -56,11 +56,11 @@ The schemas in [references/](references/) define each JSON file: [project](refer
 
 - Write the plan text in the PM's language. Keep IDs, JSON keys, file names, commands and the `Want: … Not: …` form of `traps` in English
 - The wave file holds the plan only. Activation, progress, verdicts and decisions are events
-- Append to the journal only with `log`. Never edit or delete a journal line: a later event corrects an earlier one
+- Append to the journal only with `log`. Never edit or delete a journal line: a later event corrects an earlier one. `log` checks the rules of each transition when the event arrives. `check` reads the journal as history, so a later plan change never makes a past event invalid
 - A wave file stays `draft`, `ready` or `dropped`. The journal makes it `active` and then `implemented`
 - The views use English headings around the plan text
-- **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Log the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"`; later IDs continue from it. Number new epics after the archive's highest epic too. For the wave that runs now, log `activate`, then `done` for each task already merged Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
-- **Nachos** (brigade-mode) still runs 5.x plans: it reads GitHub issues and calls options that 6.0.0 removed. Run a 6.0.0 plan outside Nachos until it adopts this CLI
+- **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Log the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"`; later IDs continue from it. Number new epics after the archive's highest epic too. For the wave that runs now, log `activate`, then `done` for each task already merged. Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
+- **Nachos** (brigade-mode) cannot run any plan until it adopts this CLI: it calls `plan_graph.py --release` and `--ready`, which 6.0.0 removed, and it reads GitHub issues. Run a plan outside Nachos until then
 
 ## The script
 
@@ -95,8 +95,8 @@ Two tasks that change the same files are not dependent. `touches` is optional, a
 
 A wave is `agent_ready` only when it is active, the plan passes `check`, no PM question in its scope is open, and each of its human tasks is done. The scope of a wave is the project, the wave, its epics and its tasks.
 
-- The journal refuses to activate a wave while a PM question in its scope is open, and refuses agent work while the gate is closed
-
+- The journal refuses to activate a wave while a PM question in its scope is open. Human tasks do not hold activation: they are work of the wave
+- While the gate is closed, the journal refuses to start agent work. Work already started can still finish and get its verdict
 - A **PM question** is about what to build, why, priorities or an approval. Log it with `log '{"type":"question","scope":"E04","text":"…"}'`. A decision with `resolves` answers it
 - A question about how to implement belongs to the implementer. It decides, and says so in its PR. Never send such a question to the PM
 - A PM question logged after activation counts in `late_questions`: it is a defect of the plan. Name its cause in the wave review
@@ -139,7 +139,7 @@ Change a ready wave the same way. Log the decision, add a line to `changes`, and
 
 Log each fact as it happens: `start` and `done` (with the PR) for each task, `release` when an executor gives up a task, `stop` and `resume` around a blocked task, and `verdict` and `finding` for QA. An executor reports to the Coordinator. It never edits `plan/`.
 
-The journal refuses an event that breaks the order of work: agent work outside the active wave, a `start` before its blockers (except a stack on the same executor's open task), a `done` before its blockers are done, or a `drop` without a logged decision.
+`log` refuses an event that breaks the order of work: agent work outside the active wave, a `start` before its blockers (except a task stacked on the same executor's open task), a `done` before its blockers are done or while the task is stopped, a verdict before QA can test its tasks, or a `drop` of finished work or without a logged decision.
 
 When a task shows work that the plan did not include:
 
@@ -183,7 +183,7 @@ Do this when `status` says `next: review`.
 3. For each open discovery, compare it with the default branch: still needed, already fixed, or gone. Put the work in the next wave, in a new wave inserted before it (`W02B`), in a later wave, or drop a wave it makes invalid
 4. Write `learnings` in the wave file, including the cause of each late question and each `replan`. Adjust the limits of `project.json` from the PR sizes and rejections
 5. Plan or recheck the next wave, as [Plan a wave](#plan-a-wave) says
-6. **Checkpoint:** show the PM the demo record, the QA verdicts, open findings, unmet criteria and plan changes. After approval, log the decision, then `close` with one `exit` entry for each exit criterion and its evidence. The journal refuses `close` while a task, a QA task without a verdict or the demo stays open. Commit `plan: review WNN`
+6. **Checkpoint:** show the PM the demo record, the QA verdicts, open findings, unmet criteria and plan changes. After approval, log the PM's decision, then `close` with one `exit` entry for each exit criterion, with its exact text and evidence. `log` refuses `close` while a task, a QA task without a verdict or the demo stays open, or while a rejected QA task or a `blocker` or `should` finding has no planned re-QA or fix. Commit `plan: review WNN`
 
 ## Status report
 
@@ -213,7 +213,7 @@ Run `status`. Lead with the active wave and whether agents can start. Then list 
 - [ ] **RWP_33 Outcome:** if each task of an epic is done, its outcome is true
 - [ ] **RWP_34 PM questions:** each PM question found while planning was asked and answered before `ready`. No task text hides an open choice
 - [ ] **RWP_35 Acceptance:** each acceptance item is durable and observable. Temporary measures are in `verify`
-- [ ] **RWP_36 QA:** each scenario comes from the traces of its epic and is feasible on the QA machine. One scenario of each final QA goes through more than one task
+- [ ] **RWP_36 QA:** each scenario comes from the traces of its epic and is feasible on the QA machine. When the epic has several tasks, one scenario of its final QA goes through more than one
 - [ ] **RWP_37 Coverage:** the exit criteria of the waves cover each success criterion. Each `FR`/`NFR` that a ready epic traces has a scenario, or a decision logs its waiver
 - [ ] **RWP_38 Dependencies:** each `waits_for` is a real dependency, not a shared file. Each contract is in `defines` and `uses`
 

@@ -43,7 +43,8 @@
         "type": {"const": "question"}, "at": {"$ref": "#/$defs/at"},
         "id": {"type": "string", "pattern": "^Q[0-9]{3,}$"},
         "scope": {"$ref": "#/$defs/scope"},
-        "text": {"$ref": "#/$defs/text"}
+        "text": {"$ref": "#/$defs/text"},
+        "wave": {"$ref": "#/$defs/wave_id", "description": "Set by `log`: the active wave when the question touches it. It makes the question count as late for that wave"}
       }
     },
     "decision": {
