@@ -145,6 +145,10 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`takeover`](../../skills/takeover/SKILL.md) | inherit a branch, reprendre une PR | — | — |
 | [`tool-call-delegation`](../../skills/tool-call-delegation/SKILL.md) | delegate tools, offload context, délégation | Call batch | Worker |
 
+**Routes in `brigade-mode`**
+
+[`onigiri`](../../skills/brigade-mode/playbooks/onigiri/onigiri.md)
+
 ### Verification
 
 | Skill or route | Aliases | Defines | Uses |
