@@ -64,6 +64,8 @@ flowchart LR
   E02_T02["E02-T02"]
   E02_QA1["E02-QA1"]
   W02_DEMO["W02-DEMO"]
+  E01_T01["E01-T01 (W01)"]
+  E01_T01 --> E02_T01
   E02_T01 --> E02_T02
   E02_T01 --> E02_QA1
   E02_T02 --> E02_QA1

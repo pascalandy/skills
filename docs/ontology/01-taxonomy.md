@@ -22,7 +22,7 @@
 
 - Brief
   - Def: the message that starts a worker: a bounded task, input paths, permitted writes, the evidence to return and a completion criterion
-  - Is not: a wave-plan Brief, the full definition of one task; the brief of an implementer contains it
+  - Is not: a wave-plan Task card, the full definition of one task; the brief of an implementer contains it
   - Note: `poteto-mode`, `references/agent-runtime.md`, section Delegate
 - Call batch
   - Def: a group of related tool calls that one worker runs for one result
@@ -289,9 +289,9 @@
 ### Dependencies and verification
 
 - Blocker
-  - Def: a prerequisite task named in the dependent task’s blocked_by list
+  - Def: a prerequisite task that the dependent task waits for, through a contract it uses or its `waits_for` list
   - Is not: a reason to split a brigade batch or the severity of a QA finding
-  - Note: `rolling-wave-planning`, state machines
+  - Note: `rolling-wave-planning`, section Dependencies
 - Carry
   - Def: transfer of unfinished work to a later wave with its task and epic identity preserved
 - Closing candidate
@@ -302,7 +302,7 @@
 - Discovery
   - Def: work identified during execution or review that the plan did not include
 - Epic closure
-  - Def: the decision to close an epic issue once its work and required records reconcile across waves
+  - Def: the point at which an epic is done: each task done or dropped across waves, its current final QA passed or waived, and no `blocker` or `should` finding open
 - Epic hand-off
   - Def: the verified record connecting earlier work and deliveries to an epic’s closing conditions
 - Fast check
@@ -348,7 +348,7 @@
   - Note: `brigade-mode`, nachos route
 - Blocker
   - Def: a reason a card waits for another card
-  - Is not: a blocker in `rolling-wave-planning`, the task in `blocked_by` that must finish first
+  - Is not: a blocker in `rolling-wave-planning`, the task that must finish first
   - Note: `brigade-mode`, nachos route, which lists the four reasons that count
 - Card
   - Def: a unit of work within a batch
@@ -565,6 +565,6 @@
 - State invariant
   - Def: a property that must hold in every reachable state of the model within the stated bounds
   - Is not: a diagram showing one execution
-  - Note: `statechart` and `rolling-wave-planning`, state machines
+  - Note: `statechart`
 - Wireframe
   - Def: a low-fidelity sketch for evaluating content, layout or navigation

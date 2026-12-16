@@ -165,7 +165,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "after": {"$ref": "#/$defs/text_list", "description": "One line for each change that a user can see"},
+        "after": {"$ref": "#/$defs/text_list", "minItems": 1, "description": "One line for each change that a user can see"},
         "none": {"type": "string", "minLength": 1, "description": "Why the wave changed nothing that a user can see"}
       },
       "oneOf": [{"required": ["after"]}, {"required": ["none"]}]

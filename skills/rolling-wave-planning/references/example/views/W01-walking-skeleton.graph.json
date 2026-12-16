@@ -5,16 +5,19 @@
     {
       "id": "E01-T01",
       "kind": "task",
+      "wave": "W01",
       "title": "Add the CI baseline"
     },
     {
       "id": "E01-QA1",
       "kind": "qa",
+      "wave": "W01",
       "title": "QA: Each change runs the same checks"
     },
     {
       "id": "W01-DEMO",
       "kind": "demo",
+      "wave": "W01",
       "title": "Demo"
     }
   ],

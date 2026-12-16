@@ -363,7 +363,9 @@ def answer_failure(
 # <<< cli-block
 
 
+import difflib
 from datetime import datetime, timezone
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import jsonschema
@@ -371,18 +373,28 @@ import jsonschema
 SKILL = Path(__file__).resolve().parents[1]
 SCHEMAS = SKILL / "references"
 EXIT_CODES = exit_codes({1: "the plan breaks a rule; errors name each fix"})
+COMMANDS = ("check", "status", "ready", "show", "log", "render")
 EPILOG = """examples:
   plan_graph.py check
   plan_graph.py status --plan ~/projects/acme/plan
   plan_graph.py ready --by cook-2
   plan_graph.py show E04-T01
   plan_graph.py log '{"type":"done","task":"E04-T01","pr":"#57"}'
-  plan_graph.py render --check"""
+  plan_graph.py help render"""
 
 PASSING = {"accepted", "accepted-with-findings"}
 OPEN_FINDING = {"blocker", "should"}
-LINE_CITATION = re.compile(
-    r"(?<![/@\w])[\w./-]*\w\.(?!(?:com|org|net|io|dev|ca|local)\b)[A-Za-z][A-Za-z0-9]{0,5}:\d+\b"
+SOURCE_EXT = (
+    "rs|py|pyi|ts|tsx|js|jsx|mjs|cjs|go|rb|java|kt|kts|swift|c|h|cc|cpp|hpp|cs|php|"
+    "md|toml|yaml|yml|json|jsonl|sh|bash|zsh|fish|sql|css|scss|html|vue|svelte|ex|"
+    "exs|zig|lua|dart|scala|tf|nix|just|qml|tla"
+)
+URL = re.compile(r"\b[a-z][a-z0-9+.-]*://\S+", re.IGNORECASE)
+CITATION = re.compile(
+    r"(?:[\w.-]+/)+[\w-]+\.[A-Za-z]\w*:\d+"
+    rf"|\b[\w-]+\.(?:{SOURCE_EXT}):\d+\b"
+    r"|\b(?:Makefile|Dockerfile|Containerfile|Justfile|justfile|Rakefile|Gemfile):\d+\b"
+    r"|[\w./-]+#L\d+"
 )
 ID_PATTERNS = {
     "question": ("Q", 3),
@@ -390,20 +402,25 @@ ID_PATTERNS = {
     "discovery": ("X", 3),
     "finding": ("F", 3),
 }
+DELIVERY = {"verifies", "demo"}
+LOGGER = logging.getLogger(__name__)
 
 
-def load_schema(name: str) -> jsonschema.Draft202012Validator:
-    schema = json.loads((SCHEMAS / f"{name}.schema.json").read_text(encoding="utf-8"))
+def load_schema(name: str) -> dict[str, Any]:
+    return json.loads((SCHEMAS / f"{name}.schema.json").read_text(encoding="utf-8"))
+
+
+def validator(schema: Mapping[str, Any]) -> jsonschema.Draft202012Validator:
     return jsonschema.Draft202012Validator(
         schema, format_checker=jsonschema.Draft202012Validator.FORMAT_CHECKER
     )
 
 
 def schema_errors(
-    validator: jsonschema.Draft202012Validator, data: Any, where: str
+    check: jsonschema.Draft202012Validator, data: Any, where: str
 ) -> list[str]:
     found: list[str] = []
-    for error in sorted(validator.iter_errors(data), key=lambda e: list(e.path)):
+    for error in sorted(check.iter_errors(data), key=lambda e: list(e.path)):
         path = "/".join(str(part) for part in error.path)
         found.append(f"{where}{'/' + path if path else ''}: {error.message}")
     return found
@@ -414,8 +431,43 @@ def read_json(path: Path) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise ScriptError(f"{path} is missing; create it from references/") from None
+    except OSError as error:
+        raise ScriptError(f"{path} is unreadable: {error.strerror}") from None
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ScriptError(f"{path} is not valid JSON: {error}") from None
+
+
+def instant(text: str) -> datetime | None:
+    """An RFC 3339 time with its offset, or None."""
+    if not re.fullmatch(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)", text
+    ):
+        return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def overlap(first: str, second: str) -> bool:
+    """Whether two `touches` entries can name the same file."""
+
+    def folder(path: str) -> str | None:
+        return path[:-3] if path.endswith("/**") else None
+
+    one, two = folder(first), folder(second)
+    if one is not None and two is not None:
+        return one == two or one.startswith(two + "/") or two.startswith(one + "/")
+    if one is not None:
+        return second == one or second.startswith(one + "/")
+    if two is not None:
+        return first == two or first.startswith(two + "/")
+    return first == second or fnmatchcase(first, second) or fnmatchcase(second, first)
+
+
+def citation(text: str) -> str | None:
+    match = CITATION.search(URL.sub(" ", text))
+    return match.group(0) if match else None
 
 
 class Plan:
@@ -427,19 +479,19 @@ class Plan:
         if not root.is_dir():
             raise ScriptError(f"{root} is not a plan folder; pass --plan <folder>")
         self.errors: list[str] = []
-        self.warnings: list[str] = []
+        self.overlaps: list[str] = []
         self.project: dict[str, Any] = read_json(root / "project.json")
         self.errors += schema_errors(
-            load_schema("project"), self.project, "project.json"
+            validator(load_schema("project")), self.project, "project.json"
         )
         self.waves: dict[str, dict[str, Any]] = {}
         self.files: dict[str, Path] = {}
-        wave_schema = load_schema("wave")
+        wave_check = validator(load_schema("wave"))
         for path in sorted((root / "waves").glob("*.json")):
             if path.name.endswith(".graph.json"):
                 continue
             data = read_json(path)
-            self.errors += schema_errors(wave_schema, data, f"waves/{path.name}")
+            self.errors += schema_errors(wave_check, data, f"waves/{path.name}")
             wave_id = data.get("id") if isinstance(data, dict) else None
             if not isinstance(wave_id, str):
                 continue
@@ -452,42 +504,77 @@ class Plan:
             self.waves[wave_id] = data
             self.files[wave_id] = path
         self.events: list[dict[str, Any]] = []
-        journal = root / "events.jsonl"
-        lines = (
-            journal.read_text(encoding="utf-8").splitlines() if journal.exists() else []
-        )
-        lines += [json.dumps(event) for event in extra]
-        event_schema = load_schema("event")
-        for number, line in enumerate(lines, 1):
-            if not line.strip():
-                continue
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError as error:
-                self.errors.append(f"events.jsonl:{number}: not JSON ({error})")
-                continue
-            if schema_errors(event_schema, event, ""):
-                kind = event.get("type") if isinstance(event, dict) else None
-                self.errors.append(
-                    f"events.jsonl:{number}: not a valid `{kind}` event; "
-                    "see references/event.schema.json"
-                )
-                continue
-            event["_line"] = number
-            self.events.append(event)
+        self.replayed = False
+        self.read_journal(extra)
         if self.errors:
             return
         self.index()
         if self.errors:
             return
         self.replay()
+        self.replayed = True
         self.check_plan()
+
+    def read_journal(self, extra: Sequence[Mapping[str, Any]]) -> None:
+        journal = self.root / "events.jsonl"
+        try:
+            raw = journal.read_bytes().decode("utf-8") if journal.exists() else ""
+        except OSError as error:
+            raise ScriptError(f"{journal} is unreadable: {error.strerror}") from None
+        except UnicodeDecodeError as error:
+            raise ScriptError(f"{journal} is not UTF-8: {error}") from None
+        # Split on LF only: JSON text may hold U+2028, which splitlines() breaks on
+        lines = raw.split("\n")
+        if lines[-1] == "":
+            lines.pop()
+        lines += [json.dumps(event, ensure_ascii=False) for event in extra]
+        schema = load_schema("event")
+        kinds = {
+            name: validator(
+                {
+                    "$schema": schema["$schema"],
+                    "$defs": schema["$defs"],
+                    "$ref": f"#/$defs/{name}",
+                }
+            )
+            for name in (ref["$ref"].rsplit("/", 1)[1] for ref in schema["oneOf"])
+        }
+        for number, line in enumerate(lines, 1):
+            where = f"events.jsonl:{number}"
+            if not line.strip():
+                self.errors.append(f"{where}: empty line; remove it")
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError as error:
+                self.errors.append(f"{where}: not JSON ({error})")
+                continue
+            kind = event.get("type") if isinstance(event, dict) else None
+            if kind not in kinds:
+                self.errors.append(
+                    f"{where}: unknown event type {kind!r}; use one of {', '.join(kinds)}"
+                )
+                continue
+            found = schema_errors(kinds[kind], event, where)
+            if found:
+                self.errors += found
+                continue
+            if instant(event["at"]) is None:
+                self.errors.append(
+                    f"{where}: `at` is {event['at']!r}; use RFC 3339, such as 2026-12-15T14:00:00Z"
+                )
+                continue
+            event["_line"] = number
+            self.events.append(event)
 
     # ---- plan structure ------------------------------------------------
 
     @property
     def queue(self) -> list[str]:
         return list(self.project.get("waves", []))
+
+    def position(self, wave_id: str) -> int:
+        return self.queue.index(wave_id)
 
     def index(self) -> None:
         """Map each ID to its wave, epic and object, in queue order."""
@@ -512,10 +599,11 @@ class Plan:
             for epic in self.waves[wave_id].get("epics", []):
                 epic_id = epic["id"]
                 parts = self.epic_parts.setdefault(epic_id, [])
-                if parts and "continued_from" not in epic:
+                earlier = [part[0] for part in parts]
+                if parts and epic.get("continued_from") not in earlier:
                     self.errors.append(
-                        f"{wave_id}/{epic_id}: the epic started in {parts[0][0]}; add "
-                        f'"continued_from": "{parts[0][0]}"'
+                        f"{wave_id}/{epic_id}: the epic started in {earlier[0]}; set "
+                        f'"continued_from" to {earlier[0]}'
                     )
                 if not parts:
                     if "continued_from" in epic:
@@ -541,10 +629,13 @@ class Plan:
         self.wave_of[item_id] = wave_id
         self.epic_of[item_id] = epic_id
 
-    def epic_tasks(self, epic_id: str) -> list[str]:
+    def epic_tasks(self, epic_id: str, until: str | None = None) -> list[str]:
+        """The tasks of an epic in every wave, or up to wave `until`."""
+        limit = len(self.queue) if until is None else self.position(until)
         return [
             task["id"]
-            for _, epic in self.epic_parts.get(epic_id, [])
+            for wave_id, epic in self.epic_parts.get(epic_id, [])
+            if self.position(wave_id) <= limit
             for task in epic.get("tasks", [])
         ]
 
@@ -574,8 +665,19 @@ class Plan:
     def verified(self, qa_id: str) -> list[str]:
         qa = self.qa[qa_id]
         if qa.get("final", True):
-            return self.epic_tasks(self.epic_of[qa_id])
+            return self.epic_tasks(self.epic_of[qa_id], until=self.wave_of[qa_id])
         return list(qa.get("verifies", []))
+
+    def current_qa(self, qa_id: str) -> str:
+        """The QA task that replaces `qa_id`, through every re-QA."""
+        replaced = {
+            qa["replaces"]: other for other, qa in self.qa.items() if "replaces" in qa
+        }
+        seen = {qa_id}
+        while qa_id in replaced and replaced[qa_id] not in seen:
+            qa_id = replaced[qa_id]
+            seen.add(qa_id)
+        return qa_id
 
     def demo_id(self, wave_id: str) -> str:
         return f"{wave_id}-DEMO"
@@ -585,9 +687,14 @@ class Plan:
             return "task"
         if item_id in self.qa:
             return "qa"
-        if item_id.endswith("-DEMO"):
+        if item_id.endswith("-DEMO") and item_id[:-5] in self.waves:
             return "demo"
         return "unknown"
+
+    def wave_of_item(self, item_id: str) -> str | None:
+        if item_id.endswith("-DEMO"):
+            return item_id[:-5] if item_id[:-5] in self.waves else None
+        return self.wave_of.get(item_id)
 
     def edges(self) -> list[dict[str, str]]:
         """Every dependency, derived from contracts, waits_for, QA and the demo."""
@@ -648,64 +755,56 @@ class Plan:
                 self.errors.append(
                     f"contract {contract}: defined by {', '.join(owners)}; one task defines a contract"
                 )
-        position = {wave_id: index for index, wave_id in enumerate(self.queue)}
         for task_id, task in self.tasks.items():
+            here = self.position(self.wave_of[task_id])
             for contract in task.get("uses", []):
                 owner = definers.get(contract, [None])[0]
                 if owner is None:
                     self.errors.append(
                         f"{task_id}: no task defines contract {contract}; add it to `defines` of the task that makes it"
                     )
-                elif position[self.wave_of[owner]] > position[self.wave_of[task_id]]:
+                elif self.position(self.wave_of[owner]) > here:
                     self.errors.append(
                         f"{task_id}: uses {contract} from {owner} in a later wave; move one of them"
                     )
             for wait in task.get("waits_for", []):
-                target = wait["id"]
-                if target == task_id:
-                    self.errors.append(
-                        f"{task_id}: waits for itself; remove that entry"
-                    )
-                elif target in self.epic_parts:
-                    if target == self.epic_of[task_id]:
-                        self.errors.append(
-                            f"{task_id}: waits for its own epic; name the tasks instead"
-                        )
-                    elif wait["why"] != "result":
-                        self.errors.append(
-                            f"{task_id}: waiting for epic {target} takes why `result`"
-                        )
-                elif self.kind(target) == "unknown":
-                    self.errors.append(f"{task_id}: waits for unknown {target}")
-                elif wait["why"] == "qa" and target not in self.qa:
-                    self.errors.append(
-                        f"{task_id}: why `qa` needs a QA task, not {target}"
-                    )
-                elif (
-                    wait["why"] == "human"
-                    and self.tasks.get(target, {}).get("executor") != "human"
-                ):
-                    self.errors.append(
-                        f"{task_id}: why `human` needs a human task, not {target}"
-                    )
-                elif target in self.qa and wait["why"] != "qa":
-                    self.errors.append(
-                        f"{task_id}: a QA task in waits_for takes why `qa`"
-                    )
+                self.check_wait(task_id, wait, here)
         for qa_id, qa in self.qa.items():
             epic_id = self.epic_of[qa_id]
-            if qa.get("final", True) and "verifies" in qa:
+            final = qa.get("final", True)
+            if final and "verifies" in qa:
                 self.errors.append(
                     f"{qa_id}: a final QA verifies every task of its epic; remove `verifies`"
+                )
+            if not final and not qa.get("verifies"):
+                self.errors.append(
+                    f"{qa_id}: an intermediate QA names the tasks it `verifies`"
                 )
             for task_id in qa.get("verifies", []):
                 if self.epic_of.get(task_id) != epic_id or task_id not in self.tasks:
                     self.errors.append(
                         f"{qa_id}: verifies {task_id}, which is not a task of {epic_id}"
                     )
-            if "replaces" in qa and self.epic_of.get(qa["replaces"]) != epic_id:
+            if "replaces" in qa:
+                old = self.qa.get(qa["replaces"])
+                if old is None or self.epic_of[qa["replaces"]] != epic_id:
+                    self.errors.append(
+                        f"{qa_id}: replaces {qa['replaces']}, which is not a QA task of {epic_id}"
+                    )
+                elif old.get("final", True) != final:
+                    self.errors.append(
+                        f"{qa_id}: a re-QA keeps the `final` value of {qa['replaces']}"
+                    )
+                elif self.state.get(qa["replaces"]) != "rejected":
+                    self.errors.append(
+                        f"{qa_id}: replaces {qa['replaces']}, which has no `rejected` verdict"
+                    )
+        for edge in self.edges():
+            if edge["why"] in DELIVERY or self.finished(edge["to"]):
+                continue
+            if self.state.get(edge["from"]) == "dropped":
                 self.errors.append(
-                    f"{qa_id}: replaces {qa['replaces']}, which is not a QA task of {epic_id}"
+                    f"{edge['to']} waits for dropped {edge['from']} ({edge['why']}); change the plan"
                 )
         self.check_cycles()
         ready_open = [
@@ -721,33 +820,87 @@ class Plan:
                 f"{', '.join(waiting)} are ready and not active; keep one ready wave after the "
                 "active one and return the others to draft"
             )
+        for wave_id, wave in self.waves.items():
+            named = [change["decision"] for change in wave.get("changes", [])]
+            named += [wave["dropped"]["decision"]] if "dropped" in wave else []
+            for decision in named:
+                if decision not in self.decisions:
+                    self.errors.append(
+                        f"{wave_id}: names {decision}, which the journal lacks"
+                    )
+
+    def check_wait(self, task_id: str, wait: Mapping[str, str], here: int) -> None:
+        target = wait["id"]
+        if target == task_id:
+            self.errors.append(f"{task_id}: waits for itself; remove that entry")
+            return
+        if target in self.epic_parts:
+            if target == self.epic_of[task_id]:
+                self.errors.append(
+                    f"{task_id}: waits for its own epic; name the tasks instead"
+                )
+            elif wait["why"] != "result":
+                self.errors.append(
+                    f"{task_id}: waiting for epic {target} takes why `result`"
+                )
+            elif any(self.position(w) > here for w, _ in self.epic_parts[target]):
+                self.errors.append(
+                    f"{task_id}: waits for {target}, which continues in a later wave"
+                )
+            return
+        if self.kind(target) == "unknown":
+            self.errors.append(f"{task_id}: waits for unknown {target}")
+        elif self.position(self.wave_of[target]) > here:
+            self.errors.append(
+                f"{task_id}: waits for {target} of a later wave; move one of them"
+            )
+        elif wait["why"] == "qa" and target not in self.qa:
+            self.errors.append(f"{task_id}: why `qa` needs a QA task, not {target}")
+        elif (
+            wait["why"] == "human"
+            and self.tasks.get(target, {}).get("executor") != "human"
+        ):
+            self.errors.append(
+                f"{task_id}: why `human` needs a human task, not {target}"
+            )
+        elif target in self.qa and wait["why"] != "qa":
+            self.errors.append(f"{task_id}: a QA task in waits_for takes why `qa`")
 
     def check_ready_wave(self, wave_id: str, limits: Mapping[str, int]) -> None:
         wave = self.waves[wave_id]
-        tasks = self.wave_tasks(wave_id)
+        tasks = [t for t in self.wave_tasks(wave_id) if self.state.get(t) != "dropped"]
         if len(tasks) > limits["wave_tasks"]:
             self.errors.append(
                 f"{wave_id}: {len(tasks)} tasks; split the wave (limit {limits['wave_tasks']})"
             )
+        self.check_text(
+            wave_id, " ".join([wave["goal"], *wave.get("exit_criteria", [])])
+        )
         for epic in wave["epics"]:
-            count = len(epic.get("tasks", []))
+            count = sum(1 for t in epic.get("tasks", []) if t["id"] in tasks)
             if count > limits["epic_tasks"]:
                 self.errors.append(
                     f"{wave_id}/{epic['id']}: {count} tasks; split the epic (limit {limits['epic_tasks']})"
                 )
-            if self.final_qa(epic["id"]) is None:
-                self.errors.append(f"{epic['id']}: add a final QA task")
-            for text in (epic.get("outcome", ""), epic.get("problem", "")):
-                self.check_text(epic["id"], text)
+            if epic.get("tasks") and not any(
+                qa.get("final", True) for qa in epic.get("qa", [])
+            ):
+                self.errors.append(
+                    f"{wave_id}/{epic['id']}: add a final QA task in this wave"
+                )
+            self.check_text(
+                epic["id"], f"{epic.get('outcome', '')} {epic.get('problem', '')}"
+            )
             for qa in epic.get("qa", []):
                 if len(qa.get("scenarios", [])) > limits["qa_scenarios"]:
                     self.errors.append(
                         f"{qa['id']}: more than {limits['qa_scenarios']} scenarios; split the QA task"
                     )
-                for scenario in qa.get("scenarios", []):
-                    self.check_text(
-                        qa["id"], scenario["steps"] + " " + scenario["expect"]
-                    )
+                texts = [qa.get("context", "")]
+                texts += [
+                    f"{s['steps']} {s['expect']}" for s in qa.get("scenarios", [])
+                ]
+                self.check_text(qa["id"], " ".join(texts))
         for task_id in tasks:
             task = self.tasks[task_id]
             if len(task.get("acceptance", [])) > limits["task_acceptance"]:
@@ -760,13 +913,24 @@ class Plan:
                     f"{task_id}: {len(words.split())} words; say what to build, not how (limit {limits['task_words']})"
                 )
             self.check_text(task_id, words)
+            if task.get("executor") == "human":
+                inside = [
+                    b["id"]
+                    for b in self.blockers(task_id)
+                    if self.wave_of_item(b["id"]) == wave_id
+                ]
+                if inside:
+                    self.errors.append(
+                        f"{task_id}: a human task holds the gate of {wave_id}, so it cannot wait "
+                        f"for {', '.join(inside)}; move it to the next wave"
+                    )
         self.check_touches(tasks)
 
     def check_text(self, item_id: str, text: str) -> None:
-        match = LINE_CITATION.search(text)
-        if match:
+        found = citation(text)
+        if found:
             self.errors.append(
-                f"{item_id}: cites `{match.group(0)}`; describe the behavior, the agent finds the code"
+                f"{item_id}: cites `{found}`; describe the behavior, the agent finds the code"
             )
 
     def check_touches(self, tasks: list[str]) -> None:
@@ -775,12 +939,15 @@ class Plan:
             for second in tasks[index + 1 :]:
                 if second in reach[first] or first in reach[second]:
                     continue
-                common = set(self.tasks[first].get("touches", [])) & set(
-                    self.tasks[second].get("touches", [])
-                )
+                common = [
+                    f"{a} and {b}" if a != b else a
+                    for a in self.tasks[first].get("touches", [])
+                    for b in self.tasks[second].get("touches", [])
+                    if overlap(a, b)
+                ]
                 if common:
-                    self.warnings.append(
-                        f"{first} and {second} can run together and both touch {min(common)}; "
+                    self.overlaps.append(
+                        f"{first} and {second} can run together and both touch {common[0]}; "
                         "one executor can stack them"
                     )
 
@@ -832,7 +999,6 @@ class Plan:
         self.state: dict[str, str] = {}
         self.holder: dict[str, str] = {}
         self.stopped: dict[str, str] = {}
-        self.verdicts: dict[str, list[dict[str, Any]]] = {}
         self.findings: dict[str, dict[str, Any]] = {}
         self.closed_findings: set[str] = set()
         self.questions: dict[str, dict[str, Any]] = {}
@@ -841,21 +1007,31 @@ class Plan:
         self.resolved: set[str] = set()
         self.waived: set[str] = set()
         self.active: str | None = None
-        self.activated_at: dict[str, str] = {}
+        self.activated: dict[str, int] = {}
         self.closed: dict[str, dict[str, Any]] = {}
+        self.closed_index: dict[str, int] = {}
         self.carried: dict[str, str] = {}
-        previous = ""
-        for event in self.events:
+        self.rejections: dict[str, int] = {}
+        self.journal_index = 0
+        previous: datetime | None = None
+        for number, event in enumerate(self.events):
+            self.journal_index = number
             where = f"events.jsonl:{event['_line']}"
-            if event["at"] < previous:
+            moment = instant(event["at"])
+            if previous is not None and moment is not None and moment < previous:
                 self.errors.append(
                     f"{where}: `at` goes back in time; append events in order"
                 )
-            previous = event["at"]
+            previous = moment
             handler = getattr(self, f"on_{event['type']}")
             problem = handler(event)
             if problem:
                 self.errors.append(f"{where}: {problem}")
+        for item, wave_id in self.carried.items():
+            if self.wave_of[item] != wave_id:
+                self.errors.append(
+                    f"{item}: its last carry went to {wave_id}; move it into that wave file"
+                )
         for discovery_id in self.discoveries:
             if any(task.get("from") == discovery_id for task in self.tasks.values()):
                 self.resolved.add(discovery_id)
@@ -866,22 +1042,35 @@ class Plan:
                         f"{task_id}: `{key}` names {task[key]}, which the journal lacks"
                     )
 
-    def known(self, item_id: str) -> bool:
-        return self.kind(item_id) != "unknown" and (
-            not item_id.endswith("-DEMO") or item_id[:-5] in self.waves
+    def known_scope(self, scope: str) -> bool:
+        return (
+            scope == "project"
+            or scope in self.waves
+            or scope in self.epic_parts
+            or scope in self.tasks
+            or scope in self.qa
         )
 
     def on_question(self, event: dict[str, Any]) -> str | None:
         if event["id"] in self.questions:
             return f"{event['id']} is used; take the next ID"
+        if not self.known_scope(event["scope"]):
+            return f"unknown scope {event['scope']}; use project, a wave, an epic or a task"
+        event["_index"] = self.journal_index
         self.questions[event["id"]] = event
         return None
 
     def on_decision(self, event: dict[str, Any]) -> str | None:
         if event["id"] in self.decisions:
             return f"{event['id']} is used; take the next ID"
+        if "scope" in event and not self.known_scope(event["scope"]):
+            return f"unknown scope {event['scope']}"
         self.decisions[event["id"]] = event
+        if event.get("scope") in self.epic_parts:
+            self.rejections[event["scope"]] = 0
         for item in event.get("resolves", []):
+            if item in self.questions and event.get("by", "pm") != "pm":
+                return f"{event['id']}: only the PM answers {item}"
             if item in self.questions or item in self.discoveries:
                 self.resolved.add(item)
             elif item in self.stopped:
@@ -900,68 +1089,140 @@ class Plan:
         wave_id = event["wave"]
         if wave_id not in self.waves:
             return f"unknown wave {wave_id}"
+        if wave_id in self.closed:
+            return f"{wave_id} is implemented; it never starts again"
         if self.waves[wave_id]["status"] != "ready":
             return f"{wave_id} is {self.waves[wave_id]['status']}; only a ready wave starts"
         if self.active is not None:
             return f"{self.active} is active; close it before activating {wave_id}"
-        for earlier in self.queue[: self.queue.index(wave_id)]:
+        for earlier in self.queue[: self.position(wave_id)]:
             if (
                 earlier not in self.closed
                 and self.waves[earlier]["status"] != "dropped"
             ):
                 return f"{earlier} comes first in the queue; plan, run or drop it first"
+        open_questions = [q["id"] for q in self.open_questions(wave_id)]
+        if open_questions:
+            return f"{wave_id} has open PM questions {', '.join(open_questions)}; answer them first"
         self.active = wave_id
-        self.activated_at[wave_id] = event["at"]
+        self.activated[wave_id] = self.journal_index
         return None
 
     def on_close(self, event: dict[str, Any]) -> str | None:
-        if event["wave"] != self.active:
-            return f"{event['wave']} is not the active wave"
+        wave_id = event["wave"]
+        if wave_id != self.active:
+            return f"{wave_id} is not the active wave"
         if event["decision"] not in self.decisions:
             return f"log {event['decision']} before closing the wave"
-        self.closed[event["wave"]] = event
+        wave = self.waves[wave_id]
+        unfinished = [t for t in self.wave_tasks(wave_id) if not self.finished(t)]
+        unfinished += [
+            q
+            for q in self.wave_qa(wave_id)
+            if not self.finished(q)
+            and q not in self.waived
+            and q not in self.verdict_of
+        ]
+        if "demo" in wave and not self.finished(self.demo_id(wave_id)):
+            unfinished.append(self.demo_id(wave_id))
+        if unfinished:
+            return f"{', '.join(unfinished)} of {wave_id} are open; finish, drop or carry them first"
+        criteria = wave.get("exit_criteria", [])
+        if len(event.get("exit", [])) != len(criteria):
+            return (
+                f"give one `exit` entry for each of the {len(criteria)} exit criteria"
+            )
+        self.closed[wave_id] = event
+        self.closed_index[wave_id] = self.journal_index
         self.active = None
         return None
 
+    @property
+    def verdict_of(self) -> set[str]:
+        return {
+            qa_id
+            for qa_id in self.qa
+            if self.state.get(qa_id) in PASSING | {"rejected"}
+        }
+
+    def work_problem(self, item: str, by: str | None) -> str | None:
+        """Why `item` cannot start or finish now, or None."""
+        wave_id = self.wave_of_item(item)
+        human = self.tasks.get(item, {}).get("executor") == "human"
+        if wave_id != self.active and not human:
+            return f"{wave_id} is not the active wave"
+        if not human and wave_id is not None:
+            gate = self.gate_items(wave_id)
+            if gate:
+                return f"{wave_id} waits for {', '.join(gate)}"
+        return None
+
     def on_start(self, event: dict[str, Any]) -> str | None:
-        task = event["task"]
-        if not self.known(task):
-            return f"unknown {task}"
-        if task in self.holder and self.holder[task] != event["by"]:
-            return f"{self.holder[task]} holds {task}; one executor at a time"
-        if self.state.get(task) in {"done", "dropped"}:
-            return f"{task} is {self.state[task]}"
-        self.holder[task] = event["by"]
-        self.state[task] = "started"
+        item, by = event["task"], event["by"]
+        if self.kind(item) == "unknown":
+            return f"unknown {item}"
+        if item in self.holder and self.holder[item] != by:
+            return f"{self.holder[item]} holds {item}; one executor at a time"
+        if self.finished(item) or item in self.verdict_of:
+            return f"{item} is finished"
+        problem = self.work_problem(item, by)
+        if problem:
+            return problem
+        waiting = self.blockers(item)
+        if item in self.qa and self.qa[item].get("final", True):
+            waiting = [b for b in waiting if b["state"] != "started"]
+        stacked = [
+            b
+            for b in waiting
+            if b["id"] in self.tasks
+            and b["state"] == "started"
+            and self.holder.get(b["id"]) == by
+        ]
+        if len(stacked) != len(waiting):
+            names = ", ".join(b["id"] for b in waiting if b not in stacked)
+            return f"{item} waits for {names}"
+        self.holder[item] = by
+        self.state[item] = "started"
         return None
 
     def on_release(self, event: dict[str, Any]) -> str | None:
-        task = event["task"]
-        if task not in self.holder:
-            return f"nobody holds {task}"
-        del self.holder[task]
-        self.state[task] = "todo"
+        item = event["task"]
+        if item not in self.holder:
+            return f"nobody holds {item}"
+        del self.holder[item]
+        self.state[item] = "todo"
         return None
 
     def on_done(self, event: dict[str, Any]) -> str | None:
-        task = event["task"]
-        if not self.known(task):
-            return f"unknown {task}"
-        self.state[task] = "done"
-        self.holder.pop(task, None)
-        self.stopped.pop(task, None)
+        item = event["task"]
+        if self.kind(item) == "unknown":
+            return f"unknown {item}"
+        if self.finished(item):
+            return f"{item} is already {self.state[item]}"
+        problem = self.work_problem(item, None)
+        if problem:
+            return problem
+        waiting = self.blockers(item)
+        if waiting:
+            return f"{item} merges after {', '.join(b['id'] for b in waiting)}"
+        self.state[item] = "done"
+        self.holder.pop(item, None)
+        self.stopped.pop(item, None)
         return None
 
     def on_drop(self, event: dict[str, Any]) -> str | None:
-        if not self.known(event["task"]):
-            return f"unknown {event['task']}"
-        self.state[event["task"]] = "dropped"
-        self.holder.pop(event["task"], None)
-        self.stopped.pop(event["task"], None)
+        item = event["task"]
+        if self.kind(item) == "unknown":
+            return f"unknown {item}"
+        if event["decision"] not in self.decisions:
+            return f"log {event['decision']} before dropping {item}"
+        self.state[item] = "dropped"
+        self.holder.pop(item, None)
+        self.stopped.pop(item, None)
         return None
 
     def on_stop(self, event: dict[str, Any]) -> str | None:
-        if not self.known(event["task"]):
+        if self.kind(event["task"]) == "unknown":
             return f"unknown {event['task']}"
         self.stopped[event["task"]] = event["kind"]
         return None
@@ -969,23 +1230,39 @@ class Plan:
     def on_resume(self, event: dict[str, Any]) -> str | None:
         if event["task"] not in self.stopped:
             return f"{event['task']} is not stopped"
+        if "decision" in event and event["decision"] not in self.decisions:
+            return f"log {event['decision']} before resuming"
         del self.stopped[event["task"]]
         return None
 
     def on_discovery(self, event: dict[str, Any]) -> str | None:
         if event["id"] in self.discoveries:
             return f"{event['id']} is used; take the next ID"
-        if not self.known(event["from"]):
+        if self.kind(event["from"]) == "unknown":
             return f"unknown {event['from']}"
         self.discoveries[event["id"]] = event
         return None
 
     def on_verdict(self, event: dict[str, Any]) -> str | None:
-        if event["qa"] not in self.qa:
-            return f"unknown {event['qa']}"
-        self.verdicts.setdefault(event["qa"], []).append(event)
-        self.state[event["qa"]] = event["verdict"]
-        self.holder.pop(event["qa"], None)
+        qa_id = event["qa"]
+        if qa_id not in self.qa:
+            return f"unknown {qa_id}"
+        if self.finished(qa_id) or qa_id in self.waived:
+            return f"{qa_id} is dropped or waived"
+        if qa_id in self.verdict_of:
+            return f"{qa_id} has its verdict; add a re-QA task for a new test"
+        untested = [
+            t
+            for t in self.verified(qa_id)
+            if self.state.get(t) not in {"started", "done", "dropped"}
+        ]
+        if untested:
+            return f"{qa_id} tests {', '.join(untested)}, which nobody started"
+        self.state[qa_id] = event["verdict"]
+        self.holder.pop(qa_id, None)
+        epic_id = self.epic_of[qa_id]
+        streak = self.rejections.get(epic_id, 0)
+        self.rejections[epic_id] = streak + 1 if event["verdict"] == "rejected" else 0
         return None
 
     def on_finding(self, event: dict[str, Any]) -> str | None:
@@ -1003,12 +1280,16 @@ class Plan:
         return None
 
     def on_carry(self, event: dict[str, Any]) -> str | None:
-        task = event["task"]
-        if not self.known(task):
-            return f"unknown {task}"
-        if self.wave_of.get(task) != event["to"]:
-            return f"move {task} into the file of {event['to']} with the carry"
-        self.carried[task] = event["to"]
+        item = event["task"]
+        if self.kind(item) not in {"task", "qa"}:
+            return f"carry a task or a QA task, not {item}; never carry the demo"
+        if self.finished(item) or item in self.verdict_of:
+            return f"{item} is finished; carry only open work"
+        if self.active is None or event["to"] not in self.waves:
+            return "carry open work out of the active wave, at its review"
+        if self.position(event["to"]) <= self.position(self.active):
+            return f"carry {item} to a wave after {self.active}"
+        self.carried[item] = event["to"]
         return None
 
     # ---- derived state ---------------------------------------------------
@@ -1016,13 +1297,16 @@ class Plan:
     def task_state(self, item_id: str) -> str:
         if item_id in self.stopped:
             return f"stopped ({self.stopped[item_id]})"
+        if item_id in self.waived:
+            return "waived"
         return self.state.get(item_id, "todo")
 
     def finished(self, item_id: str) -> bool:
         return self.state.get(item_id) in {"done", "dropped"}
 
     def qa_passed(self, qa_id: str) -> bool:
-        return qa_id in self.waived or self.state.get(qa_id) in PASSING
+        current = self.current_qa(qa_id)
+        return current in self.waived or self.state.get(current) in PASSING
 
     def open_findings(self, qa_ids: list[str] | None = None) -> list[str]:
         return [
@@ -1041,7 +1325,7 @@ class Plan:
         return self.waves[wave_id]["status"]
 
     def in_scope(self, scope: str, wave_id: str) -> bool:
-        if scope == wave_id:
+        if scope in {"project", wave_id}:
             return True
         epic_ids = {epic["id"] for epic in self.waves[wave_id].get("epics", [])}
         return scope in epic_ids or self.wave_of.get(scope) == wave_id
@@ -1055,13 +1339,15 @@ class Plan:
         ]
 
     def late_questions(self, wave_id: str) -> list[str]:
-        start = self.activated_at.get(wave_id)
+        start = self.activated.get(wave_id)
         if start is None:
             return []
+        end = self.closed_index.get(wave_id, len(self.events))
         return [
             question_id
             for question_id, question in self.questions.items()
-            if question["at"] >= start and self.in_scope(question["scope"], wave_id)
+            if start < question["_index"] < end
+            and self.in_scope(question["scope"], wave_id)
         ]
 
     def open_human(self, wave_id: str) -> list[str]:
@@ -1071,6 +1357,11 @@ class Plan:
             if self.tasks[task_id].get("executor") == "human"
             and not self.finished(task_id)
         ]
+
+    def gate_items(self, wave_id: str) -> list[str]:
+        return [q["id"] for q in self.open_questions(wave_id)] + self.open_human(
+            wave_id
+        )
 
     def epic_done(self, epic_id: str) -> bool:
         tasks = self.epic_tasks(epic_id)
@@ -1111,9 +1402,13 @@ class Plan:
             if edge["to"] != item_id:
                 continue
             source = edge["from"]
-            satisfied = (
-                self.qa_passed(source) if source in self.qa else self.finished(source)
-            )
+            if source in self.qa:
+                satisfied = self.qa_passed(source)
+                source = self.current_qa(source)
+            elif edge["why"] in DELIVERY:
+                satisfied = self.finished(source)
+            else:
+                satisfied = self.state.get(source) == "done"
             if not satisfied:
                 found.append(
                     {"id": source, "why": edge["why"], "state": self.task_state(source)}
@@ -1143,9 +1438,12 @@ class Plan:
         if "demo" in self.waves[wave_id]:
             work.append(self.demo_id(wave_id))
         for item in work:
-            if self.finished(item) or item in self.stopped:
-                continue
-            if item in self.qa and self.state.get(item) in PASSING | {"rejected"}:
+            if (
+                self.finished(item)
+                or item in self.stopped
+                or item in self.waived
+                or item in self.verdict_of
+            ):
                 continue
             if item in self.holder:
                 taken[item] = self.holder[item]
@@ -1154,13 +1452,16 @@ class Plan:
             if not waiting:
                 ready.append(item)
                 continue
-            held = {self.holder.get(b["id"]) for b in waiting}
-            if item in self.qa and all(b["state"] == "started" for b in waiting):
+            started = all(
+                b["id"] in self.tasks and b["state"] == "started" for b in waiting
+            )
+            if item in self.qa and self.qa[item].get("final", True) and started:
                 candidate.append(item)
             elif (
                 by is not None
-                and held == {by}
-                and all(b["id"] in self.tasks for b in waiting)
+                and item in self.tasks
+                and started
+                and all(self.holder.get(b["id"]) == by for b in waiting)
             ):
                 stackable.append(item)
             else:
@@ -1189,6 +1490,10 @@ class Plan:
             "finding": following("F", list(self.findings), 3),
         }
 
+    def stuck_epics(self, wave_id: str) -> list[str]:
+        epics = {epic["id"] for epic in self.waves[wave_id].get("epics", [])}
+        return sorted(e for e in epics if self.rejections.get(e, 0) >= 2)
+
     def due(self) -> tuple[str, str]:
         """What the Coordinator does next, and why."""
         open_waves = [
@@ -1201,16 +1506,33 @@ class Plan:
                 return "done", "every wave is implemented or dropped"
             first = open_waves[0]
             if self.waves[first]["status"] == "ready":
+                waiting = self.gate_items(first)
+                if waiting:
+                    return (
+                        "pm",
+                        f"{first} waits for {', '.join(waiting)} before it starts",
+                    )
                 return (
                     "activate",
                     f"{first} is ready and first in the queue; ask the PM to start it",
                 )
             return "plan", f"{first} is the first open wave; plan it with the PM"
         wave_id = self.active
+        stuck = self.stuck_epics(wave_id)
+        if stuck:
+            reason = (
+                f"{', '.join(stuck)} got two rejected verdicts in a row; ask the PM and log "
+                "a decision with that epic as scope"
+            )
+            return "pm", reason
         triage = [d for d in self.discoveries if d not in self.resolved]
         triage += [s for s, kind in self.stopped.items() if kind == "replan"]
         fixes = {task.get("fixes") for task in self.tasks.values()}
-        triage += [f for f in self.open_findings() if f not in fixes]
+        triage += [
+            f
+            for f in self.open_findings()
+            if f not in fixes and self.findings[f]["severity"] in OPEN_FINDING
+        ]
         if triage:
             return "triage", f"settle {', '.join(sorted(triage))}"
         gate = self.gate(wave_id)
@@ -1246,7 +1568,7 @@ class Plan:
                 row["late_questions"] = late
             waves.append(row)
         action, reason = self.due()
-        report: dict[str, Any] = {
+        return {
             "project": self.project["id"],
             "active": self.active,
             "next": action,
@@ -1263,9 +1585,6 @@ class Plan:
             },
             "next_ids": self.next_ids(),
         }
-        if self.warnings:
-            report["warnings"] = self.warnings
-        return report
 
     def card(self, item_id: str) -> dict[str, Any]:
         """Everything an executor needs, besides the agent file."""
@@ -1294,6 +1613,14 @@ class Plan:
         }
         if item_id in self.qa:
             qa = self.qa[item_id]
+            verified = [
+                t for t in self.verified(item_id) if self.state.get(t) != "dropped"
+            ]
+            needs = {
+                json.dumps(need, sort_keys=True): need
+                for task_id in verified
+                for need in self.tasks[task_id].get("needs", [])
+            }
             return {
                 "id": item_id,
                 "kind": "qa",
@@ -1306,10 +1633,11 @@ class Plan:
                         "id": task_id,
                         "title": self.tasks[task_id]["title"],
                         "acceptance": self.tasks[task_id].get("acceptance", []),
+                        "verify": self.tasks[task_id].get("verify", checks["fast"]),
                     }
-                    for task_id in self.verified(item_id)
-                    if self.state.get(task_id) != "dropped"
+                    for task_id in verified
                 ],
+                "needs": list(needs.values()),
                 "qa_machine": self.project["qa_machine"],
                 "procedure": str(SCHEMAS / "qa-task.md"),
                 "state": self.task_state(item_id),
@@ -1358,6 +1686,7 @@ def task_text(task: Mapping[str, Any]) -> list[str]:
         task.get("traps", ""),
     ]
     parts += task.get("acceptance", []) + task.get("out_of_scope", [])
+    parts += [wait["note"] for wait in task.get("waits_for", []) if "note" in wait]
     return [part for part in parts if part]
 
 
@@ -1378,29 +1707,37 @@ def render_views(plan: Plan) -> dict[str, str]:
         name = slug(plan.files[wave_id])
         files[f"{name}.md"] = render_wave(plan, wave_id)
         if plan.waves[wave_id].get("epics"):
+            nodes, edges = wave_graph(plan, wave_id)
             graph = {
                 "schema": "rwp/graph@6",
                 "wave": wave_id,
-                "nodes": [
-                    {
-                        "id": node,
-                        "kind": plan.kind(node),
-                        "title": node_title(plan, node),
-                    }
-                    for batch in plan.batches(wave_id)
-                    for node in batch
-                ],
-                "edges": [
-                    edge
-                    for edge in plan.edges()
-                    if plan.wave_of.get(edge["to"], edge["to"][:-5]) == wave_id
-                ],
+                "nodes": nodes,
+                "edges": edges,
                 "batches": plan.batches(wave_id),
             }
             files[f"{name}.graph.json"] = (
                 json.dumps(graph, indent=2, ensure_ascii=False) + "\n"
             )
     return files
+
+
+def wave_graph(
+    plan: Plan, wave_id: str
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """The nodes of a wave, then the earlier nodes it waits for, and the edges into the wave."""
+    edges = [e for e in plan.edges() if plan.wave_of_item(e["to"]) == wave_id]
+    inside = [node for batch in plan.batches(wave_id) for node in batch]
+    outside = list(dict.fromkeys(e["from"] for e in edges if e["from"] not in inside))
+    nodes = [
+        {
+            "id": node,
+            "kind": plan.kind(node),
+            "wave": plan.wave_of_item(node) or "",
+            "title": node_title(plan, node),
+        }
+        for node in inside + outside
+    ]
+    return nodes, edges
 
 
 def node_title(plan: Plan, node: str) -> str:
@@ -1543,17 +1880,19 @@ def render_wave(plan: Plan, wave_id: str) -> str:
         ]
         lines.append("")
     if wave.get("epics"):
+        nodes, edges = wave_graph(plan, wave_id)
         lines += ["## Graph", "", "```mermaid", "flowchart LR"]
-        for batch in plan.batches(wave_id):
-            for node in batch:
-                lines.append(f'  {node.replace("-", "_")}["{node}"]')
-        for edge in plan.edges():
-            if plan.wave_of.get(edge["to"], edge["to"][:-5]) == wave_id and (
-                plan.wave_of.get(edge["from"]) == wave_id
-            ):
-                lines.append(
-                    f"  {edge['from'].replace('-', '_')} --> {edge['to'].replace('-', '_')}"
-                )
+        for node in nodes:
+            label = (
+                node["id"]
+                if node["wave"] == wave_id
+                else f"{node['id']} ({node['wave']})"
+            )
+            lines.append(f'  {node["id"].replace("-", "_")}["{label}"]')
+        for edge in edges:
+            lines.append(
+                f"  {edge['from'].replace('-', '_')} --> {edge['to'].replace('-', '_')}"
+            )
         lines += ["```", ""]
     for label, key in (
         ("Changes since the plan was ready", "changes"),
@@ -1574,19 +1913,18 @@ def render_wave(plan: Plan, wave_id: str) -> str:
 # ---- commands ------------------------------------------------------------
 
 
-def loaded(args: argparse.Namespace, strict: bool = True) -> Plan:
+def loaded(args: argparse.Namespace) -> Plan:
     plan = Plan(Path(args.plan).expanduser())
-    if strict and plan.errors:
+    if plan.errors:
         raise ScriptError(*plan.errors)
+    for line in plan.overlaps:
+        LOGGER.info(line)
     return plan
 
 
 def command_check(args: argparse.Namespace) -> Mapping[str, Any]:
     plan = loaded(args)
-    result: dict[str, Any] = {"waves": len(plan.waves), "events": len(plan.events)}
-    if plan.warnings:
-        result["warnings"] = plan.warnings
-    return result
+    return {"waves": len(plan.waves), "events": len(plan.events)}
 
 
 def command_status(args: argparse.Namespace) -> Mapping[str, Any]:
@@ -1611,11 +1949,14 @@ def command_log(args: argparse.Namespace) -> Mapping[str, Any]:
         raise UsageError(f"the event is not JSON: {error}") from None
     if not isinstance(event, dict):
         raise UsageError("the event is one JSON object")
-    plan = loaded(args)
+    # The plan can be invalid until this event lands, such as a task moved for a carry
+    plan = Plan(Path(args.plan).expanduser())
     event.setdefault(
         "at", datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     )
     if event.get("type") in ID_PATTERNS and "id" not in event:
+        if not plan.replayed:
+            raise ScriptError(*plan.errors)
         event["id"] = plan.next_ids()[event["type"]]
     after = Plan(plan.root, extra=[event])
     if after.errors:
@@ -1623,9 +1964,15 @@ def command_log(args: argparse.Namespace) -> Mapping[str, Any]:
     changes: list[list[str]] = [["append", "events.jsonl", event["type"]]]
     changes += write_views(after, dry_run=True)
     if not args.dry_run:
+        journal = plan.root / "events.jsonl"
         line = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
-        with (plan.root / "events.jsonl").open("a", encoding="utf-8") as journal:
-            journal.write(line + "\n")
+        separator = ""
+        if journal.exists() and journal.stat().st_size:
+            with journal.open("rb") as existing:
+                existing.seek(-1, 2)
+                separator = "" if existing.read(1) == b"\n" else "\n"
+        with journal.open("a", encoding="utf-8") as output:
+            output.write(separator + line + "\n")
         write_views(Plan(plan.root), dry_run=False)
     return {"event": event, "changes": changes}
 
@@ -1636,7 +1983,10 @@ def write_views(plan: Plan, dry_run: bool) -> list[list[str]]:
     changes: list[list[str]] = []
     for name, content in wanted.items():
         path = folder / name
-        current = path.read_text(encoding="utf-8") if path.exists() else None
+        try:
+            current = path.read_bytes().decode("utf-8") if path.exists() else None
+        except (OSError, UnicodeDecodeError):
+            current = None
         if current != content:
             changes.append(["write", f"views/{name}"])
             if not dry_run:
@@ -1662,7 +2012,39 @@ def command_render(args: argparse.Namespace) -> Mapping[str, Any]:
     return {"changes": changes} if changes else {}
 
 
+def command_word(argv: list[str]) -> tuple[int, str] | None:
+    """The position and text of the command in `argv`, skipping global options."""
+    index = 0
+    while index < len(argv):
+        word = argv[index]
+        if word == "--":
+            return None
+        if word == "--plan":
+            index += 2
+            continue
+        if not word.startswith("-"):
+            return index, word
+        index += 1
+    return None
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    found = command_word(argv)
+    if found is not None:
+        index, word = found
+        if word == "help":
+            argv = argv[:index] + argv[index + 1 : index + 2] + ["--help"]
+        elif word not in COMMANDS:
+            close = difflib.get_close_matches(word, COMMANDS, n=1)
+            hint = f"; did you mean `{close[0]}`?" if close else ""
+            return answer(
+                USAGE,
+                {
+                    "errors": [f"unknown command `{word}`{hint}"],
+                    "help": "plan_graph.py --help",
+                },
+            )
     parser = Parser(
         exit_codes=EXIT_CODES, description=__doc__, epilog=EPILOG, prog="plan_graph.py"
     )
@@ -1686,7 +2068,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     add(
         "check",
         command_check,
-        "validate every plan file, the journal and the graph; write nothing",
+        "validate every plan file, the journal and the graph; write nothing; -v lists "
+        "parallel tasks that touch the same files",
     )
     add(
         "status",
@@ -1698,7 +2081,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     ready.add_argument(
         "--by",
-        help="the executor; adds `stackable`: work that waits only on tasks it holds",
+        help="the executor; adds `stackable`: tasks that wait only on tasks it holds open",
     )
     show = add(
         "show",
@@ -1706,13 +2089,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         "print the card of one task, QA task or demo for its executor",
     )
     show.add_argument("id", help="such as E04-T01, E04-QA1 or W02-DEMO")
-    log = add(
+    log_command = add(
         "log",
         command_log,
         "validate one event, add `at` and its ID, append it and refresh the views",
     )
-    log.add_argument("event", help="one JSON object, or - for stdin")
-    log.add_argument(
+    log_command.add_argument("event", help="one JSON object, or - for stdin")
+    log_command.add_argument(
         "-n", "--dry-run", action="store_true", help="validate without writing"
     )
     render = add(

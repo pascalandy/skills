@@ -21,7 +21,7 @@ In Nachos, identify the phase before reserving a machine or claiming an issue. [
 
 ## Who receives the brief?
 
-The [task brief](../ontology/01-taxonomy.md#wave-plan-plan) describes the work. The [worker brief](../ontology/01-taxonomy.md#delegation) gives a session its assignment. Follow [Matt's handoff](../../skills/matt-mode/references/pstack-handoff.md) when a planning request leads to a separate implementation request.
+The [task card](../ontology/01-taxonomy.md#wave-plan-plan) describes the work. The [worker brief](../ontology/01-taxonomy.md#delegation) gives a session its assignment. Follow [Matt's handoff](../../skills/matt-mode/references/pstack-handoff.md) when a planning request leads to a separate implementation request.
 
 ## What are you coordinating?
 

@@ -13,5 +13,5 @@ Read this file when you do the demo of a wave. Get your card from the Coordinato
    - The date and the commit of the render
    - For each file: what a user can do now, in plain words, and the verdict of the QA task that tested the change, or `pending`
    - The limits of the demo, such as invented data or a fake engine
-5. Add the line of the wave to the index of `qa.md`, and open the PR with the record and the index line
+5. Add the line of the wave to the demo index that `qa.md` names, outside `plan/`, and open the PR with the record and the index line
 6. When the PR is merged, send the Coordinator the first line of the record and its path. The Coordinator logs `done` for the demo and relays the line to the PM

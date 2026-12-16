@@ -78,14 +78,15 @@
     "close": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "at", "wave", "decision"],
-      "description": "The wave review passed its checkpoint. The wave is implemented",
+      "required": ["type", "at", "wave", "decision", "exit"],
+      "description": "The wave review passed its checkpoint. The wave is implemented. `exit` has one entry for each exit criterion",
       "properties": {
         "type": {"const": "close"}, "at": {"$ref": "#/$defs/at"},
         "wave": {"$ref": "#/$defs/wave_id"},
         "decision": {"$ref": "#/$defs/decision_id"},
         "exit": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": "object",
             "additionalProperties": false,
