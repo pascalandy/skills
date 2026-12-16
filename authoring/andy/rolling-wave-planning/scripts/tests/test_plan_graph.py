@@ -23,8 +23,15 @@ def run(plan: Path, *args: str, stdin: str = "") -> tuple[int, dict[str, Any]]:
         input=stdin,
         timeout=30,
     )
-    stream = result.stdout if result.returncode == 0 else result.stderr
-    return result.returncode, json.loads(stream.strip().splitlines()[-1])
+    if result.returncode == 0:
+        lines = result.stdout.splitlines()
+        assert len(lines) == 1, result.stdout
+        answer = json.loads(lines[0])
+    else:
+        assert result.stdout == "", result.stdout
+        answer = json.loads(result.stderr.strip().splitlines()[-1])
+    assert answer["ok"] is (result.returncode == 0), answer
+    return result.returncode, answer
 
 
 @pytest.fixture
@@ -1319,7 +1326,8 @@ def test_help_of_an_unknown_command_is_a_usage_error(tmp_path: Path) -> None:
             cwd=tmp_path,
         )
         assert result.returncode == code, args
-    assert "did you mean `status`" in result.stderr or code == 0
+        if code == 2:
+            assert "did you mean `status`" in result.stderr
 
 
 def test_event_from_the_future_is_refused(plan: Path) -> None:
@@ -1356,3 +1364,322 @@ def test_host_names_are_not_citations(plan: Path) -> None:
         lambda w: task(w, "E02-T02").update(verify="See LOGIN.RS:42"),
     )
     assert "cites `LOGIN.RS:42`" in errors_of(plan)
+
+
+DROPPED = {"status": "dropped", "dropped": {"why": "x", "decision": "D001"}}
+
+
+@pytest.mark.parametrize(
+    ("event", "message"),
+    [
+        ({"type": "activate", "wave": "W03"}, "W02 is active; close it before"),
+        ({"type": "activate", "wave": "W01"}, "W01 is implemented"),
+        (
+            {
+                "type": "close",
+                "wave": "W03",
+                "decision": "D003",
+                "exit": [{"criterion": "x", "met": True, "evidence": "x"}],
+            },
+            "W03 is not the active wave",
+        ),
+        (
+            {
+                "type": "close",
+                "wave": "W02",
+                "decision": "D999",
+                "exit": [{"criterion": "x", "met": True, "evidence": "x"}],
+            },
+            "D999 is not one",
+        ),
+        (
+            {"type": "drop", "task": "E02-T01", "why": "x", "decision": "D888"},
+            "log D888 before dropping E02-T01",
+        ),
+        ({"type": "resume", "task": "E02-T01"}, "E02-T01 is not stopped"),
+        (
+            {"type": "resume", "task": "E02-T01", "decision": "D777"},
+            "E02-T01 is not stopped",
+        ),
+        (
+            {"type": "decision", "id": "D004", "text": "x", "why": "x"}
+            | {"resolves": ["E01-T01"]},
+            "resolves E01-T01, which is not an open",
+        ),
+        (
+            {"type": "decision", "id": "D004", "text": "x", "why": "x"}
+            | {"resolves": ["Q001"]},
+            "Q001 is already answered",
+        ),
+        ({"type": "start", "task": "E01-T01", "by": "x"}, "E01-T01 is finished"),
+        ({"type": "done", "task": "E01-T01", "pr": "#2"}, "E01-T01 is already done"),
+        (
+            {"type": "verdict", "qa": "E01-QA1", "verdict": "accepted"}
+            | {"revision": "a", "report": "r"},
+            "E01-QA1 has its verdict",
+        ),
+        ({"type": "release", "task": "E02-T01", "why": "x"}, "nobody holds E02-T01"),
+    ],
+)
+def test_check_replays_the_rules_of_the_journal_itself(
+    plan: Path, event: dict[str, Any], message: str
+) -> None:
+    append_raw(plan, {**event, "at": "2026-12-04T00:00:00+00:00"})
+    assert message in errors_of(plan)
+
+
+def test_dropped_wave_keeps_its_own_waits(plan: Path) -> None:
+    api = {"id": "E03-T01", "title": "Add the checkout API", "defines": ["api:pay"]}
+    page = {"id": "E03-T02", "title": "Add the checkout page", "uses": ["api:pay"]}
+    epic = {"id": "E03", "tasks": [api, page]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED, epics=[epic]))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_human_task_can_wait_for_a_human_task_of_its_wave(plan: Path) -> None:
+    key: dict[str, Any] = {"id": "E02-T04", "title": "Store the provider key"}
+    key["executor"] = "human"
+    key |= {"kind": "chore", "today": "No key.", "after": "The key is stored."}
+    key |= {"acceptance": ["The key is in the vault."]}
+    key["waits_for"] = [{"id": "E02-T03", "why": "human"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(key))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def reject_qa1(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, REJECTED)
+
+
+def test_dropped_re_qa_never_hides_the_live_one(plan: Path) -> None:
+    reject_qa1(plan)
+    live: dict[str, Any] = {"id": "E02-QA3", "replaces": "E02-QA1"}
+    live["scenarios"] = [{"steps": "Sign in", "expect": "Dashboard"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(live))
+    bill: dict[str, Any] = {"id": "E03-T01", "title": "Bill a signed-in user"}
+    bill["waits_for"] = [{"id": "E02-QA1", "why": "qa"}]
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E03", "tasks": [bill]}]),
+    )
+    dead = {"id": "E02", "continued_from": "W02", "tasks": []}
+    dead["qa"] = [{"id": "E02-QA2", "replaces": "E02-QA1"}]
+    wave = {"schema": "rwp/wave@6", "id": "W04", "title": "extra", "goal": "x"}
+    wave |= {"scope": ["x"], **DROPPED, "epics": [dead]}
+    (plan / "waves" / "W04-extra.json").write_text(json.dumps(wave))
+    edit_project(plan, lambda p: p["waves"].append("W04"))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_qa_has_one_live_re_qa_and_never_replaces_itself(plan: Path) -> None:
+    reject_qa1(plan)
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: w["epics"][0]["qa"][0].update(replaces="E02-QA1"),
+    )
+    assert "E02-QA1: a QA task cannot replace itself" in errors_of(plan)
+    edit_wave(
+        plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"][0].pop("replaces")
+    )
+    scenarios = [{"steps": "Sign in", "expect": "Dashboard"}]
+    twins = [
+        {"id": qa_id, "replaces": "E02-QA1", "scenarios": scenarios}
+        for qa_id in ("E02-QA2", "E02-QA3")
+    ]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].extend(twins))
+    assert "E02-QA1 has more than one live re-QA: E02-QA2, E02-QA3" in errors_of(plan)
+
+
+def test_final_qa_carried_to_a_dropped_wave_is_gone(plan: Path) -> None:
+    moved: dict[str, Any] = {}
+
+    def take(wave: dict[str, Any]) -> None:
+        moved.update(wave["epics"][0]["qa"][0])
+        del wave["epics"][0]["qa"]
+
+    edit_wave(plan, "W02-sign-in.json", take)
+    later = {"id": "E02", "continued_from": "W02", "tasks": [], "qa": [moved]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[later]))
+    log(plan, {"type": "carry", "task": "E02-QA1", "to": "W03"})
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    assert "W02/E02: add a final QA task in this wave" in errors_of(plan)
+
+
+def test_help_of_help(tmp_path: Path) -> None:
+    for args in (["help", "--help"], ["help", "-h"]):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=30,
+            cwd=tmp_path,
+        )
+        assert result.returncode == 0, (args, result.stderr)
+        assert "examples:" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("setup", "args", "message"),
+    [
+        (lambda p: (p / "project.json").write_text("[]"), ["check"], "project.json"),
+        (lambda p: None, ["show", "--", "-E02"], "unknown ID -E02"),
+        (
+            lambda p: (p / "waves" / "W03-billing.json").chmod(0),
+            ["check"],
+            "W03-billing.json is unreadable",
+        ),
+        (
+            lambda p: (p / "views" / "README.md").unlink(),
+            ["render", "--check"],
+            "views are out of date",
+        ),
+    ],
+)
+def test_bad_input_fails_with_one_named_error(
+    plan: Path, setup: Callable[[Path], object], args: list[str], message: str
+) -> None:
+    setup(plan)
+    code, answer = run(plan, *args)
+    assert code in {1, 2}
+    assert message in answer["errors"][0]
+
+
+def test_render_dry_run_and_stale_views(plan: Path) -> None:
+    (plan / "views" / "W09-old.md").write_text("old")
+    code, answer = run(plan, "render", "-n")
+    assert code == 0
+    assert answer["changes"] == [["delete", "views/W09-old.md"]]
+    assert (plan / "views" / "W09-old.md").exists()
+    run(plan, "render")
+    assert not (plan / "views" / "W09-old.md").exists()
+
+
+def test_settled_work_stays_settled(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Skip.", "why": "x", "waives": ["E02-QA1"]})
+    for event in (
+        {"type": "carry", "task": "E02-QA1", "to": "W03"},
+        {"type": "drop", "task": "E02-QA1", "why": "x", "decision": "D004"},
+    ):
+        assert "is finished or waived" in refused(plan, event)
+
+
+def test_no_human_work_in_a_dropped_wave(plan: Path) -> None:
+    chore = {"id": "E03-T01", "title": "Open the merchant account"}
+    chore |= {"executor": "human", "kind": "chore"}
+    epic = {"id": "E03", "tasks": [chore]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED, epics=[epic]))
+    done = {"type": "done", "task": "E03-T01", "result": "Account open"}
+    assert "W03 is dropped" in refused(plan, done)
+
+
+def test_epic_appears_once_per_wave(plan: Path) -> None:
+    twin = {"id": "E02", "continued_from": "W02", "tasks": []}
+    twin["qa"] = [{"id": "E02-QA9", "scenarios": [{"steps": "x", "expect": "y"}]}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"].append(twin))
+    assert "E02 appears twice in W02" in errors_of(plan)
+
+
+def test_dropped_task_leaves_its_contracts(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Drop the endpoint.", "why": "x"})
+    log(plan, {"type": "drop", "task": "E02-T02", "why": "x", "decision": "D004"})
+    move_task(plan, "E02-T01", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T01", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+
+
+def test_a_new_task_takes_the_contract_of_a_dropped_one(plan: Path) -> None:
+    def replace(wave: dict[str, Any]) -> None:
+        tasks = wave["epics"][0]["tasks"]
+        tasks.append({**tasks[0], "id": "E02-T04", "title": "Store sessions in Redis"})
+
+    log(plan, {"type": "decision", "text": "Use Redis.", "why": "x"})
+    edit_wave(plan, "W02-sign-in.json", replace)
+    assert "contract api:session: defined by E02-T01, E02-T04" in errors_of(plan)
+    log(plan, {"type": "drop", "task": "E02-T01", "why": "x", "decision": "D004"})
+    assert run(plan, "check")[0] == 0
+
+
+def test_views_stay_inside_the_plan(plan: Path) -> None:
+    (plan / "views" / "notes.txt").write_text("mine")
+    (plan / "views" / ".gitkeep").write_text("")
+    (plan / "views" / "W09-gone.md").write_text("stale")
+    code, answer = run(plan, "render")
+    assert code == 0
+    assert answer["changes"] == [["delete", "views/W09-gone.md"]]
+    assert (plan / "views" / "notes.txt").exists()
+    assert (plan / "views" / ".gitkeep").exists()
+    shutil.rmtree(plan / "views")
+    (plan / "views").symlink_to(".")
+    code, answer = run(plan, "render")
+    assert code == 1
+    assert "views/ must be a plain folder" in answer["errors"][0]
+    assert (plan / "project.json").exists() and (plan / "events.jsonl").exists()
+    human = {"type": "done", "task": "E02-T03", "result": "Provider chosen"}
+    assert "views/ must be a plain folder" in refused(plan, human)
+
+
+def test_carry_goes_to_a_live_wave(plan: Path) -> None:
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    carry = {"type": "carry", "task": "E02-QA1", "to": "W03"}
+    assert "W03 is dropped; carry to a live wave" in refused(plan, carry)
+
+
+def test_epic_with_tasks_needs_a_live_final_qa_to_be_done(plan: Path) -> None:
+    chore = {"id": "E03-T01", "title": "Open the merchant account"}
+    chore |= {"executor": "human", "kind": "chore"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E03", "tasks": [chore]}]),
+    )
+    log(plan, {"type": "done", "task": "E03-T01", "result": "Account open"})
+    _, status = run(plan, "status")
+    assert status["waves"][2]["epics_done"] == 0
+
+
+def test_intermediate_re_qa_keeps_what_it_covers(plan: Path) -> None:
+    check = {"id": "E02-QA2", "final": False, "verifies": ["E02-T01"]}
+    check["scenarios"] = [{"steps": "Create a session", "expect": "It expires"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(check))
+    human_done(plan)
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+    log(plan, {**REJECTED, "qa": "E02-QA2"})
+    reqa = {"id": "E02-QA3", "final": False, "verifies": ["E02-T02"]}
+    reqa |= {"replaces": "E02-QA2", "scenarios": check["scenarios"]}
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(reqa))
+    assert "E02-QA3: a re-QA still verifies E02-T01" in errors_of(plan)
+
+
+@pytest.mark.parametrize(
+    ("text", "cited"),
+    [
+        ("See auth.service.ts:42", "auth.service.ts:42"),
+        ("See login.spec.js:42", "login.spec.js:42"),
+        ("See https://github.com/o/r/blob/main/src/a.rs#L10", "#L10"),
+        ("Call api.example.cc:443", None),
+    ],
+)
+def test_more_citations(plan: Path, text: str, cited: str | None) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(
+            needs=[{"what": "A test account", "check": text}]
+        ),
+    )
+    if cited is None:
+        assert run(plan, "check")[0] == 0
+    else:
+        assert cited in errors_of(plan)
+
+
+def test_first_part_of_a_ready_epic_traces_its_need(plan: Path) -> None:
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0].update(traces=[]))
+    assert "traces" in errors_of(plan)

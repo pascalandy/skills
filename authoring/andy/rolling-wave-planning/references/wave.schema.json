@@ -81,7 +81,7 @@
       "if": {"not": {"required": ["continued_from"]}},
       "then": {
         "required": ["tasks", "outcome", "problem", "traces"],
-        "properties": {"tasks": {"minItems": 1}}
+        "properties": {"tasks": {"minItems": 1}, "traces": {"minItems": 1}}
       },
       "else": {
         "description": "A continued part holds tasks, a carried QA task, or both",

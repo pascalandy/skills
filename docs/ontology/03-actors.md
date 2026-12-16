@@ -24,7 +24,7 @@
   - Role: the user in a wave plan, who approves each checkpoint, watches the demo of each **Wave** and does the UAT
   - Note: `rolling-wave-planning`, section Actors, defines each actor of a plan
 - Implementer
-  - Role: the agent session that executes each assigned **Task** from its brief. A designated successor can take over verification and delivery
+  - Role: the agent session that executes each assigned **Task** from its task card. A designated successor can take over verification and delivery
 - Coordinator
   - Role: the single session that maintains the plan for each **Wave** and coordinates execution when requested
   - Note: Head Chef in Nachos. Outside a brigade, the session running `rolling-wave-planning` works on behalf of the PM. See the [role decision](decisions.md#plan-ownership-and-epic-closure)
