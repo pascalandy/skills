@@ -1,7 +1,7 @@
 ---
 name: "grooming-mode"
 id: "319168"
-description: "Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/01-project.md` plans with `rolling-wave-planning` instead."
+description: "Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/project.json` or `plan/01-project.md` plans with `rolling-wave-planning` instead."
 kind: "dev"
 ---
 

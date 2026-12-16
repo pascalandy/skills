@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rwp/wave@6",
+  "title": "Rolling-wave plan: wave (L2) with its epics (L3) and tasks (L4)",
+  "description": "plan/waves/<id>-<slug>.json. The Coordinator writes it. It holds the plan only: what to build and how QA tests it. Execution state is in plan/events.jsonl.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "title", "status", "goal"],
+  "properties": {
+    "schema": {"const": "rwp/wave@6"},
+    "id": {"type": "string", "pattern": "^W[0-9]{2}[B-Z]?$"},
+    "title": {"type": "string", "minLength": 1},
+    "status": {"enum": ["draft", "ready", "dropped"], "description": "Plan maturity. Activation and closure are events"},
+    "goal": {"type": "string", "minLength": 1, "description": "One sentence: one result that a person can see or measure"},
+    "exit_criteria": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "scope": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Known scope of a draft, in plain words"},
+    "epics": {"type": "array", "items": {"$ref": "#/$defs/epic"}},
+    "demo": {"$ref": "#/$defs/demo"},
+    "dropped": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["why", "decision"],
+      "properties": {"why": {"type": "string", "minLength": 1}, "decision": {"$ref": "#/$defs/decision_id"}}
+    },
+    "changes": {
+      "type": "array",
+      "description": "Changes since the wave was first ready",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "decision"],
+        "properties": {"text": {"type": "string", "minLength": 1}, "decision": {"$ref": "#/$defs/decision_id"}}
+      }
+    },
+    "learnings": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "ready"}}},
+      "then": {
+        "required": ["exit_criteria", "epics", "demo"],
+        "properties": {
+          "exit_criteria": {"minItems": 2, "maxItems": 5},
+          "epics": {"minItems": 1, "items": {"$ref": "#/$defs/epic_ready"}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "dropped"}}},
+      "then": {"required": ["dropped"]}
+    }
+  ],
+  "$defs": {
+    "decision_id": {"type": "string", "pattern": "^D[0-9]{3,}$"},
+    "task_id": {"type": "string", "pattern": "^E[0-9]{2,}-T[0-9]{2,}$"},
+    "qa_id": {"type": "string", "pattern": "^E[0-9]{2,}-QA[0-9]+$"},
+    "epic_id": {"type": "string", "pattern": "^E[0-9]{2,}$"},
+    "contract": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._/:-]*$"},
+    "text_list": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "epic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/epic_id"},
+        "outcome": {"type": "string", "minLength": 1, "description": "The name of the epic: its outcome in plain words (FMO)"},
+        "problem": {"type": "string", "minLength": 1, "description": "What is wrong or absent today, with its cost (CMO)"},
+        "traces": {"$ref": "#/$defs/text_list"},
+        "continued_from": {"type": "string", "pattern": "^W[0-9]{2}[B-Z]?$", "description": "Set when the epic started in an earlier wave"},
+        "full_check": {"type": "string", "minLength": 1, "description": "Overrides checks.full of project.json"},
+        "tasks": {"type": "array", "items": {"$ref": "#/$defs/task"}},
+        "qa": {"type": "array", "items": {"$ref": "#/$defs/qa"}}
+      }
+    },
+    "epic_ready": {
+      "type": "object",
+      "properties": {
+        "tasks": {"items": {"$ref": "#/$defs/task_ready"}},
+        "qa": {"items": {"$ref": "#/$defs/qa_ready"}, "description": "check requires a final QA task here, unless one was carried to a later part of the epic"}
+      },
+      "if": {"not": {"required": ["continued_from"]}},
+      "then": {
+        "required": ["tasks", "outcome", "problem", "traces"],
+        "properties": {"traces": {"minItems": 1}}
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "properties": {
+        "id": {"$ref": "#/$defs/task_id"},
+        "title": {"type": "string", "minLength": 1, "description": "Imperative title"},
+        "kind": {"enum": ["feature", "spike", "chore", "fix"], "default": "feature"},
+        "executor": {"enum": ["agent", "human"], "default": "agent"},
+        "today": {"type": "string", "minLength": 1, "description": "Current behavior, observable, without file:line citations"},
+        "after": {"type": "string", "minLength": 1, "description": "What is true when the task is done"},
+        "acceptance": {"$ref": "#/$defs/text_list", "description": "Durable checks: a command or steps with the expected result"},
+        "verify": {"type": "string", "minLength": 1, "description": "Overrides checks.fast of project.json"},
+        "out_of_scope": {"$ref": "#/$defs/text_list"},
+        "traps": {"type": "string", "pattern": "^Want: .+ Not: .+$"},
+        "traces": {"$ref": "#/$defs/text_list"},
+        "defines": {"type": "array", "items": {"$ref": "#/$defs/contract"}, "uniqueItems": true},
+        "uses": {"type": "array", "items": {"$ref": "#/$defs/contract"}, "uniqueItems": true},
+        "waits_for": {
+          "type": "array",
+          "description": "Dependencies that no contract expresses",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "why"],
+            "properties": {
+              "id": {"anyOf": [{"$ref": "#/$defs/task_id"}, {"$ref": "#/$defs/qa_id"}, {"$ref": "#/$defs/epic_id"}]},
+              "why": {"enum": ["result", "qa", "human"], "description": "result: needs the merged work of the other task or of each task of the epic. qa: needs a passing verdict of that QA task. human: needs that human task"},
+              "note": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["what", "check"],
+            "properties": {"what": {"type": "string", "minLength": 1}, "check": {"type": "string", "minLength": 1}}
+          }
+        },
+        "touches": {"$ref": "#/$defs/text_list", "description": "Optional. Overlaps between parallel tasks are warnings"},
+        "fixes": {"type": "string", "pattern": "^F[0-9]{3,}$"},
+        "from": {"type": "string", "pattern": "^X[0-9]{3,}$", "description": "The discovery that added this task"}
+      }
+    },
+    "task_ready": {
+      "type": "object",
+      "required": ["today", "after", "acceptance"],
+      "properties": {"acceptance": {"minItems": 1}}
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "expect"],
+      "properties": {
+        "traces": {"$ref": "#/$defs/text_list"},
+        "steps": {"type": "string", "minLength": 1},
+        "expect": {"type": "string", "minLength": 1}
+      }
+    },
+    "qa": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/qa_id"},
+        "final": {"type": "boolean", "default": true, "description": "A final QA verifies every task of the epic. The last final QA in the list is the current one"},
+        "verifies": {"type": "array", "items": {"$ref": "#/$defs/task_id"}, "description": "Only for a QA task that is not final"},
+        "replaces": {"$ref": "#/$defs/qa_id", "description": "The rejected QA task that this re-QA replaces"},
+        "context": {"type": "string", "minLength": 1},
+        "scenarios": {"type": "array", "items": {"$ref": "#/$defs/scenario"}}
+      }
+    },
+    "qa_ready": {
+      "type": "object",
+      "required": ["scenarios"],
+      "properties": {"scenarios": {"minItems": 1}}
+    },
+    "demo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "after": {"$ref": "#/$defs/text_list", "minItems": 1, "description": "One line for each change that a user can see"},
+        "none": {"type": "string", "minLength": 1, "description": "Why the wave changed nothing that a user can see"}
+      },
+      "oneOf": [{"required": ["after"]}, {"required": ["none"]}]
+    }
+  }
+}

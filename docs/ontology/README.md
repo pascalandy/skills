@@ -30,8 +30,8 @@ The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy
 - Presentation → Shared lifecycle, customer-supplier. A prototype can inform an implementation handoff. The implementation still needs its own authorization
 - QA → Shared lifecycle, conformist: the shared lifecycle uses Check, Code review, Proof, QA and UAT as the `qa-loop` glossary defines them
 - Wave plan → Brigade, customer-supplier: an implementation batch covers one epic or part of it, independently of graph batches. The demo has its own batch. A Cook can also have a record-only batch. Head Chef acts as Coordinator and owns plan changes. Epic Check is the closing Cook. The brigade calls the independent QA agent QA
-- Wave plan and Grooming, separate-ways: a project follows one of them, and a project with `plan/01-project.md` plans with `rolling-wave-planning`. A grooming Epic is close to a wave-plan Epic (`skos:closeMatch`); a grooming Sub-task is a GitHub sub-issue, and a wave-plan Subtask never is. `grooming-mode` uses no wave as a level
-- GitHub → Wave plan and Grooming, conformist: issues, sub-issues and labels keep their GitHub meaning, through `label-for-issues`
+- Wave plan and Grooming, separate-ways: a project follows one of them, and a project with `plan/project.json` plans with `rolling-wave-planning`. A grooming Epic is close to a wave-plan Epic (`skos:closeMatch`); a grooming Sub-task is a GitHub sub-issue, and a wave plan has no subtask. `grooming-mode` uses no wave as a level
+- GitHub → Grooming, conformist: issues, sub-issues and labels keep their GitHub meaning, through `label-for-issues`. A wave plan keeps no state in GitHub issues
 
 ## Conventions
 

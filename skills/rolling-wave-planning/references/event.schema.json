@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rwp/event@6",
+  "title": "Rolling-wave plan: one line of plan/events.jsonl",
+  "description": "The journal is append-only. Only the Coordinator appends, with `plan_graph.py log`. Never edit or delete a line: a later event corrects an earlier one.",
+  "type": "object",
+  "required": ["type", "at"],
+  "properties": {
+    "at": {"type": "string", "format": "date-time"}
+  },
+  "oneOf": [
+    {"$ref": "#/$defs/question"},
+    {"$ref": "#/$defs/decision"},
+    {"$ref": "#/$defs/activate"},
+    {"$ref": "#/$defs/close"},
+    {"$ref": "#/$defs/start"},
+    {"$ref": "#/$defs/release"},
+    {"$ref": "#/$defs/done"},
+    {"$ref": "#/$defs/drop"},
+    {"$ref": "#/$defs/stop"},
+    {"$ref": "#/$defs/resume"},
+    {"$ref": "#/$defs/discovery"},
+    {"$ref": "#/$defs/verdict"},
+    {"$ref": "#/$defs/finding"},
+    {"$ref": "#/$defs/finding_closed"},
+    {"$ref": "#/$defs/carry"}
+  ],
+  "$defs": {
+    "at": {"type": "string", "format": "date-time"},
+    "text": {"type": "string", "minLength": 1},
+    "wave_id": {"type": "string", "pattern": "^W[0-9]{2}[B-Z]?$"},
+    "work_id": {"type": "string", "pattern": "^(E[0-9]{2,}-(T[0-9]{2,}|QA[0-9]+)|W[0-9]{2}[B-Z]?-DEMO)$"},
+    "task_id": {"type": "string", "pattern": "^E[0-9]{2,}-T[0-9]{2,}$"},
+    "qa_id": {"type": "string", "pattern": "^E[0-9]{2,}-QA[0-9]+$"},
+    "scope": {"type": "string", "pattern": "^(project|W[0-9]{2}[B-Z]?|E[0-9]{2,}|E[0-9]{2,}-(T[0-9]{2,}|QA[0-9]+))$"},
+    "decision_id": {"type": "string", "pattern": "^D[0-9]{3,}$"},
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "id", "scope", "text"],
+      "description": "A question that only the PM can answer. The agent answers questions about how to implement",
+      "properties": {
+        "type": {"const": "question"}, "at": {"$ref": "#/$defs/at"},
+        "id": {"type": "string", "pattern": "^Q[0-9]{3,}$"},
+        "scope": {"$ref": "#/$defs/scope"},
+        "text": {"$ref": "#/$defs/text"},
+        "wave": {"$ref": "#/$defs/wave_id", "description": "Set by `log`: the active wave when the question touches it. It makes the question count as late for that wave"}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "id", "text", "why"],
+      "properties": {
+        "type": {"const": "decision"}, "at": {"$ref": "#/$defs/at"},
+        "id": {"$ref": "#/$defs/decision_id"},
+        "scope": {"$ref": "#/$defs/scope"},
+        "text": {"$ref": "#/$defs/text"},
+        "why": {"$ref": "#/$defs/text"},
+        "by": {"enum": ["pm", "coordinator"], "default": "pm"},
+        "resolves": {
+          "type": "array",
+          "description": "Questions, discoveries and stopped tasks or demos that this decision settles",
+          "items": {"type": "string", "pattern": "^(Q[0-9]{3,}|X[0-9]{3,}|E[0-9]{2,}-(T[0-9]{2,}|QA[0-9]+)|W[0-9]{2}[B-Z]?-DEMO)$"}
+        },
+        "waives": {
+          "type": "array",
+          "description": "PM only: QA tasks or findings that this decision waives",
+          "items": {"type": "string", "pattern": "^(E[0-9]{2,}-QA[0-9]+|F[0-9]{3,})$"}
+        }
+      }
+    },
+    "activate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "wave"],
+      "properties": {"type": {"const": "activate"}, "at": {"$ref": "#/$defs/at"}, "wave": {"$ref": "#/$defs/wave_id"}}
+    },
+    "close": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "wave", "decision", "exit"],
+      "description": "The wave review passed its checkpoint. The wave is implemented. `exit` has one entry for each exit criterion",
+      "properties": {
+        "type": {"const": "close"}, "at": {"$ref": "#/$defs/at"},
+        "wave": {"$ref": "#/$defs/wave_id"},
+        "decision": {"$ref": "#/$defs/decision_id"},
+        "exit": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["criterion", "met", "evidence"],
+            "properties": {"criterion": {"$ref": "#/$defs/text"}, "met": {"type": "boolean"}, "evidence": {"$ref": "#/$defs/text"}}
+          }
+        }
+      }
+    },
+    "start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "task", "by"],
+      "properties": {"type": {"const": "start"}, "at": {"$ref": "#/$defs/at"}, "task": {"$ref": "#/$defs/work_id"}, "by": {"$ref": "#/$defs/text"}, "wave": {"$ref": "#/$defs/wave_id", "description": "Set by `log`: the wave of the item when it started. It moves only with a carry"}}
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "task", "why"],
+      "description": "The executor stops holding the task. Another executor can start it",
+      "properties": {"type": {"const": "release"}, "at": {"$ref": "#/$defs/at"}, "task": {"$ref": "#/$defs/work_id"}, "why": {"$ref": "#/$defs/text"}}
+    },
+    "done": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "task"],
+      "description": "A task or the demo is finished: its PR merged, or its result is recorded",
+      "properties": {
+        "type": {"const": "done"}, "at": {"$ref": "#/$defs/at"},
+        "task": {"type": "string", "pattern": "^(E[0-9]{2,}-T[0-9]{2,}|W[0-9]{2}[B-Z]?-DEMO)$"},
+        "pr": {"$ref": "#/$defs/text"},
+        "result": {"$ref": "#/$defs/text"}
+      },
+      "anyOf": [{"required": ["pr"]}, {"required": ["result"]}]
+    },
+    "drop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "task", "why", "decision"],
+      "properties": {
+        "type": {"const": "drop"}, "at": {"$ref": "#/$defs/at"},
+        "task": {"$ref": "#/$defs/work_id"},
+        "why": {"$ref": "#/$defs/text"},
+        "decision": {"$ref": "#/$defs/decision_id"}
+      }
+    },
+    "stop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "task", "kind", "why"],
+      "description": "impediment: a need is not met. replan: the task changes a contract, invalidates another task, exceeds a limit or needs a PM answer",
+      "properties": {
+        "type": {"const": "stop"}, "at": {"$ref": "#/$defs/at"},
+        "task": {"$ref": "#/$defs/work_id"},
+        "kind": {"enum": ["impediment", "replan"]},
+        "why": {"$ref": "#/$defs/text"}
+      }
+    },
+    "resume": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "task"],
+      "properties": {
+        "type": {"const": "resume"}, "at": {"$ref": "#/$defs/at"},
+        "task": {"$ref": "#/$defs/work_id"},
+        "decision": {"$ref": "#/$defs/decision_id"}
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "id", "from", "text"],
+      "description": "Work that the plan did not include. A task with `from` or a decision with `resolves` settles it",
+      "properties": {
+        "type": {"const": "discovery"}, "at": {"$ref": "#/$defs/at"},
+        "id": {"type": "string", "pattern": "^X[0-9]{3,}$"},
+        "from": {"$ref": "#/$defs/work_id"},
+        "text": {"$ref": "#/$defs/text"}
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "qa", "verdict", "revision", "report"],
+      "properties": {
+        "type": {"const": "verdict"}, "at": {"$ref": "#/$defs/at"},
+        "qa": {"$ref": "#/$defs/qa_id"},
+        "verdict": {"enum": ["accepted", "accepted-with-findings", "rejected"]},
+        "revision": {"$ref": "#/$defs/text"},
+        "report": {"$ref": "#/$defs/text"},
+        "covers": {"type": "array", "items": {"$ref": "#/$defs/task_id"}, "description": "Set by `log`: the tasks the QA task tested. A task added later needs a new final QA task"}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "id", "qa", "severity", "text"],
+      "properties": {
+        "type": {"const": "finding"}, "at": {"$ref": "#/$defs/at"},
+        "id": {"type": "string", "pattern": "^F[0-9]{3,}$"},
+        "qa": {"$ref": "#/$defs/qa_id"},
+        "severity": {"enum": ["blocker", "should", "nit"]},
+        "text": {"$ref": "#/$defs/text"}
+      }
+    },
+    "finding_closed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "finding", "evidence"],
+      "description": "QA ran the reproduction on the default branch and it passed. A PM waiver is a decision with `waives` instead",
+      "properties": {
+        "type": {"const": "finding_closed"}, "at": {"$ref": "#/$defs/at"},
+        "finding": {"type": "string", "pattern": "^F[0-9]{3,}$"},
+        "evidence": {"$ref": "#/$defs/text"}
+      }
+    },
+    "carry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "task", "to"],
+      "description": "At wave review, an open task or QA task moves to a later wave file, with its ID and its epic",
+      "properties": {
+        "type": {"const": "carry"}, "at": {"$ref": "#/$defs/at"},
+        "task": {"$ref": "#/$defs/work_id"},
+        "to": {"$ref": "#/$defs/wave_id"}
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schema": "rwp/graph@6",
+  "wave": "W02",
+  "nodes": [
+    {
+      "id": "E02-T01",
+      "kind": "task",
+      "wave": "W02",
+      "title": "Store sessions"
+    },
+    {
+      "id": "E02-T03",
+      "kind": "task",
+      "wave": "W02",
+      "title": "Choose the email provider"
+    },
+    {
+      "id": "E02-T02",
+      "kind": "task",
+      "wave": "W02",
+      "title": "Add the login endpoint"
+    },
+    {
+      "id": "E02-QA1",
+      "kind": "qa",
+      "wave": "W02",
+      "title": "QA: Users sign in with a password"
+    },
+    {
+      "id": "W02-DEMO",
+      "kind": "demo",
+      "wave": "W02",
+      "title": "Demo"
+    },
+    {
+      "id": "E01-T01",
+      "kind": "task",
+      "wave": "W01",
+      "title": "Add the CI baseline"
+    }
+  ],
+  "edges": [
+    {
+      "from": "E01-T01",
+      "to": "E02-T01",
+      "why": "contract ci:just-check"
+    },
+    {
+      "from": "E02-T01",
+      "to": "E02-T02",
+      "why": "contract api:session"
+    },
+    {
+      "from": "E02-T01",
+      "to": "E02-QA1",
+      "why": "verifies"
+    },
+    {
+      "from": "E02-T02",
+      "to": "E02-QA1",
+      "why": "verifies"
+    },
+    {
+      "from": "E02-T01",
+      "to": "W02-DEMO",
+      "why": "demo"
+    },
+    {
+      "from": "E02-T02",
+      "to": "W02-DEMO",
+      "why": "demo"
+    },
+    {
+      "from": "E02-T03",
+      "to": "W02-DEMO",
+      "why": "demo"
+    }
+  ],
+  "batches": [
+    [
+      "E02-T01",
+      "E02-T03"
+    ],
+    [
+      "E02-T02"
+    ],
+    [
+      "E02-QA1",
+      "W02-DEMO"
+    ]
+  ]
+}

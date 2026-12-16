@@ -1,2479 +1,2496 @@
-"""Run plan_graph.py on wave files written in a temporary plan folder."""
+"""Run plan_graph.py on copies of references/example."""
 
 import json
-import os
-import pty
 import shutil
-import stat
 import subprocess
 import sys
-import tempfile
-import unittest
+from collections.abc import Callable
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
+
+import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "plan_graph.py"
-FIXTURES = Path(__file__).resolve().parent / "fixtures"
-CHECK_MODELS = Path(__file__).resolve().parent / "model" / "check_models.py"
-SUBPROCESS_TIMEOUT = 15
-CURRENT = json.loads((SCRIPT.parents[1] / "references/graph.schema.json").read_text())[
-    "properties"
-]["schema_version"]["const"]
+EXAMPLE = SCRIPT.parents[1] / "references" / "example"
 
 
-def run_script(
-    *args: str,
-    input: str | None = None,
-    timeout: float = SUBPROCESS_TIMEOUT,
-    check: bool = False,
-) -> subprocess.CompletedProcess[str]:
-    """Run plan_graph.py with a hard timeout and never inherit a terminal stdin."""
-    if input is None:
-        return subprocess.run(
-            [sys.executable, str(SCRIPT), *args],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            check=check,
-            timeout=timeout,
-        )
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), *args],
-        input=input,
+def run(plan: Path, *args: str, stdin: str = "") -> tuple[int, dict[str, Any]]:
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--plan", str(plan), *args],
         capture_output=True,
+        check=False,
         text=True,
-        check=check,
-        timeout=timeout,
+        input=stdin,
+        timeout=30,
     )
+    if result.returncode == 0:
+        lines = result.stdout.splitlines()
+        assert len(lines) == 1, result.stdout
+        answer = json.loads(lines[0])
+    else:
+        assert result.stdout == "", result.stdout
+        answer = json.loads(result.stderr.strip().splitlines()[-1])
+    assert answer["ok"] is (result.returncode == 0), answer
+    return result.returncode, answer
 
 
-def task(
-    brief_id,
-    blocked_by=(),
-    touches=("src/a.ts",),
-    state="todo",
-    needs=(),
-    executor=None,
-):
-    block = {
-        "id": brief_id,
-        "blocked_by": [{"id": blocker, "why": "contract"} for blocker in blocked_by],
-        "needs": list(needs),
-        "touches": list(touches),
-    }
-    who = f" · Executor: {executor}" if executor else ""
-    kind = "demo" if brief_id.endswith("-DEMO") else "feature"
-    return brief(brief_id, block, f"- Kind: {kind}{who} · State: {state}")
+@pytest.fixture
+def plan(tmp_path: Path) -> Path:
+    target = tmp_path / "plan"
+    shutil.copytree(EXAMPLE, target)
+    return target
 
 
-def wave(
-    executor: str | None = "agent",
-    epic: str | None = "agent",
-    status: str = "active",
-    version: str | None = "3.0.0",
-):
-    """The head of a wave file: front matter and the entry of epic E04."""
-    lines = ["---", "id: W02", f"status: {status}"]
-    lines += [f'skill_version: "{version}"'] if version else []
-    lines += [f"executor: {executor}   # agent | human | tbd"] if executor else []
-    lines += ["---", "", "# W02: x", "", "### E04: epic → #1"]
-    lines += [f"- Executor: {epic}"] if epic else []
-    return "\n".join(lines) + "\n\n"
+def edit_wave(plan: Path, name: str, change: Callable[[dict[str, Any]], None]) -> None:
+    path = plan / "waves" / name
+    data = json.loads(path.read_text())
+    change(data)
+    path.write_text(json.dumps(data, indent=2))
 
 
-def qa(brief_id, verifies, state="todo", verdict="—"):
-    block = {"id": brief_id, "verifies": list(verifies), "needs": []}
-    return brief(brief_id, block, f"- Kind: qa · State: {state} · Verdict: {verdict}")
+def edit_project(plan: Path, change: Callable[[dict[str, Any]], None]) -> None:
+    path = plan / "project.json"
+    data = json.loads(path.read_text())
+    change(data)
+    path.write_text(json.dumps(data, indent=2))
 
 
-def brief(brief_id, block, line):
-    link = f" → #{ISSUES[brief_id]}" if brief_id in ISSUES else ""
-    return (
-        f"#### {brief_id}: title{link}\n{line}\n\n```json\n{json.dumps(block)}\n```\n"
+def log(plan: Path, event: dict[str, Any]) -> dict[str, Any]:
+    code, answer = run(plan, "log", json.dumps(event))
+    assert code == 0, answer
+    return answer
+
+
+def task(data: dict[str, Any], task_id: str) -> dict[str, Any]:
+    return next(t for e in data["epics"] for t in e["tasks"] if t["id"] == task_id)
+
+
+def errors_of(plan: Path) -> str:
+    code, answer = run(plan, "check")
+    assert code == 1, answer
+    return " | ".join(answer["errors"])
+
+
+def test_example_passes_and_its_views_are_current() -> None:
+    assert run(EXAMPLE, "check")[0] == 0
+    code, answer = run(EXAMPLE, "render", "--check")
+    assert code == 0, answer
+
+
+def test_open_human_task_holds_the_wave(plan: Path) -> None:
+    code, answer = run(plan, "ready")
+    assert code == 0
+    assert answer["agent_ready"] is False
+    assert [u["id"] for u in answer["unresolved"]] == ["E02-T03"]
+    log(plan, {"type": "done", "task": "E02-T03", "result": "Provider chosen"})
+    _, answer = run(plan, "ready")
+    assert answer["agent_ready"] is True
+    assert answer["ready"] == ["E02-T01"]
+    assert set(answer["blocked"]) == {"E02-T02", "E02-QA1", "W02-DEMO"}
+
+
+def test_pm_question_holds_the_gate_and_counts_as_late(plan: Path) -> None:
+    log(plan, {"type": "done", "task": "E02-T03", "result": "Provider chosen"})
+    answer = log(
+        plan, {"type": "question", "scope": "E02-T02", "text": "One error or two?"}
     )
+    assert answer["event"]["id"] == "Q002"
+    _, status = run(plan, "status")
+    wave = status["waves"][1]
+    assert wave["agent_ready"] is False
+    assert wave["late_questions"] == ["Q002"]
+    assert status["next"] == "pm"
+    log(
+        plan,
+        {
+            "type": "decision",
+            "text": "One error.",
+            "why": "Security",
+            "resolves": ["Q002"],
+        },
+    )
+    _, status = run(plan, "status")
+    assert status["waves"][1]["agent_ready"] is True
+    assert status["waves"][1]["late_questions"] == ["Q002"]
+    assert status["next"] == "execute"
 
 
-# The issue of each ID that the `--next` tests write
-ISSUES = {
-    "E03-T09": 39,
-    "E03-T01": 31,
-    "E03-T02": 32,
-    "E03-QA1": 35,
-    "E03-QA2": 36,
-    "E04-T01": 41,
-    "E04-T02": 42,
-    "E04-T03": 43,
-    "E04-T04": 44,
-    "E04-QA1": 45,
-    "E04-QA2": 46,
-    "W02-DEMO": 49,
-}
-OPEN = {"state": "OPEN", "stateReason": "", "labels": [], "assignees": []}
+def test_question_outside_the_wave_does_not_hold_it(plan: Path) -> None:
+    log(plan, {"type": "done", "task": "E02-T03", "result": "Provider chosen"})
+    log(plan, {"type": "question", "scope": "W03", "text": "Which payment provider?"})
+    _, status = run(plan, "status")
+    assert status["waves"][1]["agent_ready"] is True
+    assert [q["id"] for q in status["pm"]["questions"]] == ["Q002"]
 
 
-def issue(name, closed=False, reason="COMPLETED", labels=(), assignees=()):
-    """One issue of `gh issue list --json`, for the ID `name`."""
-    return {
-        "number": ISSUES[name],
-        "state": "CLOSED" if closed else "OPEN",
-        "stateReason": reason if closed else "",
-        "labels": [{"name": label} for label in labels],
-        "assignees": [{"login": login} for login in assignees],
+def test_executor_can_stack_on_its_own_task(plan: Path) -> None:
+    log(plan, {"type": "done", "task": "E02-T03", "result": "Provider chosen"})
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-2"})
+    _, answer = run(plan, "ready", "--by", "cook-2")
+    assert answer["stackable"] == ["E02-T02"]
+    assert answer["taken"] == {"E02-T01": "cook-2"}
+    _, answer = run(plan, "ready", "--by", "cook-3")
+    assert answer["stackable"] == []
+    code, answer = run(
+        plan, "log", json.dumps({"type": "start", "task": "E02-T01", "by": "cook-3"})
+    )
+    assert code == 1
+    assert "one executor at a time" in answer["errors"][0]
+
+
+def test_final_qa_can_test_the_candidate_before_merge(plan: Path) -> None:
+    log(plan, {"type": "done", "task": "E02-T03", "result": "Provider chosen"})
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-2"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-2"})
+    _, answer = run(plan, "ready")
+    assert answer["candidate"] == ["E02-QA1"]
+
+
+def test_demo_waits_for_tasks_but_not_for_qa(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    _, answer = run(plan, "ready")
+    assert answer["ready"] == ["E02-QA1", "W02-DEMO"]
+
+
+def test_epic_closes_only_on_a_passing_final_qa(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    verdict = {
+        "type": "verdict",
+        "qa": "E02-QA1",
+        "revision": "abc",
+        "report": "r.json",
     }
-
-
-class PlanGraph(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        # `01-project.md` is beside the waves folder, so each test has its own
-        self.waves = Path(folder.name) / "waves"
-        self.waves.mkdir()
-
-    def run_on(
-        self, *briefs, name="W02-x.md", flags=(), head="# W02\n\n### E04: epic\n\n"
-    ):
-        path = self.waves / name
-        path.write_text(head + "\n".join(briefs))
-        return run_script(*flags, str(path))
-
-    def passes(self, *briefs, head="# W02\n\n### E04: epic\n\n"):
-        result = self.run_on(*briefs, head=head)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        answer = json.loads(result.stdout)
-        self.assertEqual(answer["file"], str(self.waves / "W02-x.graph.json"))
-        return json.loads(Path(answer["file"]).read_text())
-
-    def fails(self, *briefs, head="# W02\n\n### E04: epic\n\n"):
-        result = self.run_on(*briefs, head=head)
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertEqual(result.stdout, "")
-        answer = json.loads(result.stderr.splitlines()[-1])
-        self.assertFalse(answer["ok"])
-        return " ".join(answer["errors"])
-
-    def test_acme_preserves_parallel_work_and_refuses_a_hidden_brief(self):
-        body = (FIXTURES / "W02-languages.md").read_text()
-        graph = self.certify(body)
-        self.assertEqual(
-            graph["batches"],
-            [["E04-T01"], ["E04-T02", "E04-T03"], ["E04-QA1", "W02-DEMO"]],
-        )
-        path = self.waves / "W02-x.md"
-        out = path.with_suffix(".graph.json")
-        self.assertIn("Français", path.read_text())
-        before = out.read_bytes()
-        run_script("--check", str(path), check=True)
-        for level in ("###", "#####"):
-            path.write_text(
-                body
-                + f"\n{level} E04-T04: extra → #44\n- Kind: feature · State: todo\n"
-            )
-            result = run_script("--prepare", str(path))
-            self.assertEqual(result.returncode, 1)
-            self.assertIn("brief heading", result.stderr)
-            self.assertEqual(out.read_bytes(), before)
-
-    def test_graph_integrity_at_the_markdown_boundary(self):
-        body = self.closing_wave()
-        for bad in (
-            body.replace("#### E04-T01", "### E04-T01"),
-            body.replace("#### E04-T01", "##### E04-T01"),
-            body + "## Notes\n~~~text\n#### E04-T08: lost\n",
-            body.replace("- Today:", "- Kind: feature · State: done\n- Today:", 1),
-            body.replace("E04", "E０４"),
-            body.replace("Kind: qa · State: todo", "Kind: qa · State: dropped"),
-            body.replace("### E04:", "### E05:"),
-            body.replace("→ #42", "→ #41"),
-        ):
-            with self.subTest(change=bad[:160]):
-                self.fails(head=bad)
-        self.assertIn("brief heading", self.fails(head=body + "### E04-T08: unseen\n"))
-        self.fails(task("E04-T01"), head="---\nid: banana\n---\n")
-        self.fails(task("E04-T01"), head="---\nexecutor: tbd\n---\n")
-        self.fails(task("E04-T01"), qa("E05-QA1", ["E04-T01"]))
-        self.fails(task("E04-T01", ["W02-DEMO"]), task("W02-DEMO", touches=[]))
-        duplicate = task("E04-T01", executor="agent") * 2
-        self.run_on(duplicate, head=wave(status="draft"))
-        self.assertIn("E04-T01", self.hitl_errors())
-
-    def test_graph_integrity_of_parallel_writes(self):
-        for path in (
-            "src/./a.ts",
-            "src//a.ts",
-            "././src/a.ts",
-            "./**",
-            "src/sub/../a.ts",
-            "/src/a.ts",
-        ):
-            with self.subTest(path=path):
-                self.fails(task("E04-T01"), task("E04-T02", touches=[path]))
-        self.passes(task("E04-T01"), task("E04-T02", touches=["src/abc.ts"]))
-        self.passes(task("E04-T01"), task("E04-T02", ["E04-T01"], ["./src//a.ts"]))
-
-    def test_future_syntax_is_opaque_until_referenced(self):
-        self.certify(self.closing_wave())
-        active = self.waves / "W02-x.md"
-        future = self.waves / "W03-x.md"
-        future.write_text(
-            wave(status="draft", version="99.0.0").replace("W02", "W03")
-            + "#### Summary\n"
-            + task("E05-T01").replace('"needs":', '"priority":"high","needs":')
-            + task("E05-T02").replace(
-                "- Kind:", "- Kind: custom · State: future\n- Kind:"
-            )
-        )
-        self.assertEqual(self.hitl()["W03"]["validation"], "incompatible")
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
-        self.next(issue("E04-T02"))
-        for flag in ("--revalidate", "--check", "--repair"):
-            run_script(flag, str(active), check=True)
-        for flag in ("--repair", "--prepare"):
-            reply = run_script(flag, str(future))
-            self.assertEqual(reply.returncode, 1)
-            self.assertIn("99.0.0", reply.stderr)
-        body = self.closing_wave().replace('E04-T02","why"', 'E05-T01","why"')
-        self.assertIn("99.0.0", self.fails(head=body))
-
-    def test_unrelated_draft_notes_and_broken_metadata(self):
-        self.certify(self.closing_wave())
-        other = self.waves / "W801-x.md"
-        draft = wave(status="draft").replace("W02", "W801").replace("E04", "E05")
-        other.write_text(draft + "#### Open questions\n")
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
-        other.write_text(
-            draft
-            + task("E05-T01", executor="agent").replace(
-                "- Kind:", "- Kind: feature · State: done\n- Kind:"
-            )
-        )
-        self.assertIn(str(other), self.hitl_errors())
-        other.write_text(draft.replace("\n---\n", "\n"))
-        errors = json.loads(self.hitl_errors().splitlines()[-1])
-        self.assertIn(str(other), str(errors["errors"]))
-        self.assertTrue(errors["waves"])
-
-    def test_final_qa_moves_with_all_the_work(self):
-        body = self.closing_wave()
-        work, demo = body.split("#### W02-DEMO")
-        for state in ("dropped", "carried→W03"):
-            with self.subTest(state=state):
-                demo_line = demo.splitlines()[-2]
-                data = json.loads(demo_line)
-                data["blocked_by"] = []
-                self.certify(
-                    work.replace("State: todo", f"State: {state}")
-                    + "#### W02-DEMO"
-                    + demo.replace(demo_line, json.dumps(data))
-                )
-
-    def test_partial_transfer_keeps_the_finished_work_in_the_demo(self):
-        body = self.closing_wave().replace("State: todo", "State: carried→W03", 3)
-        start = body.index("#### E04-T02")
-        body = body[:start] + body[start:].replace(
-            "State: carried→W03", "State: done", 1
-        )
-        body = body.replace('{"id": "E04-T01", "why": "contract"}, ', "")
-        graph = self.certify(body)
-        self.assertEqual(
-            graph["nodes"][-1]["blocked_by"], [{"id": "E04-T02", "why": "show"}]
-        )
-        self.assertIn(
-            "Final epic QA", self.fails(head=body.replace("State: done", "State: todo"))
-        )
-
-    def test_past_verdict_cannot_cover_new_work(self):
-        finished = self.closing_wave().replace("State: todo", "State: done", 3)
-        self.certify(finished.replace("Verdict: —", "Verdict: accepted"))
-        body = self.closing_wave().replace('["E04-T01", "E04-T02"]', '["E04-T02"]')
-        start = body.index("#### E04-T02")
-        body = body[:start] + body[start:].replace(
-            "State: todo", "State: done", 2
-        ).replace("Verdict: —", "Verdict: accepted")
-        self.assertIn("Final epic QA", self.fails(head=body))
-        fix = body.replace("- Kind: feature", "- Fixes finding: #71\n- Kind: fix", 1)
-        self.certify(
-            fix.replace("Verdict: accepted", "Verdict: accepted-with-findings")
-        )
-
-    def test_v5_epic_cannot_share_a_task_issue(self):
-        body = self.closing_wave().replace("4.8.0", "5.0.0")
-        self.assertIn("issue #41", self.fails(head=body.replace("→ #23", "→ #41")))
-        prior = (
-            wave(status="implemented", version="5.0.0")
-            .replace("W02", "W01")
-            .replace("#1", "#23")
-        )
-        (self.waves / "W01-x.md").write_text(prior)
-        self.certify(body.replace("### E04: Login", "### E04 (continued from W01)"))
-
-    def test_decision_boundaries(self):
-        log = self.waves.parent / "decisions.md"
-        for prefix in ("## ", "## Architecture\n### "):
-            with self.subTest(prefix=prefix):
-                decision = prefix + "D001: Langue\n- Affects: E04\n"
-                log.write_text(decision)
-                self.certify(self.closing_wave())
-                path = self.waves / "W02-x.md"
-                log.write_text(decision + "\n## D002: unrelated\n- Affects: W03\n")
-                run_script("--check", str(path), check=True)
-                log.write_text(decision.replace("Langue", "Language"))
-                self.assertEqual(
-                    json.loads(run_script(str(path), check=True).stdout)["validation"],
-                    "revalidate",
-                )
-
-    def test_active_wave_cannot_reach_a_draft_through_history(self):
-        for wid, name, status, parents in (
-            ("W01", "E03-T01", "implemented", ["E05-T01"]),
-            ("W03", "E05-T01", "draft", []),
-        ):
-            (self.waves / f"{wid}-x.md").write_text(
-                wave(status=status).replace("W02", wid)
-                + task(
-                    name, parents, executor="agent", state="done" if parents else "todo"
-                )
-            )
-        body = self.closing_wave().replace(
-            '"blocked_by": []', '"blocked_by": [{"id":"E03-T01","why":"first"}]'
-        )
-        self.assertIn("later", self.fails(head=body))
-
-    def test_ambiguous_paths_and_transfers(self):
-        for path in ("src/a/", "src/a.ts ", " /src/a.ts", "C:src/a.ts"):
-            with self.subTest(path=path):
-                self.assertIn("touches", self.fails(task("E04-T01", touches=[path])))
-        path = self.waves / "W02-x.md"
-        path.write_text(wave() + task("E04-T01", executor="agent", state="carried"))
-        self.assertIn("carried", self.hitl_errors())
-        path.write_text(wave(status="draft"))
-        (self.waves / "W02-z.md").write_text("# W02\n")
-        self.assertIn("also the ID", self.hitl_errors())
-
-    def test_graph_integrity_across_waves(self):
-        earlier = self.waves / "W01-x.md"
-        later = self.waves / "W02-x.md"
-        body = self.closing_wave().replace(
-            '"blocked_by": []', '"blocked_by": [{"id":"E03-T01","why":"contrat"}]'
-        )
-        head = wave(status="implemented").replace("W02", "W01").replace("E04", "E03")
-        previous = head + task("E03-T01", state="done", executor="agent")
-        earlier.write_text(previous)
-        self.table(
-            ("W01", "contrat", "implemented"), ("W02", "écran", "ready (active)")
-        )
-        graph = self.certify(body)
-        self.assertEqual(graph["batches"][0], ["E04-T02"])
-        self.assertEqual(graph["issues"]["E03-T01"], 31)
-        earlier.write_text(previous.replace("#31", "#32"))
-        updated = json.loads(run_script(str(later), check=True).stdout)
-        self.assertEqual(updated["validation"], "revalidate")
-        self.assertFalse(self.hitl()["W02"]["agent_ready"])
-        self.certify(body)
-        earlier.write_text(
-            previous.replace(
-                '"blocked_by": []', '"blocked_by": [{"id":"E04-T02","why":"cycle"}]'
-            )
-        )
-        self.assertIn("cycle", self.fails(head=body))
-        earlier.write_text(previous.replace("implemented", "draft"))
-        self.table(("W02", "écran", "ready (active)"), ("W01", "contrat", "draft"))
-        self.assertIn("later", self.fails(head=body))
-
-    def test_graph_receipt_tracks_only_relevant_decisions(self):
-        log = self.waves.parent / "decisions.md"
-        path = self.waves / "W02-x.md"
-        log.write_text(
-            "## D001: Français\n- Affects: E04-T02\n## D002: Other\n- Affects: W03\n"
-        )
-        self.certify(self.closing_wave())
-        log.write_text(log.read_text().replace("Other", "Unrelated"))
-        run_script("--check", str(path), check=True)
-        log.write_text(log.read_text().replace("Français", "English"))
-        self.assertEqual(
-            json.loads(run_script(str(path), check=True).stdout)["validation"],
-            "revalidate",
-        )
-
-    def test_graph_integrity_rejects_closed_transfer_loops(self):
-        for name, target in (("W02", "W03"), ("W03", "W02")):
-            path = self.waves / f"{name}-x.md"
-            path.write_text(
-                wave(status="implemented").replace("W02", name)
-                + task("E04-T01", state="carried→" + target, executor="agent")
-            )
-        for mode in ("--next", "--hitl"):
-            reply = run_script(mode, str(self.waves), input="[]")
-            self.assertEqual(reply.returncode, 1)
-            self.assertIn("E04-T01", reply.stderr)
-        self.assertEqual(run_script(str(path)).returncode, 1)
-
-    def test_graph_integrity_recovers_only_damaged_output(self):
-        self.passes(head=self.closing_wave())
-        path = self.waves / "W02-x.md"
-        output = path.with_suffix(".graph.json")
-        expected = output.read_bytes()
-        for data in (b"{", b"\xff"):
-            output.write_bytes(data)
-            for mode in ("--check", "--revalidate"):
-                self.assertEqual(run_script(mode, str(path)).returncode, 1)
-            run_script("--repair", "--dry-run", str(path), check=True)
-            self.assertEqual(output.read_bytes(), data)
-            run_script("--repair", str(path), check=True)
-            self.assertEqual(output.read_bytes(), expected)
-        future = b'{"schema_version":"99.0.0"}'
-        output.write_bytes(future)
-        self.assertEqual(run_script("--repair", str(path)).returncode, 1)
-        self.assertEqual(output.read_bytes(), future)
-
-    def test_batches_follow_the_blockers_and_a_qa_task_gates_only_its_dependents(self):
-        answer = self.passes(
-            task("E04-T01", touches=["src/a.ts"]),
-            task("E05-T01", touches=["src/b.ts"]),
-            task("E04-T02", blocked_by=["E04-T01"], touches=["src/a.ts"]),
-            qa("E04-QA1", ["E04-T01", "E04-T02"]),
-            task("E05-T02", blocked_by=["E04-QA1"], touches=["src/c.ts"]),
-        )
-        self.assertEqual(
-            answer["batches"],
-            [["E04-T01", "E05-T01"], ["E04-T02"], ["E04-QA1"], ["E05-T02"]],
-        )
-        self.assertEqual(answer["gates"], {"E04-QA1": ["E05-T02"]})
-        self.assertEqual(answer["wave_file"], "W02-x.md")
-        self.assertEqual(answer["nodes"][3]["kind"], "qa")
-        self.assertEqual(answer["nodes"][2]["touches"], ["src/a.ts"])
-        self.assertIn(
-            {"from": "E04-T01", "to": "E04-T02", "why": "contract"}, answer["edges"]
-        )
-        self.assertIn(
-            {"from": "E04-T02", "to": "E04-QA1", "why": "verifies"}, answer["edges"]
-        )
-
-    def test_the_graph_file_is_written_once_and_check_fails_when_it_is_stale(self):
-        graph_file = self.waves / "W02-x.graph.json"
-        dry = self.run_on(task("E04-T01"), flags=["--dry-run"])
-        self.assertEqual(
-            json.loads(dry.stdout)["changes"], [["write", str(graph_file)]]
-        )
-        self.assertFalse(graph_file.exists())
-        missing = self.run_on(task("E04-T01"), flags=["--check"])
-        self.assertEqual(missing.returncode, 1)
-        self.assertFalse(graph_file.exists())
-        first = json.loads(self.run_on(task("E04-T01")).stdout)
-        self.assertEqual(first["changes"], [["write", str(graph_file)]])
-        self.assertNotIn("changes", json.loads(self.run_on(task("E04-T01")).stdout))
-        self.assertEqual(self.run_on(task("E04-T01"), flags=["--check"]).returncode, 0)
-        later = task("E04-T02", blocked_by=["E04-T01"])
-        stale = self.run_on(task("E04-T01"), later, flags=["--check"])
-        self.assertEqual(stale.returncode, 1)
-        answer = json.loads(stale.stderr.splitlines()[-1])
-        self.assertEqual(answer["changes"], [["write", str(graph_file)]])
-        self.assertIn("does not match the briefs", answer["errors"][0])
-
-    def test_the_demo_of_the_wave_follows_the_tasks_that_it_shows(self):
-        answer = self.passes(
-            task("E04-T01", executor="agent"),
-            task(
-                "W02-DEMO",
-                blocked_by=["E04-T01"],
-                touches=["docs/demos/**"],
-                executor="agent",
-            ),
-            head=wave(),
-        )
-        self.assertEqual(answer["batches"], [["E04-T01"], ["W02-DEMO"]])
-        self.assertEqual(answer["nodes"][1]["kind"], "task")
-
-    def test_the_demo_of_another_wave_fails(self):
-        errors = self.fails(
-            task("W03-DEMO", touches=["docs/demos/**"], executor="agent"),
-            head=wave(),
-        )
-        self.assertIn("name it W02-DEMO", errors)
-
-    def test_a_qa_task_that_no_task_names_gates_nothing(self):
-        answer = self.passes(task("E04-T01"), qa("E04-QA1", ["E04-T01"]))
-        self.assertEqual(answer["gates"], {})
-
-    def test_parallel_tasks_with_a_common_path_fail(self):
-        errors = self.fails(
-            task("E04-T01", touches=["src/auth/**"]),
-            task("E04-T02", touches=["src/auth/db.ts"]),
-        )
-        self.assertIn("E04-T01 and E04-T02 can run at the same time", errors)
-        self.passes(
-            task("E04-T01", touches=["src/auth/**", "docs/a.md"]),
-            task("E04-T02", touches=["src/authz/**", "docs/b.md"]),
-        )
-        same = self.fails(
-            task("E04-T01", touches=["./src/a.ts"]),
-            task("E04-T02", touches=["src/a.ts"]),
-        )
-        self.assertIn("can run at the same time", same)
-        self.passes(task("E04-T01", touches=["app/[id]/page.tsx"]))
-        glob = self.fails(task("E04-T01", touches=["src/*.ts"]))
-        self.assertIn("write each entry as a path or as `dir/**`", glob)
-
-    def test_the_state_comes_from_the_kind_line_only(self):
-        mention = task("E04-T01").replace("```json", "- Today: State: done\n\n```json")
-        self.assertIn("can run at the same time", self.fails(mention, task("E04-T02")))
-
-    def test_an_unknown_state_and_text_after_the_block_fail(self):
-        self.assertIn(
-            "has the state 'todo.'", self.fails(task("E04-T01", state="todo."))
-        )
-        receiving = self.waves / "W03-y.md"
-        receiving.write_text(
-            wave(status="active").replace("W02", "W03")
-            + task("E04-T01", executor="agent")
-        )
-        self.passes(task("E04-T01", state="carried→W03"))
-        receiving.unlink()
-        lost = self.fails(task("E04-T01", state="carried→W03"))
-        self.assertIn("no wave file with `id: W03` has a brief for it", lost)
-        late = task("E04-T01") + "- [ ] a late acceptance item\n"
-        self.assertIn("has text after its json block", self.fails(late))
-        self.passes(task("E04-T01"), "## Discoveries\n- E04-T01: a finding\n")
-
-    def test_a_level_4_heading_that_is_not_a_brief_fails(self):
-        errors = self.fails(task("E04-T01"), "#### E04-TXX: title\n")
-        self.assertIn("is not a brief heading", errors)
-        unclosed = self.fails(task("E04-T01"), "```json\n")
-        self.assertIn("never closes", unclosed)
-
-    def test_a_dropped_qa_task_keeps_its_dropped_targets(self):
-        dropped_qa = qa("E04-QA1", ["E04-T01"]).replace("State: todo", "State: dropped")
-        self.passes(task("E04-T01", state="dropped"), dropped_qa)
-
-    def test_a_qa_task_of_another_wave_file_gates_and_its_state_counts(self):
-        (self.waves / "W01-y.md").write_text(
-            task("E03-T01", state="done")
-            + qa("E03-QA1", ["E03-T01"])
-            + task("E03-T02", state="dropped")
-        )
-        answer = self.passes(task("E04-T01", blocked_by=["E03-QA1"]))
-        self.assertEqual(answer["gates"], {"E03-QA1": ["E04-T01"]})
-        errors = self.fails(task("E04-T01", blocked_by=["E03-T02"]))
-        self.assertIn("which is dropped", errors)
-        self.assertIn("a QA task", self.fails(qa("E04-QA1", ["E03-QA1"])))
-
-    def test_a_transitive_blocker_orders_tasks_with_a_common_path(self):
-        self.passes(
-            task("E04-T01", touches=["src/a.ts"]),
-            task("E04-T02", blocked_by=["E04-T01"], touches=["src/b.ts"]),
-            task("E04-T03", blocked_by=["E04-T02"], touches=["src/a.ts"]),
-        )
-
-    def test_a_done_task_does_not_conflict(self):
-        self.passes(task("E04-T01", state="done"), task("E04-T02"))
-
-    def test_a_cycle_fails(self):
-        errors = self.fails(
-            task("E04-T01", blocked_by=["E04-T02"]),
-            task("E04-T02", blocked_by=["E04-T01"]),
-        )
-        self.assertIn("cycle", errors)
-
-    def test_an_unknown_id_fails_and_an_id_of_another_wave_file_passes(self):
-        self.assertIn(
-            "names E03-T09", self.fails(task("E04-T01", blocked_by=["E03-T09"]))
-        )
-        (self.waves / "W01-y.md").write_text(task("E03-T09"))
-        self.passes(task("E04-T01", blocked_by=["E03-T09"]))
-
-    def test_a_dropped_blocker_fails(self):
-        errors = self.fails(
-            task("E04-T01", state="dropped"), task("E04-T02", blocked_by=["E04-T01"])
-        )
-        self.assertIn("which is dropped", errors)
-
-    def test_a_brief_without_a_valid_block_fails(self):
-        self.assertIn(
-            "has 0 json blocks", self.fails("#### E04-T01: title\n- Kind: feature\n")
-        )
-        wrong = brief("E04-T01", {"id": "E04-T01", "touches": []}, "- Kind: feature")
-        self.assertIn("exactly the keys", self.fails(wrong))
-        need = task("E04-T01", needs=[{"what": "key"}])
-        self.assertIn('"needs" each item must be', self.fails(need))
-
-    def test_a_missing_file_is_a_usage_error(self):
-        result = run_script(str(self.waves / "none.md"))
-        self.assertEqual(result.returncode, 2)
-
-    def hitl(self):
-        before = sorted(self.waves.iterdir())
-        result = run_script("--hitl", str(self.waves))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(self.waves.iterdir()), before)
-        return {each["wave"]: each for each in json.loads(result.stdout)["waves"]}
-
-    def test_a_human_task_blocks_the_wave_until_it_is_done(self):
-        human = task("E04-T02", touches=["b"], executor="human")
-        (self.waves / "W02-x.md").write_text(
-            wave(executor="human", epic="human")
-            + task("E04-T01", executor="agent")
-            + human
-        )
-        report = self.hitl()["W02"]
-        self.assertFalse(report["agent_ready"])
-        self.assertEqual(
-            report["unresolved"],
-            [{"id": "E04-T02", "executor": "human", "state": "todo"}],
-        )
-        (self.waves / "W02-x.md").write_text(
-            wave(executor="human", epic="human")
-            + task("E04-T01", executor="agent")
-            + human.replace("State: todo", "State: done")
-        )
-        self.assertEqual(self.hitl()["W02"]["unresolved"], [])
-
-    def test_a_carried_human_task_counts_only_in_its_receiving_wave(self):
-        carried = task("E04-T02", executor="human", state="carried→W03")
-        (self.waves / "W02-x.md").write_text(
-            wave(status="done", executor="human", epic="human") + carried
-        )
-        receiving = wave(executor="human", epic=None).replace("W02", "W03")
-        receiving = receiving.replace("### E04: epic", "### E04 (continued from W02)")
-        copy = task("E04-T02", executor="human")
-        (self.waves / "W03-y.md").write_text(receiving + copy)
-        report = self.hitl()
-        self.assertEqual(report["W02"]["unresolved"], [])
-        self.assertEqual(
-            [item["id"] for item in report["W03"]["unresolved"]], ["E04-T02"]
-        )
-        (self.waves / "W03-y.md").write_text(
-            receiving + copy.replace("State: todo", "State: done")
-        )
-        self.assertEqual(self.hitl()["W03"]["unresolved"], [])
-
-    def test_each_tbd_is_unresolved_and_a_legacy_file_reports_unknown(self):
-        (self.waves / "W04-z.md").write_text(
-            wave(status="proposed", executor="tbd", epic="tbd").replace("W02", "W04")
-        )
-        (self.waves / "W01-y.md").write_text(
-            wave(status="done", executor=None, epic=None, version=None).replace(
-                "W02", "W01"
-            )
-            + task("E04-T01", state="done", executor="agent")
-        )
-        (self.waves / "W02-x.md").write_text(
-            wave().replace("E04", "E05") + task("E05-T01", executor="agent")
-        )
-        report = self.hitl()
-        self.assertFalse(report["W04"]["agent_ready"])
-        self.assertEqual(
-            report["W04"]["unresolved"],
-            [{"id": "W04", "executor": "tbd"}, {"id": "E04", "executor": "tbd"}],
-        )
-        self.assertEqual(report["W01"]["executor"], "unknown")
-        self.assertEqual(report["W01"]["epics"], {"E04": "unknown"})
-        self.assertEqual(report["W01"]["unresolved"], [])
-
-    def test_a_human_task_after_unfinished_agent_work_of_its_wave_fails(self):
-        head = wave(executor="human", epic="human")
-        agent = task("E04-T01", touches=["a"], executor="agent")
-        middle = task(
-            "E04-T02", ["E04-T01"], touches=["b"], executor="human", state="done"
-        )
-        late = task("E04-T03", ["E04-T02"], touches=["c"], executor="human")
-        errors = self.fails(agent, middle, late, head=head)
-        self.assertIn("E04-T03 is a human task that waits", errors)
-        self.assertIn("['E04-T01']", errors)
-        finished = agent.replace("State: todo", "State: done")
-        self.passes(finished, middle, late, head=head)
-
-    def test_a_human_task_after_a_qa_task_of_its_wave_fails(self):
-        errors = self.fails(
-            task("E04-T01", touches=["a"], executor="agent"),
-            qa("E04-QA1", ["E04-T01"]),
-            task("E04-T02", ["E04-QA1"], touches=["b"], executor="human"),
-            head=wave(executor="human", epic="human"),
-        )
-        self.assertIn("['E04-QA1', 'E04-T01']", errors)
-
-    def test_the_wave_and_its_epics_agree_with_their_tasks(self):
-        human = task("E04-T01", executor="human")
-        epic = self.fails(human, head=wave(executor="human", epic="agent"))
-        self.assertIn("E04 declares `agent` but has the human tasks", epic)
-        whole = self.fails(human, head=wave(executor="agent", epic="human"))
-        self.assertIn("the wave declares `agent` but has the human tasks", whole)
-        self.assertIn("the human epics ['E04']", whole)
-        empty = self.fails(
-            task("E04-T01", executor="agent"), head=wave(executor="human", epic="human")
-        )
-        self.assertIn("declares `human` but has no human task", empty)
-        self.passes(human, head=wave(executor="human", epic="human"))
-
-    def test_a_brief_never_says_tbd_and_version_3_needs_each_executor(self):
-        self.assertIn(
-            "has `Executor: tbd`",
-            self.fails(task("E04-T01", executor="tbd"), head=wave()),
-        )
-        missing = self.fails(task("E04-T01"), head=wave(executor=None, epic=None))
-        self.assertIn("the front matter has no `executor`", missing)
-        self.assertIn("E04 has no `- Executor:` line", missing)
-        self.assertIn("E04-T01 has no `Executor`", missing)
-
-    def test_a_todo_brief_of_version_4_5_has_the_lines_that_its_executor_works_from(
-        self,
-    ):
-        def lines(brief, text):
-            return brief.replace("\n\n```json", f"\n{text}\n```json")
-
-        work = (
-            "- Today: no page\n- After: one page\n- Acceptance:\n"
-            "  - [ ] `just check` passes\n- Verify: `just check`\n"
-        )
-        test = "- Procedure: Read qa-task.md\n- QA scenarios (≤ 8):\n  - [ ] FR-01: x\n"
-        full = [
-            lines(task("E04-T01", executor="agent"), work),
-            lines(qa("E04-QA1", ["E04-T01"]), test),
-            lines(
-                task("W02-DEMO", ["E04-T01"], ["docs/demos/**"], executor="agent"),
-                "- Procedure: Read demo-task.md\n" + work,
-            ),
-        ]
-        head = wave(version="4.5.0")
-        self.passes(*full, head=head)
-        bare = [
-            task("E04-T01", executor="agent"),
-            qa("E04-QA1", ["E04-T01"]),
-            task("W02-DEMO", ["E04-T01"], ["docs/demos/**"], executor="agent"),
-        ]
-        errors = self.fails(*bare, head=head)
-        for name, missing in (
-            ("E04-T01", ("Today", "After", "Acceptance", "Verify")),
-            ("E04-QA1", ("Procedure", "QA scenarios")),
-            ("W02-DEMO", ("Procedure", "Today", "After", "Acceptance", "Verify")),
-        ):
-            for line in missing:
-                self.assertIn(f"{name} has no `- {line}:` line", errors)
-        # A list line without an item is not an acceptance item
-        empty = work.replace("  - [ ] `just check` passes\n", "")
-        errors = self.fails(
-            lines(task("E04-T01", executor="agent"), empty), *full[1:], head=head
-        )
-        self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
-        self.assertNotIn("has no `- Acceptance:` line", errors)
-        # A checked item is not an item to do
-        checked = work.replace("- [ ]", "- [x]")
-        errors = self.fails(
-            lines(task("E04-T01", executor="agent"), checked), *full[1:], head=head
-        )
-        self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
-        # An example between fences is not a line of the brief
-        example = (
-            "- After: one page\n- Acceptance:\n```text\n- Today: no page\n"
-            "  - [ ] `just check` passes\n```\n- Verify: `just check`\n"
-        )
-        errors = self.fails(
-            lines(task("E04-T01", executor="agent"), example), *full[1:], head=head
-        )
-        self.assertIn("E04-T01 has no `- Today:` line", errors)
-        self.assertIn("E04-T01 has no `- [ ]` item below `- Acceptance:`", errors)
-        # Only the fence that opened an example closes it
-        nested = work.replace(
-            "- Today: no page\n", "~~~markdown\n```text\n- Today: no page\n```\n~~~\n"
-        )
-        errors = self.fails(
-            lines(task("E04-T01", executor="agent"), nested), *full[1:], head=head
-        )
-        self.assertIn("E04-T01 has no `- Today:` line", errors)
-        self.assertNotIn("E04-T01 has no `- After:` line", errors)
-        other = work.replace("- Verify:", "~~~text\n```\n~~~\n- Verify:")
-        self.passes(
-            lines(task("E04-T01", executor="agent"), other), *full[1:], head=head
-        )
-        # An older wave file, and a brief that is not `todo`, keep their lines
-        self.passes(*bare, head=wave(version="4.4.0"))
-        done = [
-            task("E04-T01", state="done", executor="agent"),
-            qa("E04-QA1", ["E04-T01"], state="done", verdict="accepted"),
-            task("W02-DEMO", ["E04-T01"], state="done", executor="agent"),
-        ]
-        self.passes(*done, head=head)
-
-    def test_a_legacy_file_without_executor_lines_passes(self):
-        legacy = wave(executor=None, epic=None, version="2.0.0")
-        self.passes(task("E04-T01"), task("E04-T02", ["E04-T01"]), head=legacy)
-        self.assertIn(
-            "has `Executor: tbd`",
-            self.fails(task("E04-T01", executor="tbd"), head=legacy),
-        )
-
-    def test_hitl_fails_on_an_executor_that_the_graph_check_rejects(self):
-        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="humna"))
-        (self.waves / "W03-y.md").write_text(
-            wave(executor=None, epic=None, status="planned").replace("W02", "W03")
-        )
-        result = run_script("--hitl", str(self.waves))
-        self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stdout, "")
-        errors = " ".join(json.loads(result.stderr.splitlines()[-1])["errors"])
-        self.assertIn("E04-T01 has `Executor: humna`", errors)
-        self.assertIn("W03-y.md:1: the front matter has no `executor`", errors)
-        self.assertIn("E04 has no `- Executor:` line", errors)
-
-    def test_hitl_fails_on_an_active_wave_that_disagrees_with_its_tasks(self):
-        (self.waves / "W02-x.md").write_text(
-            wave(executor="human") + task("E04-T01", executor="agent")
-        )
-        result = run_script("--hitl", str(self.waves))
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("the wave declares `human`", result.stderr)
-
-    def test_hitl_needs_a_folder(self):
-        result = run_script("--hitl", str(self.waves / "none.md"))
-        self.assertEqual(result.returncode, 2)
-
-    def test_only_the_active_wave_is_ready_for_agents(self):
-        for name, status, ident in (
-            ("W01-y.md", "done", "E03-T01"),
-            ("W02-x.md", "active", "E04-T01"),
-        ):
-            state = "done" if status == "done" else "todo"
-            (self.waves / name).write_text(
-                wave(status=status).replace("W02", name[:3]).replace("E04", ident[:3])
-                + task(ident, state=state, executor="agent")
-            )
-        (self.waves / "W03-z.md").write_text(
-            wave(status="planned").replace("W02", "W03").replace("E04", "E05")
-        )
-        self.certify(self.legacy_ready())
-        report = self.hitl()
-        self.assertEqual(
-            {name: each["agent_ready"] for name, each in report.items()},
-            {"W01": False, "W02": True, "W03": False},
-        )
-
-    def test_the_graph_file_gives_the_status_the_issues_and_the_executors(self):
-        (self.waves / "W01-y.md").write_text(
-            brief(
-                "E03-T09",
-                {"id": "E03-T09", "blocked_by": [], "needs": [], "touches": ["a"]},
-                "- Kind: feature · State: done",
-            ).replace("→ #39", "→ #41")
-        )
-        human = task("E04-T02", touches=["b"], executor="human").replace("#42", "#58")
-        answer = self.passes(
-            task("E04-T01", ["E03-T09"], executor="agent").replace("#41", "#57"),
-            human,
-            head=wave(executor="human", epic="human"),
-        )
-        self.assertEqual(answer["status"], "active")
-        self.assertEqual(answer["tbd"], [])
-        self.assertEqual(
-            answer["issues"], {"E04": 1, "E04-T01": 57, "E04-T02": 58, "E03-T09": 41}
-        )
-        # Neon N17: the issue of a blocker comes from the copy that is not carried
-        (self.waves / "W00-a.md").write_text(
-            wave(status="done").replace("W02", "W00").replace("E04", "E03")
-            + task("E03-T09", state="carried→W01", executor="agent").replace(
-                "#39", "#40"
-            )
-        )
-        self.run_on(
-            task("E04-T01", ["E03-T09"], executor="agent").replace("#41", "#57"),
-            human,
-            head=wave(executor="human", epic="human"),
-        )
-        graph = json.loads((self.waves / "W02-x.graph.json").read_text())
-        self.assertEqual(graph["issues"]["E03-T09"], 41)
-        self.assertEqual(
-            [node.get("executor") for node in answer["nodes"]], ["agent", "human"]
-        )
-
-    def test_a_blocker_takes_its_state_from_the_copy_that_is_not_carried(self):
-        (self.waves / "W00-a.md").write_text(task("E03-T01", state="done"))
-        (self.waves / "W01-y.md").write_text(
-            wave(status="done").replace("W02", "W01")
-            + task("E03-T02", ["E03-T01"], state="carried→W03", executor="agent")
-        )
-        (self.waves / "W03-z.md").write_text(
-            wave(status="done").replace("W02", "W03")
-            + task("E03-T02", state="dropped", executor="agent")
-        )
-        errors = self.fails(
-            task("E04-T01", blocked_by=["E03-T02"], executor="agent"), head=wave()
-        )
-        self.assertIn("is blocked by E03-T02, which is dropped", errors)
-
-    def test_a_wave_review_can_commit_the_trimmed_demo_before_it_closes_the_wave(self):
-        # Procedure B step 3: the wave is still `active`, and W03 has no copy yet
-        self.passes(
-            task("E04-T01", state="done", executor="agent"),
-            task("E04-T02", touches=["b"], state="carried→W03", executor="agent"),
-            task(
-                "W02-DEMO",
-                blocked_by=["E04-T01"],
-                touches=["docs/demos/**"],
-                executor="agent",
-            ),
-            head=wave(),
-        )
-
-    def test_a_fix_task_that_opens_again_keeps_the_work_that_followed_it(self):
-        # Row T9: the QA agent opens a fix task again after its re-QA task ran
-        fix = task("E04-T02", touches=["b"], executor="agent").replace(
-            "\n\n```json", "\n- Fixes finding: #71\n\n```json"
-        )
-        self.passes(
-            task("E04-T01", state="done", executor="agent"),
-            fix,
-            qa("E04-QA1", ["E04-T01"], state="done", verdict="rejected"),
-            qa("E04-QA2", ["E04-T02"], state="done", verdict="accepted"),
-            task("E04-T03", ["E04-T02"], touches=["c"], state="done", executor="agent"),
-            head=wave(),
-        )
-
-    def test_a_blocker_that_is_carried_here_takes_its_state_from_its_copy(self):
-        # Astra A6: the carried line of this file is history, W03 has the state
-        (self.waves / "W03-y.md").write_text(
-            wave(status="active").replace("W02", "W03")
-            + task("E04-T01", executor="agent")
-        )
-        errors = self.fails(
-            task("E04-T01", state="carried→W03", executor="agent"),
-            task("E04-T02", ["E04-T01"], touches=["b"], state="done", executor="agent"),
-            head=wave(status="done"),
-        )
-        self.assertIn("E04-T02 is `done` and its blocker E04-T01 is `todo`", errors)
-
-    def test_the_demo_names_no_qa_task_of_another_wave_file(self):
-        # Astra A9
-        (self.waves / "W01-y.md").write_text(
-            wave(status="done").replace("W02", "W01").replace("E04", "E03")
-            + task("E03-T01", state="done", executor="agent")
-            + qa("E03-QA1", ["E03-T01"], state="done", verdict="accepted")
-        )
-        errors = self.fails(
-            task("E04-T01", executor="agent"),
-            task(
-                "W02-DEMO",
-                blocked_by=["E04-T01", "E03-QA1"],
-                touches=["docs/demos/**"],
-                executor="agent",
-            ),
-            head=wave(),
-        )
-        self.assertIn("W02-DEMO names the QA tasks ['E03-QA1']", errors)
-
-    def test_a_rejected_qa_task_can_wait_for_its_re_qa_task(self):
-        # Neon N1: the wave review writes the verdict, then trims the demo and
-        # runs the script, before a triage or the next wave adds the re-QA task
-        self.passes(
-            task("E04-T01", state="done", executor="agent"),
-            qa("E04-QA1", ["E04-T01"], state="done", verdict="rejected"),
-            head=wave(),
-        )
-
-    def test_the_demo_task_is_never_carried(self):
-        # Neon N6
-        errors = self.fails(
-            task("E04-T01", executor="agent"),
-            task(
-                "W02-DEMO",
-                blocked_by=["E04-T01"],
-                touches=["docs/demos/**"],
-                state="carried→W03",
-                executor="agent",
-            ),
-            head=wave(),
-        )
-        self.assertIn("the demo task is never carried", errors)
-
-    def test_a_wave_keeps_its_human_executor_when_its_human_task_is_carried(self):
-        # Neon N8: the trim commit of a wave review
-        self.passes(
-            task("E04-T01", state="done", executor="agent"),
-            task("E04-T02", touches=["b"], state="carried→W03", executor="human"),
-            head=wave(executor="human", epic="human"),
-        )
-
-    def test_a_verdict_covers_only_the_tasks_that_were_finished(self):
-        # Astra A4: a triage must not add a task to a QA task that has a verdict
-        errors = self.fails(
-            task("E04-T01", state="done", executor="agent"),
-            task("E04-T02", touches=["b"], executor="agent"),
-            qa("E04-QA1", ["E04-T01", "E04-T02"], state="done", verdict="accepted"),
-            head=wave(),
-        )
-        self.assertIn(
-            "E04-QA1 has a verdict and tests E04-T02, which is `todo`", errors
-        )
-
-    def table(
-        self,
-        *rows,
-        header="| ID | Name | Goal | Status | File |",
-        next_ids="Next IDs: E90, D001",
-    ):
-        lines = [next_ids, "", header, "|---|---|---|---|---|"]
-        lines += [
-            f"| {w} | x | {goal} | {s} | [{w}](waves/{w}-x.md) |" for w, goal, s in rows
-        ]
-        project = self.waves.parent / "01-project.md"
-        project.write_text("\n".join(lines) + "\n")
-
-    def hitl_errors(self):
-        result = run_script("--hitl", str(self.waves))
-        self.assertEqual(result.returncode, 1, result.stdout)
-        return result.stderr
-
-    def test_the_wave_table_is_read_in_any_language_and_with_an_escaped_pipe(self):
-        # Astra A5 and A10: the plan prose is in the language of the PM
-        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
-        french = "| ID | Nom | But | Statut | Fichier |"
-        self.table(("W02", "planned exports", "active"), header=french)
-        self.assertTrue(self.hitl()["W02"]["active"])
-        self.table(("W02", "Read A \\| B", "active"))
-        self.assertTrue(self.hitl()["W02"]["active"])
-        self.table(("W02", "x", "done"), header=french)
-        self.assertIn("gives W02 the status `done`", self.hitl_errors())
-        # a second table with wave IDs and no status, and an ID that is a link
-        project = self.waves.parent / "01-project.md"
-        lines = [
-            "Next IDs: E90, D001",
-            "",
-            "| Old | New |",
-            "|---|---|",
-            "| W01 | W02 |",
-            "",
-            "| ID | But | Statut |",
-            "|---|---|---|",
-            "| [W02](waves/W02-x.md) | x | active |",
-        ]
-        project.write_text("\n".join(lines) + "\n")
-        self.assertTrue(self.hitl()["W02"]["active"])
-
-    def test_a_wave_table_without_a_status_for_each_wave_fails(self):
-        # Astra A5: a table that the script cannot read is an error
-        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
-        self.table(("W02", "x", "actif"))
-        self.assertIn("no table gives each wave one status", self.hitl_errors())
-        # Astra A5: a goal that starts with a status word is not a status
-        self.table(("W02", "active users", "actif"))
-        self.assertIn("no table gives each wave one status", self.hitl_errors())
-        self.table()
-        self.assertIn("no table gives each wave one status", self.hitl_errors())
-
-    def test_a_finished_demo_names_no_qa_task(self):
-        # Astra A9
-        errors = self.fails(
-            task("E04-T01", state="done", executor="agent"),
-            qa("E04-QA1", ["E04-T01"], state="done", verdict="accepted"),
-            task(
-                "W02-DEMO",
-                blocked_by=["E04-T01", "E04-QA1"],
-                touches=["docs/demos/**"],
-                state="done",
-                executor="agent",
-            ),
-            head=wave(status="done"),
-        )
-        self.assertIn("W02-DEMO names the QA tasks ['E04-QA1']", errors)
-
-    def test_the_wave_table_gives_its_status_in_the_status_column(self):
-        # Astra A5: a goal that starts with a status word is not the status
-        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
-        self.table(("W02", "planned exports for the user", "active"))
-        self.assertTrue(self.hitl()["W02"]["active"])
-
-    def test_old_outline_and_epic_plans_are_drafts_without_losing_work(self):
-        for case in ("brief-in-planned-wave", "two-planned-waves"):
-            folder = FIXTURES / "counterexamples" / case / "plan" / "waves"
-            result = run_script("--hitl", str(folder))
-            self.assertEqual(result.returncode, 0, result.stderr)
-            active, *rest = json.loads(result.stdout)["waves"]
-            self.assertEqual(active["status"], "ready")
-            self.assertTrue(active["active"])
-            for item in rest:
-                self.assertEqual(item["status"], "draft")
-                self.assertFalse(item["agent_ready"])
-
-    def test_the_waves_folder_refuses_a_wrong_status_and_a_second_id(self):
-        # Neon N4
-        def run():
-            result = run_script("--hitl", str(self.waves))
-            self.assertEqual(result.returncode, 1, result.stdout)
-            return result.stderr
-
-        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
-        (self.waves / "W03-y.md").write_text(
-            wave(status="banana").replace("E04", "E05")
-        )
-        errors = run()
-        self.assertIn("`status` is 'banana'", errors)
-        self.assertIn("`id: W02` is also the ID of another wave file", errors)
-
-    def prepared(self, active=False, human=False):
-        owner = "human" if human else "agent"
-        header = wave(owner, owner, "ready", "4.7.0")
-        if active:
-            header = header.replace("status: ready", "status: ready\nactive: true")
-        work = "- Today: x\n- After: y\n- Acceptance:\n  - [ ] y\n- Verify: check"
-
-        def fill(body, lines):
-            return body.replace("\n\n```json", f"\n{lines}\n```json")
-
-        return (
-            header
-            + fill(task("E04-T01", executor=owner), work)
-            + fill(
-                qa("E04-QA1", ["E04-T01"]),
-                "- Procedure: test\n- QA scenarios:\n  - [ ] y",
-            )
-            + fill(
-                task("W02-DEMO", ["E04-T01"], ["demo"], executor="agent"),
-                "- Procedure: demo\n" + work,
-            )
-        )
-
-    def certify(self, body):
-        path = self.waves / "W02-x.md"
-        path.write_text(body)
-        run_script("--revalidate", str(path), check=True)
-        return json.loads(path.with_suffix(".graph.json").read_text())
-
-    def legacy_ready(self):
-        return (
-            self.closing_wave()
-            .replace("4.8.0", "4.2.0")
-            .replace("status: ready\nactive: true", "status: active")
-        )
-
-    def test_revalidate_binds_current_checks_to_the_exact_wave(self):
-        path = self.waves / "W02-x.md"
-        graph = path.with_suffix(".graph.json")
-        source = self.closing_wave().replace("4.8.0", "4.7.0")
-        path.write_text(source)
-        run_script(str(path), check=True)
-        listed = json.dumps([issue("E04-T02")])
-
-        def launch(expected):
-            self.assertEqual(self.hitl()["W02"]["agent_ready"], bool(expected))
-            for mode, target in (("--ready", graph), ("--next", self.waves)):
-                result = run_script(mode, str(target), input=listed, check=True)
-                self.assertEqual(json.loads(result.stdout)["ready"], expected)
-
-        launch([])
-        preview = run_script("--dry-run", "--revalidate", str(path), check=True)
-        self.assertEqual(len(json.loads(preview.stdout)["changes"]), 2)
-        self.assertEqual(path.read_text(), source)
-        run_script("--revalidate", str(path), check=True)
-        launch(["E04-T02"])
-        row = self.hitl()["W02"]
-        self.assertEqual(row["created_with"], "4.7.0")
-        self.assertIsNone(row["planned_with"])
-        self.assertEqual(row["validated_with"], CURRENT)
-        self.assertNotIn(
-            "changes",
-            json.loads(run_script("--revalidate", str(path), check=True).stdout),
-        )
-        path.write_text(path.read_text().replace("Today: x", "Today: changed"))
-        run_script(str(path), check=True)
-        launch([])
-        run_script("--prepare", str(path), check=True)
-        self.assertEqual(self.hitl()["W02"]["planned_with"], CURRENT)
-        self.assertNotIn(
-            "changes",
-            json.loads(run_script("--revalidate", str(path), check=True).stdout),
-        )
-        launch(["E04-T02"])
-        path.write_text(path.read_text().replace("- Full check:", "- Removed:"))
-        before = path.read_bytes(), graph.read_bytes()
-        for flags in ((), ("--revalidate",), ("--hitl",), ("--ready",), ("--next",)):
-            target = {"--ready": graph, "--next": self.waves, "--hitl": self.waves}.get(
-                flags[0] if flags else "", path
-            )
-            result = run_script(*flags, str(target), input=listed)
-            self.assertEqual((result.returncode, result.stdout), (1, ""))
-            self.assertIn("Full check", result.stderr)
-            self.assertEqual((path.read_bytes(), graph.read_bytes()), before)
-
-    def test_legacy_active_stays_held_until_current_validation(self):
-        path = self.waves / "W02-x.md"
-        graph = path.with_suffix(".graph.json")
-        listed = [issue("E04-T02")]
-
-        def launches(expected):
-            self.assertEqual(self.hitl()["W02"]["agent_ready"], bool(expected))
-            self.assertEqual(self.next(*listed)[0]["ready"], expected)
-            reply = run_script(
-                "--ready", str(graph), input=json.dumps(listed), check=True
-            )
-            self.assertEqual(json.loads(reply.stdout)["ready"], expected)
-
-        body = self.legacy_ready()
-        self.passes(
-            head=body.replace("Full check", "old").replace("Final epic QA", "old")
-        )
-        launches([])
-        result = run_script("--revalidate", str(path))
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("Full check", result.stderr)
-        self.assertIn("Final epic QA", result.stderr)
-        self.certify(body)
-        launches(["E04-T02"])
-        self.assertIn("status: active", path.read_text())
-        path.write_text(path.read_text().replace("Today: x", "Today: edit"))
-        run_script(str(path), check=True)
-        launches([])
-
-    def test_ready_rechecks_queue_and_isolates_future_versions(self):
-        self.certify(self.closing_wave())
-        graph = self.waves / "W02-x.graph.json"
-        upcoming = self.waves / "W03-x.md"
-        upcoming.write_text(
-            wave(status="draft", version="99.0.0")
-            .replace("W02", "W03")
-            .replace("E04", "E05")
-        )
-        selected = ("W02", "now", "ready (active)")
-        future = ("W03", "later", "draft")
-        self.table(selected, future)
-        before = upcoming.read_bytes()
-        rows = self.hitl()
-        self.assertTrue(rows["W02"]["agent_ready"])
-        self.assertEqual(rows["W03"]["validation"], "incompatible")
-        run_script("--revalidate", str(self.waves / "W02-x.md"), check=True)
-        self.assertEqual(upcoming.read_bytes(), before)
-        self.table(future, selected)
-        result = run_script(
-            "--ready", str(graph), input=json.dumps([{"number": 1, **OPEN}])
-        )
-        self.assertEqual((result.returncode, result.stdout), (1, ""))
-        self.assertIn("row order", result.stderr)
-
-    def test_revalidate_two_ready_waves_after_issue_sync(self):
-        paths = []
-        for name, epic in (("W02", "E04"), ("W03", "E05")):
-            path = self.waves / f"{name}-x.md"
-            path.write_text(
-                self.closing_wave()
-                .replace("W02", name)
-                .replace("E04", epic)
-                .replace("→ #4", f"→ #{epic[-1]}")
-                .replace("active: true\n", "")
-            )
-            run_script("--prepare", str(path), check=True)
-            paths.append(path)
-        for path in paths:
-            path.write_text(path.read_text().replace("→ #23", "→ #24"))
-        for path in paths:
-            run_script("--revalidate", str(path), check=True)
-        self.assertTrue(
-            all(row["validation"] == "current" for row in self.hitl().values())
-        )
-
-    def test_published_schema_accepts_current_and_unknown_history(self):
-        self.certify(self.closing_wave())
-        legacy = self.waves / "W03-x.md"
-        legacy.write_text(
-            wave(status="draft", version=None)
-            .replace("W02", "W03")
-            .replace("E04", "E05")
-            + task("E05-T01", executor="agent")
-        )
-        run_script(str(legacy), check=True)
-        self.assertIsNone(self.hitl()["W03"]["created_with"])
-        schema = SCRIPT.parents[1] / "references/graph.schema.json"
-        subprocess.run(
-            [
-                "uvx",
-                "check-jsonschema@0.40.0",
-                "--schemafile",
-                str(schema),
-                *map(str, self.waves.glob("*.graph.json")),
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=60,
-        )
-
-    def test_current_selection_leaves_other_generations_untouched(self):
-        old_files = {}
-        for version in (1, 2):
-            name = f"W0{version + 2}"
-            epic = f"E0{version + 5}"
-            path = self.waves / f"{name}-x.md"
-            path.write_text(
-                self.prepared()
-                .replace("W02", name)
-                .replace("E04", epic)
-                .replace("→ #4", f"→ #{epic[-1]}")
-            )
-            run_script(str(path), check=True)
-            graph = path.with_suffix(".graph.json")
-            data = json.loads(graph.read_text())
-            for key in ("created_with", "planned_with", "validated_with", "validation"):
-                del data[key]
-            if version == 1:
-                for key in (
-                    "schema_version",
-                    "epics",
-                    "epic_count",
-                    "executor",
-                    "wave",
-                ):
-                    del data[key]
-                del data["issues"][epic]
-                for node in data["nodes"]:
-                    node.pop("verify", None)
-            else:
-                data["schema_version"] = 2
-            graph.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-            old_files.update({p: p.read_bytes() for p in (path, graph)})
-        self.certify(self.closing_wave())
-        summary = json.loads(run_script("--hitl", str(self.waves), check=True).stdout)
-        self.assertEqual(summary["upcoming_epic_count"], 3)
-        self.assertTrue(summary["waves"][0]["agent_ready"])
-        self.assertEqual(
-            [w["schema_version"] for w in summary["waves"]], [CURRENT, 1, 2]
-        )
-        self.assertEqual(
-            [w["validation"] for w in summary["waves"]],
-            ["current", "revalidate", "revalidate"],
-        )
-        self.assertTrue(all(p.read_bytes() == old for p, old in old_files.items()))
-
-    def test_a_new_release_rechecks_previous_receipts_and_preserves_history(self):
-        root = self.waves.parent / "authoring/andy"
-        pkg = root / "rolling-wave-planning"
-        for src in (
-            SCRIPT,
-            SCRIPT.parents[1] / "SKILL.md",
-            SCRIPT.parents[1] / "references/graph.schema.json",
-            SCRIPT.parents[2] / "brigade-mode/SKILL.md",
-        ):
-            target = root / src.relative_to(SCRIPT.parents[2])
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(src, target)
-
-        def cli(*args, code=0):
-            result = subprocess.run(
-                [sys.executable, str(pkg / "scripts/plan_graph.py"), *args],
-                check=False,
-                capture_output=True,
-                text=True,
-                timeout=SUBPROCESS_TIMEOUT,
-            )
-            self.assertEqual(result.returncode, code, result.stderr)
-            return json.loads(result.stdout or result.stderr.splitlines()[-1])
-
-        path = self.waves / "W02-x.md"
-        path.write_text(self.closing_wave().replace("skill_version", "created_with"))
-        cli("--prepare", str(path))
-        entry = pkg / "SKILL.md"
-        major, minor, _ = CURRENT.split(".")
-        future = f"{major}.{int(minor) + 1}.0"
-        entry.write_text(entry.read_text().replace(CURRENT, future))
-        self.assertFalse(cli("--release", code=1)["ok"])
-        self.assertEqual(len(cli("--sync-version", "--dry-run")["changes"]), 2)
-        cli("--sync-version")
-        self.assertNotIn("changes", cli("--sync-version"))
-        self.assertEqual(cli("--release")["version"], future)
-        self.assertFalse(cli("--hitl", str(self.waves))["waves"][0]["agent_ready"])
-        bid = path.read_bytes()
-        self.assertFalse(
-            cli("--revalidate", str(path), "--brigade-version", CURRENT, code=1)["ok"]
-        )
-        self.assertEqual(path.read_bytes(), bid)
-        cli("--revalidate", str(path), "--brigade-version", future)
-        row = cli("--hitl", str(self.waves))["waves"][0]
-        self.assertTrue(row["agent_ready"])
-        self.assertEqual(
-            (row["created_with"], row["planned_with"], row["validated_with"]),
-            ("4.8.0", CURRENT, future),
-        )
-        self.assertEqual(run_script("--revalidate", str(path)).returncode, 1)
-        self.assertEqual(self.hitl()["W02"]["schema_version"], future)
-        graph = path.with_suffix(".graph.json")
-        prior = graph.read_bytes()
-        path.write_bytes(bid)
-        held = self.hitl()["W02"]
-        self.assertEqual(
-            (held["validation"], held["schema_version"]), ("incompatible", future)
-        )
-        self.assertFalse(held["agent_ready"])
-        self.assertEqual(run_script(str(path)).returncode, 1)
-        self.assertEqual(graph.read_bytes(), prior)
-
-    def test_forecast_counts_distinct_epics_and_identifies_partial_plans(self):
-        for name, status, heading in (
-            ("W01", "implemented", "E01: shipped"),
-            ("W02", "implemented", "E02: started"),
-            ("W03", "draft", "E02 (continued from W02) → #23"),
-            ("W04", "draft", "E04: new"),
-            ("W05", "draft", ""),
-            ("W06", "dropped", "E06: cancelled"),
-            ("W801B", "draft", "E07: parked"),
-        ):
-            body = wave(status=status).replace("W02", name).split("###")[0]
-            if heading:
-                body += f"### {heading}\n- Executor: agent\n"
-            else:
-                body += "```markdown\n### E89: Example\n#### E89-T01: Example\n```\n"
-            (self.waves / f"{name}-x.md").write_text(body)
-        result = run_script("--hitl", str(self.waves), check=True)
-        plan = json.loads(result.stdout)
-        self.assertEqual(plan["epic_count"], 3)
-        self.assertEqual(plan["upcoming_epic_count"], 2)
-        self.assertEqual(plan["draft_waves"], ["W03", "W04", "W05"])
-        counts = {row["wave"]: row["epic_count"] for row in plan["waves"]}
-        self.assertEqual((counts["W03"], counts["W05"], counts["W801B"]), (1, 0, 1))
-        self.assertEqual(plan["waves"][2]["epics"], {"E02": "agent"})
-
-    def closing_wave(self):
-        body = self.prepared(active=True).replace("4.7.0", "4.8.0")
-        body = body.replace(
-            "### E04: epic → #1", "### E04: Login → #23\n- Full check: suite"
-        )
-        body = body.replace(
-            "- Procedure: test", "- Final epic QA: combined\n- Procedure: test"
-        )
-        earlier = body[body.index("#### E04-T01") : body.index("#### E04-QA1")].replace(
-            "T01", "T02"
-        )
-        earlier = earlier.replace("src/a.ts", "src/b.ts").replace("#41", "#42")
-        body = body.replace(
-            '"blocked_by": []', '"blocked_by": [{"id":"E04-T02","why":"first"}]'
-        )
-        body = body.replace("#### E04-QA1", earlier + "#### E04-QA1")
-        body = body.replace('["E04-T01"]', '["E04-T01", "E04-T02"]')
-        body = body.replace(
-            '"why": "contract"}]', '"why": "contract"}, {"id":"E04-T02","why":"show"}]'
-        )
-        return body
-
-    def test_final_qa_cannot_publish_before_the_closing_task(self):
-        body = self.closing_wave()
-        partial = body.replace('["E04-T01", "E04-T02"]', '["E04-T02"]')
-        for blocker in ("E04-T02", "E04-QA1"):
-            with self.subTest(blocker=blocker):
-                invalid = partial.replace(
-                    '"id":"E04-T02","why":"first"', f'"id":"{blocker}","why":"first"'
-                )
-                error = self.fails(head=invalid)
-                self.assertIn("E04-QA1", error)
-                self.assertIn("E04-T01", error)
-                self.assertIn("E04-QA1", self.hitl_errors())
-
-    def test_intermediate_qa_can_gate_work_without_becoming_the_final_qa(self):
-        body = self.closing_wave().replace(
-            '"id":"E04-T02","why":"first"', '"id":"E04-QA2","why":"first"'
-        )
-        middle = qa("E04-QA2", ["E04-T02"]).replace(
-            "\n\n```json", "\n- Procedure: test\n- QA scenarios:\n  - [ ] y\n```json"
-        )
-        body = body.replace("#### E04-QA1", middle + "#### E04-QA1")
-        graph = self.certify(body)
-        self.assertEqual(graph["gates"], {"E04-QA2": ["E04-T01"]})
-        self.assertEqual(graph["epics"]["E04"]["qa"], ["E04-QA2", "E04-QA1"])
-        self.assertEqual(graph["epics"]["E04"]["final_qa"], ["E04-QA1"])
-        # The intermediate verdict releases the closing task. The final QA
-        # issue stays blocked for publication until the closing task lands.
-        first = issue("E04-T02", closed=True)
-        final = issue("E04-QA1")
-        demo = issue("W02-DEMO")
-        for passed, landed, ready in (
-            (False, False, ["E04-QA2"]),
-            (True, False, ["E04-T01"]),
-            (True, True, ["E04-QA1", "W02-DEMO"]),
-        ):
-            verdict = issue(
-                "E04-QA2", closed=passed, labels=["qa:accepted"] if passed else []
-            )
-            closing = issue("E04-T01", closed=landed)
-            self.assertEqual(
-                self.next(first, verdict, closing, final, demo)[0]["ready"], ready
-            )
-
-    def test_epic_index_follows_dependencies_and_identifies_only_explicit_final_qa(
-        self,
-    ):
-        body = self.closing_wave()
-        graph = self.passes(head=body)
-        self.assertEqual(
-            (graph["schema_version"], graph["wave"], graph["epic_count"]),
-            (CURRENT, "W02", 1),
-        )
-        self.assertEqual(graph["issues"]["E04"], 23)
-        self.assertEqual(
-            graph["epics"],
-            {
-                "E04": {
-                    "title": "Login",
-                    "executor": "agent",
-                    "full_check": "suite",
-                    "tasks": ["E04-T02", "E04-T01"],
-                    "qa": ["E04-QA1"],
-                    "final_qa": ["E04-QA1"],
+    log(plan, {**verdict, "verdict": "rejected"})
+    log(
+        plan,
+        {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "Crash"},
+    )
+    _, status = run(plan, "status")
+    assert status["waves"][1]["epics_done"] == 0
+    assert status["next"] == "triage"
+    assert "F001" in status["reason"]
+
+
+def test_line_citation_is_refused(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(
+            today="See src/auth/login.rs:42 for the handler."
+        ),
+    )
+    assert "cites `src/auth/login.rs:42`" in errors_of(plan)
+
+
+def test_urls_and_ports_are_not_citations(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(
+            today="The proxy at example.com:443 and 127.0.0.1:8080 answers."
+        ),
+    )
+    assert run(plan, "check")[0] == 0
+
+
+def test_cycle_is_refused(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").update(
+            waits_for=[{"id": "E02-T02", "why": "result"}]
+        ),
+    )
+    assert "cycle" in errors_of(plan)
+
+
+def test_contract_without_definer_is_refused(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(uses=["api:billing"]),
+    )
+    assert "no task defines contract api:billing" in errors_of(plan)
+
+
+def test_too_many_words_is_refused(plan: Path) -> None:
+    edit_project(plan, lambda p: p["limits"].update(task_words=50))
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(after="word " * 60),
+    )
+    assert "say what to build, not how" in errors_of(plan)
+
+
+def test_only_one_ready_wave_waits_after_the_active_one(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            status="ready",
+            exit_criteria=["A user pays.", "A receipt arrives."],
+            demo={"none": "Nothing visible."},
+            epics=[
+                {
+                    "id": "E03",
+                    "outcome": "Users pay",
+                    "problem": "Nobody can pay.",
+                    "traces": ["SC1"],
+                    "tasks": [
+                        {
+                            "id": "E03-T01",
+                            "title": "Pay",
+                            "today": "x",
+                            "after": "y",
+                            "acceptance": ["z"],
+                        }
+                    ],
+                    "qa": [
+                        {
+                            "id": "E03-QA1",
+                            "scenarios": [{"steps": "Pay", "expect": "Paid"}],
+                        }
+                    ],
                 }
-            },
-        )
-        self.assertEqual(graph["nodes"][0]["verify"], "check")
-        self.assertIn(
-            "Verify", self.fails(head=body.replace("Verify: check", "Verify:"))
-        )
-        self.assertIn(
-            "Final epic QA", self.fails(head=body.replace("Final epic QA", "Notes"))
-        )
-        self.assertIn(
-            "Full check", self.fails(head=body.replace("Full check", "Notes"))
-        )
-
-    def test_readers_accept_matching_unversioned_graphs_until_regeneration(self):
-        graph = self.passes(head=self.prepared(active=True))
-        path = self.waves / "W02-x.graph.json"
-        for key in (
-            "schema_version",
-            "wave",
-            "epic_count",
-            "epics",
-            "executor",
-            "validation",
-            "created_with",
-            "planned_with",
-            "validated_with",
-        ):
-            del graph[key]
-        del graph["issues"]["E04"]
-        for node in graph["nodes"]:
-            node.pop("verify", None)
-        old = json.dumps(graph, indent=2, ensure_ascii=False) + "\n"
-        path.write_text(old)
-        self.assertFalse(self.hitl()["W02"]["agent_ready"])
-        self.assertEqual(self.next({"number": 1, **OPEN})[0]["ready"], [])
-        self.assertEqual(run_script("--ready", str(path), input="[]").returncode, 0)
-        wave_file = str(self.waves / "W02-x.md")
-        self.assertEqual(run_script("--check", wave_file).returncode, 1)
-        self.assertEqual(path.read_text(), old)
-        path.write_text(old.replace('"todo"', '"done"', 1))
-        self.assertIn("does not match", self.hitl_errors())
-        result = run_script(wave_file, check=True)
-        self.assertEqual(json.loads(result.stdout)["epic_count"], 1)
-        self.assertEqual(json.loads(path.read_text())["schema_version"], CURRENT)
-
-    def test_ambiguous_graphs_cannot_replace_or_authorize_work(self):
-        graph = self.passes(head=self.prepared(active=True))
-        path = self.waves / "W02-x.graph.json"
-        original = path.read_text()
-        for key, value in (("schema_version", 3), ("epic_count", 9)):
-            path.write_text(json.dumps({**graph, key: value}))
-            result = run_script("--ready", str(path), input="[]")
-            self.assertEqual((result.returncode, result.stdout), (1, ""))
-            self.assertIn(key, json.loads(result.stderr.splitlines()[-1])["errors"][0])
-        path.write_text(original)
-        duplicate = task("E04-T01").replace('"needs":', '"needs": [], "needs":')
-        self.assertIn("duplicate key", self.fails(duplicate))
-        self.assertIn(
-            "duplicate dependencies",
-            self.fails(task("E04-T01"), qa("E04-QA1", ["E04-T01"] * 2)),
-        )
-        self.assertEqual(path.read_text(), original)
-
-    def test_multiple_ready_waves_only_execute_the_active_one(self):
-        first = (
-            self.prepared(active=True)
-            .replace("- Executor: agent", "- Executor: agent\n- Full check: suite")
-            .replace(
-                "- Procedure: test", "- Final epic QA: combined\n- Procedure: test"
-            )
-        )
-        later = (
-            self.prepared()
-            .replace("W02", "W04")
-            .replace("E04", "E06")
-            .replace("→ #4", "→ #6")
-        )
-        for name, content in (("W02-x.md", first), ("W04-z.md", later)):
-            result = self.run_on(name=name, head=content)
-            self.assertEqual(result.returncode, 0, result.stderr)
-        (self.waves / "W03-y.md").write_text(
-            wave(status="draft").replace("W02", "W03").replace("E04", "E05")
-        )
-        self.table(
-            ("W02", "x", "ready (active)"), ("W03", "y", "draft"), ("W04", "z", "ready")
-        )
-        self.certify(first)
-        report = self.hitl()
-        self.assertTrue(report["W02"]["agent_ready"])
-        self.assertFalse(report["W04"]["agent_ready"])
-        answer, _ = self.next(issue("E04-T01"))
-        self.assertEqual((answer["active"], answer["ready"]), ("W02", ["E04-T01"]))
-        graph = self.waves / "W04-z.graph.json"
-        result = run_script(
-            "--ready", str(graph), input=json.dumps([{"number": 1, **OPEN}])
-        )
-        self.assertEqual(json.loads(result.stdout)["ready"], [])
-        self.table(("W02", "x", "ready"), ("W03", "y", "draft"), ("W04", "z", "ready"))
-        self.assertIn("active flag", self.hitl_errors())
-        (self.waves / "W02-x.md").write_text(
-            first.replace("active: true", "active: false")
-        )
-        self.assertIn("does not match", self.hitl_errors())
-        stale = run_script("--ready", str(self.waves / "W02-x.graph.json"), input="[]")
-        self.assertIn("does not match", stale.stderr)
-
-    def test_new_files_require_current_status_names(self):
-        for status in ("proposed", "planned", "active", "done"):
-            (self.waves / "W02-x.md").write_text(wave(status=status, version="4.7.0"))
-            self.assertIn(
-                "write draft, ready, implemented or dropped", self.hitl_errors()
-            )
-
-    def test_readiness_requires_work_qa_demo_and_a_valid_graph(self):
-        body = self.prepared()
-        self.assertIn("demo brief", self.fails(head=body.split("#### W02")[0]))
-        self.assertIn("final QA", self.fails(head=body.split("#### E04-QA1")[0]))
-        self.assertIn(
-            "does not wait",
-            self.fails(
-                head=body.replace('[{"id": "E04-T01", "why": "contract"}]', "[]")
-            ),
-        )
-        self.assertIn(
-            "no `- Verify:`", self.fails(head=body.replace("- Verify:", "- Removed:"))
-        )
-        self.passes(head=self.prepared(active=True, human=True))
-        self.assertFalse(self.hitl()["W02"]["agent_ready"])
-        self.passes(head=self.prepared(human=True))
-        graph = self.waves / "W02-x.graph.json"
-        result = run_script(
-            "--ready", str(graph), input=json.dumps([{"number": 1, **OPEN}])
-        )
-        self.assertEqual(json.loads(result.stdout)["ready"], [])
-
-    def test_ready_continuation_can_reuse_qa_for_a_finding_fix(self):
-        previous = self.waves / "W01-x.md"
-        previous.write_text(
-            wave(status="implemented").replace("W02", "W01")
-            + task("E04-T02", state="done", executor="agent")
-            + qa("E04-QA1", ["E04-T02"], state="done", verdict="accepted-with-findings")
-            + task("E04-T01", state="carried→W02", executor="agent")
-        )
-        body = self.prepared(active=True)
-        body = (
-            body.split("#### E04-QA1")[0]
-            + "#### W02-DEMO"
-            + body.split("#### W02-DEMO")[1]
-        )
-        body = body.replace("### E04: epic", "### E04 (continued from W01)")
-        self.assertIn("final QA", self.fails(head=body))
-        graph = self.certify(
-            body.replace(
-                "- Executor: agent", "- Executor: agent\n- Full check: suite"
-            ).replace("- Kind: feature", "- Fixes finding: #71\n- Kind: fix")
-        )
-        self.assertEqual(graph["epics"]["E04"]["continued_from"], "W01")
-        self.assertEqual(graph["epics"]["E04"]["final_qa"], [])
-        self.assertTrue(self.hitl()["W02"]["agent_ready"])
-        self.assertEqual(self.next({"number": 1, **OPEN})[0]["active"], "W02")
-
-    def test_status_notes_accept_markdown_around_the_whole_cell(self):
-        self.certify(self.closing_wave())
-        (self.waves / "W801-x.md").write_text(
-            wave(status="draft").replace("W02", "W801")
-        )
-        for cell in ("`ready (active)`", "**ready (active)**", "`ready` (active)"):
-            self.table(("W02", "work", cell), ("W801", "later", "`draft (parked)`"))
-            self.assertTrue(self.hitl()["W02"]["agent_ready"])
-
-    def test_hitl_reports_other_errors_alongside_a_missing_graph(self):
-        (self.waves / "W01-x.md").write_text(
-            wave(status="invalid").replace("W02", "W01")
-        )
-        (self.waves / "W02-x.md").write_text(self.prepared(active=True))
-        (self.waves / "W03-x.md").write_text(wave().replace("W02", "W03"))
-        errors = self.hitl_errors()
-        for problem in ("invalid", "does not match", "all `active`"):
-            self.assertIn(problem, errors)
-
-    def test_a_carry_cannot_disappear_into_parking(self):
-        (self.waves / "W801-x.md").write_text(
-            wave(status="draft").replace("W02", "W801")
-            + task("E04-T01", executor="agent")
-        )
-        result = self.run_on(
-            task("E04-T01", executor="agent", state="carried→W801"),
-            head=wave(status="implemented"),
-        )
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("W801", result.stderr)
-        self.assertIn("W801", self.hitl_errors())
-        self.assertIn("W801", self.next(code=1)[0]["errors"][0])
-
-    def test_hitl_rejects_an_unfinished_demo_in_an_implemented_wave(self):
-        (self.waves / "W02-x.md").write_text(
-            wave(status="implemented")
-            + task("W02-DEMO", state="dropped", executor="agent")
-        )
-        self.assertIn("finish the demo", self.hitl_errors())
-
-    def test_drafts_keep_partial_work_and_parked_waves_never_run(self):
-        path = self.waves / "W02-x.md"
-        path.write_text(wave(status="draft") + task("E04-T01", executor="agent"))
-        answer, due = self.next()
-        self.assertFalse(answer["complete"])
-        self.assertIn("plan", due)
-        path.write_text(
-            wave(status="implemented") + task("E04-T01", state="done", executor="agent")
-        )
-        parked = self.waves / "W801-y.md"
-        parked.write_text(wave(status="draft").replace("W02", "W801"))
-        self.assertTrue(self.next()[0]["complete"])
-        parked.write_text(wave(status="active").replace("W02", "W801"))
-        self.assertIn("parked", self.hitl_errors())
-        parked.write_text(wave(status="draft\nactive: true").replace("W02", "W801"))
-        self.assertIn("only with", self.hitl_errors())
-        self.assertIn(
-            "is `todo`",
-            self.fails(
-                task("E04-T01", executor="agent"), head=wave(status="implemented")
-            ),
-        )
-
-    def counterexample(self, case, target, *flags):
-        """Run the script on a fixture that holds the end state of one
-        counterexample of the TLA+ models, and give its errors."""
-        result = run_script(
-            *flags,
-            str(FIXTURES / "counterexamples" / case / "plan" / target),
-        )
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertEqual(result.stdout, "")
-        return " ".join(json.loads(result.stderr.splitlines()[-1])["errors"])
-
-    def test_each_counterexample_of_the_models_fails_on_its_wave_files(self):
-        # (fixture, wave file, the rule of the model that breaks, the error)
-        cases = [
-            (
-                "done-wave-with-todo-task",
-                "W01-x.md",
-                "Lifecycle without RCarry: NoTodoInClosedWave",
-                "E01-T02 is `todo` in a wave that is `done`",
-            ),
-            (
-                "carried-task-without-copy",
-                "W01-x.md",
-                "Lifecycle without RCarryCopy: NoLostTask",
-                "no wave file with `id: W02` has a brief for it",
-            ),
-            (
-                "carried-task-without-wave",
-                "W01-x.md",
-                "Lifecycle without RLastWave: NoLostTask",
-                "no wave file with `id: W02` has a brief for it",
-            ),
-            (
-                "task-waits-for-rejected-qa",
-                "W01-x.md",
-                "Wave without RKeepOpen: StartsAfterVerdict",
-                "E02-T01 waits for E01-QA1, which is `rejected`",
-            ),
-            (
-                "demo-misses-a-task",
-                "W01-x.md",
-                "Wave without RDemoAll: DemoShowsMergedWork",
-                "W01-DEMO does not wait for ['E01-T02']",
-            ),
-            (
-                "demo-waits-for-qa",
-                "W01-x.md",
-                "Wave.noqa: ReviewNeedsNoQa",
-                "W01-DEMO names the QA tasks ['E01-QA1']",
-            ),
-            (
-                "done-task-with-todo-blocker",
-                "W01-x.md",
-                "Wave without RBlockedBy: StartsAfterBlockers",
-                "E01-T02 is `done` and its blocker E01-T01 is `todo`",
-            ),
-            (
-                "id-in-two-wave-files",
-                "W02-x.md",
-                "Sync without RLookup: OneIssue",
-                "E01-T01 is also a brief of ['W01-x.md']",
-            ),
-            (
-                "done-qa-without-verdict",
-                "W01-x.md",
-                "Wave without RClosureVerdict: EpicClosesClean",
-                "E01-QA1 is `done` with the verdict '—'",
-            ),
-        ]
-        for case, target, rule, error in cases:
-            with self.subTest(case=case, rule=rule):
-                self.assertIn(error, self.counterexample(case, f"waves/{target}"))
-
-    def test_each_counterexample_of_the_models_fails_on_its_waves_folder(self):
-        cases = [
-            (
-                "two-active-waves",
-                "Lifecycle: OneActive",
-                "the waves ['W01', 'W02'] are all `active`",
-            ),
-            (
-                "active-wave-out-of-order",
-                "Lifecycle without ROrder: TableOrder",
-                "W03 is `active` after ['W02'], which are not closed",
-            ),
-            (
-                "table-disagrees-with-wave-file",
-                "the wave table and the front matter give one status",
-                "the wave table gives W01 the status `active`",
-            ),
-        ]
-        for case, rule, error in cases:
-            with self.subTest(case=case, rule=rule):
-                self.assertIn(error, self.counterexample(case, "waves", "--hitl"))
-        fixtures = {path.name for path in (FIXTURES / "counterexamples").iterdir()}
-        self.assertEqual(len(fixtures), 14)
-
-    def ready(self, issues, status="active"):
-        """The answer of --ready for the wave of fixtures/ready and one issue
-        list, by ID. The graph file comes from the wave file of the fixture."""
-        plan = self.waves / "plan"
-        if not plan.exists():
-            shutil.copytree(FIXTURES / "ready" / "plan", plan)
-        wave_file = plan / "waves" / "W02-x.md"
-        wave_file.write_text(
-            wave_file.read_text().replace("status: active", f"status: {status}")
-        )
-        if status == "active":
-            written = run_script("--revalidate", str(wave_file))
-            self.assertEqual(written.returncode, 0, written.stderr)
-        before = sorted(plan.rglob("*"))
-        result = run_script(
-            "--ready",
-            str(wave_file.with_suffix(".graph.json")),
-            input=(FIXTURES / "ready" / f"{issues}.json").read_text(),
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(plan.rglob("*")), before)
-        answer = json.loads(result.stdout)
-        self.assertEqual(
-            answer["ready"],
-            [each["id"] for each in answer["ids"] if each["status"] == "ready"],
-        )
-        return {each["id"]: each for each in answer["ids"]}
-
-    def test_ready_follows_the_blockers_and_names_each_one(self):
-        ids = self.ready("start")
-        self.assertEqual(
-            {name: each["status"] for name, each in ids.items()},
-            {
-                "E04-T01": "ready",
-                "E04-T02": "blocked",
-                "E04-T03": "closed",
-                "E04-QA1": "blocked",
-                "E05-T01": "blocked",
-                "E04-QA2": "blocked",
-                "E05-QA1": "blocked",
-                "W02-DEMO": "blocked",
-            },
-        )
-        self.assertEqual(ids["E04-T01"]["issue"], 57)
-        self.assertEqual(ids["E04-T03"]["executor"], "human")
-        self.assertEqual(ids["E04-T02"]["reason"], "waits for E04-T01 (#57)")
-        self.assertEqual(
-            ids["E04-QA1"]["reason"],
-            "waits for E04-T01 (#57); waits for E04-T02 (#58)",
-        )
-
-    def test_ready_holds_the_agent_tasks_while_a_human_task_is_open(self):
-        # Wave without RNoHumanTriage: StartsInReadyWave
-        ids = self.ready("human-task-open")
-        self.assertEqual(ids["E04-T03"]["status"], "ready")
-        self.assertEqual(ids["E04-T01"]["status"], "blocked")
-        self.assertEqual(
-            ids["E04-T01"]["reason"], "the wave waits for the human task E04-T03 (#59)"
-        )
-
-    def test_ready_shows_a_task_that_an_executor_has(self):
-        # Wave without RClaim: OneExecutor
-        ids = self.ready("taken")
-        self.assertEqual(
-            (ids["E04-T01"]["status"], ids["E04-T01"]["reason"]),
-            ("taken", "assigned to octocat"),
-        )
-        self.assertEqual(
-            (ids["E04-T02"]["status"], ids["E04-T02"]["reason"]),
-            ("taken", "label `1-wip-by-agent`"),
-        )
-
-    def test_ready_shows_a_stop_label_as_an_impediment(self):
-        # Wave without RClearStop: Ends
-        ids = self.ready("stop-labels")
-        self.assertEqual(ids["E04-T01"]["status"], "impediment")
-        self.assertEqual(
-            ids["E04-T01"]["reason"], "the issue has the label `0-impediment`"
-        )
-        self.assertEqual(
-            ids["E05-T01"]["reason"], "the issue has the label `needs-replan`"
-        )
-        self.assertEqual(ids["E04-T02"]["reason"], "waits for E04-T01 (#57)")
-
-    def test_ready_opens_a_qa_gate_only_on_a_passing_verdict_label(self):
-        # Wave without RKeepOpen: StartsAfterVerdict
-        rejected = self.ready("qa-rejected-and-closed")
-        self.assertEqual(rejected["E05-T01"]["status"], "blocked")
-        self.assertEqual(
-            rejected["E05-T01"]["reason"],
-            "E04-QA1 (#60) is closed without one passing verdict label",
-        )
-        self.assertEqual(self.ready("qa-accepted")["E05-T01"]["status"], "ready")
-
-    def test_ready_never_offers_a_task_that_the_wave_review_carried(self):
-        # Astra A2: the trim commit of Procedure B has a carried line in the
-        # active wave, and the demo task no longer waits for that task
-        plan = self.waves / "plan"
-        shutil.copytree(FIXTURES / "ready" / "plan", plan)
-        wave_file = plan / "waves" / "W02-x.md"
-        head, _, rest = wave_file.read_text().partition("#### E04-T02:")
-        rest = rest.replace("State: todo", "State: carried→W03", 1)
-        text = f"{head}#### E04-T02:{rest}"
-        trimmed = text.replace(
-            '{"id": "E04-T01", "why": "contract"}, {"id": "E04-T02", "why": "contract"}',
-            '{"id": "E04-T01", "why": "contract"}',
-        )
-        self.assertNotEqual(trimmed, text)
-        wave_file.write_text(trimmed)
-        ids = self.ready("start")
-        self.assertEqual(ids["E04-T01"]["status"], "ready")
-        self.assertEqual(ids["E04-T02"]["status"], "blocked")
-        self.assertEqual(
-            ids["E04-T02"]["reason"], "carried to W03: its brief is in that wave"
-        )
-
-    def test_ready_refuses_an_issue_without_its_state_labels_and_assignees(self):
-        # Astra A8
-        self.ready("start")
-        graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
-        good = {"number": 57, "state": "OPEN", "labels": [], "assignees": []}
-        wrong = (
-            {"number": 57},
-            {**good, "state": "MERGED"},
-            {**good, "assignees": "sam"},
-            {**good, "assignees": [{"name": "sam"}]},
-            {**good, "labels": [{"label": "0-impediment"}]},
-            {**good, "labels": [None]},
-            {**good, "assignees": [None]},
-            {**good, "assignees": [{"login": "  "}]},
-        )
-        for text in (json.dumps([issue]) for issue in wrong):
-            result = run_script("--ready", str(graph_file), input=text)
-            self.assertEqual(result.returncode, 2, text)
-            self.assertIn("issue #57", result.stderr)
-
-    def test_ready_reads_each_close_reason_each_verdict_label_and_each_wip_label(self):
-        # Neon N3 and N10
-        self.ready("start")
-        graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
-
-        def answer(**changes):
-            issues = json.loads((FIXTURES / "ready" / "qa-accepted.json").read_text())
-            for issue in issues:
-                issue.update(changes.get(f"n{issue['number']}", {}))
-            result = run_script("--ready", str(graph_file), input=json.dumps(issues))
-            self.assertEqual(result.returncode, 0, result.stderr)
-            return {each["id"]: each for each in json.loads(result.stdout)["ids"]}
-
-        self.assertEqual(answer()["E05-T01"]["status"], "ready")
-        both = [{"name": "qa:accepted"}, {"name": "qa:rejected"}]
-        self.assertEqual(answer(n60={"labels": both})["E05-T01"]["status"], "blocked")
-        duplicate = answer(n60={"stateReason": "DUPLICATE"})
-        self.assertIn("closed, but not as completed", duplicate["E05-T01"]["reason"])
-        wip = answer(n61={"labels": [{"name": "1-wip-by-cook"}]})
-        self.assertEqual(wip["E05-T01"]["reason"], "label `1-wip-by-cook`")
-
-    def test_ready_never_offers_a_qa_task_that_has_its_verdict(self):
-        # Row Q4: the issue of a rejected blocking QA task stays open
-        ids = self.ready("qa-rejected-and-open")
-        self.assertEqual(ids["E04-QA1"]["status"], "blocked")
-        self.assertEqual(
-            ids["E04-QA1"]["reason"],
-            "the QA task already has the verdict label `qa:rejected`",
-        )
-        self.assertEqual(ids["E05-T01"]["reason"], "waits for E04-QA1 (#60)")
-
-    def test_ready_holds_a_task_whose_blocker_closed_as_not_planned(self):
-        # Wave without RCompleted: StartsAfterBlockers
-        ids = self.ready("blocker-not-planned")
-        self.assertEqual(ids["E04-T01"]["reason"], "not completed")
-        self.assertEqual(ids["E04-T02"]["status"], "blocked")
-        self.assertIn(
-            "E04-T01 (#57) is closed, but not as completed", ids["E04-T02"]["reason"]
-        )
-
-    def test_ready_holds_each_agent_task_of_a_wave_that_is_not_active(self):
-        # Wave without RAgentReady: StartsInReadyWave
-        self.ready("start")
-        graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
-        graph = json.loads(graph_file.read_text())
-        graph_file.write_text(
-            json.dumps({**graph, "status": "planned", "tbd": ["E05"]})
-        )
-        ids = self.ready("start", status="planned")
-        self.assertEqual(ids["E04-T01"]["status"], "blocked")
-        self.assertEqual(
-            ids["E04-T01"]["reason"],
-            "the wave is `planned`, not `active`; E05 has the executor `tbd`",
-        )
-
-    def test_ready_says_which_issue_the_input_does_not_have(self):
-        ids = self.ready("issue-not-listed")
-        self.assertEqual(ids["E04-T01"]["status"], "blocked")
-        self.assertIn("stdin has no issue #41 for E03-T09", ids["E04-T01"]["reason"])
-
-    def test_ready_says_when_a_heading_names_an_issue_of_another_repository(self):
-        # A plan uses the issues of its own repository
-        plan = self.waves / "plan"
-        shutil.copytree(FIXTURES / "ready" / "plan", plan)
-        wave_file = plan / "waves" / "W02-x.md"
-        wave_file.write_text(
-            wave_file.read_text().replace("A task → #57", "A task → #24 (owner/repo)")
-        )
-        ids = self.ready("start")
-        self.assertEqual(ids["E04-T01"]["status"], "blocked")
-        self.assertNotIn("issue", ids["E04-T01"])
-        self.assertIn("gives its issue as `#24 (owner/repo)`", ids["E04-T01"]["reason"])
-        self.assertIn("the heading of E04-T01", ids["E04-T02"]["reason"])
-
-    def test_ready_needs_a_current_graph_file_and_a_json_list(self):
-        self.ready("start")
-        graph_file = self.waves / "plan" / "waves" / "W02-x.graph.json"
-
-        def run(path, text):
-            return run_script("--ready", str(path), input=text)
-
-        self.assertEqual(run(graph_file, "not json").returncode, 2)
-        self.assertEqual(run(graph_file, '{"number": 1}').returncode, 2)
-        self.assertEqual(run(self.waves / "none.graph.json", "[]").returncode, 2)
-        old = json.loads(graph_file.read_text())
-        del old["issues"]
-        graph_file.write_text(json.dumps(old))
-        stale = run(graph_file, "[]")
-        self.assertEqual(stale.returncode, 1)
-        self.assertIn("is not a current graph file", stale.stderr)
-
-    def test_next_ids_never_names_an_id_that_the_plan_uses(self):
-        # ID rule 3: a stale line gives the next epic or decision a used ID
-        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
-        decisions = self.waves.parent / "decisions.md"
-        decisions.write_text("## D001: first\n\n## D007 — seventh\n")
-        self.table(("W02", "x", "active"), next_ids="Next IDs: E05, D008")
-        self.hitl()
-        self.table(
-            ("W02", "x", "active"), next_ids="- **Next IDs:** E12, D010; E04-T02"
-        )
-        self.hitl()
-        self.table(("W02", "x", "active"), next_ids="Next IDs: E04, D007")
-        errors = self.hitl_errors()
-        self.assertIn("`Next IDs` gives E04, and the plan already uses E04", errors)
-        self.assertIn("`Next IDs` gives D007, and the plan already uses D007", errors)
-        self.assertIn("write `Next IDs: E05, D008`", errors)
-        self.table(("W02", "x", "active"), next_ids="Next IDs: E05")
-        self.assertIn("`Next IDs` gives no next D ID", self.hitl_errors())
-        self.table(("W02", "x", "active"), next_ids="")
-        self.assertIn(
-            "no `Next IDs:` line; add `Next IDs: E05, D008`", self.hitl_errors()
-        )
-
-    def plan(self, *briefs, w01=(), executor="agent"):
-        """A plan with W01 `done` and W02 `active`, each ID with its own issue."""
-
-        first = wave(status="done").replace("W02", "W01").replace("E04", "E03")
-        (self.waves / "W01-y.md").write_text(first + "\n".join(w01))
-        path = self.waves / "W02-x.md"
-        path.write_text(wave(executor, executor) + "\n".join(briefs))
-        self.table(("W01", "x", "done"), ("W02", "x", "active"))
-        written = run_script(str(path))
-        self.assertEqual(written.returncode, 0, written.stderr)
-
-    def next(self, *issues, code=0):
-        before = sorted(self.waves.rglob("*"))
-        result = run_script("--next", str(self.waves), input=json.dumps(list(issues)))
-        self.assertEqual(result.returncode, code, result.stderr)
-        self.assertEqual(sorted(self.waves.rglob("*")), before)
-        answer = json.loads(result.stdout or result.stderr.splitlines()[-1])
-        return answer, {each["procedure"]: each for each in answer.get("due", [])}
-
-    def test_next_says_nothing_is_due_while_the_executors_can_work(self):
-        self.plan(
-            task("E04-T01", executor="agent"),
-            task("E04-T02", ["E04-T01"], ["b"], executor="agent"),
-            qa("E04-QA1", ["E04-T01", "E04-T02"]),
-            w01=[task("E03-T01", state="done", executor="agent")],
-        )
-        answer, due = self.next(
-            issue("E03-T01", closed=True),
-            issue("E04-T01", assignees=["one"]),
-            issue("E04-T02"),
-            issue("E04-QA1"),
-        )
-        self.assertEqual(due, {})
-        self.assertEqual(answer["active"], "W02")
-        self.assertFalse(answer["complete"])
-        self.assertEqual(answer["waits"], [])
-        # T10: nothing is due, and the answer says who has each task
-        self.assertEqual(
-            answer["taken"],
-            [{"id": "E04-T01", "issue": 41, "why": "assigned to one"}],
-        )
-        # A task that closed on GitHub is not a sync to do: GitHub owns that state
-        answer, due = self.next(
-            issue("E04-T01", closed=True), issue("E04-T02"), issue("E04-QA1")
-        )
-        self.assertEqual(due, {})
-        self.assertEqual(answer["ready"], [])
-        self.assertEqual(answer["validation"], "revalidate")
-        self.assertEqual(answer["taken"], [])
-
-    def test_next_gives_the_wave_review_without_a_wait_for_the_qa_tasks(self):
-        # Wave without RTransitive: ReviewNeedsNoQa
-        self.plan(
-            task("E04-T01", executor="agent"),
-            task("E04-T02", ["E04-T01"], ["b"], executor="agent"),
-            qa("E04-QA1", ["E04-T01"]),
-            task("E04-T03", ["E04-QA1"], ["c"], executor="agent"),
-            task("E04-T04", ["E04-T03"], ["d"], executor="agent"),
-            task(
-                "W02-DEMO", ["E04-T02", "E04-T04"], ["docs/demos/**"], executor="agent"
-            ),
-        )
-        stopped = issue("E04-T02", labels=["0-impediment"])
-        rest = [issue(name) for name in ("E04-QA1", "E04-T03", "E04-T04", "W02-DEMO")]
-        # E04-T02 is stopped, E04-T03 waits for a QA task, and the rest wait for them
-        _, due = self.next(issue("E04-T01", closed=True), stopped, *rest)
-        self.assertIn("each task of W02 is finished, stopped", due["B"]["why"])
-        # One task that an executor can still do holds the review
-        _, due = self.next(issue("E04-T01"), stopped, *rest)
-        self.assertNotIn("B", due)
-        _, due = self.next(issue("E04-T01", closed=True), issue("E04-T02"), *rest)
-        self.assertNotIn("B", due)
-
-    def test_next_lists_the_issues_that_wait_for_a_triage(self):
-        fix = task("E04-T02", touches=["b"], executor="agent").replace(
-            "\n\n```json", "\n- Fixes finding: #71 (the QA agent closes #71)\n\n```json"
-        )
-        self.plan(task("E04-T01", executor="agent"), fix)
-        path = self.waves / "W02-x.md"
-        path.write_text(
-            path.read_text()
-            + "\n## Discoveries\n- E04-T01 (#80): a gap → E04-T02\n"
-            + "- E04-T01 (#81): a contract → deferred to the wave review\n"
-            + "\n## Learnings\n- #83 is only a note\n"
-        )
-        briefs = [issue("E04-T01"), issue("E04-T02")]
-        answer, due = self.next(
-            *briefs,
-            {**OPEN, "number": 71, "labels": ["qa-finding"]},
-            {**OPEN, "number": 72, "labels": ["qa-finding"]},
-            {**OPEN, "number": 73, "labels": ["qa-finding", "qa-recheck"]},
-            {**OPEN, "number": 74, "labels": ["qa-finding"], "state": "CLOSED"},
-            {**OPEN, "number": 80, "labels": ["discovery"]},
-            {**OPEN, "number": 81, "labels": ["needs-replan"]},
-            {**OPEN, "number": 82, "labels": ["discovery", "wave:W02"]},
-            {**OPEN, "number": 83, "labels": ["needs-replan"]},
-            {**OPEN, "number": 84, "labels": ["4-epic", "needs-replan"]},
-            {**OPEN, "number": 85, "labels": ["2-type:bug"]},
-        )
-        self.assertEqual(due["C"]["issues"], [72, 82, 83])
-        self.assertEqual([wait["issue"] for wait in answer["waits"]], [84])
-        # F7: a finding that has `needs-replan` needs a new fix task
-        _, due = self.next(
-            *briefs, {**OPEN, "number": 71, "labels": ["qa-finding", "needs-replan"]}
-        )
-        self.assertEqual(due["C"]["issues"], [71])
-        # Sol S1: a record of an earlier wave does not answer a new request
-        first = self.waves / "W01-y.md"
-        first.write_text(first.read_text() + "\n## Discoveries\n- #90: a gap → Fixed\n")
-        replan = {**OPEN, "number": 90, "labels": ["qa-finding", "needs-replan"]}
-        _, due = self.next(
-            *briefs, replan, {**OPEN, "number": 81, "labels": ["discovery"]}
-        )
-        self.assertEqual(due["C"]["issues"], [90])
-
-    def test_next_shows_an_open_issue_whose_brief_has_a_final_state(self):
-        self.plan(
-            task("E04-T01", executor="agent"),
-            task("E04-T02", touches=["b"], state="dropped", executor="agent"),
-            task("E04-T03", touches=["c"], state="done", executor="agent"),
-            "### E03 (continued from W01) → #1\n\n"
-            + task("E03-T02", touches=["e"], executor="agent"),
-            w01=[
-                task("E03-T01", state="done", executor="agent"),
-                task("E03-T02", touches=["b"], state="carried→W02", executor="agent"),
-                qa("E03-QA1", ["E03-T01"], state="done", verdict="rejected"),
-                qa("E03-QA2", ["E03-T01"], state="done", verdict="accepted"),
             ],
-        )
-        _, due = self.next(
-            issue("E04-T01"),
-            issue("E04-T02"),
-            # T9: a fix task of the active wave can open again
-            issue("E04-T03"),
-            issue("E03-T01"),
-            issue("E03-T02"),
-            # Q4: a blocking QA issue stays open after `rejected`
-            issue("E03-QA1", labels=["qa:rejected"]),
-            issue("E03-QA2", labels=["qa:accepted"]),
-        )
-        self.assertEqual(
-            {item["id"]: item["issue"] for item in due["sync"]["items"]},
-            {"E04-T02": 42, "E03-T01": 31, "E03-QA2": 36},
-        )
-        why = {item["id"]: item["why"] for item in due["sync"]["items"]}
-        self.assertIn("close the issue as not planned", why["E04-T02"])
-        self.assertIn("the issue is open, and W01 is `implemented`", why["E03-T01"])
+        ),
+    )
+    assert run(plan, "check")[0] == 0
+    shutil.copy(
+        plan / "waves" / "W03-billing.json", plan / "waves" / "W04-reports.json"
+    )
+    edit_wave(
+        plan,
+        "W04-reports.json",
+        lambda w: w.update(
+            id="W04",
+            epics=json.loads(json.dumps(w["epics"]).replace("E03", "E04")),
+        ),
+    )
+    edit_project(plan, lambda p: p["waves"].append("W04"))
+    assert "keep one ready wave after the active one" in errors_of(plan)
 
-    def test_next_shows_a_brief_that_has_no_issue(self):
-        self.plan(task("E04-T01", executor="agent"))
-        path = self.waves / "W02-x.md"
-        path.write_text(
-            path.read_text().replace("E04-T01: title → #41", "E04-T01: title")
-        )
-        run_script(str(path), check=True)
-        _, due = self.next()
-        self.assertEqual([item["id"] for item in due["sync"]["items"]], ["E04-T01"])
-        self.assertIn("has no issue number for E04-T01", due["sync"]["items"][0]["why"])
-        # A plan uses the issues of its own repository: the Coordinator reads this one
-        path.write_text(
-            path.read_text().replace(
-                "E04-T01: title", "E04-T01: title → #24 (owner/repo)"
-            )
-        )
-        run_script(str(path), check=True)
-        answer, due = self.next()
-        self.assertEqual(due, {})
-        self.assertEqual([wait["id"] for wait in answer["waits"]], ["E04-T01"])
-        self.assertIn(
-            "gives its issue as `#24 (owner/repo)`", answer["waits"][0]["why"]
-        )
 
-    def test_next_gives_the_hand_off_when_github_closed_each_human_task(self):
-        self.plan(
-            task("E04-T01", executor="human"),
-            task("E04-T02", ["E04-T01"], ["b"], executor="agent"),
-            executor="human",
+def test_parallel_tasks_that_touch_one_path_show_with_verbose(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T03").update(touches=["src/auth/login.rs"]),
+    )
+    code, answer = run(plan, "check")
+    assert code == 0
+    assert "warnings" not in answer
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--plan", str(plan), "check", "-v"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0
+    assert "src/auth/** and src/auth/login.rs" in result.stderr
+
+
+def test_log_refuses_a_bad_event_and_writes_nothing(plan: Path) -> None:
+    before = (plan / "events.jsonl").read_text()
+    code, answer = run(
+        plan, "log", json.dumps({"type": "done", "task": "E09-T01", "pr": "#1"})
+    )
+    assert code == 1
+    assert "unknown E09-T01" in answer["errors"][0]
+    code, _ = run(plan, "log", json.dumps({"type": "done", "task": "E02-T01"}))
+    assert code == 1
+    assert (plan / "events.jsonl").read_text() == before
+
+
+def test_log_dry_run_writes_nothing(plan: Path) -> None:
+    before = (plan / "events.jsonl").read_text()
+    code, answer = run(
+        plan,
+        "log",
+        "-n",
+        json.dumps({"type": "done", "task": "E02-T03", "result": "ok"}),
+    )
+    assert code == 0
+    assert ["append", "events.jsonl", "done"] in answer["changes"]
+    assert (plan / "events.jsonl").read_text() == before
+
+
+def test_log_reads_stdin(plan: Path) -> None:
+    code, answer = run(
+        plan, "log", "-", stdin='{"type":"done","task":"E02-T03","result":"ok"}'
+    )
+    assert code == 0, answer
+    assert answer["event"]["at"]
+
+
+def drop_lines(plan: Path, *needles: str) -> None:
+    journal = plan / "events.jsonl"
+    lines = [
+        line
+        for line in journal.read_text().splitlines()
+        if not any(needle in line for needle in needles)
+    ]
+    journal.write_text("\n".join(lines) + "\n")
+
+
+def refused(plan: Path, event: dict[str, Any]) -> str:
+    code, answer = run(plan, "log", json.dumps(event))
+    assert code == 1, answer
+    return " | ".join(answer["errors"])
+
+
+def test_activation_follows_the_queue(plan: Path) -> None:
+    drop_lines(plan, '"wave":"W02"')
+    activate = {"type": "activate", "wave": "W03"}
+    assert "only a ready wave starts" in refused(plan, activate)
+    ready = {"status": "ready", "exit_criteria": ["One.", "Two."]}
+    ready |= {"demo": {"none": "x"}}
+    ready["epics"] = [{"id": "E02", "continued_from": "W02", "tasks": []}]
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(ready))
+    edit_wave(plan, "W02-sign-in.json", lambda w: w.update(status="draft"))
+    assert "W02 comes first in the queue" in refused(plan, activate)
+
+
+def test_show_gives_the_card_with_defaults(plan: Path) -> None:
+    code, card = run(plan, "show", "E02-T02")
+    assert code == 0
+    assert card["verify"] == "just check"
+    assert card["epic"]["full_check"] == "just check --sweep"
+    assert card["blocked_by"] == [
+        {"id": "E02-T01", "why": "contract api:session", "state": "todo"}
+    ]
+    assert "touches" not in card
+    _, qa = run(plan, "show", "E02-QA1")
+    assert [t["id"] for t in qa["verifies"]] == ["E02-T01", "E02-T02"]
+    assert qa["qa_machine"] == "qa-host"
+    code, _ = run(plan, "show", "E99-T01")
+    assert code == 2
+
+
+def test_render_writes_then_reports_current(plan: Path) -> None:
+    shutil.rmtree(plan / "views")
+    code, answer = run(plan, "render")
+    assert code == 0
+    assert ["write", "views/W02-sign-in.graph.json"] in answer["changes"]
+    graph = json.loads((plan / "views" / "W02-sign-in.graph.json").read_text())
+    assert graph["batches"][0] == ["E02-T01", "E02-T03"]
+    assert run(plan, "render", "--check") == (0, {"ok": True})
+
+
+def test_invalid_json_names_the_file(plan: Path) -> None:
+    (plan / "waves" / "W03-billing.json").write_text("{")
+    code, answer = run(plan, "check")
+    assert code == 1
+    assert "W03-billing.json is not valid JSON" in answer["errors"][0]
+
+
+def test_missing_folder_and_help(tmp_path: Path) -> None:
+    code, answer = run(tmp_path / "nope", "check")
+    assert code == 1
+    assert "not a plan folder" in answer["errors"][0]
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--help"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0
+    assert "examples:" in result.stdout
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "statuss"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 2
+
+
+def append_raw(plan: Path, *events: dict[str, Any]) -> None:
+    with (plan / "events.jsonl").open("a") as journal:
+        for event in events:
+            journal.write(json.dumps(event) + "\n")
+
+
+def human_done(plan: Path) -> None:
+    log(plan, {"type": "done", "task": "E02-T03", "result": "Provider chosen"})
+
+
+def test_project_question_holds_the_gate(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "question", "scope": "project", "text": "Keep Postgres?"})
+    _, answer = run(plan, "ready")
+    assert answer["agent_ready"] is False
+    assert [u["id"] for u in answer["unresolved"]] == ["Q002"]
+
+
+def test_unknown_question_scope_is_refused(plan: Path) -> None:
+    code, answer = run(
+        plan, "log", json.dumps({"type": "question", "scope": "E77", "text": "x"})
+    )
+    assert code == 1
+    assert "unknown scope E77" in answer["errors"][0]
+
+
+def test_activation_needs_answered_questions(plan: Path) -> None:
+    drop_lines(plan, '"D003"', '"wave":"W02"')
+    assert run(plan, "check")[0] == 0
+    activate = {"type": "activate", "wave": "W02"}
+    assert "W02 has open PM questions Q001" in refused(plan, activate)
+
+
+def test_agent_work_waits_for_the_gate_and_its_blockers(plan: Path) -> None:
+    code, answer = run(
+        plan, "log", json.dumps({"type": "start", "task": "E02-T01", "by": "cook-1"})
+    )
+    assert code == 1
+    assert "W02 waits for E02-T03" in answer["errors"][0]
+    human_done(plan)
+    code, answer = run(
+        plan, "log", json.dumps({"type": "done", "task": "E02-T02", "pr": "#9"})
+    )
+    assert code == 1
+    assert "E02-T02 merges after E02-T01" in answer["errors"][0]
+    code, answer = run(
+        plan, "log", json.dumps({"type": "start", "task": "E02-T02", "by": "cook-1"})
+    )
+    assert code == 1
+    assert "E02-T02 waits for E02-T01" in answer["errors"][0]
+
+
+def test_close_needs_finished_work_and_exit_evidence(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Stop W02.", "why": "test"})
+    exit_ = [{"criterion": "x", "met": True, "evidence": "y"}] * 2
+    code, answer = run(
+        plan,
+        "log",
+        json.dumps({"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}),
+    )
+    assert code == 1
+    assert (
+        "E02-T01, E02-T02, E02-T03, E02-QA1, W02-DEMO of W02 are open"
+        in answer["errors"][0]
+    )
+
+
+def test_implemented_wave_never_starts_again(plan: Path) -> None:
+    activate = {"type": "activate", "wave": "W01"}
+    assert "W01 is implemented; it never starts again" in refused(plan, activate)
+
+
+def test_drop_needs_a_logged_decision(plan: Path) -> None:
+    code, answer = run(
+        plan,
+        "log",
+        json.dumps({"type": "drop", "task": "E02-T02", "why": "x", "decision": "D099"}),
+    )
+    assert code == 1
+    assert "log D099 before dropping E02-T02" in answer["errors"][0]
+
+
+def test_dropped_prerequisite_blocks_the_plan(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Drop sessions.", "why": "test"})
+    code, answer = run(
+        plan,
+        "log",
+        json.dumps({"type": "drop", "task": "E02-T01", "why": "x", "decision": "D004"}),
+    )
+    assert code == 1
+    assert "E02-T02 waits for dropped E02-T01" in answer["errors"][0]
+
+
+def test_journal_without_final_newline_still_appends(plan: Path) -> None:
+    journal = plan / "events.jsonl"
+    journal.write_text(journal.read_text().rstrip("\n"))
+    human_done(plan)
+    question = {"type": "question", "scope": "W03", "text": "line\u2028separator"}
+    log(plan, question)
+    assert run(plan, "check")[0] == 0
+    assert journal.read_text().endswith("\n")
+
+
+def test_waits_for_a_later_wave_is_refused(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[{"id": "E03", "tasks": [{"id": "E03-T01", "title": "Pay"}]}]
+        ),
+    )
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(
+            waits_for=[{"id": "E03-T01", "why": "result"}]
+        ),
+    )
+    assert "waits for E03-T01 of a later wave" in errors_of(plan)
+
+
+def test_final_qa_verifies_only_its_wave_and_earlier(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[
+                {
+                    "id": "E02",
+                    "continued_from": "W02",
+                    "tasks": [{"id": "E02-T04", "title": "Reset password"}],
+                }
+            ]
+        ),
+    )
+    _, card = run(plan, "show", "E02-QA1")
+    assert [t["id"] for t in card["verifies"]] == ["E02-T01", "E02-T02"]
+
+
+def test_two_rejections_in_a_row_stop_for_the_pm(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    verdict = {"type": "verdict", "verdict": "rejected", "revision": "a", "report": "r"}
+    log(plan, {**verdict, "qa": "E02-QA1"})
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: w["epics"][0]["qa"].append(
+            {
+                "id": "E02-QA2",
+                "replaces": "E02-QA1",
+                "scenarios": [{"steps": "Sign in", "expect": "Dashboard"}],
+            }
+        ),
+    )
+    log(plan, {**verdict, "qa": "E02-QA2"})
+    _, status = run(plan, "status")
+    assert status["next"] == "pm"
+    assert "E02 got two rejected verdicts" in status["reason"]
+    log(plan, {"type": "decision", "scope": "E02", "text": "Try again.", "why": "PM"})
+    _, status = run(plan, "status")
+    assert status["next"] != "pm"
+
+
+def test_no_stacking_on_a_stopped_blocker(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-2"})
+    log(plan, {"type": "stop", "task": "E02-T01", "kind": "impediment", "why": "key"})
+    _, answer = run(plan, "ready", "--by", "cook-2")
+    assert answer["stackable"] == []
+
+
+def test_times_compare_across_offsets(plan: Path) -> None:
+    append_raw(
+        plan,
+        {
+            "type": "done",
+            "at": "2026-12-03T08:00:00-05:00",
+            "task": "E02-T03",
+            "result": "x",
+        },
+    )
+    assert run(plan, "check")[0] == 0
+    append_raw(
+        plan, {"type": "question", "at": "z", "id": "Q009", "scope": "W03", "text": "x"}
+    )
+    assert "use RFC 3339" in errors_of(plan)
+
+
+def test_event_errors_name_the_field(plan: Path) -> None:
+    code, answer = run(plan, "log", json.dumps({"type": "start", "task": "E02-T01"}))
+    assert code == 1
+    assert "'by' is a required property" in answer["errors"][0]
+
+
+def test_citations_spare_urls_and_catch_source_lines(plan: Path) -> None:
+    def today(text: str) -> int:
+        edit_wave(
+            plan, "W02-sign-in.json", lambda w: task(w, "E02-T02").update(today=text)
         )
-        answer, due = self.next(issue("E04-T01"), issue("E04-T02"))
-        self.assertEqual(due, {})
-        self.assertEqual(
-            answer["waits"],
-            [{"id": "E04-T01", "why": "the wave starts after this human item"}],
-        )
-        _, due = self.next(issue("E04-T01", closed=True), issue("E04-T02"))
-        self.assertIn("each human task of the wave is closed", due["hand-off"]["why"])
+        return run(plan, "check")[0]
 
-    def test_next_says_what_holds_a_wave_in_which_nobody_can_work(self):
-        self.plan(
-            task("E04-T01", executor="agent"),
-            task("E04-T02", ["E04-T01"], ["b"], executor="agent"),
-        )
-        # E04-T01 closed as not planned, and the plan still names it
-        answer, due = self.next(
-            issue("E04-T01", closed=True, reason="NOT_PLANNED"), issue("E04-T02")
-        )
-        self.assertEqual(due, {})
-        self.assertEqual([wait["id"] for wait in answer["waits"]], ["E04-T02"])
-        self.assertIn("is closed, but not as completed", answer["waits"][0]["why"])
+    assert today("Calls https://foo.app:443 and foo.test:3000.") == 0
+    assert today("See Makefile:12.") == 1
+    assert today("See src/auth/login.rs#L42.") == 1
+    assert today("See login.rs:42.") == 1
 
-    def test_next_says_when_the_project_is_complete(self):
-        (self.waves / "W02-x.md").write_text(
-            wave(status="done") + task("E04-T01", state="done", executor="agent")
-        )
-        self.table(("W02", "x", "done"))
-        answer, due = self.next()
-        self.assertEqual((answer["active"], answer["complete"], due), (None, True, {}))
 
-    def test_next_fails_on_a_plan_that_hitl_refuses_and_on_a_missing_graph_file(self):
-        (self.waves / "W02-x.md").write_text(wave() + task("E04-T01", executor="agent"))
-        self.table(("W02", "x", "active"))
-        answer, _ = self.next(code=1)
-        self.assertIn("W02-x.graph.json does not exist; write it", answer["errors"][0])
-        self.table(("W02", "x", "planned"))
-        answer, _ = self.next(code=1)
-        self.assertIn("the wave table gives W02 the status", answer["errors"][0])
+def test_qa_card_lists_the_needs_of_its_tasks(plan: Path) -> None:
+    need = {"what": "Stripe key", "check": 'test -n "$KEY"'}
+    edit_wave(
+        plan, "W02-sign-in.json", lambda w: task(w, "E02-T01").update(needs=[need])
+    )
+    _, card = run(plan, "show", "E02-QA1")
+    assert card["needs"] == [need]
 
-    def test_ready_names_each_id_that_holds_a_blocked_id(self):
-        ids = self.ready("human-task-open")
-        self.assertEqual(ids["E04-T01"]["waits_for"], ["E04-T03"])
-        self.assertEqual(ids["E04-QA1"]["waits_for"], ["E04-T03", "E04-T01", "E04-T02"])
-        self.assertNotIn("waits_for", ids["E04-T03"])
 
-    def test_next_and_ready_refuse_terminal_stdin(self):
-        self.plan(task("E04-T01", executor="agent"))
-        graph_file = self.waves / "W02-x.graph.json"
-        for flag, target in (("--next", self.waves), ("--ready", graph_file)):
-            with self.subTest(flag=flag):
-                master, slave = pty.openpty()
-                try:
-                    result = subprocess.run(
-                        [sys.executable, str(SCRIPT), flag, str(target)],
-                        stdin=slave,
-                        capture_output=True,
-                        text=True,
-                        check=False,
-                        timeout=5,
-                    )
-                finally:
-                    os.close(slave)
-                    os.close(master)
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertEqual(result.stdout, "")
-                answer = json.loads(result.stderr.splitlines()[-1])
-                self.assertFalse(answer["ok"])
-                message = answer["errors"][0]
-                self.assertIn("stdin is a terminal", message)
-                self.assertIn(
-                    "gh issue list --state all --limit 1000 "
-                    "--json number,state,stateReason,labels,assignees | ",
-                    message,
-                )
-                self.assertIn(f"{flag} {target}", message)
+def test_help_command_and_typo_suggestion(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "help", "log"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0
+    assert "--dry-run" in result.stdout
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--plan", str(tmp_path), "statsu"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 2
+    assert "did you mean `status`" in result.stderr
 
-    def test_next_and_ready_time_out_on_stalled_pipe(self):
-        self.plan(task("E04-T01", executor="agent"))
-        graph_file = self.waves / "W02-x.graph.json"
-        for flag, target in (("--next", self.waves), ("--ready", graph_file)):
-            with self.subTest(flag=flag):
-                read_fd, write_fd = os.pipe()
-                try:
-                    result = subprocess.run(
-                        [
-                            sys.executable,
-                            str(SCRIPT),
-                            "--timeout",
-                            "0.2s",
-                            flag,
-                            str(target),
-                        ],
-                        stdin=read_fd,
-                        capture_output=True,
-                        text=True,
-                        check=False,
-                        timeout=5,
-                    )
-                finally:
-                    os.close(read_fd)
-                    os.close(write_fd)
-                self.assertEqual(result.returncode, 75, result.stderr)
-                self.assertEqual(result.stdout, "")
-                answer = json.loads(result.stderr.splitlines()[-1])
-                self.assertFalse(answer["ok"])
-                self.assertIn(
-                    "timed out after 0.2s waiting for stdin", answer["errors"][0]
-                )
-                self.assertIn("retry", answer)
 
-    def test_next_and_ready_refuse_non_utf8_stdin(self):
-        self.plan(task("E04-T01", executor="agent"))
-        graph_file = self.waves / "W02-x.graph.json"
-        bad_json_file = self.waves.parent / "bad-utf8.json"
-        bad_json_file.write_bytes(
-            b'[{"number": 41, "state": "OPEN", '
-            b'"labels": [{"name": "a\xffb"}], "assignees": []}]'
-        )
-        for flag, target in (("--next", self.waves), ("--ready", graph_file)):
-            with self.subTest(flag=flag, source="pipe"):
-                result = subprocess.run(
-                    [sys.executable, str(SCRIPT), flag, str(target)],
-                    input=b"\xff\xfe",
-                    capture_output=True,
-                    check=False,
-                    timeout=5,
-                )
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertEqual(result.stdout, b"")
-                answer = json.loads(result.stderr.decode("utf-8").splitlines()[-1])
-                self.assertFalse(answer["ok"])
-                self.assertIn("stdin is not valid UTF-8", answer["errors"][0])
-            with self.subTest(flag=flag, source="file"), bad_json_file.open("rb") as fh:
-                result = subprocess.run(
-                    [sys.executable, str(SCRIPT), flag, str(target)],
-                    stdin=fh,
-                    capture_output=True,
-                    check=False,
-                    timeout=5,
-                )
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertEqual(result.stdout, b"")
-                answer = json.loads(result.stderr.decode("utf-8").splitlines()[-1])
-                self.assertFalse(answer["ok"])
-                self.assertIn("stdin is not valid UTF-8", answer["errors"][0])
+def test_only_the_pm_answers_a_pm_question(plan: Path) -> None:
+    log(plan, {"type": "question", "scope": "W03", "text": "Which provider?"})
+    decision = {"type": "decision", "text": "Stripe", "why": "x", "resolves": ["Q002"]}
+    code, answer = run(plan, "log", json.dumps({**decision, "by": "coordinator"}))
+    assert code == 1
+    assert "only the PM answers Q002" in answer["errors"][0]
+    log(plan, decision)
 
-    def test_check_models_mise_times_out_with_clear_error(self):
-        fake_bin = self.waves.parent / "bin"
-        fake_bin.mkdir()
-        fake_mise = fake_bin / "mise"
-        fake_mise.write_text("#!/bin/sh\nsleep 10\n", encoding="utf-8")
-        fake_mise.chmod(fake_mise.stat().st_mode | stat.S_IEXEC)
-        env = {**os.environ, "PATH": f"{fake_bin}:{os.environ.get('PATH', '')}"}
-        probe = (
-            "import importlib.util, sys; "
-            f"spec = importlib.util.spec_from_file_location('cm', {str(CHECK_MODELS)!r}); "
-            "mod = importlib.util.module_from_spec(spec); "
-            "spec.loader.exec_module(mod); "
-            "mod.mise('where', 'tlc', timeout=0.2)"
-        )
+
+def move_task(plan: Path, task_id: str, source: str, target: str) -> None:
+    moved: dict[str, Any] = {}
+
+    def take(wave: dict[str, Any]) -> None:
+        epic = wave["epics"][0]
+        moved.update(next(t for t in epic["tasks"] if t["id"] == task_id))
+        epic["tasks"] = [t for t in epic["tasks"] if t["id"] != task_id]
+
+    edit_wave(plan, source, take)
+    edit_wave(
+        plan,
+        target,
+        lambda w: w.update(
+            epics=[{"id": "E02", "continued_from": "W02", "tasks": [moved]}]
+        ),
+    )
+
+
+def test_carry_follows_the_last_move(plan: Path) -> None:
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+    shutil.copy(
+        plan / "waves" / "W03-billing.json", plan / "waves" / "W04-reports.json"
+    )
+    edit_wave(plan, "W04-reports.json", lambda w: w.update(id="W04", status="draft"))
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[]))
+    edit_project(plan, lambda p: p["waves"].append("W04"))
+    assert "its last carry went to W03" in errors_of(plan)
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W04"})
+    code, answer = run(
+        plan, "log", json.dumps({"type": "carry", "task": "W02-DEMO", "to": "W04"})
+    )
+    assert code == 1
+    assert "never carry the demo" in answer["errors"][0]
+
+
+def test_human_task_cannot_wait_for_agent_work_of_its_wave(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T03").update(
+            waits_for=[{"id": "E02-T01", "why": "result"}]
+        ),
+    )
+    assert "a human task holds the gate of W02" in errors_of(plan)
+
+
+def test_nit_finding_needs_no_fix_task(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    verdict = {"type": "verdict", "qa": "E02-QA1", "revision": "a", "report": "r"}
+    log(plan, {**verdict, "verdict": "accepted-with-findings"})
+    log(plan, {"type": "finding", "qa": "E02-QA1", "severity": "nit", "text": "Typo"})
+    _, status = run(plan, "status")
+    assert status["next"] == "execute"
+    assert status["waves"][1]["epics_done"] == 1
+
+
+def test_graph_shows_earlier_waves_it_waits_for(plan: Path) -> None:
+    graph = json.loads((plan / "views" / "W02-sign-in.graph.json").read_text())
+    outside = [n for n in graph["nodes"] if n["wave"] != "W02"]
+    assert outside == [
+        {"id": "E01-T01", "kind": "task", "wave": "W01", "title": "Add the CI baseline"}
+    ]
+    view = (plan / "views" / "W02-sign-in.md").read_text()
+    assert 'E01_T01["E01-T01 (W01)"]' in view
+
+
+def test_a_whole_wave_from_gate_to_close(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "question", "scope": "E02-T02", "text": "One error message?"})
+    log(plan, {"type": "decision", "text": "Yes.", "why": "PM", "resolves": ["Q002"]})
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    assert run(plan, "ready")[1]["candidate"] == ["E02-QA1"]
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#10"})
+    log(plan, {"type": "done", "task": "E02-T02", "pr": "#11"})
+    verdict = {"type": "verdict", "revision": "abc", "report": "qa/r1.json"}
+    log(plan, {**verdict, "qa": "E02-QA1", "verdict": "rejected"})
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    log(plan, {"type": "discovery", "from": "E02-T02", "text": "Lockout"})
+    assert run(plan, "status")[1]["next"] == "triage"
+
+    fix = {"id": "E02-T04", "title": "Fix 500", "today": "500", "after": "401"}
+    fix |= {"acceptance": ["A wrong password returns 401."], "fixes": "F001"}
+    extra = {"id": "E02-T05", "title": "Lock out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["Five failures lock the account."], "from": "X001"}
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+
+    def triage(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"] += [fix, extra]
+        wave["epics"][0]["qa"].append(reqa)
+
+    edit_wave(plan, "W02-sign-in.json", triage)
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "execute"
+    log(plan, {"type": "start", "task": "E02-T04", "by": "cook-2"})
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#12"})
+    move_task(plan, "E02-T05", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T05", "to": "W03"})
+    log(plan, {**verdict, "qa": "E02-QA2", "verdict": "accepted"})
+    log(plan, {"type": "finding_closed", "finding": "F001", "evidence": "qa/r2.json"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, {"type": "decision", "text": "W02 is implemented.", "why": "QA2 passed"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())[
+        "exit_criteria"
+    ]
+    exit_ = [{"criterion": c, "met": True, "evidence": "E02-QA2"} for c in criteria]
+    log(plan, {"type": "close", "wave": "W02", "decision": "D005", "exit": exit_})
+    code, status = run(plan, "status")
+    assert code == 0
+    assert status["waves"][1]["status"] == "implemented"
+    assert status["waves"][1]["late_questions"] == ["Q002"]
+    assert status["next"] == "plan"
+    assert run(plan, "render", "--check")[0] == 0
+
+
+def test_replanning_keeps_past_events_valid(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02", "W02-DEMO"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    fix = {
+        "id": "E02-T04",
+        "title": "Fix",
+        "today": "x",
+        "after": "y",
+        "acceptance": ["z"],
+    }
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(fix))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_verdict_needs_the_work_and_the_gate(plan: Path) -> None:
+    verdict = {"type": "verdict", "qa": "E02-QA1", "verdict": "accepted"}
+    verdict |= {"revision": "a", "report": "r"}
+    assert "W02 waits for E02-T03" in refused(plan, verdict)
+    human_done(plan)
+    assert "E02-QA1 cannot test E02-T01, E02-T02 yet" in refused(plan, verdict)
+
+
+def test_started_work_finishes_while_a_late_question_is_open(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-2"})
+    log(plan, {"type": "question", "scope": "E02", "text": "Keep the remember-me box?"})
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#21"})
+    assert "W02 waits for Q002" in refused(
+        plan, {"type": "start", "task": "E02-T02", "by": "cook-2"}
+    )
+
+
+def test_carry_a_released_task(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-2"})
+    log(plan, {"type": "release", "task": "E02-T01", "why": "cook-2 stopped"})
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+    _, answer = run(plan, "ready")
+    assert answer["ready"] == ["E02-T01"]
+
+
+def test_epic_wait_skips_dropped_tasks(plan: Path) -> None:
+    def add_epic(wave: dict[str, Any]) -> None:
+        wave["epics"] = [
+            {
+                "id": "E03",
+                "outcome": "A user pays for a plan.",
+                "tasks": [
+                    {
+                        "id": "E03-T01",
+                        "title": "Add checkout",
+                        "waits_for": [{"id": "E02", "why": "result"}],
+                    }
+                ],
+            }
+        ]
+
+    edit_wave(plan, "W03-billing.json", add_epic)
+    assert run(plan, "check")[0] == 0
+    log(plan, {"type": "decision", "text": "Drop the login endpoint.", "why": "test"})
+    log(plan, {"type": "drop", "task": "E02-T02", "why": "x", "decision": "D004"})
+    assert run(plan, "check")[0] == 0
+    _, card = run(plan, "show", "E03-T01")
+    assert {b["id"] for b in card["blocked_by"]} == {"E02-T01", "E02-T03"}
+
+
+def test_touches_ignore_dot_slash_and_trailing_slash(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T03").update(touches=["./src/auth/"]),
+    )
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--plan", str(plan), "check", "-v"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0
+    assert "src/auth/** and ./src/auth/" in result.stderr or (
+        "./src/auth/ and src/auth/**" in result.stderr
+    )
+
+
+def test_citations_in_the_demo_and_the_scope(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: w.update(demo={"after": ["Open settings.gradle:4 to see it"]}),
+    )
+    assert "cites `settings.gradle:4`" in errors_of(plan)
+
+
+def test_close_needs_the_pm_and_the_exact_criteria(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(
+        plan,
+        {
+            "type": "verdict",
+            "qa": "E02-QA1",
+            "verdict": "accepted",
+            "revision": "a",
+            "report": "r",
+        },
+    )
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "No demo"})
+    log(plan, {"type": "decision", "text": "Close.", "why": "x", "by": "coordinator"})
+    exit_ = [{"criterion": "bogus", "met": True, "evidence": "x"}] * 2
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "D004 is not one" in refused(plan, close)
+    close["decision"] = "D001"
+    assert "D001 is not one" in refused(plan, close)
+    log(plan, {"type": "decision", "text": "Close.", "why": "x", "scope": "W03"})
+    close["decision"] = "D005"
+    assert "D005 is not one" in refused(plan, close)
+    log(plan, {"type": "decision", "text": "Close.", "why": "x"})
+    close["decision"] = "D006"
+    assert "with its exact text" in refused(plan, close)
+
+
+def test_rejected_final_qa_needs_a_plan_before_close(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02", "W02-DEMO"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(
+        plan,
+        {
+            "type": "verdict",
+            "qa": "E02-QA1",
+            "verdict": "rejected",
+            "revision": "a",
+            "report": "r",
+        },
+    )
+    log(plan, {"type": "decision", "text": "Close.", "why": "x"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())[
+        "exit_criteria"
+    ]
+    exit_ = [{"criterion": c, "met": False, "evidence": "x"} for c in criteria]
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "plan a re-QA or a fix for E02-QA1" in refused(plan, close)
+
+
+def test_dropped_wave_cannot_feed_a_contract(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W01-walking-skeleton.json",
+        lambda w: w.update(status="dropped", dropped={"why": "x", "decision": "D001"}),
+    )
+    assert "waits for E01-T01 of dropped wave W01" in errors_of(plan)
+
+
+def test_only_tasks_stack_and_terminal_states_stay(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    assert "W02-DEMO waits for" in refused(
+        plan, {"type": "start", "task": "W02-DEMO", "by": "cook-1"}
+    )
+    log(plan, {"type": "stop", "task": "E02-T02", "kind": "impediment", "why": "key"})
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+    assert "E02-T02 is stopped" in refused(
+        plan, {"type": "done", "task": "E02-T02", "pr": "#2"}
+    )
+
+
+def test_coordinator_cannot_lift_the_rejection_stop(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    verdict = {"type": "verdict", "verdict": "rejected", "revision": "a", "report": "r"}
+    log(plan, {**verdict, "qa": "E02-QA1"})
+    reqa = {
+        "id": "E02-QA2",
+        "replaces": "E02-QA1",
+        "scenarios": [{"steps": "a", "expect": "b"}],
+    }
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(reqa))
+    log(plan, {**verdict, "qa": "E02-QA2"})
+    log(
+        plan,
+        {
+            "type": "decision",
+            "scope": "E02",
+            "text": "Go",
+            "why": "x",
+            "by": "coordinator",
+        },
+    )
+    assert run(plan, "status")[1]["next"] == "pm"
+
+
+def test_citations_in_verify_and_needs(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(verify="See Dockerfile:5"),
+    )
+    assert "cites `Dockerfile:5`" in errors_of(plan)
+
+
+def test_event_type_must_be_a_name(plan: Path) -> None:
+    code, answer = run(plan, "log", json.dumps({"type": []}))
+    assert code == 1
+    assert "unknown event type" in answer["errors"][0]
+
+
+def fix_and_reqa(plan: Path) -> None:
+    fix = {"id": "E02-T04", "title": "Fix 500", "today": "500", "after": "401"}
+    fix |= {"acceptance": ["A wrong password returns 401."], "fixes": "F001"}
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+
+    def triage(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"].append(fix)
+        wave["epics"][0]["qa"].append(reqa)
+
+    edit_wave(plan, "W02-sign-in.json", triage)
+
+
+REJECTED = {
+    "type": "verdict",
+    "qa": "E02-QA1",
+    "verdict": "rejected",
+    "revision": "a",
+    "report": "r",
+}
+
+
+def test_carry_a_started_task(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-2"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-2"})
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+    _, answer = run(plan, "ready")
+    assert answer["taken"] == {"E02-T01": "cook-2"}
+    _, card = run(plan, "show", "E02-T02")
+    assert card["state"] == "todo"
+
+
+def test_demo_done_before_a_rejected_qa_stays_valid(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, REJECTED)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix_and_reqa(plan)
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "execute"
+
+
+def test_rejected_qa_without_a_plan_goes_to_triage(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, REJECTED)
+    _, status = run(plan, "status")
+    assert status["next"] == "triage"
+    assert "E02-QA1" in status["reason"]
+    log(plan, {"type": "decision", "text": "Ship.", "why": "x", "waives": ["E02-QA1"]})
+    assert run(plan, "status")[1]["next"] != "triage"
+
+
+def test_verdict_and_start_respect_gate_stop_and_waiver(plan: Path) -> None:
+    human_done(plan)
+    for item in ("E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "question", "scope": "E02", "text": "Keep the remember-me box?"})
+    accepted = {**REJECTED, "verdict": "accepted"}
+    assert "W02 waits for Q002" in refused(plan, accepted)
+    log(plan, {"type": "decision", "text": "No.", "why": "x", "resolves": ["Q002"]})
+    log(plan, {"type": "start", "task": "E02-QA1", "by": "qa-1"})
+    log(plan, {"type": "stop", "task": "E02-QA1", "kind": "impediment", "why": "vm"})
+    assert "E02-QA1 is stopped" in refused(plan, accepted)
+    log(
+        plan,
+        {"type": "decision", "text": "Skip QA.", "why": "x", "waives": ["E02-QA1"]},
+    )
+    assert "finished or waived" in refused(
+        plan, {"type": "start", "task": "E02-QA1", "by": "qa-2"}
+    )
+
+
+def test_a_decision_resolves_a_stopped_demo(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "stop", "task": "W02-DEMO", "kind": "replan", "why": "no data"})
+    assert run(plan, "status")[1]["next"] == "triage"
+    log(
+        plan,
+        {
+            "type": "decision",
+            "text": "Seed data.",
+            "why": "x",
+            "resolves": ["W02-DEMO"],
+        },
+    )
+    assert run(plan, "status")[1]["next"] != "triage"
+
+
+def test_impediment_that_blocks_all_work_goes_to_the_pm(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "stop", "task": "E02-T01", "kind": "impediment", "why": "key"})
+    _, status = run(plan, "status")
+    assert status["next"] == "pm"
+    assert "E02-T01 stopped on an impediment" in status["reason"]
+
+
+def test_epic_continued_later_keeps_earlier_waits(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").update(waits_for=[{"id": "E01", "why": "result"}]),
+    )
+    extra = {"id": "E01-T09", "title": "Add a health page"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[{"id": "E01", "continued_from": "W01", "tasks": [extra]}]
+        ),
+    )
+    assert run(plan, "check")[0] == 0
+    _, card = run(plan, "show", "E02-T01")
+    assert card["blocked_by"] == []
+
+
+def test_dropped_wave_leaves_its_epic_done(plan: Path) -> None:
+    extra = {"id": "E01-T09", "title": "Add a health page"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            status="dropped",
+            dropped={"why": "x", "decision": "D001"},
+            epics=[{"id": "E01", "continued_from": "W01", "tasks": [extra]}],
+        ),
+    )
+    _, status = run(plan, "status")
+    assert status["waves"][0]["epics_done"] == 1
+
+
+def test_carry_the_only_final_qa(plan: Path) -> None:
+    moved: dict[str, Any] = {}
+
+    def take(wave: dict[str, Any]) -> None:
+        moved.update(wave["epics"][0]["qa"][0])
+        del wave["epics"][0]["qa"]
+
+    edit_wave(plan, "W02-sign-in.json", take)
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[{"id": "E02", "continued_from": "W02", "tasks": [], "qa": [moved]}]
+        ),
+    )
+    assert "add a final QA task in this wave" in errors_of(plan)
+    log(plan, {"type": "carry", "task": "E02-QA1", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+    ready = {
+        "status": "ready",
+        "exit_criteria": ["QA accepts sign-in.", "Support sees no error."],
+        "demo": {"none": "QA only."},
+    }
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(ready))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_help_wins_over_an_unknown_command(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "statsu", "--help"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0
+    assert result.stdout.startswith("usage: plan_graph.py")
+
+
+def test_card_reads_full_check_of_its_own_epic_part(plan: Path) -> None:
+    extra = {"id": "E02-T09", "title": "Add a logout button"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[
+                {
+                    "id": "E02",
+                    "continued_from": "W02",
+                    "full_check": "just e2e",
+                    "tasks": [extra],
+                }
+            ]
+        ),
+    )
+    _, card = run(plan, "show", "E02-T09")
+    assert card["epic"]["full_check"] == "just e2e"
+
+
+def test_citation_with_a_dotted_file_name(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(verify="See src/auth/login.test.proto:42"),
+    )
+    assert "cites `src/auth/login.test.proto:42`" in errors_of(plan)
+
+
+def test_active_wave_stays_ready(plan: Path) -> None:
+    edit_wave(plan, "W02-sign-in.json", lambda w: w.update(status="draft"))
+    assert "W02 is active; keep its status `ready`" in errors_of(plan)
+
+
+def test_qa_never_tests_stopped_work(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {"type": "stop", "task": "E02-T02", "kind": "impediment", "why": "key"})
+    assert "E02-QA1 cannot test E02-T02 yet" in refused(
+        plan, {"type": "start", "task": "E02-QA1", "by": "qa-1"}
+    )
+    assert "E02-QA1 cannot test E02-T02 yet" in refused(
+        plan, {**REJECTED, "verdict": "accepted"}
+    )
+
+
+def test_fixes_in_a_dropped_wave_do_not_count(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, REJECTED)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix = {"id": "E02-T04", "title": "Fix 500", "fixes": "F001"}
+    reqa = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            status="dropped",
+            dropped={"why": "x", "decision": "D001"},
+            epics=[
+                {"id": "E02", "continued_from": "W02", "tasks": [fix], "qa": [reqa]}
+            ],
+        ),
+    )
+    _, status = run(plan, "status")
+    assert status["next"] == "triage"
+    assert "E02-QA1" in status["reason"] and "F001" in status["reason"]
+
+
+def test_wait_on_qa_checks_the_wave_of_its_re_qa(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T03").update(waits_for=[{"id": "E01-QA1", "why": "qa"}]),
+    )
+    reqa = {"id": "E01-QA2", "replaces": "E01-QA1"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[{"id": "E01", "continued_from": "W01", "tasks": [], "qa": [reqa]}]
+        ),
+    )
+    assert "whose re-QA E01-QA2 is in a later wave" in errors_of(plan)
+
+
+def test_new_question_takes_its_wave_from_the_journal(plan: Path) -> None:
+    human_done(plan)
+    log(
+        plan,
+        {
+            "type": "question",
+            "scope": "project",
+            "text": "Keep Postgres?",
+            "wave": "W03",
+        },
+    )
+    _, status = run(plan, "status")
+    assert status["waves"][1]["late_questions"] == ["Q002"]
+    assert "late_questions" not in status["waves"][2]
+
+
+def test_event_text_must_be_utf8(plan: Path) -> None:
+    code, answer = run(
+        plan, "log", '{"type":"question","scope":"W02","text":"\\ud800"}'
+    )
+    assert code == 2
+    assert "not UTF-8" in answer["errors"][0]
+
+
+def test_unstarted_work_cannot_finish_through_a_closed_gate(plan: Path) -> None:
+    assert "W02 waits for E02-T03" in refused(
+        plan, {"type": "done", "task": "E02-T01", "pr": "#1"}
+    )
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "question", "scope": "E02", "text": "Keep the remember-me box?"})
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+
+
+def test_stop_only_open_work(plan: Path) -> None:
+    assert "stop only open work" in refused(
+        plan, {"type": "stop", "task": "E01-T01", "kind": "replan", "why": "x"}
+    )
+
+
+def test_only_the_pm_drops_a_qa_task(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "No QA.", "why": "x", "by": "coordinator"})
+    drop = {"type": "drop", "task": "E02-QA1", "why": "x", "decision": "D004"}
+    assert "only the PM drops or waives QA task E02-QA1" in refused(plan, drop)
+
+
+def test_pm_waiver_ends_the_rejection_streak(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, REJECTED)
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(reqa))
+    log(plan, {**REJECTED, "qa": "E02-QA2"})
+    assert run(plan, "status")[1]["next"] == "pm"
+    log(plan, {"type": "decision", "text": "Ship.", "why": "x", "waives": ["E02-QA2"]})
+    assert run(plan, "status")[1]["next"] != "pm"
+
+
+def test_help_of_an_unknown_command_is_a_usage_error(tmp_path: Path) -> None:
+    for args, code in ((["help", "statsu"], 2), (["-vh", "statsu"], 0)):
         result = subprocess.run(
-            [sys.executable, "-c", probe],
-            stdin=subprocess.DEVNULL,
+            [sys.executable, str(SCRIPT), *args],
             capture_output=True,
-            text=True,
-            env=env,
             check=False,
-            timeout=5,
+            text=True,
+            timeout=30,
+            cwd=tmp_path,
         )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("mise where tlc timed out after 0.2s", result.stderr)
+        assert result.returncode == code, args
+        if code == 2:
+            assert "did you mean `status`" in result.stderr
 
-    def test_check_models_download_enforces_overall_deadline(self):
-        probe = (
-            "import http.server, importlib.util, threading, time\n"
-            "from pathlib import Path\n"
-            f"spec = importlib.util.spec_from_file_location('cm', {str(CHECK_MODELS)!r})\n"
-            "mod = importlib.util.module_from_spec(spec)\n"
-            "spec.loader.exec_module(mod)\n"
-            "class Trickle(http.server.BaseHTTPRequestHandler):\n"
-            "    def log_message(self, *args): pass\n"
-            "    def do_GET(self):\n"
-            "        self.send_response(200)\n"
-            "        self.send_header('Content-Length', '100000')\n"
-            "        self.end_headers()\n"
-            "        for _ in range(100):\n"
-            "            try:\n"
-            "                self.wfile.write(b'x')\n"
-            "                self.wfile.flush()\n"
-            "            except OSError:\n"
-            "                break\n"
-            "            time.sleep(0.05)\n"
-            "srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Trickle)\n"
-            "threading.Thread(target=srv.serve_forever, daemon=True).start()\n"
-            "try:\n"
-            f"    dest = Path({str(self.waves.parent / 'dl')!r})\n"
-            "    dest.mkdir()\n"
-            "    url = f'http://127.0.0.1:{srv.server_address[1]}/tla.jar'\n"
-            "    mod.downloaded(url, '0' * 64, dest, timeout=0.25)\n"
-            "finally:\n"
-            "    srv.shutdown()\n"
-            "    srv.server_close()\n"
-        )
+
+def test_event_from_the_future_is_refused(plan: Path) -> None:
+    event = {
+        "type": "question",
+        "scope": "W02",
+        "text": "x",
+        "at": "2099-01-01T00:00:00Z",
+    }
+    code, answer = run(plan, "log", json.dumps(event))
+    assert code == 2
+    assert "in the future" in answer["errors"][0]
+
+
+def test_task_cannot_use_a_contract_it_defines(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").update(uses=["api:session"]),
+    )
+    assert "defines and uses api:session" in errors_of(plan)
+
+
+def test_host_names_are_not_citations(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(verify="Call api.example.cc:443"),
+    )
+    assert run(plan, "check")[0] == 0
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(verify="See LOGIN.RS:42"),
+    )
+    assert "cites `LOGIN.RS:42`" in errors_of(plan)
+
+
+DROPPED = {"status": "dropped", "dropped": {"why": "x", "decision": "D001"}}
+GENERATED = "<!-- Generated by plan_graph.py render. Edit the JSON files, not this view. -->\n\n"
+
+
+@pytest.mark.parametrize(
+    ("event", "message"),
+    [
+        ({"type": "activate", "wave": "W03"}, "W02 is active; close it before"),
+        ({"type": "activate", "wave": "W01"}, "W01 is implemented"),
+        (
+            {
+                "type": "close",
+                "wave": "W03",
+                "decision": "D003",
+                "exit": [{"criterion": "x", "met": True, "evidence": "x"}],
+            },
+            "W03 is not the active wave",
+        ),
+        (
+            {
+                "type": "close",
+                "wave": "W02",
+                "decision": "D999",
+                "exit": [{"criterion": "x", "met": True, "evidence": "x"}],
+            },
+            "D999 is not one",
+        ),
+        (
+            {"type": "drop", "task": "E02-T01", "why": "x", "decision": "D888"},
+            "log D888 before dropping E02-T01",
+        ),
+        ({"type": "resume", "task": "E02-T01"}, "E02-T01 is not stopped"),
+        (
+            {"type": "decision", "id": "D004", "text": "x", "why": "x"}
+            | {"resolves": ["E01-T01"]},
+            "resolves E01-T01, which is not an open",
+        ),
+        (
+            {"type": "decision", "id": "D004", "text": "x", "why": "x"}
+            | {"resolves": ["Q001"]},
+            "Q001 is already answered",
+        ),
+        ({"type": "start", "task": "E01-T01", "by": "x"}, "E01-T01 is finished"),
+        ({"type": "done", "task": "E01-T01", "pr": "#2"}, "E01-T01 is already done"),
+        (
+            {"type": "verdict", "qa": "E01-QA1", "verdict": "accepted"}
+            | {"revision": "a", "report": "r"},
+            "E01-QA1 has its verdict",
+        ),
+        ({"type": "release", "task": "E02-T01", "why": "x"}, "nobody holds E02-T01"),
+    ],
+)
+def test_check_replays_the_rules_of_the_journal_itself(
+    plan: Path, event: dict[str, Any], message: str
+) -> None:
+    append_raw(plan, {**event, "at": "2026-12-04T00:00:00+00:00"})
+    assert message in errors_of(plan)
+
+
+def test_dropped_wave_keeps_its_own_waits(plan: Path) -> None:
+    api = {"id": "E03-T01", "title": "Add the checkout API", "defines": ["api:pay"]}
+    page = {"id": "E03-T02", "title": "Add the checkout page", "uses": ["api:pay"]}
+    epic = {"id": "E03", "tasks": [api, page]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED, epics=[epic]))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_human_task_can_wait_for_a_human_task_of_its_wave(plan: Path) -> None:
+    key: dict[str, Any] = {"id": "E02-T04", "title": "Store the provider key"}
+    key["executor"] = "human"
+    key |= {"kind": "chore", "today": "No key.", "after": "The key is stored."}
+    key |= {"acceptance": ["The key is in the vault."]}
+    key["waits_for"] = [{"id": "E02-T03", "why": "human"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(key))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def reject_qa1(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, REJECTED)
+
+
+def test_dropped_re_qa_never_hides_the_live_one(plan: Path) -> None:
+    reject_qa1(plan)
+    live: dict[str, Any] = {"id": "E02-QA3", "replaces": "E02-QA1"}
+    live["scenarios"] = [{"steps": "Sign in", "expect": "Dashboard"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(live))
+    bill: dict[str, Any] = {"id": "E03-T01", "title": "Bill a signed-in user"}
+    bill["waits_for"] = [{"id": "E02-QA1", "why": "qa"}]
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E03", "tasks": [bill]}]),
+    )
+    dead = {"id": "E02", "continued_from": "W02", "tasks": []}
+    dead["qa"] = [{"id": "E02-QA2", "replaces": "E02-QA1"}]
+    wave = {"schema": "rwp/wave@6", "id": "W04", "title": "extra", "goal": "x"}
+    wave |= {"scope": ["x"], **DROPPED, "epics": [dead]}
+    (plan / "waves" / "W04-extra.json").write_text(json.dumps(wave))
+    edit_project(plan, lambda p: p["waves"].append("W04"))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_qa_has_one_live_re_qa_and_never_replaces_itself(plan: Path) -> None:
+    reject_qa1(plan)
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: w["epics"][0]["qa"][0].update(replaces="E02-QA1"),
+    )
+    assert "E02-QA1: a QA task cannot replace itself" in errors_of(plan)
+    edit_wave(
+        plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"][0].pop("replaces")
+    )
+    scenarios = [{"steps": "Sign in", "expect": "Dashboard"}]
+    twins = [
+        {"id": qa_id, "replaces": "E02-QA1", "scenarios": scenarios}
+        for qa_id in ("E02-QA2", "E02-QA3")
+    ]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].extend(twins))
+    assert "E02-QA1 has more than one live re-QA: E02-QA2, E02-QA3" in errors_of(plan)
+
+
+def test_final_qa_carried_to_a_dropped_wave_is_gone(plan: Path) -> None:
+    moved: dict[str, Any] = {}
+
+    def take(wave: dict[str, Any]) -> None:
+        moved.update(wave["epics"][0]["qa"][0])
+        del wave["epics"][0]["qa"]
+
+    edit_wave(plan, "W02-sign-in.json", take)
+    later = {"id": "E02", "continued_from": "W02", "tasks": [], "qa": [moved]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[later]))
+    log(plan, {"type": "carry", "task": "E02-QA1", "to": "W03"})
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    assert "W02/E02: add a final QA task in this wave" in errors_of(plan)
+
+
+def test_help_of_help(tmp_path: Path) -> None:
+    for args in (["help", "--help"], ["help", "-h"]):
         result = subprocess.run(
-            [sys.executable, "-c", probe],
-            stdin=subprocess.DEVNULL,
+            [sys.executable, str(SCRIPT), *args],
             capture_output=True,
-            text=True,
             check=False,
-            timeout=5,
+            text=True,
+            timeout=30,
+            cwd=tmp_path,
         )
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("timed out after 0.25s", result.stderr)
-        self.assertEqual(list((self.waves.parent / "dl").glob("*.part")), [])
+        assert result.returncode == 0, (args, result.stderr)
+        assert "examples:" in result.stdout
 
 
-if __name__ == "__main__":
-    unittest.main()
+@pytest.mark.parametrize(
+    ("setup", "args", "message"),
+    [
+        (lambda p: (p / "project.json").write_text("[]"), ["check"], "project.json"),
+        (lambda p: None, ["show", "--", "-E02"], "unknown ID -E02"),
+        (
+            lambda p: (p / "waves" / "W03-billing.json").chmod(0),
+            ["check"],
+            "W03-billing.json is unreadable",
+        ),
+        (
+            lambda p: (p / "views" / "README.md").unlink(),
+            ["render", "--check"],
+            "views are out of date",
+        ),
+    ],
+)
+def test_bad_input_fails_with_one_named_error(
+    plan: Path, setup: Callable[[Path], object], args: list[str], message: str
+) -> None:
+    setup(plan)
+    code, answer = run(plan, *args)
+    assert code in {1, 2}
+    assert message in answer["errors"][0]
+
+
+def test_render_dry_run_and_stale_views(plan: Path) -> None:
+    (plan / "views" / "W09-old.md").write_text(GENERATED + "old")
+    code, answer = run(plan, "render", "-n")
+    assert code == 0
+    assert answer["changes"] == [["delete", "views/W09-old.md"]]
+    assert (plan / "views" / "W09-old.md").exists()
+    run(plan, "render")
+    assert not (plan / "views" / "W09-old.md").exists()
+
+
+def test_settled_work_stays_settled(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Skip.", "why": "x", "waives": ["E02-QA1"]})
+    for event in (
+        {"type": "carry", "task": "E02-QA1", "to": "W03"},
+        {"type": "drop", "task": "E02-QA1", "why": "x", "decision": "D004"},
+    ):
+        assert "is finished or waived" in refused(plan, event)
+
+
+def test_no_human_work_in_a_dropped_wave(plan: Path) -> None:
+    chore = {"id": "E03-T01", "title": "Open the merchant account"}
+    chore |= {"executor": "human", "kind": "chore"}
+    epic = {"id": "E03", "tasks": [chore]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED, epics=[epic]))
+    done = {"type": "done", "task": "E03-T01", "result": "Account open"}
+    assert "W03 is dropped" in refused(plan, done)
+
+
+def test_epic_appears_once_per_wave(plan: Path) -> None:
+    twin = {"id": "E02", "continued_from": "W02", "tasks": []}
+    twin["qa"] = [{"id": "E02-QA9", "scenarios": [{"steps": "x", "expect": "y"}]}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"].append(twin))
+    assert "E02 appears twice in W02" in errors_of(plan)
+
+
+def test_dropped_task_leaves_its_contracts(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Drop the endpoint.", "why": "x"})
+    log(plan, {"type": "drop", "task": "E02-T02", "why": "x", "decision": "D004"})
+    move_task(plan, "E02-T01", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T01", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+
+
+def test_a_new_task_takes_the_contract_of_a_dropped_one(plan: Path) -> None:
+    def replace(wave: dict[str, Any]) -> None:
+        tasks = wave["epics"][0]["tasks"]
+        tasks.append({**tasks[0], "id": "E02-T04", "title": "Store sessions in Redis"})
+
+    log(plan, {"type": "decision", "text": "Use Redis.", "why": "x"})
+    edit_wave(plan, "W02-sign-in.json", replace)
+    assert "contract api:session: defined by E02-T01, E02-T04" in errors_of(plan)
+    log(plan, {"type": "drop", "task": "E02-T01", "why": "x", "decision": "D004"})
+    assert run(plan, "check")[0] == 0
+
+
+def test_views_stay_inside_the_plan(plan: Path) -> None:
+    (plan / "views" / "notes.txt").write_text("mine")
+    (plan / "views" / ".gitkeep").write_text("")
+    (plan / "views" / "W09-gone.md").write_text(GENERATED + "stale")
+    (plan / "views" / "W02-review-notes.md").write_text("# My notes")
+    code, answer = run(plan, "render")
+    assert code == 0
+    assert answer["changes"] == [["delete", "views/W09-gone.md"]]
+    assert (plan / "views" / "notes.txt").exists()
+    assert (plan / "views" / "W02-review-notes.md").exists()
+    assert (plan / "views" / ".gitkeep").exists()
+    shutil.rmtree(plan / "views")
+    (plan / "views").symlink_to(".")
+    code, answer = run(plan, "render")
+    assert code == 1
+    assert "views/ must be a plain folder" in answer["errors"][0]
+    assert (plan / "project.json").exists() and (plan / "events.jsonl").exists()
+    human = {"type": "done", "task": "E02-T03", "result": "Provider chosen"}
+    assert "views/ must be a plain folder" in refused(plan, human)
+
+
+def test_carry_goes_to_a_live_wave(plan: Path) -> None:
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    carry = {"type": "carry", "task": "E02-QA1", "to": "W03"}
+    assert "W03 is dropped; carry to a live wave" in refused(plan, carry)
+
+
+def test_epic_with_tasks_needs_a_live_final_qa_to_be_done(plan: Path) -> None:
+    work = {"id": "E03-T01", "title": "Bill"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E03", "tasks": [work]}]),
+    )
+    append_raw(plan, {"type": "done", "task": "E03-T01", "pr": "#1", "at": now()})
+    _, status = run(plan, "status")
+    assert status["waves"][2]["epics_done"] == 0
+
+
+def test_a_human_only_epic_is_done_without_qa(plan: Path) -> None:
+    chore = {"id": "E03-T01", "title": "Sign the contract", "executor": "human"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E03", "tasks": [chore]}]),
+    )
+    log(plan, {"type": "done", "task": "E03-T01", "result": "Signed"})
+    _, status = run(plan, "status")
+    assert status["waves"][2]["epics_done"] == 1
+
+
+def test_intermediate_re_qa_keeps_what_it_covers(plan: Path) -> None:
+    check = {"id": "E02-QA2", "final": False, "verifies": ["E02-T01"]}
+    check["scenarios"] = [{"steps": "Create a session", "expect": "It expires"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(check))
+    human_done(plan)
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+    log(plan, {**REJECTED, "qa": "E02-QA2"})
+    reqa = {"id": "E02-QA3", "final": False, "verifies": ["E02-T02"]}
+    reqa |= {"replaces": "E02-QA2", "scenarios": check["scenarios"]}
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(reqa))
+    assert "E02-QA3: a re-QA still verifies E02-T01" in errors_of(plan)
+
+
+@pytest.mark.parametrize(
+    ("text", "cited"),
+    [
+        ("See auth.service.ts:42", "auth.service.ts:42"),
+        ("See login.spec.js:42", "login.spec.js:42"),
+        ("See https://github.com/o/r/blob/main/src/a.rs#L10", "#L10"),
+        ("Call api.example.cc:443", None),
+    ],
+)
+def test_more_citations(plan: Path, text: str, cited: str | None) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(
+            needs=[{"what": "A test account", "check": text}]
+        ),
+    )
+    if cited is None:
+        assert run(plan, "check")[0] == 0
+    else:
+        assert cited in errors_of(plan)
+
+
+def test_first_part_of_a_ready_epic_traces_its_need(plan: Path) -> None:
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0].update(traces=[]))
+    assert "traces" in errors_of(plan)
+
+
+def test_check_replays_resume_and_qa_drop_rules(plan: Path) -> None:
+    log(plan, {"type": "stop", "task": "E02-T01", "kind": "impediment", "why": "key"})
+    at = "2026-12-20T00:00:00+00:00"
+    append_raw(
+        plan, {"type": "resume", "task": "E02-T01", "decision": "D777", "at": at}
+    )
+    assert "log D777 before resuming" in errors_of(plan)
+    drop_lines(plan, "D777")
+    coordinator = {"type": "decision", "id": "D004", "text": "x", "why": "x"}
+    append_raw(plan, {**coordinator, "by": "coordinator", "at": at})
+    drop = {"type": "drop", "task": "E02-QA1", "why": "x", "decision": "D004"}
+    append_raw(plan, {**drop, "at": at})
+    assert "only the PM drops or waives QA task E02-QA1" in errors_of(plan)
+
+
+def test_check_refuses_a_carry_into_an_implemented_wave(plan: Path) -> None:
+    move = {"type": "carry", "task": "E02-T01", "to": "W01"}
+    append_raw(plan, {**move, "at": "2026-12-20T00:00:00+00:00"})
+    assert "W01 is implemented; carry to a later wave" in errors_of(plan)
+
+
+def test_qa_never_verifies_a_task_of_a_dropped_wave(plan: Path) -> None:
+    edit_project(plan, lambda p: p["waves"].insert(1, "W01B"))
+    old = {"id": "E02", "tasks": [{"id": "E02-T00", "title": "Draft sessions"}]}
+    wave = {"schema": "rwp/wave@6", "id": "W01B", "title": "draft", "goal": "x"}
+    wave |= {"scope": ["x"], **DROPPED, "epics": [old]}
+    (plan / "waves" / "W01B-draft.json").write_text(json.dumps(wave))
+    edit_wave(
+        plan, "W02-sign-in.json", lambda w: w["epics"][0].update(continued_from="W01B")
+    )
+    check = {"id": "E02-QA2", "final": False, "verifies": ["E02-T00"]}
+    check["scenarios"] = [{"steps": "x", "expect": "y"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(check))
+    assert "E02-QA2: verifies E02-T00 of dropped wave W01B" in errors_of(plan)
+
+
+def test_work_that_never_happens_leaves_triage(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "discovery", "from": "E02-T01", "text": "Lockout"})
+    later = {"id": "E03-T01", "title": "Handle lockout", "from": "X001"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(DROPPED, epics=[{"id": "E03", "tasks": [later]}]),
+    )
+    _, status = run(plan, "status")
+    assert status["next"] == "triage" and "X001" in status["reason"]
+
+
+def test_first_part_of_an_epic_holds_its_outcome(plan: Path) -> None:
+    edit_project(plan, lambda p: p["waves"].insert(1, "W01B"))
+    old = {"id": "E02", "tasks": [{"id": "E02-T00", "title": "Draft sessions"}]}
+    wave = {"schema": "rwp/wave@6", "id": "W01B", "title": "draft", "goal": "x"}
+    wave |= {"scope": ["x"], **DROPPED, "epics": [old]}
+    (plan / "waves" / "W01B-draft.json").write_text(json.dumps(wave))
+    edit_wave(
+        plan, "W02-sign-in.json", lambda w: w["epics"][0].update(continued_from="W01B")
+    )
+    assert "E02: its first part in W01B lacks outcome, problem, traces" in errors_of(
+        plan
+    )
+
+
+def test_replan_stop_in_a_dropped_wave_leaves_triage(plan: Path) -> None:
+    human_done(plan)
+    chore = {"id": "E03-T01", "title": "Choose a payment provider"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E03", "tasks": [chore]}]),
+    )
+    log(plan, {"type": "stop", "task": "E03-T01", "kind": "replan", "why": "x"})
+    assert run(plan, "status")[1]["next"] == "triage"
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    assert run(plan, "status")[1]["next"] == "execute"
+
+
+def test_removing_a_questioned_epic_keeps_the_journal(plan: Path) -> None:
+    epic = {"id": "E04", "tasks": [{"id": "E04-T01", "title": "Refunds"}]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[epic]))
+    log(plan, {"type": "question", "scope": "E04", "text": "Refunds now?"})
+    log(plan, {"type": "decision", "text": "No.", "why": "x", "resolves": ["Q002"]})
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[]))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_only_the_pm_drops_a_wave_that_holds_qa(plan: Path) -> None:
+    qa = {"id": "E03-QA1", "scenarios": [{"steps": "Pay", "expect": "Receipt"}]}
+    epic = {"id": "E03", "tasks": [{"id": "E03-T01", "title": "Pay"}], "qa": [qa]}
+    log(
+        plan,
+        {"type": "decision", "text": "Drop billing.", "why": "x", "by": "coordinator"},
+    )
+    dropped = {"status": "dropped", "dropped": {"why": "x", "decision": "D004"}}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(dropped, epics=[epic]))
+    assert "W03 holds E03-QA1; only a PM decision drops it" in errors_of(plan)
+
+
+def test_open_finding_keeps_the_plan_from_done(plan: Path) -> None:
+    at = "2026-12-20T00:00:00+00:00"
+    finding = {"type": "finding", "id": "F001", "qa": "E02-QA1", "severity": "blocker"}
+    review = {"type": "decision", "id": "D004", "text": "Close.", "why": "x"}
+    close: dict[str, Any] = {"type": "close", "wave": "W02", "decision": "D004"}
+    close["exit"] = [{"criterion": "x", "met": True, "evidence": "x"}]
+    append_raw(
+        plan,
+        {**finding, "text": "500", "at": at},
+        {**review, "at": at},
+        {**close, "at": at},
+    )
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "pm" and "F001" in status["reason"]
+
+
+def test_started_work_moves_only_with_a_carry(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    move_task(plan, "E02-T01", "W02-sign-in.json", "W03-billing.json")
+    assert "E02-T01 started in W02; log `carry` to W03, or move it back" in errors_of(
+        plan
+    )
+
+
+def test_work_added_after_a_final_verdict_needs_new_qa(plan: Path) -> None:
+    reject_qa1(plan)
+    drop_lines(plan, '"verdict":"rejected"')
+    log(plan, {**REJECTED, "verdict": "accepted"})
+    log(plan, {"type": "discovery", "from": "E02-T02", "text": "Sign out"})
+    extra = {"id": "E02-T04", "title": "Sign out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["The session ends."], "from": "X001"}
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(extra))
+    assert (
+        "E02-T04 came after the verdict of E02-QA1; add a final QA task that tests it"
+        in errors_of(plan)
+    )
+    again = {
+        "id": "E02-QA2",
+        "scenarios": [{"steps": "Sign out", "expect": "Signed out"}],
+    }
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(again))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_an_epic_can_lend_all_its_tasks_to_a_later_wave(plan: Path) -> None:
+    moved: dict[str, Any] = {}
+
+    def take(wave: dict[str, Any]) -> None:
+        moved.update(tasks=wave["epics"][0]["tasks"], qa=wave["epics"][0]["qa"])
+        wave["epics"][0].update(tasks=[], qa=[])
+
+    edit_wave(plan, "W02-sign-in.json", take)
+    later = {"id": "E02", "continued_from": "W02", **moved}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[later]))
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[]))
+    assert "E02: no task; add one or remove the epic" in errors_of(plan)
+
+
+def test_re_qa_never_loops(plan: Path) -> None:
+    reject_qa1(plan)
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in", "expect": "Dashboard"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(reqa))
+    log(plan, {**REJECTED, "qa": "E02-QA2"})
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: w["epics"][0]["qa"][0].update(replaces="E02-QA2"),
+    )
+    assert "E02-QA1: `replaces` forms a cycle" in errors_of(plan)
+
+
+def test_plan_text_must_be_utf8(plan: Path) -> None:
+    path = plan / "waves" / "W03-billing.json"
+    path.write_text(path.read_text().replace('"billing"', '"bill\\ud800ing"'))
+    assert "holds text that is not UTF-8" in errors_of(plan)
+
+
+def test_final_qa_never_tests_a_human_task(plan: Path) -> None:
+    code, card = run(plan, "show", "E02-QA1")
+    assert code == 0, card
+    assert "E02-T03" not in json.dumps(card)
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+EXIT = [{"criterion": "x", "met": True, "evidence": "x"}]
+
+
+def close_w02_raw(plan: Path) -> None:
+    review = {
+        "type": "decision",
+        "id": "D010",
+        "text": "Close.",
+        "why": "x",
+        "at": now(),
+    }
+    close = {"type": "close", "wave": "W02", "decision": "D010", "exit": EXIT}
+    close["at"] = now()
+    append_raw(plan, review, close)
+
+
+def test_drop_every_task_of_an_epic(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Drop sign-in.", "why": "x"})
+    for item in ("E02-T02", "E02-T01", "E02-T03"):
+        log(plan, {"type": "drop", "task": item, "why": "x", "decision": "D004"})
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_carried_work_moves_again_between_waves(plan: Path) -> None:
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    close_w02_raw(plan)
+    shutil.copy(
+        plan / "waves" / "W03-billing.json", plan / "waves" / "W04-reports.json"
+    )
+    edit_wave(plan, "W04-reports.json", lambda w: w.update(id="W04"))
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[]))
+    edit_project(plan, lambda p: p["waves"].append("W04"))
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W04"})
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def accept_qa1(plan: Path) -> None:
+    reject_qa1(plan)
+    drop_lines(plan, '"verdict":"rejected"')
+    log(plan, {**REJECTED, "verdict": "accepted"})
+
+
+def test_dropped_final_qa_never_counts(plan: Path) -> None:
+    accept_qa1(plan)
+    log(plan, {"type": "discovery", "from": "E02-T02", "text": "Sign out"})
+    extra = {"id": "E02-T04", "title": "Sign out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["The session ends."], "from": "X001"}
+    again = {"id": "E02-QA2", "scenarios": [{"steps": "Sign out", "expect": "Done"}]}
+
+    def add(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"].append(extra)
+        wave["epics"][0]["qa"].append(again)
+
+    edit_wave(plan, "W02-sign-in.json", add)
+    log(plan, {"type": "decision", "text": "No sign-out QA.", "why": "x"})
+    drop = {"type": "drop", "task": "E02-QA2", "why": "x", "decision": "D004"}
+    assert "E02-T04 came after the verdict of E02-QA1" in refused(plan, drop)
+
+
+def test_a_later_final_qa_never_covers_this_wave(plan: Path) -> None:
+    accept_qa1(plan)
+    later = {"id": "E02", "continued_from": "W02", "tasks": []}
+    later["qa"] = [{"id": "E02-QA2", "scenarios": [{"steps": "x", "expect": "y"}]}]
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[later]))
+    extra = {"id": "E02-T04", "title": "Sign out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["The session ends."]}
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(extra))
+    assert "E02-T04 came after the verdict of E02-QA1" in errors_of(plan)
+
+
+def test_a_rejected_qa_of_a_closed_wave_still_needs_a_plan(plan: Path) -> None:
+    reject_qa1(plan)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix = {"id": "E02-T04", "title": "Fix 500", "today": "500", "after": "401"}
+    fix |= {"acceptance": ["A wrong password returns 401."], "fixes": "F001"}
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+    part = {"id": "E02", "continued_from": "W02", "tasks": [fix], "qa": [reqa]}
+    ready = {"status": "ready", "exit_criteria": ["QA accepts sign-in.", "No 500."]}
+    ready |= {"demo": {"none": "QA only."}, "epics": [part]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(ready))
+    close_w02_raw(plan)
+    pm = {"type": "decision", "id": "D011", "text": "Defer.", "why": "x", "at": now()}
+    append_raw(plan, {"type": "activate", "wave": "W03", "at": now()}, pm)
+    for item in ("E02-QA2", "E02-T04"):
+        append_raw(
+            plan,
+            {"type": "drop", "task": item, "why": "x", "decision": "D011", "at": now()},
+        )
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "triage"
+    assert "E02-QA1" in status["reason"] and "F001" in status["reason"]
+
+
+def test_agent_work_needs_an_active_wave_on_replay(plan: Path) -> None:
+    drop_lines(plan, '"type":"activate","at":"2026-12-03T12:30:00+00:00"')
+    append_raw(plan, {"type": "done", "task": "E02-T01", "pr": "#1", "at": now()})
+    assert "E02-T01: no wave is active" in errors_of(plan)
+
+
+def test_render_keeps_a_linked_view(plan: Path) -> None:
+    (plan / "views" / "W09-old.md").symlink_to("README.md")
+    assert run(plan, "render")[0] == 0
+    assert (plan / "views" / "W09-old.md").is_symlink()
+
+
+def test_only_the_pm_drops_a_human_task(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Skip it.", "why": "x", "by": "coordinator"})
+    drop = {"type": "drop", "task": "E02-T03", "why": "x", "decision": "D004"}
+    assert "only the PM drops human task E02-T03" in refused(plan, drop)
+
+
+def test_a_human_only_part_needs_no_final_qa(plan: Path) -> None:
+    def only_human(wave: dict[str, Any]) -> None:
+        epic = wave["epics"][0]
+        epic["tasks"] = [t for t in epic["tasks"] if t.get("executor") == "human"]
+        epic["qa"] = []
+
+    edit_wave(plan, "W02-sign-in.json", only_human)
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_schema_errors_name_the_full_path(plan: Path) -> None:
+    edit_wave(plan, "W02-sign-in.json", lambda w: w.update(demo={}))
+    assert "waves/W02-sign-in.json/demo" in errors_of(plan)
+
+
+def test_render_never_overwrites_a_handwritten_view(plan: Path) -> None:
+    (plan / "views" / "W03-billing.md").write_text("# My notes")
+    code, answer = run(plan, "render")
+    assert code == 1
+    assert "views/W03-billing.md was not written by render" in answer["errors"][0]
+    assert (plan / "views" / "W03-billing.md").read_text() == "# My notes"
+    human = {"type": "done", "task": "E02-T03", "result": "Provider chosen"}
+    assert "was not written by render" in refused(plan, human)
+    assert "E02-T03" not in (plan / "events.jsonl").read_text().split("\n")[-2]
+
+
+def test_close_and_done_wait_for_open_questions(plan: Path) -> None:
+    log(plan, {"type": "question", "scope": "project", "text": "Keep logs?"})
+    review = {"type": "decision", "id": "D010", "text": "Close.", "why": "x"}
+    close = {"type": "close", "wave": "W02", "decision": "D010", "exit": EXIT}
+    append_raw(plan, {**review, "at": now()}, {**close, "at": now()})
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "pm" and "Q002" in status["reason"]
+
+
+def test_close_refuses_an_open_question_of_the_wave(plan: Path) -> None:
+    log(plan, {"type": "question", "scope": "W02", "text": "Ship now?"})
+    log(plan, {"type": "decision", "text": "Close.", "why": "x"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())
+    exit_ = [
+        {"criterion": c, "met": True, "evidence": "x"}
+        for c in criteria["exit_criteria"]
+    ]
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "W02 has open PM questions Q002" in refused(plan, close)
+
+
+def test_next_epic_skips_ids_the_journal_names(plan: Path) -> None:
+    epic = {"id": "E03", "tasks": [{"id": "E03-T01", "title": "Refunds"}]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[epic]))
+    log(plan, {"type": "question", "scope": "E03-T01", "text": "Refunds now?"})
+    log(plan, {"type": "decision", "text": "No.", "why": "x", "resolves": ["Q002"]})
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[]))
+    _, status = run(plan, "status")
+    assert status["next_ids"]["epic"] == "E04"
+
+
+def ready_epic(epic_id: str, *tasks: dict[str, Any]) -> dict[str, Any]:
+    """A ready epic part with full tasks and a final QA task."""
+    full = [
+        {"today": "x", "after": "y", "acceptance": ["It works."], **t} for t in tasks
+    ]
+    qa: dict[str, Any] = {"id": f"{epic_id}-QA1", "context": "x"}
+    qa["scenarios"] = [{"steps": "Use it", "expect": "It works"}]
+    return {
+        "id": epic_id,
+        "outcome": "x",
+        "problem": "y",
+        "traces": ["SC1"],
+        "tasks": full,
+        "qa": [qa],
+    }
+
+
+def add_epic(plan: Path, name: str, epic: dict[str, Any]) -> None:
+    edit_wave(plan, name, lambda w: w["epics"].append(epic))
+
+
+def test_epic_wait_needs_a_task_left(plan: Path) -> None:
+    bill = {
+        "id": "E03-T01",
+        "title": "Bill",
+        "waits_for": [{"id": "E02", "why": "result"}],
+    }
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E03", "tasks": [bill]}]),
+    )
+    log(plan, {"type": "decision", "text": "Drop sign-in.", "why": "x"})
+    for item in ("E02-T02", "E02-T01", "E02-T03"):
+        append_raw(
+            plan,
+            {"type": "drop", "task": item, "why": "x", "decision": "D004", "at": now()},
+        )
+    assert (
+        "E03-T01: waits for E02, which has no task left in this wave or before"
+        in errors_of(plan)
+    )
+
+
+def test_started_human_work_moves_only_with_a_carry(plan: Path) -> None:
+    log(plan, {"type": "start", "task": "E02-T03", "by": "pm"})
+    move_task(plan, "E02-T03", "W02-sign-in.json", "W03-billing.json")
+    assert "E02-T03 started in W02; log `carry` to W03" in errors_of(plan)
+
+
+def test_dropped_work_makes_no_cycle(plan: Path) -> None:
+    first = {
+        "id": "E03-T01",
+        "title": "Bill",
+        "waits_for": [{"id": "E02", "why": "result"}],
+    }
+    second = {"id": "E03-T02", "title": "Refund"}
+    add_epic(plan, "W02-sign-in.json", ready_epic("E03", first, second))
+    assert run(plan, "check")[0] == 0
+    log(plan, {"type": "decision", "text": "No billing yet.", "why": "x"})
+    log(plan, {"type": "drop", "task": "E03-T01", "why": "x", "decision": "D004"})
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(waits_for=[{"id": "E03", "why": "result"}]),
+    )
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_qa_wait_needs_the_tested_work_merged(plan: Path) -> None:
+    after = {
+        "id": "E03-T01",
+        "title": "Bill",
+        "waits_for": [{"id": "E02-QA1", "why": "qa"}],
+    }
+    add_epic(plan, "W02-sign-in.json", ready_epic("E03", after))
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {**REJECTED, "verdict": "accepted"})
+    for item in ("E02-T02", "E02-T01"):
+        log(plan, {"type": "release", "task": item, "why": "x"})
+    assert "E03-T01" not in run(plan, "ready")[1]["ready"]
+
+
+def test_traces_are_task_text(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(traces=["src/login.rs:57"]),
+    )
+    assert "src/login.rs:57" in errors_of(plan)
+
+
+def test_a_failed_render_reports_what_it_wrote(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").update(title="Keep sessions"),
+    )
+    (plan / "views" / "W02-sign-in.graph.json").chmod(0o444)
+    code, answer = run(plan, "render")
+    assert code == 1
+    assert answer["changes"] == [["write", "views/W02-sign-in.md"]]
+    assert "W02-sign-in.graph.json" in answer["errors"][0]
+
+
+def test_carry_a_second_final_qa_after_the_first_passed(plan: Path) -> None:
+    accept_qa1(plan)
+    log(plan, {"type": "discovery", "from": "E02-T02", "text": "Sign out"})
+    extra = {"id": "E02-T04", "title": "Sign out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["The session ends."], "from": "X001"}
+    again = {"id": "E02-QA2", "scenarios": [{"steps": "Sign out", "expect": "Done"}]}
+
+    def add(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"].append(extra)
+        wave["epics"][0]["qa"].append(again)
+
+    edit_wave(plan, "W02-sign-in.json", add)
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#5"})
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].pop())
+    later = {"id": "E02", "continued_from": "W02", "tasks": [], "qa": [again]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(epics=[later]))
+    log(plan, {"type": "carry", "task": "E02-QA2", "to": "W03"})
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_a_re_qa_never_sits_in_an_earlier_wave(plan: Path) -> None:
+    reject_qa1(plan)
+    edit_wave(
+        plan, "W02-sign-in.json", lambda w: w["epics"][0].update(continued_from="W01B")
+    )
+    edit_project(plan, lambda p: p["waves"].insert(1, "W01B"))
+    reqa = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    early = {"id": "E02", "outcome": "x", "problem": "y", "traces": ["SC1"]}
+    early |= {"tasks": [], "qa": [reqa]}
+    wave = {"schema": "rwp/wave@6", "id": "W01B", "title": "early", "goal": "x"}
+    wave |= {"scope": ["x"], "status": "draft", "epics": [early]}
+    (plan / "waves" / "W01B-early.json").write_text(json.dumps(wave))
+    assert "E02-QA2: a re-QA sits in a wave before E02-QA1" in errors_of(plan)
+
+
+def test_a_dropped_intermediate_qa_lets_its_task_move(plan: Path) -> None:
+    check = {"id": "E02-QA2", "final": False, "verifies": ["E02-T02"]}
+    check["scenarios"] = [{"steps": "Sign in", "expect": "Token"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(check))
+    log(plan, {"type": "decision", "text": "No middle QA.", "why": "x"})
+    log(plan, {"type": "drop", "task": "E02-QA2", "why": "x", "decision": "D004"})
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+
+
+def test_the_demo_is_never_dropped(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Skip the demo.", "why": "x"})
+    drop = {"type": "drop", "task": "W02-DEMO", "why": "x", "decision": "D004"}
+    assert "never drop the demo" in refused(plan, drop)
+
+
+def test_only_the_pm_drops_a_wave_that_holds_human_work(plan: Path) -> None:
+    chore = {"id": "E03-T01", "title": "Sign the contract", "executor": "human"}
+    log(
+        plan,
+        {"type": "decision", "text": "Drop billing.", "why": "x", "by": "coordinator"},
+    )
+    dropped = {"status": "dropped", "dropped": {"why": "x", "decision": "D004"}}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(dropped, epics=[{"id": "E03", "tasks": [chore]}]),
+    )
+    assert "W03 holds E03-T01; only a PM decision drops it" in errors_of(plan)
+
+
+def test_an_open_discovery_keeps_the_plan_from_done(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "discovery", "from": "E02-T01", "text": "Lockout"})
+    close_w02_raw(plan)
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(DROPPED))
+    _, status = run(plan, "status")
+    assert status["next"] == "pm" and "X001" in status["reason"]
+
+
+def test_close_needs_a_review_after_the_demo_and_the_verdicts(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "discovery", "from": "E02-T01", "text": "Lockout"})
+    defer = {
+        "type": "decision",
+        "text": "Defer X001.",
+        "why": "x",
+        "resolves": ["X001"],
+    }
+    log(plan, defer)
+    for item in ("E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {**REJECTED, "verdict": "accepted"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())
+    exit_ = [
+        {"criterion": c, "met": True, "evidence": "x"}
+        for c in criteria["exit_criteria"]
+    ]
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "after the demo, the last verdict and the last fix" in refused(plan, close)
+    log(plan, {"type": "decision", "text": "W02 is implemented.", "why": "Demo seen"})
+    log(plan, {**close, "decision": "D005"})
+
+
+def test_decisions_view_names_who_decided(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "Retry.", "why": "x", "by": "coordinator"})
+    assert "- By: coordinator" in (plan / "views" / "decisions.md").read_text()
+
+
+def test_a_carry_never_releases_a_qa_wait(plan: Path) -> None:
+    after = {
+        "id": "E03-T01",
+        "title": "Release",
+        "waits_for": [{"id": "E02-QA1", "why": "qa"}],
+    }
+    add_epic(plan, "W02-sign-in.json", ready_epic("E03", after))
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {**REJECTED, "verdict": "accepted"})
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    assert "E03-T01" not in run(plan, "ready")[1]["ready"]
+
+
+def test_a_drop_never_releases_a_qa_wait(plan: Path) -> None:
+    after = {
+        "id": "E03-T01",
+        "title": "Release",
+        "waits_for": [{"id": "E02-QA1", "why": "qa"}],
+    }
+    add_epic(plan, "W02-sign-in.json", ready_epic("E03", after))
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {**REJECTED, "verdict": "accepted"})
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+    log(plan, {"type": "decision", "id": "D050", "text": "Drop it.", "why": "x"})
+    log(plan, {"type": "drop", "task": "E02-T02", "why": "x", "decision": "D050"})
+    assert "E03-T01" not in run(plan, "ready")[1]["ready"]
+    again = {"id": "E02-QA2", "scenarios": [{"steps": "Sign in", "expect": "Done"}]}
+
+    def retest(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["qa"].append(again)
+        task(wave, "E03-T01")["waits_for"] = [{"id": "E02-QA2", "why": "qa"}]
+
+    edit_wave(plan, "W02-sign-in.json", retest)
+    log(plan, {**REJECTED, "qa": "E02-QA2", "verdict": "accepted"})
+    assert "E03-T01" in run(plan, "ready")[1]["ready"]
+
+
+def test_a_past_qa_shows_what_it_tested(plan: Path) -> None:
+    reject_qa1(plan)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix_and_reqa(plan)
+    code, card = run(plan, "show", "E02-QA1")
+    assert code == 0, card
+    assert [t["id"] for t in card["verifies"]] == ["E02-T01", "E02-T02"]
+
+
+def test_close_needs_a_review_after_the_last_fix(plan: Path) -> None:
+    human_done(plan)
+    for item in ("E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {**REJECTED, "verdict": "accepted-with-findings"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, {"type": "decision", "text": "Labels stay English.", "why": "x"})
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "should", "text": "Typo"}
+    )
+    fix = {"id": "E02-T04", "title": "Fix typo", "today": "x", "after": "y"}
+    fix |= {"acceptance": ["No typo."], "fixes": "F001"}
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(fix))
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#2"})
+    log(plan, {"type": "finding_closed", "finding": "F001", "evidence": "qa/r2.json"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())
+    exit_ = [
+        {"criterion": c, "met": True, "evidence": "x"}
+        for c in criteria["exit_criteria"]
+    ]
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "came before" in refused(plan, close)
+
+
+def test_a_repeated_key_is_refused(plan: Path) -> None:
+    path = plan / "waves" / "W02-sign-in.json"
+    path.write_text(
+        path.read_text().replace(
+            '"executor": "human"', '"executor": "human", "executor": "agent"', 1
+        )
+    )
+    assert "repeats the key `executor`" in errors_of(plan)
+    code, answer = run(
+        plan,
+        "log",
+        '{"type": "decision", "text": "x", "why": "x", "by": "coordinator", "by": "pm"}',
+    )
+    assert code == 2
+    assert "repeats the key `by`" in answer["errors"][0]
+
+
+def test_dropping_the_only_final_qa_is_refused(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "No QA.", "why": "x"})
+    drop = {"type": "drop", "task": "E02-QA1", "why": "x", "decision": "D004"}
+    assert "W02/E02: add a final QA task in this wave" in refused(plan, drop)
+
+
+def test_success_criteria_ids_are_unique(plan: Path) -> None:
+    edit_project(plan, lambda p: p["success_criteria"][1].update(id="SC1"))
+    assert "success criterion SC1 appears twice" in errors_of(plan)
+
+
+def test_close_waits_for_qa_to_close_a_fixed_finding(plan: Path) -> None:
+    reject_qa1(plan)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix_and_reqa(plan)
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#4"})
+    log(plan, {**REJECTED, "qa": "E02-QA2", "verdict": "accepted"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, {"type": "decision", "text": "W02 is implemented.", "why": "x"})
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())
+    exit_ = [
+        {"criterion": c, "met": True, "evidence": "x"}
+        for c in criteria["exit_criteria"]
+    ]
+    close = {"type": "close", "wave": "W02", "decision": "D004", "exit": exit_}
+    assert "F001 has a merged fix; QA closes it" in refused(plan, close)
+
+
+def test_each_wave_part_checks_its_own_final_qa(plan: Path) -> None:
+    reject_qa1(plan)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix = {"id": "E02-T04", "title": "Fix 500", "today": "500", "after": "401"}
+    fix |= {"acceptance": ["A wrong password returns 401."], "fixes": "F001"}
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+    part: dict[str, Any] = {
+        "id": "E02",
+        "continued_from": "W02",
+        "tasks": [fix],
+        "qa": [reqa],
+    }
+    ready = {"status": "ready", "exit_criteria": ["QA accepts sign-in.", "No 500."]}
+    ready |= {"demo": {"none": "QA only."}, "epics": [part]}
+    edit_wave(plan, "W03-billing.json", lambda w: w.update(ready))
+    close_w02_raw(plan)
+    append_raw(plan, {"type": "activate", "wave": "W03", "at": now()})
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#4"})
+    log(plan, {**REJECTED, "qa": "E02-QA2", "verdict": "accepted"})
+    log(plan, {"type": "finding_closed", "finding": "F001", "evidence": "qa/r2.json"})
+    log(plan, {"type": "discovery", "from": "E02-T04", "text": "Lockout"})
+    extra = {"id": "E02-T05", "title": "Lock out", "today": "x", "after": "y"}
+    extra |= {"acceptance": ["Five failures lock."], "from": "X001"}
+    again = {
+        "id": "E02-QA3",
+        "scenarios": [{"steps": "Fail five times", "expect": "Locked"}],
+    }
+
+    def add(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"].append(extra)
+        wave["epics"][0]["qa"].append(again)
+
+    edit_wave(plan, "W03-billing.json", add)
+    code, answer = run(plan, "check")
+    assert code == 0, answer
+
+
+def test_an_implemented_wave_stays_ready(plan: Path) -> None:
+    edit_wave(plan, "W01-walking-skeleton.json", lambda w: w.update(DROPPED))
+    assert "W01 is implemented; keep its status `ready`" in errors_of(plan)
+
+
+def test_help_with_a_double_dash(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "help", "--"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "examples:" in result.stdout
+
+
+def carry_out(plan: Path, item: str) -> None:
+    """Move a W02 task into the E02 part of W03, then log its carry."""
+    moved: dict[str, Any] = {}
+
+    def take(wave: dict[str, Any]) -> None:
+        epic = wave["epics"][0]
+        moved.update(next(t for t in epic["tasks"] if t["id"] == item))
+        epic["tasks"] = [t for t in epic["tasks"] if t["id"] != item]
+
+    edit_wave(plan, "W02-sign-in.json", take)
+    edit_wave(plan, "W03-billing.json", lambda w: w["epics"][0]["tasks"].append(moved))
+    log(plan, {"type": "carry", "task": item, "to": "W03"})
+
+
+def test_a_final_qa_with_nothing_to_test_is_not_ready(plan: Path) -> None:
+    human_done(plan)
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(epics=[{"id": "E02", "continued_from": "W02", "tasks": []}]),
+    )
+    carry_out(plan, "E02-T02")
+    carry_out(plan, "E02-T01")
+    assert "E02-QA1" not in run(plan, "ready")[1]["ready"]

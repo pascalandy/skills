@@ -1,0 +1,37 @@
+{
+  "schema": "rwp/wave@6",
+  "id": "W01",
+  "title": "walking skeleton",
+  "status": "ready",
+  "goal": "A developer starts the app and the CI checks each change.",
+  "exit_criteria": ["`just check` passes on main.", "`just dev` serves the home page."],
+  "epics": [
+    {
+      "id": "E01",
+      "outcome": "Each change runs the same checks",
+      "problem": "Nothing checks a change before merge, so regressions reach main.",
+      "traces": ["00-business-case.md#5-quality", "SC1"],
+      "tasks": [
+        {
+          "id": "E01-T01",
+          "title": "Add the CI baseline",
+          "kind": "chore",
+          "today": "The repository has no agent file, no justfile and no pre-commit hook.",
+          "after": "`just check` runs the linters and the tests, and a pre-commit hook calls it.",
+          "acceptance": ["`just check` exits 0 on a clean checkout.", "A commit with a lint error is refused by the hook."],
+          "verify": "just check",
+          "defines": ["ci:just-check"],
+          "touches": ["justfile", "lefthook.yml", "AGENTS.md"]
+        }
+      ],
+      "qa": [
+        {
+          "id": "E01-QA1",
+          "context": "A developer runs the checks before a merge.",
+          "scenarios": [{"steps": "Clone the repository, then run `just check`.", "expect": "Exit 0, and the output names each check."}]
+        }
+      ]
+    }
+  ],
+  "demo": {"none": "The wave adds developer tooling only."}
+}

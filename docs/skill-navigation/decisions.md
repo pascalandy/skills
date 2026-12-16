@@ -6,7 +6,7 @@ Start with the decision you need. The [skill index](README.md) helps you find th
 
 | Question | Where to check |
 | --- | --- |
-| Can I begin this task in a wave? | [Task readiness](../../skills/rolling-wave-planning/references/state-machines.md#ready) |
+| Can I begin this task in a wave? | [Task readiness](../../skills/rolling-wave-planning/SKILL.md#dependencies) |
 | Does a story have enough detail? | [Definition of Ready](../../skills/grooming-mode/SKILL.md#definition-of-ready) |
 | Which label can I apply to that issue? | [Label rules](../../skills/label-for-issues/SKILL.md#classification-rules) |
 | Can the PR watcher stop waiting? | [Watch modes](../../skills/babysit-pr/SKILL.md#everywhere-else-pr-wait) |
@@ -21,7 +21,7 @@ In Nachos, identify the phase before reserving a machine or claiming an issue. [
 
 ## Who receives the brief?
 
-The [task brief](../ontology/01-taxonomy.md#wave-plan-plan) describes the work. The [worker brief](../ontology/01-taxonomy.md#delegation) gives a session its assignment. Follow [Matt's handoff](../../skills/matt-mode/references/pstack-handoff.md) when a planning request leads to a separate implementation request.
+The [task card](../ontology/01-taxonomy.md#wave-plan-plan) describes the work. The [worker brief](../ontology/01-taxonomy.md#delegation) gives a session its assignment. Follow [Matt's handoff](../../skills/matt-mode/references/pstack-handoff.md) when a planning request leads to a separate implementation request.
 
 ## What are you coordinating?
 
