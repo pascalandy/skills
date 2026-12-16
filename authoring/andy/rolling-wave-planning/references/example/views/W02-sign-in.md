@@ -69,7 +69,6 @@ flowchart LR
   E02_T01 --> E02_T02
   E02_T01 --> E02_QA1
   E02_T02 --> E02_QA1
-  E02_T03 --> E02_QA1
   E02_T01 --> W02_DEMO
   E02_T02 --> W02_DEMO
   E02_T03 --> W02_DEMO

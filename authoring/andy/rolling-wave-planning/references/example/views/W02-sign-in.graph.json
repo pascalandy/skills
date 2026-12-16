@@ -61,11 +61,6 @@
       "why": "verifies"
     },
     {
-      "from": "E02-T03",
-      "to": "E02-QA1",
-      "why": "verifies"
-    },
-    {
       "from": "E02-T01",
       "to": "W02-DEMO",
       "why": "demo"

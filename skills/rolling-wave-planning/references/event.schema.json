@@ -177,7 +177,8 @@
         "qa": {"$ref": "#/$defs/qa_id"},
         "verdict": {"enum": ["accepted", "accepted-with-findings", "rejected"]},
         "revision": {"$ref": "#/$defs/text"},
-        "report": {"$ref": "#/$defs/text"}
+        "report": {"$ref": "#/$defs/text"},
+        "covers": {"type": "array", "items": {"$ref": "#/$defs/task_id"}, "description": "Set by `log`: the tasks the QA task tested. A task added later needs a new final QA task"}
       }
     },
     "finding": {

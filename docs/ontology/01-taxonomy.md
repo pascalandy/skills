@@ -271,18 +271,18 @@
   - Def: the journal event that starts the first open ready wave of the queue after PM approval
 - Agent readiness
   - Def: eligibility of an active wave for agent work once the plan passes its checks, no PM question in its scope is open and each of its human tasks is done
+- Journal
+  - Def: the append-only file `plan/events.jsonl` that records the decisions, PM questions, progress and QA verdicts of a plan
+  - Note: `rolling-wave-planning`, section Files; only the Coordinator appends, with `plan_graph.py log`
 - PM checkpoint
   - Def: a point at which the initial plan or a wave transition requires a user decision
+- PM question
+  - Def: a question about what to build, why, priorities or an approval that only the PM answers; an open one in the scope of a wave holds agent readiness
+  - Is not: a question about how to implement, which the implementer decides
 - Ready
   - Def: a task that an executor may start
   - Is not: a merge-ready pull request
   - Note: `rolling-wave-planning`, section Dependencies; `plan_graph.py ready` lists the ready work
-- Journal
-  - Def: the append-only file `plan/events.jsonl` that records the decisions, PM questions, progress and QA verdicts of a plan
-  - Note: `rolling-wave-planning`, section Files; only the Coordinator appends, with `plan_graph.py log`
-- PM question
-  - Def: a question about what to build, why, priorities or an approval that only the PM answers; an open one in the scope of a wave holds agent readiness
-  - Is not: a question about how to implement, which the implementer decides
 - Wave readiness
   - Def: the state of a fully specified wave that meets the design and planning checks
 
