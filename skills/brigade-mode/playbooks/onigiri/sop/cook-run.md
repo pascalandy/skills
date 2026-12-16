@@ -1,6 +1,6 @@
 # cook-run
 
-Follow Implement, Docs, Epic Check hand-off, then Proof and [cook-closing](cook-closing.md). Run Fix, Changed scope, QA findings or Stop when their trigger arrives. Report to Head Chef with `t3_thread_send`. Apply [Statuses, Messages and Decisions](../onigiri.md#statuses) at phase entry and turn end.
+Follow Implement, Docs, Epic Check hand-off, then Proof and [cook-closing](cook-closing.md). Run Fix, Changed scope or Stop when their trigger arrives. Report to Head Chef with `t3_thread_send`. Apply [Statuses, Messages and Decisions](../onigiri.md#statuses) at phase entry and turn end.
 
 ## Solo recipe
 
@@ -14,20 +14,19 @@ Use each named skill for its assigned step only. Keep this SOP's order, stop con
 
 ## Implement
 
-For wave cards, use `agent_ready: true` for this wave and published plan revision in `Wave plan`. If the plan changed, rerun the supplied command against the current plan. On failure, missing, stale or false readiness, pause and request a refreshed brief from Head Chef. Still check each card's dependencies.
+Follow the complete card from `show <ID>` and the repository's agent instructions. Do not recheck readiness or request another brief. Escalate only a replan, an impediment or a hard stop.
 
-1. Show 🍳. For each card, in Plan's order:
-   - For each card, do the `Wave plan` steps of your launch message. When a step makes you open or label an issue, send that issue to Head Chef immediately. These steps replace the gap filing of step 2
-   - Demo card (`WNN-DEMO`): do the `Demo steps` of your launch message. They replace the `Wave plan` steps for this card. Its PR holds the demo record and the index line. After it merges, add the `Demo` line of [Report](../onigiri.md#report) to `⛳ Batch delivered`
+1. Show 🍳. For each card, in the order shown by the graph:
+   - For each card, follow its acceptance criteria and required checks
+   - Demo card (`WNN-DEMO`): follow its complete `show <ID>` card. Its PR holds the demo record and the index line. After it merges, add the `Demo` line of [Report](../onigiri.md#report) to `⛳ Batch delivered`
    - Bug card: run 🧰 diagnose before reading source code. Proceed with its in-scope repair. Ask Head Chef only when a decision remains
-   - With 🧰 label-for-issues, set card to `1-wip-by-agent`. When an Epic's first card starts, set its Epic to `1-wip-by-agent` too. Read labels back
    - Implement card with 🧰 poteto-mode on a new layer with 🧰 gh-stack. Name each layer above your worktree's branch `<branch>-<concern>`, `<branch>` = branch Head Chef created for you. Run checks for other machines as [Decisions](../onigiri.md#decisions) tells. Apply shared Model selection for delegated side work. Copy tool-call delegate's title from Roles word for word
    - Run the planned fast check after each subtask and on the finished task. Record the selection and result in the task PR. Follow stricter repository rules, including full checks due before opening a closing PR
    - Run 🧰 2nd-pass, commit, push, open card's PR with 🧰 file-pr. Pass each PR body through a structured argument or a body file. Helpers treat backticks literally and never evaluate body text as shell. Include the fixture constraints and the stable element keys that downstream QA journeys need. Link it with `link_pull_request` and own its `watch_pull_request`, unless the No-checks rule in 🧰 babysit-pr applies. Renew an ended watch or reconcile PR state when registration fails
    - Rate the PR's [review tier](../onigiri.md#vocabulary) and record it with the files that decide it in Detail. On a high PR, run loop 1 as [Loops](#loops) says, until it ends. Only then start next card
 
    Done when every card has its PR, task check results, green checks and an ended loop 1 or a recorded low tier, or is reported blocked with its reason
-2. File worthwhile out-of-scope gaps with 🧰 label-for-issues after checking duplicates; record the rest. Proceed to Docs; in fast track, skip Loop 1 where permitted, do required Release content, then hand off Epic closure to Epic Check. Done when checkout is clean and pushed or hand-off is acknowledged
+2. Report out-of-scope work to Head Chef for triage. Proceed to Docs; in fast track, skip Loop 1 where permitted, do required Release content, then hand off the final stack to Epic Check. Done when checkout is clean and pushed or hand-off is acknowledged
 
 ## Loops
 
@@ -102,14 +101,14 @@ For `Release: yes`, add repository's required release content, e.g. `CHANGELOG.m
 
 - For a closing stack, finish the required docs, release content and Loop 1 first. Stop writers, release every watch with `unwatch_pull_request`, send `Epic Check ready` with all heads, current PRs, ledger, evidence, remaining budgets and counters to Head Chef. Settle without cleanup, merge or a delivery report. Do no more work in that slot
 - As successor, follow [Epic Check hand-off](head-chef.md#epic-check-hand-off) and acknowledge ownership. Keep the inherited worktree and identifiers. You now own all fixes, reviews, Full, merge and Closing
-- For any other stack keep the original Cook. The current owner runs [Loop 2](#loops) before Proof unless fast track or [Record review](#record-review) permits a skip
+- For any other stack keep the original Cook. The current owner runs [Loop 2](#loops) before Proof unless fast track permits a skip
 
 ## Proof
 
 Only Epic Check runs the three steps below. For other stacks continue at [Common checks](#common-checks). Preserve repository-required earlier gates, including pre-PR Full. Record the exception. Check which tests `Verify` selects before launch. Do not repeat Full inside QA when it can be deferred.
 
 1. Pin the run, slot, owner, attempt, base, ordered PR heads, top SHA, tree, scope and environment. Send `Epic QA request` to Head Chef for all final QA items with that identity. Never hold the gate lock while waiting
-2. Wait for matching `Epic QA result` replies with evidence. A missing or blocked result holds the merge. Show ⏸️ and resume through Head Chef after clearance. Keep findings on passing verdicts. On rejection or Full failure follow [Fix](#fix). Escalate scope changes and repeated unresolved gate failures. Do not write to QA issues before publication
+2. Wait for matching `Epic QA result` replies with evidence. A missing or blocked result holds the merge. Show ⏸️ and resume through Head Chef after clearance. Keep findings on passing verdicts. On rejection or Full failure follow [Fix](#fix). Escalate scope changes and repeated unresolved gate failures. Do not make plan changes; report QA findings to Head Chef
 3. After every required QA result passes or Pascal waives its scope, run Full in the inherited worktree under the gate lock. Reuse only a repository-valid result on that candidate. Record command, result, SHA, receipt and CI in the closing PR and Detail. A QA waiver never waives Full
 
 ### Common checks
@@ -133,57 +132,6 @@ Treat CI failure or conflict as a finding to fix. Judge external review as 🧰 
 
 - On `⏹️ Cut <card>`, drop the card and report reduced scope. If no cards remain, follow [cook-closing Closing](cook-closing.md#closing), which ends at ⏹️. Done when no cut card remains in the stack
 - On fast track during a run, finish or cancel active review rounds, record permitted skips and complete required release content. Continue from the current phase without repeating a hand-off. Keep required QA and checks.
-
-## QA findings
-
-On `🧪 QA findings` or a record-only launch, handle only the delivered record. Head Chef triages findings. Never repeat the QA item.
-
-1. Show 🍳. A returning Cook recreates its work folder and branches `<branch>-qa<q>` from freshly fetched `origin/HEAD` in its kept clean worktree. A fresh Cook uses its assigned clean branch
-2. Copy the assigned records unchanged as one chore PR. Run Process steps 1 to 5, replacing card implementation, labels and diagnosis with the supplied verification recipe. Skip unrelated docs. Check the schema, run, tested commit and verdict against the handoff. Use [Record review](#record-review) for the review gate. Keep the handoff pending until merge
-3. Follow [Closing](cook-closing.md#closing), skipping card and Epic labels. Include the merged record PR URL in one final report: `🧪 QA fixed` on a return, `⛳ Batch delivered` for a new batch. On Stop follow [Stop](#stop) and preserve the unfinished handoff
-
-### Record review
-
-Only a standalone PR adding assigned QA JSON files without changing shipped behavior qualifies. For a mixed stack, release content or a stricter review requirement, keep the normal loops. Never reduce required checks, signoff, independent QA or merge gates. Copying a rejected result preserves that verdict.
-
-For eligible copies, fetch origin and run the verification recipe and the check below on the frozen PR before selecting reviewers. Repeat after the final trunk fetch immediately before merge. Apply 🧰 file-pr's intended closure check, including body and commits. Obtain a fresh, complete PR JSON object with `url`, `headRefOid`, `baseRefName` and the full `closingIssuesReferences` array. Never substitute an empty list for missing data.
-
-Run the following block in a fresh Bash process with Git and jq from the repository root. Require exit 0. Pass the full trunk merge base and pushed head SHAs, trunk name, PR URL and PR JSON file as the first five positional arguments. Append one triple per assignment: repository-relative destination, absolute relay file and blob ID from Head Chef. Use literal arguments. The expected diff contains only new regular files with the approved bytes.
-
-```bash
-set -Eeuo pipefail
-export LC_ALL=C GIT_NO_REPLACE_OBJECTS=1
-base=$1 head=$2 trunk=$3 pr=$4 metadata=$5
-shift 5
-(($# > 0 && $# % 3 == 0)) || exit 1
-remote="refs/remotes/origin/$trunk"
-[[ $(git symbolic-ref refs/remotes/origin/HEAD) == "$remote" ]] || exit 1
-tip=$(git rev-parse --verify --end-of-options "$remote^{commit}")
-default=$(git ls-remote --symref origin HEAD)
-[[ $default == "ref: refs/heads/$trunk"$'\tHEAD\n'"$tip"$'\tHEAD' ]] || exit 1
-[[ $(git rev-parse --verify --end-of-options "$head^{commit}") == "$head" ]] || exit 1
-fork=$(git merge-base --all "$tip" "$head")
-[[ $fork == "$base" ]] || exit 1
-actual=$(git -c core.quotePath=false diff-tree -r --raw --no-abbrev --no-renames --ignore-submodules=none "$base" "$head" | sort)
-expected=$(
-  while (($#)); do
-    [[ $2 == /* && -f $2 && ! -L $2 && $1 == *.json && $1 != *$'\n'* && $1 != *$'\t'* ]] || exit 1
-    blob=$(git hash-object --no-filters -- "$2") || exit 1
-    [[ $blob == "$3" ]] || exit 1
-    printf ':000000 100644 %s %s A\t%s\n' "${base//?/0}" "$blob" "$1"
-    shift 3
-  done | sort
-)
-[[ $actual == "$expected" ]] || exit 1
-jq -es --arg pr "$pr" --arg head "$head" --arg trunk "$trunk" '
-  length == 1 and (.[0] | .url == $pr and .headRefOid == $head
-    and .baseRefName == $trunk and .closingIssuesReferences == [])
-' "$metadata" >/dev/null
-```
-
-- On missing evidence, a mismatch, unexpected closure or command failure, send `Readiness withdrawn` for any announced freeze before holding or entering Fix. Report the blocker to Head Chef. Correct the cause and repeat the checks. A reviewer cannot waive a failure
-- On success, keep Loop 1 for a high PR. For a low PR with a remaining judgment call, use one independent Loop 1 reviewer under [Loops](#loops). Otherwise a low PR needs no reviewer. Skip the council only for this verified copy
-- In Detail record the inputs, results, tier and any review. Report Loop 2 as `verified record, skipped`. Reassess eligibility after any change to the handoff, PR or candidate
 
 ## Stop
 
