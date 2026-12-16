@@ -60,8 +60,8 @@
         "by": {"enum": ["pm", "coordinator"], "default": "pm"},
         "resolves": {
           "type": "array",
-          "description": "Questions, discoveries and stopped tasks that this decision settles",
-          "items": {"type": "string", "pattern": "^(Q[0-9]{3,}|X[0-9]{3,}|E[0-9]{2,}-(T[0-9]{2,}|QA[0-9]+))$"}
+          "description": "Questions, discoveries and stopped tasks or demos that this decision settles",
+          "items": {"type": "string", "pattern": "^(Q[0-9]{3,}|X[0-9]{3,}|E[0-9]{2,}-(T[0-9]{2,}|QA[0-9]+)|W[0-9]{2}[B-Z]?-DEMO)$"}
         },
         "waives": {
           "type": "array",

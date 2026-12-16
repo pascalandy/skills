@@ -783,10 +783,12 @@ def test_replanning_keeps_past_events_valid(plan: Path) -> None:
     assert code == 0, answer
 
 
-def test_verdict_needs_the_work(plan: Path) -> None:
+def test_verdict_needs_the_work_and_the_gate(plan: Path) -> None:
     verdict = {"type": "verdict", "qa": "E02-QA1", "verdict": "accepted"}
     verdict |= {"revision": "a", "report": "r"}
-    assert "E02-QA1 cannot test E02-T01, E02-T02, E02-T03 yet" in refused(plan, verdict)
+    assert "W02 waits for E02-T03" in refused(plan, verdict)
+    human_done(plan)
+    assert "E02-QA1 cannot test E02-T01, E02-T02 yet" in refused(plan, verdict)
 
 
 def test_started_work_finishes_while_a_late_question_is_open(plan: Path) -> None:
@@ -969,3 +971,203 @@ def test_event_type_must_be_a_name(plan: Path) -> None:
     code, answer = run(plan, "log", json.dumps({"type": []}))
     assert code == 1
     assert "unknown event type" in answer["errors"][0]
+
+
+def fix_and_reqa(plan: Path) -> None:
+    fix = {"id": "E02-T04", "title": "Fix 500", "today": "500", "after": "401"}
+    fix |= {"acceptance": ["A wrong password returns 401."], "fixes": "F001"}
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+
+    def triage(wave: dict[str, Any]) -> None:
+        wave["epics"][0]["tasks"].append(fix)
+        wave["epics"][0]["qa"].append(reqa)
+
+    edit_wave(plan, "W02-sign-in.json", triage)
+
+
+REJECTED = {
+    "type": "verdict",
+    "qa": "E02-QA1",
+    "verdict": "rejected",
+    "revision": "a",
+    "report": "r",
+}
+
+
+def test_carry_a_started_task(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-2"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-2"})
+    move_task(plan, "E02-T02", "W02-sign-in.json", "W03-billing.json")
+    log(plan, {"type": "carry", "task": "E02-T02", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+    _, answer = run(plan, "ready")
+    assert answer["taken"] == {"E02-T01": "cook-2"}
+    _, card = run(plan, "show", "E02-T02")
+    assert card["state"] == "todo"
+
+
+def test_demo_done_before_a_rejected_qa_stays_valid(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "docs/demos/W02.md"})
+    log(plan, REJECTED)
+    log(
+        plan, {"type": "finding", "qa": "E02-QA1", "severity": "blocker", "text": "500"}
+    )
+    fix_and_reqa(plan)
+    code, status = run(plan, "status")
+    assert code == 0, status
+    assert status["next"] == "execute"
+
+
+def test_rejected_qa_without_a_plan_goes_to_triage(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, REJECTED)
+    _, status = run(plan, "status")
+    assert status["next"] == "triage"
+    assert "E02-QA1" in status["reason"]
+    log(plan, {"type": "decision", "text": "Ship.", "why": "x", "waives": ["E02-QA1"]})
+    assert run(plan, "status")[1]["next"] != "triage"
+
+
+def test_verdict_and_start_respect_gate_stop_and_waiver(plan: Path) -> None:
+    for item in ("E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    accepted = {**REJECTED, "verdict": "accepted"}
+    assert "W02 waits for E02-T03" in refused(plan, accepted)
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-QA1", "by": "qa-1"})
+    log(plan, {"type": "stop", "task": "E02-QA1", "kind": "impediment", "why": "vm"})
+    assert "E02-QA1 is stopped" in refused(plan, accepted)
+    log(
+        plan,
+        {"type": "decision", "text": "Skip QA.", "why": "x", "waives": ["E02-QA1"]},
+    )
+    assert "finished or waived" in refused(
+        plan, {"type": "start", "task": "E02-QA1", "by": "qa-2"}
+    )
+
+
+def test_a_decision_resolves_a_stopped_demo(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "stop", "task": "W02-DEMO", "kind": "replan", "why": "no data"})
+    assert run(plan, "status")[1]["next"] == "triage"
+    log(
+        plan,
+        {
+            "type": "decision",
+            "text": "Seed data.",
+            "why": "x",
+            "resolves": ["W02-DEMO"],
+        },
+    )
+    assert run(plan, "status")[1]["next"] != "triage"
+
+
+def test_impediment_that_blocks_all_work_goes_to_the_pm(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "stop", "task": "E02-T01", "kind": "impediment", "why": "key"})
+    _, status = run(plan, "status")
+    assert status["next"] == "pm"
+    assert "E02-T01 stopped on an impediment" in status["reason"]
+
+
+def test_epic_continued_later_keeps_earlier_waits(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").update(waits_for=[{"id": "E01", "why": "result"}]),
+    )
+    extra = {"id": "E01-T09", "title": "Add a health page"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[{"id": "E01", "continued_from": "W01", "tasks": [extra]}]
+        ),
+    )
+    assert run(plan, "check")[0] == 0
+    _, card = run(plan, "show", "E02-T01")
+    assert card["blocked_by"] == []
+
+
+def test_dropped_wave_leaves_its_epic_done(plan: Path) -> None:
+    extra = {"id": "E01-T09", "title": "Add a health page"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            status="dropped",
+            dropped={"why": "x", "decision": "D001"},
+            epics=[{"id": "E01", "continued_from": "W01", "tasks": [extra]}],
+        ),
+    )
+    _, status = run(plan, "status")
+    assert status["waves"][0]["epics_done"] == 1
+
+
+def test_carry_the_only_final_qa(plan: Path) -> None:
+    moved: dict[str, Any] = {}
+
+    def take(wave: dict[str, Any]) -> None:
+        moved.update(wave["epics"][0]["qa"][0])
+        del wave["epics"][0]["qa"]
+
+    edit_wave(plan, "W02-sign-in.json", take)
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[{"id": "E02", "continued_from": "W02", "tasks": [], "qa": [moved]}]
+        ),
+    )
+    assert "add a final QA task in this wave" in errors_of(plan)
+    log(plan, {"type": "carry", "task": "E02-QA1", "to": "W03"})
+    assert run(plan, "check")[0] == 0
+
+
+def test_help_wins_over_an_unknown_command(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "statsu", "--help"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0
+    assert result.stdout.startswith("usage: plan_graph.py")
+
+
+def test_card_reads_full_check_of_its_own_epic_part(plan: Path) -> None:
+    extra = {"id": "E02-T09", "title": "Add a logout button"}
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[
+                {
+                    "id": "E02",
+                    "continued_from": "W02",
+                    "full_check": "just e2e",
+                    "tasks": [extra],
+                }
+            ]
+        ),
+    )
+    _, card = run(plan, "show", "E02-T09")
+    assert card["epic"]["full_check"] == "just e2e"
+
+
+def test_citation_with_a_dotted_file_name(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(verify="See src/auth/login.test.proto:42"),
+    )
+    assert "cites `src/auth/login.test.proto:42`" in errors_of(plan)

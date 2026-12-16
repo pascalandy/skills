@@ -309,8 +309,8 @@
   - Def: a task’s targeted Verify check that gives partial evidence during implementation
   - Note: `rolling-wave-planning`, `checks.fast` of `project.json` or the `verify` of a task
 - Final Epic QA
-  - Def: the independent test of the closing candidate before merge, with publication deferred until integration is verified and the issue is ready and claimed
-  - Note: `rolling-wave-planning`, QA task and Nachos, QA items
+  - Def: the independent test of the closing candidate before merge, with publication deferred until integration is verified
+  - Note: `rolling-wave-planning`, QA task and Nachos, QA items. Nachos also defers publication until the issue is ready and claimed
 - Finding recheck
   - Def: a replay on the default branch to decide whether a published finding can close
 - Full check

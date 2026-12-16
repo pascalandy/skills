@@ -148,7 +148,7 @@ When a task shows work that the plan did not include:
 | In the scope of the task, no contract change | The implementer does it and says so in its PR |
 | New work that fits the wave goal and affects no other task | Log a `discovery` |
 | It changes a contract, invalidates a task, exceeds a limit or needs a PM answer | Log `stop` with `kind: replan`. The task waits |
-| A `needs` check fails | Log `stop` with `kind: impediment` |
+| A `needs` check fails | Log `stop` with `kind: impediment`. When impediments hold all remaining work, `status` says `next: pm` |
 
 **Triage** when `status` says `next: triage`:
 
@@ -179,7 +179,7 @@ Each ready wave has a `demo`: what a user can see now (`after`), or why nothing 
 Do this when `status` says `next: review`.
 
 1. Map each exit criterion to evidence: QA reports, PRs or a check you run now. Ask for new QA only for criteria without evidence
-2. For each unfinished task, decide: carry it to the next wave (move it with its ID into that wave file and log `carry`), or `drop` it with a decision. Never carry the demo: trim its `after` instead
+2. For each unfinished task or QA task, decide: carry it to the next wave (move it with its ID into that wave file and log `carry`), or `drop` it with a decision. A carried task returns to `todo`. A carried final QA task still verifies the epic tasks it left behind. Never carry the demo: trim its `after` instead
 3. For each open discovery, compare it with the default branch: still needed, already fixed, or gone. Put the work in the next wave, in a new wave inserted before it (`W02B`), in a later wave, or drop a wave it makes invalid
 4. Write `learnings` in the wave file, including the cause of each late question and each `replan`. Adjust the limits of `project.json` from the PR sizes and rejections
 5. Plan or recheck the next wave, as [Plan a wave](#plan-a-wave) says

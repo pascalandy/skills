@@ -392,7 +392,7 @@ SOURCE_EXT = (
 )
 URL = re.compile(r"\b[a-z][a-z0-9+.-]*://\S+", re.IGNORECASE)
 CITATION = re.compile(
-    r"(?:[\w.-]+/)+[\w-]+\.[A-Za-z]\w*:\d+"
+    r"(?:[\w.-]+/)+[\w.-]+\.[A-Za-z]\w*:\d+"
     rf"|\b[\w-]+\.(?:{SOURCE_EXT}):\d+\b"
     r"|\b(?:Makefile|Dockerfile|Containerfile|Justfile|justfile|Rakefile|Gemfile):\d+\b"
     r"|[\w./-]+#L\d+"
@@ -645,12 +645,20 @@ class Plan:
         self.wave_of[item_id] = wave_id
         self.epic_of[item_id] = epic_id
 
+    def live_parts(self, epic_id: str) -> list[tuple[str, dict[str, Any]]]:
+        """The parts of an epic outside dropped waves."""
+        return [
+            (wave_id, epic)
+            for wave_id, epic in self.epic_parts.get(epic_id, [])
+            if self.waves[wave_id]["status"] != "dropped"
+        ]
+
     def epic_tasks(self, epic_id: str, until: str | None = None) -> list[str]:
-        """The tasks of an epic in every wave, or up to wave `until`."""
+        """The tasks of an epic in every live wave, or up to wave `until`."""
         limit = len(self.queue) if until is None else self.position(until)
         return [
             task["id"]
-            for wave_id, epic in self.epic_parts.get(epic_id, [])
+            for wave_id, epic in self.live_parts(epic_id)
             if self.position(wave_id) <= limit
             for task in epic.get("tasks", [])
         ]
@@ -672,7 +680,7 @@ class Plan:
     def final_qa(self, epic_id: str) -> str | None:
         finals = [
             qa["id"]
-            for _, epic in self.epic_parts.get(epic_id, [])
+            for _, epic in self.live_parts(epic_id)
             for qa in epic.get("qa", [])
             if qa.get("final", True)
         ]
@@ -731,7 +739,8 @@ class Plan:
                     )
             for wait in task.get("waits_for", []):
                 if wait["id"] in self.epic_parts:
-                    for other in self.epic_tasks(wait["id"]):
+                    until = self.wave_of[task_id]
+                    for other in self.epic_tasks(wait["id"], until=until):
                         if other != task_id:
                             found.append(
                                 {
@@ -871,9 +880,10 @@ class Plan:
                 self.errors.append(
                     f"{task_id}: waiting for epic {target} takes why `result`"
                 )
-            elif any(self.position(w) > here for w, _ in self.epic_parts[target]):
+            elif not any(self.position(w) <= here for w, _ in self.live_parts(target)):
                 self.errors.append(
-                    f"{task_id}: waits for {target}, which continues in a later wave"
+                    f"{task_id}: waits for {target}, which has no live part in this "
+                    "wave or before; change the plan"
                 )
             return
         if self.kind(target) == "unknown":
@@ -920,8 +930,17 @@ class Plan:
                 self.errors.append(
                     f"{wave_id}/{epic['id']}: {count} tasks; split the epic (limit {limits['epic_tasks']})"
                 )
-            if epic.get("tasks") and not any(
-                qa.get("final", True) for qa in epic.get("qa", [])
+            carried_final = any(
+                qa.get("final", True)
+                and qa["id"] in self.carried
+                and self.position(w) > self.position(wave_id)
+                for w, part in self.epic_parts[epic["id"]]
+                for qa in part.get("qa", [])
+            )
+            if (
+                epic.get("tasks")
+                and not carried_final
+                and not any(qa.get("final", True) for qa in epic.get("qa", []))
             ):
                 self.errors.append(
                     f"{wave_id}/{epic['id']}: add a final QA task in this wave"
@@ -1132,6 +1151,9 @@ class Plan:
             if item not in self.qa and item not in self.findings:
                 return f"{event['id']} waives unknown {item}"
             self.waived.add(item)
+            # A waived QA task is settled: nobody holds it and it waits for nothing
+            self.holder.pop(item, None)
+            self.stopped.pop(item, None)
         return None
 
     def on_activate(self, event: dict[str, Any]) -> str | None:
@@ -1202,7 +1224,11 @@ class Plan:
         qa_ids = self.wave_qa(wave_id)
         replaced = {qa["replaces"] for qa in self.qa.values() if "replaces" in qa}
         unplanned = [
-            q for q in qa_ids if self.state.get(q) == "rejected" and q not in replaced
+            q
+            for q in qa_ids
+            if self.state.get(q) == "rejected"
+            and q not in replaced
+            and q not in self.waived
         ]
         fixes = {task.get("fixes") for task in self.tasks.values()}
         unplanned += [
@@ -1251,8 +1277,8 @@ class Plan:
     def start_problem(self, item: str, by: str) -> str | None:
         if item in self.holder and self.holder[item] != by:
             return f"{self.holder[item]} holds {item}; one executor at a time"
-        if self.finished(item) or item in self.verdict_of:
-            return f"{item} is finished"
+        if self.finished(item) or item in self.verdict_of or item in self.waived:
+            return f"{item} is finished or waived"
         problem = self.work_problem(item, gate=True)
         if problem:
             return problem
@@ -1367,7 +1393,12 @@ class Plan:
                 return f"{qa_id} is dropped or waived"
             if qa_id in self.verdict_of:
                 return f"{qa_id} has its verdict; add a re-QA task for a new test"
-            problem = self.work_problem(qa_id, gate=False) or self.qa_problem(qa_id)
+            if qa_id in self.stopped:
+                return f"{qa_id} is stopped; resume it first"
+            started = self.state.get(qa_id) == "started"
+            problem = self.work_problem(qa_id, gate=not started) or self.qa_problem(
+                qa_id
+            )
             if problem:
                 return problem
         self.state[qa_id] = event["verdict"]
@@ -1397,16 +1428,19 @@ class Plan:
             return f"carry a task or a QA task, not {item}; never carry the demo"
         if event["to"] not in self.waves:
             return f"unknown wave {event['to']}"
-        if not self.checking:
-            self.carried[item] = event["to"]
-            return None
-        if self.finished(item) or item in self.verdict_of:
-            return f"{item} is finished; carry only open work"
-        if self.active is None or event["to"] not in self.waves:
-            return "carry open work out of the active wave, at its review"
-        if self.position(event["to"]) <= self.position(self.active):
-            return f"carry {item} to a wave after {self.active}"
+        if self.checking:
+            if self.finished(item) or item in self.verdict_of:
+                return f"{item} is finished; carry only open work"
+            if self.active is None:
+                return "carry open work out of the active wave, at its review"
+            if self.position(event["to"]) <= self.position(self.active):
+                return f"carry {item} to a wave after {self.active}"
         self.carried[item] = event["to"]
+        if not self.finished(item) and item not in self.verdict_of:
+            # The executor lets go; the item starts again in its new wave
+            self.holder.pop(item, None)
+            self.stopped.pop(item, None)
+            self.state[item] = "todo"
         return None
 
     # ---- derived state ---------------------------------------------------
@@ -1645,6 +1679,14 @@ class Plan:
             for f in self.open_findings()
             if f not in fixes and self.findings[f]["severity"] in OPEN_FINDING
         ]
+        replaced = {qa["replaces"] for qa in self.qa.values() if "replaces" in qa}
+        triage += [
+            q
+            for q in self.wave_qa(wave_id)
+            if self.state.get(q) == "rejected"
+            and q not in replaced
+            and q not in self.waived
+        ]
         if triage:
             return "triage", f"settle {', '.join(sorted(triage))}"
         gate = self.gate(wave_id)
@@ -1655,6 +1697,16 @@ class Plan:
         progress = self.ready(None)
         moving = progress["ready"] or progress["taken"] or progress.get("candidate")
         if not moving:
+            blocked = [
+                item
+                for item, kind in self.stopped.items()
+                if kind == "impediment" and self.wave_of_item(item) == wave_id
+            ]
+            if blocked:
+                return "pm", (
+                    f"{', '.join(sorted(blocked))} stopped on an impediment; "
+                    "remove it, then log `resume`"
+                )
             return "review", f"nothing in {wave_id} can move; review the wave"
         return "execute", f"{len(progress['ready'])} items of {wave_id} are ready"
 
@@ -1717,7 +1769,12 @@ class Plan:
             }
         if item_id not in self.tasks and item_id not in self.qa:
             raise UsageError(f"unknown ID {item_id}; run `status` for the plan")
-        epic = self.epics[self.epic_of[item_id]]
+        epic = next(
+            part
+            for wave_id, part in self.epic_parts[self.epic_of[item_id]]
+            if wave_id == self.wave_of[item_id]
+        )
+        epic = {**self.epics[self.epic_of[item_id]], **epic}
         context = {
             "id": epic["id"],
             "outcome": epic.get("outcome"),
@@ -2153,6 +2210,12 @@ def command_word(argv: list[str]) -> tuple[int, str] | None:
     return None
 
 
+def help_asked(argv: Sequence[str]) -> bool:
+    """`-h` or `--help` before `--` wins over every other argument."""
+    head = argv[: argv.index("--")] if "--" in argv else argv
+    return "-h" in head or "--help" in head
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     found = command_word(argv)
@@ -2160,6 +2223,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         index, word = found
         if word == "help":
             argv = argv[:index] + argv[index + 1 : index + 2] + ["--help"]
+        elif word not in COMMANDS and help_asked(argv):
+            argv = argv[:index] + argv[index + 1 :]
         elif word not in COMMANDS:
             close = difflib.get_close_matches(word, COMMANDS, n=1)
             hint = f"; did you mean `{close[0]}`?" if close else ""
