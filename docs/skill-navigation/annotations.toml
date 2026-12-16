@@ -103,6 +103,7 @@ automate-me = {domains=["agents"], aliases=["personal mode","agent preferences",
 feel-me = {domains=["agents","sdlc"], facets=["framing"], aliases=["goal alignment","acceptance criteria","clarifier le mandat"]}
 git-local = {domains=["agents","sdlc"], facets=["implementation"], aliases=["opensrc","repository cache"]}
 handoff = {domains=["agents","sdlc"], facets=["coordination"], aliases=["transfer context","passer le relais"]}
+ceo-brief = {domains=["agents","sdlc"], facets=["coordination","verification"], aliases=["status check","état du travail","conversation terminée","compte rendu"]}
 headless = {domains=["agents","sdlc"], facets=["coordination","review"], aliases=["CLI agents","scripted review"]}
 oem = {domains=["agents"], defines=["Procedure","core:Reference","Skill call","Signoff"], uses=["full stop","full send"], aliases=["session defaults","agent setup"]}
 recall = {domains=["agents"], aliases=["working context","recent sessions"]}

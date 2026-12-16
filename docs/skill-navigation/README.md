@@ -125,6 +125,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`arena`](../../skills/arena/SKILL.md) | competing solutions, parallel attempts, orchestration des agents | — | Worker |
 | [`brigade-mode`](../../authoring/andy/brigade-mode/references/glossary.md) | brigade mode, orchestration des agents, brigade roles | Head Chef, Cook, Epic Check Cook, Watchdog, Barrage | — |
 | [`brigade-mode/nachos`](../../skills/brigade-mode/playbooks/nachos/nachos.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, Task card, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
+| [`ceo-brief`](../../skills/ceo-brief/SKILL.md) | status check, état du travail, conversation terminée, compte rendu | — | — |
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
 | [`gh-stack`](../../skills/gh-stack/SKILL.md) | dependent PRs, stacked pull requests | Stack, Frozen head | PR |
@@ -148,6 +149,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
+| [`ceo-brief`](../../skills/ceo-brief/SKILL.md) | status check, état du travail, conversation terminée, compte rendu | — | — |
 | [`code-review-mode/test-audit`](../../skills/code-review-mode/playbooks/test-audit.md) | test quality, audit des tests | — | — |
 | [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
@@ -250,6 +252,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`andy-mode/retro-global`](../../skills/andy-mode/playbooks/retro-global.md) | session retrospective, environment improvements | — | — |
 | [`arena`](../../skills/arena/SKILL.md) | competing solutions, parallel attempts, orchestration des agents | — | Worker |
 | [`automate-me`](../../skills/automate-me/SKILL.md) | personal mode, agent preferences, setup | — | — |
+| [`ceo-brief`](../../skills/ceo-brief/SKILL.md) | status check, état du travail, conversation terminée, compte rendu | — | — |
 | [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
