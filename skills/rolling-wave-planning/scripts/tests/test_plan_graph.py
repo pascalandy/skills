@@ -1039,11 +1039,13 @@ def test_rejected_qa_without_a_plan_goes_to_triage(plan: Path) -> None:
 
 
 def test_verdict_and_start_respect_gate_stop_and_waiver(plan: Path) -> None:
+    human_done(plan)
     for item in ("E02-T01", "E02-T02"):
         log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, {"type": "question", "scope": "E02", "text": "Keep the remember-me box?"})
     accepted = {**REJECTED, "verdict": "accepted"}
-    assert "W02 waits for E02-T03" in refused(plan, accepted)
-    human_done(plan)
+    assert "W02 waits for Q002" in refused(plan, accepted)
+    log(plan, {"type": "decision", "text": "No.", "why": "x", "resolves": ["Q002"]})
     log(plan, {"type": "start", "task": "E02-QA1", "by": "qa-1"})
     log(plan, {"type": "stop", "task": "E02-QA1", "kind": "impediment", "why": "vm"})
     assert "E02-QA1 is stopped" in refused(plan, accepted)
@@ -1269,3 +1271,88 @@ def test_event_text_must_be_utf8(plan: Path) -> None:
     )
     assert code == 2
     assert "not UTF-8" in answer["errors"][0]
+
+
+def test_unstarted_work_cannot_finish_through_a_closed_gate(plan: Path) -> None:
+    assert "W02 waits for E02-T03" in refused(
+        plan, {"type": "done", "task": "E02-T01", "pr": "#1"}
+    )
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "question", "scope": "E02", "text": "Keep the remember-me box?"})
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#1"})
+
+
+def test_stop_only_open_work(plan: Path) -> None:
+    assert "stop only open work" in refused(
+        plan, {"type": "stop", "task": "E01-T01", "kind": "replan", "why": "x"}
+    )
+
+
+def test_only_the_pm_drops_a_qa_task(plan: Path) -> None:
+    log(plan, {"type": "decision", "text": "No QA.", "why": "x", "by": "coordinator"})
+    drop = {"type": "drop", "task": "E02-QA1", "why": "x", "decision": "D004"}
+    assert "only the PM drops or waives QA task E02-QA1" in refused(plan, drop)
+
+
+def test_pm_waiver_ends_the_rejection_streak(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(plan, REJECTED)
+    reqa: dict[str, Any] = {"id": "E02-QA2", "replaces": "E02-QA1"}
+    reqa["scenarios"] = [{"steps": "Sign in wrong", "expect": "One error"}]
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].append(reqa))
+    log(plan, {**REJECTED, "qa": "E02-QA2"})
+    assert run(plan, "status")[1]["next"] == "pm"
+    log(plan, {"type": "decision", "text": "Ship.", "why": "x", "waives": ["E02-QA2"]})
+    assert run(plan, "status")[1]["next"] != "pm"
+
+
+def test_help_of_an_unknown_command_is_a_usage_error(tmp_path: Path) -> None:
+    for args, code in ((["help", "statsu"], 2), (["-vh", "statsu"], 0)):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), *args],
+            capture_output=True,
+            check=False,
+            text=True,
+            timeout=30,
+            cwd=tmp_path,
+        )
+        assert result.returncode == code, args
+    assert "did you mean `status`" in result.stderr or code == 0
+
+
+def test_event_from_the_future_is_refused(plan: Path) -> None:
+    event = {
+        "type": "question",
+        "scope": "W02",
+        "text": "x",
+        "at": "2099-01-01T00:00:00Z",
+    }
+    code, answer = run(plan, "log", json.dumps(event))
+    assert code == 2
+    assert "in the future" in answer["errors"][0]
+
+
+def test_task_cannot_use_a_contract_it_defines(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").update(uses=["api:session"]),
+    )
+    assert "defines and uses api:session" in errors_of(plan)
+
+
+def test_host_names_are_not_citations(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(verify="Call api.example.cc:443"),
+    )
+    assert run(plan, "check")[0] == 0
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T02").update(verify="See LOGIN.RS:42"),
+    )
+    assert "cites `LOGIN.RS:42`" in errors_of(plan)

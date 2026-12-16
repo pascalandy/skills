@@ -393,9 +393,10 @@ SOURCE_EXT = (
 URL = re.compile(r"\b[a-z][a-z0-9+.-]*://\S+", re.IGNORECASE)
 CITATION = re.compile(
     r"(?:[\w.-]+/)+[\w.-]+\.[A-Za-z]\w*:\d+"
-    rf"|\b[\w-]+\.(?:{SOURCE_EXT}):\d+\b"
+    rf"|(?<![\w.])[\w-]+\.(?:{SOURCE_EXT}):\d+\b"
     r"|\b(?:Makefile|Dockerfile|Containerfile|Justfile|justfile|Rakefile|Gemfile):\d+\b"
-    r"|[\w./-]+#L\d+"
+    r"|[\w./-]+#L\d+",
+    re.IGNORECASE,
 )
 ID_PATTERNS = {
     "question": ("Q", 3),
@@ -785,7 +786,11 @@ class Plan:
             here = self.position(self.wave_of[task_id])
             for contract in task.get("uses", []):
                 owner = definers.get(contract, [None])[0]
-                if owner is None:
+                if contract in task.get("defines", []):
+                    self.errors.append(
+                        f"{task_id}: defines and uses {contract}; keep it in `defines` only"
+                    )
+                elif owner is None:
                     self.errors.append(
                         f"{task_id}: no task defines contract {contract}; add it to `defines` of the task that makes it"
                     )
@@ -1162,6 +1167,8 @@ class Plan:
             if item not in self.qa and item not in self.findings:
                 return f"{event['id']} waives unknown {item}"
             self.waived.add(item)
+            if item in self.qa:
+                self.rejections[self.epic_of[item]] = 0
             # A waived QA task is settled: nobody holds it and it waits for nothing
             self.holder.pop(item, None)
             self.stopped.pop(item, None)
@@ -1382,7 +1389,8 @@ class Plan:
             return f"{item} is already {self.state[item]}"
         if item in self.stopped:
             return f"{item} is stopped; resume it first"
-        problem = self.work_problem(item, gate=False)
+        started = self.state.get(item) == "started"
+        problem = self.work_problem(item, gate=not started)
         if problem:
             return problem
         waiting = self.blockers(item)
@@ -1399,15 +1407,23 @@ class Plan:
                 return f"log {event['decision']} before dropping {item}"
             if self.finished(item) or item in self.verdict_of:
                 return f"{item} is finished; a past result stays"
+            by = self.decisions[event["decision"]].get("by", "pm")
+            if item in self.qa and by != "pm":
+                return f"only the PM drops or waives QA task {item}"
         self.state[item] = "dropped"
         self.holder.pop(item, None)
         self.stopped.pop(item, None)
         return None
 
     def on_stop(self, event: dict[str, Any]) -> str | None:
-        if self.kind(event["task"]) == "unknown":
-            return f"unknown {event['task']}"
-        self.stopped[event["task"]] = event["kind"]
+        item = event["task"]
+        if self.kind(item) == "unknown":
+            return f"unknown {item}"
+        if self.checking and (
+            self.finished(item) or item in self.verdict_of or item in self.waived
+        ):
+            return f"{item} is finished or waived; stop only open work"
+        self.stopped[item] = event["kind"]
         return None
 
     def on_resume(self, event: dict[str, Any]) -> str | None:
@@ -2171,9 +2187,11 @@ def command_log(args: argparse.Namespace) -> Mapping[str, Any]:
         raise UsageError("the event holds text that is not UTF-8") from None
     # The plan can be invalid until this event lands, such as a task moved for a carry
     plan = Plan(Path(args.plan).expanduser())
-    event.setdefault(
-        "at", datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    )
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    event.setdefault("at", now.isoformat())
+    moment = instant(event["at"]) if isinstance(event["at"], str) else None
+    if moment is not None and (moment - now).total_seconds() > 300:
+        raise UsageError(f"`at` {event['at']} is in the future; omit it to log now")
     kind = event.get("type")
     if isinstance(kind, str) and kind in ID_PATTERNS and "id" not in event:
         if not plan.replayed:
@@ -2260,7 +2278,10 @@ def command_word(argv: list[str]) -> tuple[int, str] | None:
 def help_asked(argv: Sequence[str]) -> bool:
     """`-h` or `--help` before `--` wins over every other argument."""
     head = argv[: argv.index("--")] if "--" in argv else argv
-    return "-h" in head or "--help" in head
+    return any(
+        arg == "--help" or (re.fullmatch(r"-[A-Za-z]+", arg) and "h" in arg)
+        for arg in head
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -2268,10 +2289,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     found = command_word(argv)
     if found is not None:
         index, word = found
+        topic = argv[index + 1] if index + 1 < len(argv) else None
+        words = 1
+        if word == "help" and topic is not None and topic not in COMMANDS:
+            word, words = topic, 2  # `help <typo>` gets the same answer as `<typo>`
         if word == "help":
             argv = argv[:index] + argv[index + 1 : index + 2] + ["--help"]
         elif word not in COMMANDS and help_asked(argv):
-            argv = argv[:index] + argv[index + 1 :]
+            argv = argv[:index] + argv[index + words :]
         elif word not in COMMANDS:
             close = difflib.get_close_matches(word, COMMANDS, n=1)
             hint = f"; did you mean `{close[0]}`?" if close else ""

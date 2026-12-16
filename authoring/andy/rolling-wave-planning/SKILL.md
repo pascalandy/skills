@@ -59,7 +59,7 @@ The schemas in [references/](references/) define each JSON file: [project](refer
 - Append to the journal only with `log`. Never edit or delete a journal line: a later event corrects an earlier one. `log` checks the rules of each transition when the event arrives. `check` reads the journal as history, so a later plan change never makes a past event invalid
 - A wave file stays `draft`, `ready` or `dropped`. The journal makes it `active` and then `implemented`
 - The views use English headings around the plan text
-- **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Number new epics after the archive's highest epic. Log in this order: `activate` for the wave that runs now, then the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"` (later IDs continue from it), then `done` for each task already merged. Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
+- **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Number new epics after the archive's highest epic: `next_ids.epic` does not see the archive. Log in this order: `activate` for the wave that runs now, then the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"` (later IDs continue from it), then `done` for each finished human task, then `done` for each task already merged. Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
 - **Nachos** (brigade-mode) cannot run any plan until it adopts this CLI: it calls `plan_graph.py --release` and `--ready`, which 6.0.0 removed, and it reads GitHub issues. Run a plan outside Nachos until then
 
 ## The script
@@ -96,7 +96,7 @@ Two tasks that change the same files are not dependent. `touches` is optional, a
 A wave is `agent_ready` only when it is active, the plan passes `check`, no PM question in its scope is open, and each of its human tasks is done. The scope of a wave is the project, the wave, its epics and its tasks.
 
 - The journal refuses to activate a wave while a PM question in its scope is open. Human tasks do not hold activation: they are work of the wave
-- While the gate is closed, the journal refuses to start agent work. Work already started can still finish and get its verdict
+- While the gate is closed, the journal refuses to start agent work, or to finish agent work that never started. Work already started can still finish and get its verdict
 - A **PM question** is about what to build, why, priorities or an approval. Log it with `log '{"type":"question","scope":"E04","text":"…"}'`. A decision with `resolves` answers it
 - A question about how to implement belongs to the implementer. It decides, and says so in its PR. Never send such a question to the PM
 - A PM question logged after activation counts in `late_questions`: it is a defect of the plan. Name its cause in the wave review
@@ -166,7 +166,7 @@ Each epic has a final QA task in each wave where it has tasks. It tests the comb
 - **Run:** QA follows [QA task](references/qa-task.md). `ready` lists a final QA task as a `candidate` when each of its tasks is started, so QA can test the combined candidate before merge
 - **Blocking:** by default no task waits for QA. Add `waits_for` with `why: qa` only for a shared contract, security, data loss, money, an irreversible migration or a release
 
-[QA task](references/qa-task.md) gives the verdict rules. Only QA closes a finding, with `finding_closed`, after its reproduction passes on the default branch. Only the PM waives a QA task or a finding, with a decision that `waives` it. After two `rejected` verdicts in a row on one epic, `status` says `next: pm`: ask the PM and log the answer as a decision with that epic as `scope`.
+[QA task](references/qa-task.md) gives the verdict rules. Only QA closes a finding, with `finding_closed`, after its reproduction passes on the default branch. Only the PM waives a QA task or a finding, with a decision that `waives` it. Only a PM decision drops a QA task. After two `rejected` verdicts in a row on one epic, `status` says `next: pm`: ask the PM and log the answer as a decision with that epic as `scope`.
 
 An epic is done when each task is done or dropped, its current final QA passed or was waived, and no `blocker` or `should` finding is open.
 
