@@ -18,9 +18,9 @@ Pascal decides product scope as Product Manager. The primary roles are Head Chef
 | Reviewer | Reviews a frozen change and reports findings and a verdict | New |
 | Tool-call delegate | Performs bounded work for its lead | New |
 
-## Barrages
+In Onigiri, Head Chef logs QA verdicts and findings after Full passes and before merge, then task `done` after merge.
 
-In Onigiri, Head Chef logs QA verdicts and findings before merge and task `done` after merge.
+## Barrages
 
 | Barrage | What it checks | Replaces |
 |---|---|---|
