@@ -24,7 +24,7 @@ Préserve les adaptations OEM, Fleet et T3. Reporte Lean 4 et toute modification
 
 Modifie les sources dans authoring/, puis régénère skills/. Garde la procédure, les décisions et les bornes de synchronisation dans docs/, hors du contexte d’exécution des skills.
 
-Utilise uniquement delegate_task dans T3 pour déléguer, avec Codex Sol 6.1 xhigh. Prouve chaque correctif avant/après et vérifie les changements de comportement avec des scénarios adaptés.
+Utilise uniquement delegate_task dans T3 pour déléguer, avec Codex Astra 6.3 medium. Prouve chaque correctif avant/après et vérifie les changements de comportement avec des scénarios adaptés.
 
 Ouvre une PR d’implémentation distincte, fais-la réviser et obtiens le signoff. Laisse-la ouverte, sans fusion ni installation.
 

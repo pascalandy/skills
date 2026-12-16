@@ -401,8 +401,8 @@ DEFAULT_CLAUDE_MODEL = "opus"
 
 SONNET_ALIAS = "sonnet"
 
-VALID_CODEX_MODELS: tuple[str, ...] = ("sol", "astra", "terra")
-DEFAULT_CODEX_MODEL = "sol"
+VALID_CODEX_MODELS: tuple[str, ...] = ("astra", "sol", "terra")
+DEFAULT_CODEX_MODEL = "astra"
 
 VALID_OPENCODE_MODELS: tuple[str, ...] = (
     "1-glm",

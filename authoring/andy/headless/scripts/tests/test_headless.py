@@ -591,6 +591,7 @@ def test_descendants_left_after_the_child_exits_are_stopped(env, repo, tmp_path)
 # The IDs the shipped aliases take without the fleet skill
 STANDALONE: dict[str, str] = {
     "sol": "gpt-6.2-sol",
+    "astra": "gpt-6.2-astra",
     "opus": "claude-opus-5-5",
     "grok": "grok-4.7",
 }
@@ -618,6 +619,14 @@ def test_the_shipped_config_reaches_each_cli(env, repo, name):
     else:
         assert f'model_reasoning_effort="{table["reasoning-level"]}"' in call["argv"]
     assert answered(done)["effort"] == table["reasoning-level"]
+
+
+def test_the_shipped_codex_and_pi_defaults_use_astra_at_medium():
+    shipped = tomllib.loads(SHIPPED.read_text())
+
+    for name in ("codex", "pi"):
+        assert shipped[name]["model"] == "astra"
+        assert shipped[name]["reasoning-level"] == "medium"
 
 
 def test_without_a_cli_name_the_config_harness_runs(env, repo, tmp_path):

@@ -38,7 +38,7 @@ LLM backend to use.
 **`--model MODEL`**
 A model alias, or the ID it stands for. Defaults depend on provider:
 - claude -> `opus`
-- codex -> `sol`
+- codex -> `astra`
 - opencode -> `1-glm`
 
 Available Claude aliases: `opus`, `sonnet`
@@ -79,7 +79,7 @@ Do not open the output folder in Finder when done (macOS only).
 Answer every prompt in the distill-prompt library under `prompts`, such as `{"ok":true,"prompts":["extract_wisdom",…]}`.
 
 **`--list-models`**
-Answer the supported models under `models`, by provider, each provider's default first, as model IDs, such as `{"ok":true,"models":{"codex":["gpt-6.2-sol","gpt-6.2-astra","gpt-6.1-terra"]}}`. Combine with `--provider` to filter.
+Answer the supported models under `models`, by provider, each provider's default first, as model IDs, such as `{"ok":true,"models":{"codex":["gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-terra"]}}`. Combine with `--provider` to filter.
 
 ### Behavior
 
@@ -105,7 +105,7 @@ Show program version and exit.
 | Prompt | `follow_along_note` |
 | Provider | `claude` |
 | Model (claude) | `opus` |
-| Model (codex) | `sol` |
+| Model (codex) | `astra` |
 | Model (opencode) | `1-glm` |
 | Effort | `high` (or `low` for Sonnet models) |
 | Output dir | parent directory of the input file |

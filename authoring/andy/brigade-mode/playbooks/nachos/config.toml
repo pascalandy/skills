@@ -8,11 +8,11 @@ max-parallel = 4 # Head Chef: simultaneous Cooks when Decisions allow parallel
 retro = true # Head Chef: run its closing retros
 
 [plan-review]
-review-1 = { instance = "codex", model = "sol" } # Head Chef: first reviewer of a plan PR
+review-1 = { instance = "codex", model = "astra" } # Head Chef: first reviewer of a plan PR
 review-2 = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: second reviewer, once review 1 has ended
 
 [cook]
-agent = { instance = "codex", model = "sol", reasoning-level = "high" } # Head Chef: Cook selection
+agent = { instance = "codex", model = "astra" } # Head Chef: Cook selection
 on-request-claude = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: Cook when Pascal asks for Claude or Opus
 on-request-dsf = { instance = "pi", model = "deepseek-slow", pi-route = "openrouter-hub", reasoning-level = "max" } # Head Chef: Cook when Pascal asks for DSF or DeepSeek Flash
 retro = true # Cook: run its closing retros
@@ -26,7 +26,7 @@ watch-minutes = 15 # Watchdog: schedule interval
 agent = { instance = "antigravity", model = "neon", reasoning-level = "high" } # Head Chef: QA selection
 
 [loop-1] # Cook: reviewer of loop 1, on each high PR; review-loop owns the round budget
-reviewer = { instance = "codex", model = "sol" }
+reviewer = { instance = "codex", model = "astra" }
 
 [loop-2] # Cook: the epic council, once on the whole stack; review-loop owns the round budget
 seats = [

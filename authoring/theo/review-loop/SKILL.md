@@ -58,7 +58,8 @@ with a fresh agent using the model and effort of the final full review.
 
 Before the first Deep round, resolve all candidate aliases with
 `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias>`.
-Use each alias's own ID and effort. Read the matching loader only for
+Use each alias's own ID and effort; an entry's `effort` overrides the alias
+effort. Read the matching loader only for
 its driver, effort option and native route (Codex via `codex-loop`,
 Antigravity via `ag-loop`, Claude via `cc-loop`). Report an unknown alias
 as a configuration error. If Fleet is missing, stop and report it.
