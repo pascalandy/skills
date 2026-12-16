@@ -606,6 +606,28 @@
       "description": "Use when the user says 'cc loop', 'claude loop', 'opus loop', or 'better call opus'."
     },
     {
+      "skill": "skills:ceo-brief",
+      "procedure": "",
+      "domains": [
+        "agents",
+        "sdlc"
+      ],
+      "facets": [
+        "coordination",
+        "verification"
+      ],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "status check",
+        "état du travail",
+        "conversation terminée",
+        "compte rendu"
+      ],
+      "source": "skills/ceo-brief/SKILL.md",
+      "description": "Use only when explicitly invoked as `ceo-brief`."
+    },
+    {
       "skill": "skills:code-review-mode",
       "procedure": "",
       "domains": [
