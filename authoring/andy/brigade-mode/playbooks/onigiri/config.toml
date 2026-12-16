@@ -1,6 +1,7 @@
 service-tier = "standard" # Launching role: default for thread and delegate selections
 runtime-mode = "inherit" # All threads: retain inherited modes throughout the run
 retro-max-issues = 2 # Head Chef and Cook: issue limit per thread per retro
+pr-assignee = "pascalandy" # Cook and Head Chef: assign every PR
 
 [head-chef]
 max-parallel = 4 # Head Chef: simultaneous Cooks when Decisions allow parallel
