@@ -232,7 +232,7 @@ def test_glossary_drift(
 def test_homonyms_need_context(root: Path, capsys: pytest.CaptureFixture[str]):
     path = root / nav.INPUT
     original = path.read_text()
-    path.write_text(original.replace("Wave", "Brief"))
+    path.write_text(original.replace("Wave", "Blocker"))
     assert "ambiguous" in run(capsys, code=1)["errors"][0]
-    path.write_text(original.replace("Wave", "plan:Brief"))
+    path.write_text(original.replace("Wave", "plan:Blocker"))
     run(capsys)

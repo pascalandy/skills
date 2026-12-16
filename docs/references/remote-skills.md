@@ -138,7 +138,7 @@ A mode's routes run through that mode's SKILL.md.
   - `sweep`: Sweep code that no diff touches for bugs, hard-coded values that should vary, and unfinished code, and draft one issue per finding.
   - `test-audit`: Audit tests, and production code that exists only for tests, keeping only tests that add real confidence.
   - `thermo-quality-review`: Run an unusually strict review of production code for structure, file size, branching, types, and layering.
-- `grooming-mode`: Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/01-project.md` plans with `rolling-wave-planning` instead.
+- `grooming-mode`: Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/project.json` or `plan/01-project.md` plans with `rolling-wave-planning` instead.
   - `epic`: CU1: before one final approval, verify backlog issues, then assemble and refine Epics and, when useful, a Milestone.
   - `milestone`: CU2: assemble and refine eligible Epics into a Milestone that has its own checkable outcome, then deliver one combined proposal.
   - `refine`: CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps returned by Brigade.
@@ -210,7 +210,7 @@ A mode's routes run through that mode's SKILL.md.
 - `qa-loop`: Use when the user says 'qa loop', asks for QA or a functional review of a running app, or when another skill hands over a change or a wave for QA.
 - `review-brief`: Use only when explicitly invoked as `review-brief`.
 - `right-sized-architecture`: Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size.
-- `rolling-wave-planning`: Use to create and maintain a rolling-wave plan, capture ideas, prepare waves, triage findings, report progress and sync plan/ to GitHub. In Nachos, Head Chef coordinates the plan. An agent working one task follows its brief instead.
+- `rolling-wave-planning`: Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Nachos, Head Chef coordinates the plan. An agent working one task follows its task card instead.
 - `rust`: Use when writing, fixing, or reviewing Rust code, setting up a new Cargo crate or workspace, adding lints or a check recipe to an existing Rust project, or when a Clippy lint, a failing test, or a borrow-checker error tempts a shortcut.
 - `schema-designer`: Use to design, review, change, or validate structured data: its data model, its format (JSON, JSON Lines, YAML, TOML, SQLite, Markdown frontmatter), and its schema. Covers files, API messages, CLI output, graphs, and databases.
 - `statechart`: Use only when explicitly invoked as `statechart`.

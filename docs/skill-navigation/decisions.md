@@ -6,7 +6,7 @@ Start with the decision you need. The [skill index](README.md) helps you find th
 
 | Question | Where to check |
 | --- | --- |
-| Can I begin this task in a wave? | [Task readiness](../../skills/rolling-wave-planning/references/state-machines.md#ready) |
+| Can I begin this task in a wave? | [Task readiness](../../skills/rolling-wave-planning/SKILL.md#dependencies) |
 | Does a story have enough detail? | [Definition of Ready](../../skills/grooming-mode/SKILL.md#definition-of-ready) |
 | Which label can I apply to that issue? | [Label rules](../../skills/label-for-issues/SKILL.md#classification-rules) |
 | Can the PR watcher stop waiting? | [Watch modes](../../skills/babysit-pr/SKILL.md#everywhere-else-pr-wait) |

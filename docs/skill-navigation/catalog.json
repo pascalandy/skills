@@ -554,7 +554,7 @@
         "plan:Epic",
         "Task",
         "Demo task",
-        "plan:Brief",
+        "Task card",
         "plan:Ready",
         "Stack",
         "Proof",
@@ -1989,7 +1989,7 @@
         "approbation"
       ],
       "source": "skills/grooming-mode/SKILL.md",
-      "description": "Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/01-project.md` plans with `rolling-wave-planning` instead."
+      "description": "Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/project.json` or `plan/01-project.md` plans with `rolling-wave-planning` instead."
     },
     {
       "skill": "skills:grooming-mode",
@@ -3400,8 +3400,9 @@
         "plan:Contract",
         "plan:Epic",
         "Task",
-        "Subtask",
-        "plan:Brief",
+        "Task card",
+        "Journal",
+        "PM question",
         "plan:Ready",
         "Graph batch",
         "Demo task",
@@ -3421,13 +3422,14 @@
         "qa:QA",
         "UAT",
         "Check",
-        "Demo",
-        "Issue publication"
+        "Demo"
       ],
       "aliases": [
         "planification",
-        "task brief",
+        "task card",
         "ready task",
+        "HITL gate",
+        "journal",
         "final epic QA",
         "intermediate QA",
         "QA finale",
@@ -3435,7 +3437,7 @@
         "single-task QA"
       ],
       "source": "skills/rolling-wave-planning/SKILL.md",
-      "description": "Use to create and maintain a rolling-wave plan, capture ideas, prepare waves, triage findings, report progress and sync plan/ to GitHub. In Nachos, Head Chef coordinates the plan. An agent working one task follows its brief instead."
+      "description": "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Nachos, Head Chef coordinates the plan. An agent working one task follows its task card instead."
     },
     {
       "skill": "skills:rust",

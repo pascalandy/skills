@@ -68,10 +68,8 @@
 
 - A **Wave** holds several **Epic**
 - An **Epic** holds several **Task**
-- Each **Task** has one **Brief**, and the brief that starts its implementer contains it
-- A **Subtask** is a step inside the **PR** of its **Task**
+- Each **Task** has one **Task card**, and the brief that starts its implementer contains it
 - A **QA task** tests the work of one **Epic**
-- A final **QA task** tests a candidate before merge. Publishing the result on its **Issue** requires a matching integration and a **Ready** task
 - Each **Wave** has one **Demo task**
 - The dependency graph of a **Wave** groups task IDs into **Graph batch** entries
 - Only a **Ready** **Task** can start
@@ -82,7 +80,8 @@
 - The **Full check** covers the **Closing candidate** even with a **QA waiver**
 - A **QA waiver** can excuse a **QA task** for its recorded scope
 - **Activation** selects one **Wave** from the queue
-- **Validation** covers a **Wave** and the external definitions on which it depends
+- The **Journal** records the **Activation** of each **Wave**
+- An open **PM question** holds the **Agent readiness** of its **Wave**
 - **Agent readiness** of a **Wave** leaves individual task prerequisites in force
 - A **Carry** preserves the identity of a **Task**
 - A **Contract** can make a defining **Task** a **Blocker** for its consumer

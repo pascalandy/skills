@@ -241,6 +241,8 @@ TOMLKIT = "tomlkit==0.15.3"
 # Keep this pin equal to the dependency of brigade-mode's check_refusals.py
 MARKDOWN_IT = "markdown-it-py==4.3.0"
 HYPOTHESIS = "hypothesis==6.135.0"
+# Keep this pin equal to the dependency of rolling-wave-planning's plan_graph.py
+JSONSCHEMA = "jsonschema==4.23.0"
 COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
 RUST = "authoring/andy/rust/scripts"
@@ -424,26 +426,16 @@ CHECKS = [
     Check(
         "rolling-wave-planning",
         *ruff(ROLLING_WAVE),
-        pyright(ROLLING_WAVE),
-        pytest(f"{ROLLING_WAVE}/tests"),
-    ),
-    Check(
-        "rolling-wave-models",
-        # TLC checks the TLA+ models of the skill, then each mutation of a rule.
-        # pytest takes the file by its path, so the suite above does not collect it
-        pytest(f"{ROLLING_WAVE}/tests/model/check_models.py"),
-        # The statechart skill owns the TLC and Java pins
-        reads=("authoring/poteto/statechart/scripts/run.ts",),
+        pyright(ROLLING_WAVE, JSONSCHEMA),
+        pytest(f"{ROLLING_WAVE}/tests", JSONSCHEMA),
     ),
     Check(
         "brigade-models",
         # TLC checks the TLA+ models of the nachos route, each mutation of a
         # rule and each reachable state; the anchors tie each new rule to its prose.
-        # test_demo_ready.py drives the demo launch check through plan_graph.py
         pytest(
             (
                 f"{BRIGADE_MODELS}/check_models.py",
-                "authoring/andy/brigade-mode/scripts/tests/test_demo_ready.py",
                 "authoring/andy/brigade-mode/scripts/tests/test_record_review.py",
             ),
             HYPOTHESIS,
@@ -451,7 +443,6 @@ CHECKS = [
         reads=(
             # The statechart skill owns the TLC and Java pins
             "authoring/poteto/statechart/scripts/run.ts",
-            f"{ROLLING_WAVE}/plan_graph.py",
         ),
     ),
     Check(

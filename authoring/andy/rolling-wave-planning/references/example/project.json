@@ -1,0 +1,18 @@
+{
+  "schema": "rwp/project@6",
+  "id": "ACME",
+  "title": "Self-serve onboarding",
+  "business_case": "00-business-case.md",
+  "objective": "A new customer signs up, signs in and pays without help from support.",
+  "stakeholders": ["Support team", "New customers"],
+  "success_criteria": [
+    {"id": "SC1", "text": "A new user reaches the dashboard in less than 2 minutes.", "traces": ["00-business-case.md#2-goals"]},
+    {"id": "SC2", "text": "Support gets no ticket about sign-in during the first month.", "traces": ["00-business-case.md#2-goals"]}
+  ],
+  "constraints": ["Keep the current Postgres database."],
+  "out_of_scope": ["Single sign-on"],
+  "limits": {"task_acceptance": 5, "task_words": 250, "epic_tasks": 8, "wave_tasks": 30, "qa_scenarios": 8},
+  "checks": {"fast": "just check", "full": "just check --sweep"},
+  "qa_machine": "qa-host",
+  "waves": ["W01", "W02", "W03"]
+}

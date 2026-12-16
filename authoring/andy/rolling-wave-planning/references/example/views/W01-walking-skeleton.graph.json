@@ -1,0 +1,42 @@
+{
+  "schema": "rwp/graph@6",
+  "wave": "W01",
+  "nodes": [
+    {
+      "id": "E01-T01",
+      "kind": "task",
+      "title": "Add the CI baseline"
+    },
+    {
+      "id": "E01-QA1",
+      "kind": "qa",
+      "title": "QA: Each change runs the same checks"
+    },
+    {
+      "id": "W01-DEMO",
+      "kind": "demo",
+      "title": "Demo"
+    }
+  ],
+  "edges": [
+    {
+      "from": "E01-T01",
+      "to": "E01-QA1",
+      "why": "verifies"
+    },
+    {
+      "from": "E01-T01",
+      "to": "W01-DEMO",
+      "why": "demo"
+    }
+  ],
+  "batches": [
+    [
+      "E01-T01"
+    ],
+    [
+      "E01-QA1",
+      "W01-DEMO"
+    ]
+  ]
+}

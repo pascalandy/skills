@@ -1,0 +1,11 @@
+{"type":"decision","at":"2026-12-01T14:00:00+00:00","id":"D001","text":"Start with a walking skeleton, then sign-in, then billing.","why":"Sign-in carries the most risk; billing needs it."}
+{"type":"activate","at":"2026-12-01T14:05:00+00:00","wave":"W01"}
+{"type":"start","at":"2026-12-02T09:00:00+00:00","task":"E01-T01","by":"cook-1"}
+{"type":"done","at":"2026-12-02T15:00:00+00:00","task":"E01-T01","pr":"#12"}
+{"type":"verdict","at":"2026-12-03T10:00:00+00:00","qa":"E01-QA1","verdict":"accepted","revision":"a1b2c3d","report":"docs/qa/E01-QA1.json"}
+{"type":"done","at":"2026-12-03T11:00:00+00:00","task":"W01-DEMO","result":"No demo: developer tooling only."}
+{"type":"decision","at":"2026-12-03T12:00:00+00:00","id":"D002","text":"W01 is implemented. Start W02.","why":"Each exit criterion has evidence in E01-QA1."}
+{"type":"close","at":"2026-12-03T12:01:00+00:00","wave":"W01","decision":"D002","exit":[{"criterion":"`just check` passes on main.","met":true,"evidence":"E01-QA1"},{"criterion":"`just dev` serves the home page.","met":true,"evidence":"PR #12"}]}
+{"type":"question","at":"2026-12-03T12:10:00+00:00","id":"Q001","scope":"E02","text":"Do sessions expire after 7 days or 30 days?"}
+{"type":"decision","at":"2026-12-03T12:20:00+00:00","id":"D003","text":"Sessions expire after 7 days.","why":"Shared computers in the support office.","resolves":["Q001"]}
+{"type":"activate","at":"2026-12-03T12:30:00+00:00","wave":"W02"}

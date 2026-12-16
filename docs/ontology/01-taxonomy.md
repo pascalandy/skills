@@ -239,10 +239,6 @@
 
 ### Levels
 
-- Brief
-  - Def: the full definition of one task in its wave file; with the agent file, it gives the implementer all the content of the task
-  - Is not: the brief of a worker, the message that starts it
-  - Note: `rolling-wave-planning`, section Rules
 - Demo task
   - Def: the one task of each wave that shows the PM what the wave changed for a user
   - Note: `rolling-wave-planning`, `references/demo-task.md`
@@ -254,35 +250,39 @@
   - Def: a group of task IDs that can run in parallel in a wave’s dependency graph
   - Avoid: batch, for one entry of `batches`
   - Is not: a gate or the set of cards assigned to one Cook
-  - Note: `rolling-wave-planning`, `references/wave-file.md`, section Graph block
+  - Note: `rolling-wave-planning`, `plan_graph.py render` writes the batches of each wave
 - QA task
   - Def: an independent test of the work of one epic by QA
   - Note: `rolling-wave-planning`, `references/qa-task.md`
-- Subtask
-  - Def: an ordered step of commit size inside the pull request of its task
-  - Is not: a grooming Sub-task, which is a GitHub sub-issue
-  - Note: `rolling-wave-planning`, section Levels
 - Task
   - Def: a unit of work sized for one agent session and one pull request
-  - Note: `rolling-wave-planning`, sections Actors and Levels. A successor can take over the same task. A task without a pull request records its result on its issue
+  - Note: `rolling-wave-planning`, sections Actors and Levels. The implementer splits its task into commits; the plan holds no subtask. A task without a pull request records its result in the journal
+- Task card
+  - Def: the output of `plan_graph.py show` for one task, QA task or demo; with the agent file, it gives the executor all the content of the work
+  - Is not: the brief of a worker, the message that starts it; the worker's brief contains the card
+  - Note: `rolling-wave-planning`, section The script
 - Wave
-  - Def: one goal and one result that a person can see or measure; a wave can be draft, ready or implemented. Several waves can be ready. Only the active one executes
+  - Def: one goal and one result that a person can see or measure; a wave can be draft, ready, active, implemented or dropped. At most one ready wave waits after the active one
   - Note: `rolling-wave-planning`, section Levels
 
 ### States
 
 - Activation
-  - Def: selection of the first eligible open wave for execution after approval
+  - Def: the journal event that starts the first open ready wave of the queue after PM approval
 - Agent readiness
-  - Def: eligibility of an active wave for agent work after human blockers and unspecified executors are resolved
+  - Def: eligibility of an active wave for agent work once the plan passes its checks, no PM question in its scope is open and each of its human tasks is done
 - PM checkpoint
   - Def: a point at which the initial plan or a wave transition requires a user decision
 - Ready
   - Def: a task that an executor may start
   - Is not: a merge-ready pull request
-  - Note: `rolling-wave-planning`, `references/state-machines.md`; `plan_graph.py --ready` lists the ready tasks
-- Validation
-  - Def: a recorded check tied to the plan version, wave content, transitive prerequisites and relevant decisions
+  - Note: `rolling-wave-planning`, section Dependencies; `plan_graph.py ready` lists the ready work
+- Journal
+  - Def: the append-only file `plan/events.jsonl` that records the decisions, PM questions, progress and QA verdicts of a plan
+  - Note: `rolling-wave-planning`, section Files; only the Coordinator appends, with `plan_graph.py log`
+- PM question
+  - Def: a question about what to build, why, priorities or an approval that only the PM answers; an open one in the scope of a wave holds agent readiness
+  - Is not: a question about how to implement, which the implementer decides
 - Wave readiness
   - Def: the state of a fully specified wave that meets the design and planning checks
 
@@ -307,7 +307,7 @@
   - Def: the verified record connecting earlier work and deliveries to an epic’s closing conditions
 - Fast check
   - Def: a task’s targeted Verify check that gives partial evidence during implementation
-  - Note: `rolling-wave-planning`, Verification scope
+  - Note: `rolling-wave-planning`, `checks.fast` of `project.json` or the `verify` of a task
 - Final Epic QA
   - Def: the independent test of the closing candidate before merge, with publication deferred until integration is verified and the issue is ready and claimed
   - Note: `rolling-wave-planning`, QA task and Nachos, QA items
@@ -316,7 +316,7 @@
 - Full check
   - Def: the complete suite and required evidence for the combined epic revision
   - Is not: any invocation named check that selects only affected files
-  - Note: `rolling-wave-planning`, Verification scope. Repository requirements govern earlier mandatory runs
+  - Note: `rolling-wave-planning`, `checks.full` of `project.json` or the `full_check` of an epic. Repository requirements govern earlier mandatory runs
 - Intermediate QA
   - Def: an independent test of merged work within an epic on the default branch once its QA task is ready
   - Note: `rolling-wave-planning`, QA task and Nachos, QA items
@@ -331,7 +331,7 @@
 - QA waiver
   - Def: the PM’s recorded exception for a specific QA task or finding
   - Is not: a passing test result or an exception to Full
-  - Note: `rolling-wave-planning`, Findings and verdicts
+  - Note: `rolling-wave-planning`, section QA: a PM decision that `waives` it
 - Re-QA task
   - Def: a new task for testing corrections after publication of a rejection
 
@@ -420,7 +420,7 @@
   - Note: `grooming-mode`, section Glossary
 - Sub-task
   - Def: a sub-issue of an issue that is not an Epic; it follows its parent
-  - Is not: a wave-plan Subtask, which is never an issue
+  - Is not: a step of a wave-plan task, which the implementer keeps in its pull request
   - Note: `grooming-mode`, section Glossary
 
 ### States

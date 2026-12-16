@@ -1,0 +1,59 @@
+{
+  "schema": "rwp/wave@6",
+  "id": "W02",
+  "title": "sign in",
+  "status": "ready",
+  "goal": "A new user creates an account and signs in.",
+  "exit_criteria": ["A new user signs up and lands on the dashboard.", "A wrong password shows one error and creates no session."],
+  "epics": [
+    {
+      "id": "E02",
+      "outcome": "Users sign in with a password",
+      "problem": "Accounts are created by support by hand, which takes a day.",
+      "traces": ["00-business-case.md#4-onboarding", "SC1", "FR-01"],
+      "tasks": [
+        {
+          "id": "E02-T01",
+          "title": "Store sessions",
+          "today": "The app keeps no session, so each page asks for the password again.",
+          "after": "A session table holds each signed-in user and expires after 7 days.",
+          "acceptance": ["The session tests pass: create, read, expire."],
+          "defines": ["api:session"],
+          "uses": ["ci:just-check"],
+          "touches": ["src/auth/**"]
+        },
+        {
+          "id": "E02-T02",
+          "title": "Add the login endpoint",
+          "today": "No endpoint accepts a password.",
+          "after": "`POST /login` returns a token for a valid password and 401 otherwise.",
+          "acceptance": ["`curl -s -XPOST localhost:3000/login -d @fixtures/ok.json` returns 200 with `token`.", "A wrong password returns 401."],
+          "out_of_scope": ["Password reset (E03)"],
+          "traps": "Want: one error message for each failure. Not: a new error framework.",
+          "uses": ["api:session"],
+          "touches": ["src/auth/**", "src/routes/**"]
+        },
+        {
+          "id": "E02-T03",
+          "title": "Choose the email provider",
+          "executor": "human",
+          "kind": "chore",
+          "today": "No email provider account exists.",
+          "after": "The provider account exists and its test key is in the vault.",
+          "acceptance": ["The PM records the provider name in a decision."]
+        }
+      ],
+      "qa": [
+        {
+          "id": "E02-QA1",
+          "context": "A new user signs up and signs in.",
+          "scenarios": [
+            {"traces": ["FR-01"], "steps": "Sign up with a new email, then sign in.", "expect": "The dashboard shows the user's name."},
+            {"traces": ["FR-01"], "steps": "Sign in with a wrong password.", "expect": "One error shows and no session exists."}
+          ]
+        }
+      ]
+    }
+  ],
+  "demo": {"after": ["A new user signs up and lands on the dashboard (journey `signup`)."]}
+}

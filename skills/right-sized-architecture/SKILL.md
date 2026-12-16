@@ -40,7 +40,7 @@ These rules apply to every step:
 
 ## Where the section goes
 
-- **Plan written with `rolling-wave-planning`**: write the section to `plan/02-architecture.md`. Link that file from `01-project.md`. Record each Step 8 decision in `decisions.md` with the trigger `technical choice`. Update `Next IDs`
+- **Plan written with `rolling-wave-planning`**: write the section to `plan/02-architecture.md`. Log each Step 8 decision in the plan's journal with `plan_graph.py log`, as a `decision` event
 - **Project that already keeps ADRs**: add the section to the plan document. Record the Step 8 decisions in one ADR
 - **Any other plan**: add the section to the plan document. The section records the decisions
 

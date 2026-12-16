@@ -1,0 +1,8 @@
+{
+  "schema": "rwp/wave@6",
+  "id": "W03",
+  "title": "billing",
+  "status": "draft",
+  "goal": "A user pays for a plan without help.",
+  "scope": ["Choose the payment provider", "Checkout page", "Receipts by email"]
+}
