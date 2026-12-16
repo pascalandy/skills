@@ -9,8 +9,8 @@
 harness = "codex"
 
 [codex]
-model = "sol"
-reasoning-level = "xhigh"
+model = "astra"
+reasoning-level = "medium"
 
 [claude]
 model = "opus"
@@ -22,8 +22,8 @@ reasoning-level = "xhigh"
 
 [pi]
 provider = "openai-codex"
-model = "sol"
-reasoning-level = "xhigh"
+model = "astra"
+reasoning-level = "medium"
 
 [opencode]
 provider = "openai"

@@ -367,12 +367,12 @@ from typing import BinaryIO
 DEBUG_ENV = "RUN_EVALS_DEBUG"
 AGENTS = ("claude", "codex")
 # A model alias; codex_model() gives its ID through resolve_model_alias
-CODEX_MODEL = "sol"
-CODEX_EFFORT = "high"
+CODEX_MODEL = "astra"
+CODEX_EFFORT = "medium"
 
 FLEET_RESOLVER = Path(".pi/agent/skills/fleet/scripts/active_models.py")
 FLEET_REGISTRY_ENV = "FLEET_ACTIVE_MODELS"
-STANDALONE_MODELS = {"sol": "gpt-6.2-sol"}
+STANDALONE_MODELS = {"astra": "gpt-6.3-astra", "sol": "gpt-6.2-sol"}
 
 
 class ModelAliasError(ValueError):
@@ -495,7 +495,7 @@ run with XDG_STATE_HOME set to the run folder's state/, so whatever a skill
 keeps there stays with the run.
 
 Codex runs with --dangerously-bypass-approvals-and-sandbox, the model the
-fleet skill's registry gives the sol alias (gpt-6.2-sol without it) at high, and the installed copies of the listed skills, and of skills <ref>
+fleet skill's registry gives the astra alias (gpt-6.3-astra without it) at medium, and the installed copies of the listed skills, and of skills <ref>
 deleted, disabled in $CODEX_HOME/skills (default ~/.codex/skills) and
 ~/.agents/skills. Claude runs with --setting-sources project, so it sees only
 the copies this run installs. Setup and agent run without GitHub or git

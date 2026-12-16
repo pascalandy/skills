@@ -38,7 +38,7 @@ LLM backend to use.
 **`--model MODEL`**
 A model alias, or the ID it stands for. Defaults depend on provider:
 - claude -> `opus`
-- codex -> `sol`
+- codex -> `astra`
 - opencode -> `1-glm`
 
 Available Claude aliases: `opus`, `sonnet`
@@ -51,7 +51,7 @@ Available OpenCode agents: `1-glm`, `2-luna`, `3-sol`, `4-astra`, `5-qwen`
 
 Use `--list-models` to see each alias's ID.
 
-**`--effort {low,medium,high,max}`** - default: `high` (or `low` for Sonnet models)
+**`--effort {low,medium,high,max}`** - default: `high` (`low` for Sonnet models, `medium` for `astra`)
 Reasoning effort. Canonical vocabulary; the script translates per provider:
 
 | Canonical | Claude | Codex |
@@ -61,7 +61,7 @@ Reasoning effort. Canonical vocabulary; the script translates per provider:
 | `high` | `high` | `high` |
 | `max` | `max` | `xhigh` |
 
-**Note:** `sonnet` defaults to `low` effort for faster, more economical results. Opus defaults to `high`.
+**Note:** `sonnet` defaults to `low` effort for faster, more economical results. `astra` defaults to `medium`. Opus defaults to `high`.
 
 **OpenCode note:** `--effort` is not supported with `--provider opencode`. OpenCode reasoning behavior is defined by the selected curated agent.
 
@@ -79,7 +79,7 @@ Do not open the output folder in Finder when done (macOS only).
 Answer every prompt in the distill-prompt library under `prompts`, such as `{"ok":true,"prompts":["extract_wisdom",…]}`.
 
 **`--list-models`**
-Answer the supported models under `models`, by provider, each provider's default first, as model IDs, such as `{"ok":true,"models":{"codex":["gpt-6.2-sol","gpt-6.2-astra","gpt-6.1-terra"]}}`. Combine with `--provider` to filter.
+Answer the supported models under `models`, by provider, each provider's default first, as model IDs, such as `{"ok":true,"models":{"codex":["gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-terra"]}}`. Combine with `--provider` to filter.
 
 ### Behavior
 
@@ -105,9 +105,9 @@ Show program version and exit.
 | Prompt | `follow_along_note` |
 | Provider | `claude` |
 | Model (claude) | `opus` |
-| Model (codex) | `sol` |
+| Model (codex) | `astra` |
 | Model (opencode) | `1-glm` |
-| Effort | `high` (or `low` for Sonnet models) |
+| Effort | `high` (`low` for Sonnet models, `medium` for `astra`) |
 | Output dir | parent directory of the input file |
 | Run folder name | `{slug}_{timestamp}_{prompt}/` |
 | Timestamp format | `YYYY-MM-DD_HH-MM-SS` |
