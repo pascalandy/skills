@@ -42,7 +42,7 @@ Réponds **A — Terminé**. Rappelle l’objectif et le résultat ou la raison 
 
 1. Identifie le dépôt, le worktree et la base locale de la tâche. Dans T3 Code, `t3_worktree_status` décrit uniquement le worktree du fil courant. Vérifie la cible dans Git. Compare les changements de la base depuis le point de divergence aux hypothèses du code, notamment les API, les invariants et les chemins déplacés ou supprimés
 2. Si l’approche ne convient plus, explique la plus petite adaptation viable. Si la base est incertaine, que le worktree contient des modifications ou qu’un autre agent y travaille, préserve le travail en place. Dans ces cas, arrête la mise à jour et passe au bilan
-3. Rebase uniquement si tu peux confirmer que la branche de travail est propre, non publiée, réservée à ce fil et en retard sur sa base. Sinon, passe au bilan. Note l’ancien HEAD et le point de divergence. Utilise la base locale vérifiée, sans `fetch` ni `push`. En cas de conflit, annule uniquement le rebase que tu viens de lancer et signale le blocage
+3. Rebase uniquement si tu peux confirmer que la branche de travail est propre, non publiée, réservée à ce fil et en retard sur sa base. Sinon, passe au bilan. Note l’ancien HEAD et le point de divergence. Lance `git rebase --no-update-refs <base>` sur la base locale vérifiée pour préserver les autres branches, sans `fetch` ni `push`. En cas de conflit, annule uniquement le rebase que tu viens de lancer et signale le blocage
 4. Compare les séries de commits avec `git range-diff <divergence>..<ancien-HEAD> <base>..HEAD`. Vérifie que l’intention est préservée et lance les contrôles ciblés. Signale les écarts ou les échecs. Un rebase sans conflit ne suffit pas à valider le résultat
 
 ### Bilan
