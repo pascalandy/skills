@@ -29,6 +29,12 @@ Choisis **À suivre** s’il reste du travail, une décision ou une vérificatio
 - Indique ce qui est fait et ce qui reste. Situe le travail dans la feuille de route si elle existe
 - Recommande la prochaine action et nomme le responsable. Si personne n’en a la charge, dis-le et propose qui devrait la prendre. Précise si je dois intervenir. Si une décision m’appartient, motive ta recommandation
 
-Par exemple, après une fusion sans preuve de publication ni agent actif, écris « À suivre. La correction est fusionnée. Personne ne vérifie sa publication. Je te recommande de me confier cette vérification avant de fermer le fil. »
-
 Si la suite exige une autre conversation, termine par un prompt prêt à copier-coller dans un bloc de code. Inclus l’objectif, les décisions, le point de reprise et la prochaine action. Donne les liens utiles sans recopier les documents. Omets les secrets et les renseignements personnels.
+
+### Exemple de publication à vérifier
+
+> **À suivre**
+>
+> - Tu voulais retirer la mention « Brouillon » du site public
+> - La correction est fusionnée. Sa publication reste à confirmer et aucun agent ne s’en charge
+> - Confie-moi la vérification avant de fermer le fil pour confirmer ce que voient les visiteurs
