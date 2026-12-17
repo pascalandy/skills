@@ -2896,3 +2896,57 @@ def test_show_resolves_journal_and_archived_decisions(plan: Path) -> None:
     assert [d["id"] for d in card["decisions"]] == ["D001", "D291"]
     _, qa = run(plan, "show", "E02-QA1")
     assert [d["id"] for d in qa["decisions"]] == ["D001", "D291", "D292"]
+
+
+def test_check_verbose_warns_when_ready_agent_task_omits_touches(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").pop("touches", None),
+    )
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--plan", str(plan), "check", "-v"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0
+    assert "E02-T01 has no `touches`" in result.stderr
+    assert "E02-T03 has no `touches`" not in result.stderr
+    human_done(plan)
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#101"})
+    after = subprocess.run(
+        [sys.executable, str(SCRIPT), "--plan", str(plan), "check", "-v"],
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=30,
+    )
+    assert after.returncode == 0
+    assert "E02-T01 has no `touches`" not in after.stderr
+
+
+def test_task_words_excludes_guardrails_while_citations_still_fail(plan: Path) -> None:
+    edit_project(plan, lambda p: p["limits"].update(task_words=50))
+    long_trap = (
+        "Want: " + " ".join(["guard"] * 40) + " Not: " + " ".join(["drift"] * 40)
+    )
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").update(
+            traps=long_trap,
+            out_of_scope=[" ".join(["excluded"] * 40)],
+            verify=" ".join(["just", "check"] + ["--flag"] * 20),
+        ),
+    )
+    assert run(plan, "check")[0] == 0
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: task(w, "E02-T01").update(
+            traps="Want: clean code Not: src/app.rs:12"
+        ),
+    )
+    assert "cites `src/app.rs:12`" in errors_of(plan)

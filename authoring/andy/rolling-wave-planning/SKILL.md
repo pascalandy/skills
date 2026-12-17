@@ -35,8 +35,8 @@ The plan says **what** to build and how QA tests it. The executing agents decide
 
 QA tasks and the demo are L4 work with a special role. The script derives their dependencies.
 
-- **Task size:** a task gives one result that someone can verify, hand off or use in another task. Merge steps that make sense only together. Split work that defines a contract and also uses it
-- **Task text:** describe the behavior today and after, the contracts and the checks. Never cite `file:line`, a commit SHA, a helper or a test name: the code changes, and the agent finds it. The script refuses line citations and tasks over `task_words`
+- **Task size:** a task gives one result that someone can verify, hand off or use in another task. Merge steps that make sense only together. Split work that defines a contract and also uses it. Split a core module from its transport wiring (CLI, MCP, UI) when the wiring waits on another epic, so core work can run in parallel
+- **Task text:** describe the behavior today and after, the contracts and the checks. Never cite `file:line`, a commit SHA, a helper or a test name: the code changes, and the agent finds it. The script refuses line citations across every task field and bounds `title`, `today`, `after` and `acceptance` by `task_words` (`traps`, `out_of_scope`, `traces`, `verify` and `needs` stay outside the word count)
 - **Acceptance:** each item is a command or steps with an expected result that stays true after integration. Put a temporary measure, such as a per-PR size budget, in `verify`, not in `acceptance`
 - **Epic size:** at most `epic_tasks` tasks in one wave. One task is fine when it gives the whole outcome
 
@@ -69,7 +69,7 @@ Run `uv run <this-skill-folder>/scripts/plan_graph.py --help` for each command a
 
 | Command | Use it to |
 |---|---|
-| `check` | Validate every file, the journal, references, contracts, limits and cycles. `-v` lists parallel tasks that touch the same files |
+| `check` | Validate every file, the journal, references, contracts, limits and cycles. `-v` warns when a ready agent task omits `touches` and lists parallel tasks that touch the same files |
 | `status` | See each wave, the HITL gate, what waits for the PM and what is due (`next`) |
 | `ready` | List the work of the active wave that can start now, with each epic's closure state (`remaining_tasks`, `merged_prs`, `final_qa`). `--by <executor>` adds the work it can stack on its open tasks |
 | `show <ID>` | Print the card of a task, QA task or demo: everything its executor needs besides the agent file, including wave goal, epic context (`problem`, `traces`, closure state), `touches`, referenced decisions (and archive pointers), and task targets/traps for QA |
@@ -87,7 +87,7 @@ The graph has only real dependencies. The script derives each edge:
 - **QA:** a final QA task verifies each task of its epic
 - **Demo:** the demo waits for each task of its wave, never for QA
 
-Two tasks that change the same files are not dependent. `touches` is optional, and `check -v` lists the overlaps. The executor or the Coordinator stacks such tasks. A task can start on a blocker that the same executor holds open, in one stack. It merges after that blocker.
+Two tasks that change the same files are not dependent. `touches` is optional, and `check -v` warns when a ready agent task omits it and lists overlaps between parallel tasks. The executor or the Coordinator stacks such tasks. A task can start on a blocker that the same executor holds open, in one stack. It merges after that blocker.
 
 - A task never waits for work of a later wave
 - A dropped task satisfies no contract or `result`: change the plan of each task that waits for it
