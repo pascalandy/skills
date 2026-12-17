@@ -100,7 +100,7 @@ A mode's routes run through that mode's SKILL.md.
 - `2nd-pass`: Use when the user asks for a `2pass` or a second pass, fresh-eyes review, final cleanliness check, or pre-delivery audit of work and related artifacts.
 - `asd-ste100`: Use when the user requests ASD-STE100 Simplified Technical English (STE) for writing, rewriting, or review, or cites an `STE_NN` checklist ID.
 - `brainstorm`: Use only when explicitly invoked as `brainstorm`.
-- `ceo-brief`: Use only when explicitly invoked as `ceo-brief`.
+- `catch-up`: Use only when explicitly invoked as `catch-up`, `catch up`, or `catch me up`.
 - `colorfigures`: Use for a colourful, hand-drawn isometric figure or cutaway of an everyday object, as one HTML page. Use `anatomy` for a precise technical figure that explains an idea.
 - `concise`: Use when the user wants a concise answer or asks to shorten an existing text.
 - `feel-me`: Use when explicitly invoked as `feel me`, `same page`, or `same foot`, or when the user says they want to be on the same page or aligned with the agent.
