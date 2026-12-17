@@ -26,9 +26,9 @@ Batch: <b>, <name>, repository <absolute clone path>
 Worktree: <absolute path>, branch <branch>, base <trunk>
 Card: <paste the complete output of `plan_graph.py show <ID>` verbatim for each card, in batch order>
 Head Chef notes: <optional short points on mid-wave decisions, traps or risks to realign the Cook; omit or none when not needed>
-Closing: <yes, with the current final QA IDs and the earlier merged PRs of the epic | no>
+Closing: <yes, with epic.final_qa and epic.merged_prs from plan_graph.py | intermediate (subtask of an open epic with remaining_tasks outside this batch: fast checks + Loop 1 only when AGENTS.md exempts open-epic subtasks) | standalone (demo or non-epic PR)>
 
-Checks: <for implementation, the epic's Full check and final QA item or reported waiver; the card contains each task's Verify. For other work, give its required checks>
+Checks: <for closing, epic.full_check and epic.final_qa or reported waiver; for intermediate, each card's Verify fast check unless AGENTS.md mandates a stricter gate; for standalone, its required checks>
 Execution rules: <route procedures and decisions the role must follow>
 
 Advance authorization: <hard-stop action, scope and conditions Pascal approved at Align, or none>
