@@ -72,7 +72,7 @@ Run `uv run <this-skill-folder>/scripts/plan_graph.py --help` for each command a
 | `check` | Validate every file, the journal, references, contracts, limits and cycles. `-v` lists parallel tasks that touch the same files |
 | `status` | See each wave, the HITL gate, what waits for the PM and what is due (`next`) |
 | `ready` | List the work of the active wave that can start now, with each epic's closure state (`remaining_tasks`, `merged_prs`, `final_qa`). `--by <executor>` adds the work it can stack on its open tasks |
-| `show <ID>` | Print the card of a task, QA task or demo: everything its executor needs besides the agent file, including epic closure state |
+| `show <ID>` | Print the card of a task, QA task or demo: everything its executor needs besides the agent file, including wave goal, epic context (`problem`, `traces`, closure state), `touches`, referenced decisions (and archive pointers), and task targets/traps for QA |
 | `log '<event>'` | Append one event. It adds `at` and the next `Q`, `D`, `X` or `F` ID, and refreshes the views |
 | `render` | Write `views/`: an overview, one view and one graph per wave, and the decisions |
 

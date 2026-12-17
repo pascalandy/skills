@@ -364,9 +364,19 @@ def test_show_gives_the_card_with_defaults(plan: Path) -> None:
     assert card["blocked_by"] == [
         {"id": "E02-T01", "why": "contract api:session", "state": "todo"}
     ]
-    assert "touches" not in card
+    assert card["touches"] == ["src/auth/**", "src/routes/**"]
+    assert card["epic"]["wave_goal"] == "A new user creates an account and signs in."
+    assert card["epic"]["problem"].startswith("Accounts are created by support")
+    assert card["epic"]["traces"] == [
+        "00-business-case.md#4-onboarding",
+        "SC1",
+        "FR-01",
+    ]
     _, qa = run(plan, "show", "E02-QA1")
     assert [t["id"] for t in qa["verifies"]] == ["E02-T01", "E02-T02"]
+    assert qa["verifies"][1]["after"].startswith("`POST /login`")
+    assert qa["verifies"][1]["traps"].startswith("Want:")
+    assert qa["verifies"][1]["out_of_scope"] == ["Password reset (E03)"]
     assert qa["qa_machine"] == "qa-host"
     code, _ = run(plan, "show", "E99-T01")
     assert code == 2
@@ -2865,3 +2875,24 @@ def test_post_verdict_fix_task_closes_epic_and_never_leaks_to_next_wave(
     _, card = run(plan, "show", "E02-T05")
     assert card["epic"]["merged_prs"] == []
     assert card["epic"]["final_qa"] is None
+
+
+def test_show_resolves_journal_and_archived_decisions(plan: Path) -> None:
+    archive = plan / "archive"
+    archive.mkdir()
+    (archive / "decisions.md").write_text(
+        "# Archived decisions\n\n## D291\n\n## D292\n", encoding="utf-8"
+    )
+
+    def add_refs(w: dict[str, Any]) -> None:
+        w["epics"][0]["traces"].extend(["D001", "D291", "D999"])
+        w["epics"][0]["qa"][0]["scenarios"][0]["expect"] += " (per D292)"
+
+    edit_wave(plan, "W02-sign-in.json", add_refs)
+    _, card = run(plan, "show", "E02-T01")
+    assert card["decisions"][0]["id"] == "D001"
+    assert "text" in card["decisions"][0]
+    assert card["decisions"][1] == {"id": "D291", "archived": "archive/decisions.md"}
+    assert [d["id"] for d in card["decisions"]] == ["D001", "D291"]
+    _, qa = run(plan, "show", "E02-QA1")
+    assert [d["id"] for d in qa["decisions"]] == ["D001", "D291", "D292"]
