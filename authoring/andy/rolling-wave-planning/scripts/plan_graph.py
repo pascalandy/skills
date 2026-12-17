@@ -1241,12 +1241,12 @@ class Plan:
                 self.errors.append(
                     f"{task_id}: more than {limits['task_acceptance']} acceptance items; split the task"
                 )
-            words = " ".join(task_text(task))
-            if len(words.split()) > limits["task_words"]:
+            budget_words = " ".join(task_budget_text(task))
+            if len(budget_words.split()) > limits["task_words"]:
                 self.errors.append(
-                    f"{task_id}: {len(words.split())} words; say what to build, not how (limit {limits['task_words']})"
+                    f"{task_id}: {len(budget_words.split())} words; say what to build, not how (limit {limits['task_words']})"
                 )
-            self.check_text(task_id, words)
+            self.check_text(task_id, " ".join(task_text(task)))
             if task.get("executor") == "human":
                 inside = [
                     b["id"]
@@ -1269,6 +1269,17 @@ class Plan:
             )
 
     def check_touches(self, tasks: list[str]) -> None:
+        for task_id in tasks:
+            task = self.tasks[task_id]
+            if (
+                self.live(task_id)
+                and not self.finished(task_id)
+                and task.get("executor", "agent") != "human"
+                and not task.get("touches")
+            ):
+                self.overlaps.append(
+                    f"{task_id} has no `touches`; add folder or module globs to surface parallel overlaps"
+                )
         reach = self.reachability()
         for index, first in enumerate(tasks):
             for second in tasks[index + 1 :]:
@@ -2430,6 +2441,16 @@ class Plan:
         for node in nodes:
             layers.setdefault(level(node), []).append(node)
         return [layers[key] for key in sorted(layers)]
+
+
+def task_budget_text(task: Mapping[str, Any]) -> list[str]:
+    parts = [
+        task.get("title", ""),
+        task.get("today", ""),
+        task.get("after", ""),
+    ]
+    parts += task.get("acceptance", [])
+    return [part for part in parts if part]
 
 
 def task_text(task: Mapping[str, Any]) -> list[str]:
