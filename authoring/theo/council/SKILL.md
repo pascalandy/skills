@@ -16,9 +16,10 @@ stop and report it):
   `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council`,
   or 3 seats when the user asks for three agents with
   `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council-3`.
-  Keep the work strictly read-only: collect the responses, summarize useful
+  Keep the reviewed subject read-only: collect the responses, summarize useful
   findings, disagreements and recommended next steps, and stop with no
-  automatic edits or follow-up rounds.
+  automatic edits to the subject or follow-up rounds (still update the PR score
+  table below when a PR is open).
 - **Consensus mode (explicit)** — Only when the user explicitly asks for
   agreement (such as "vrai council" or "que les agents s'entendent"). Get 3
   seats with
@@ -30,21 +31,22 @@ stop and report it):
 Each candidate is one seat with its driver, model and effort. For each seat,
 read only the reviewer card of the loader skill for that driver (`ag-loop` for
 `antigravity`, `cc-loop` for `claudeAgent`, `codex-loop` for `codex`,
-`dsf-loop` for `pi`): T3 effort option, route outside T3 and name in the
-report. Use the profile's effort, not the card's loop effort. Do not run
-`review-loop`.
+`dsf-loop` for `pi`): enabled T3 provider rule, T3 effort option, route outside
+T3 and name in the report. Use the profile's effort, not the card's loop
+effort. Do not run `review-loop`.
 
 For each seat with a saved brief, follow `review-brief` only for **Use a saved brief**.
 This rule applies when the caller requests a saved brief or this conversation has one for the subject.
 
 A member or effort the user names wins. In T3 Code, call
-`orchestrator_capabilities` with `search` set to each model name, then start
-all selected seats in parallel with `delegate_task` (`role: "review"`,
-`mode: "async"`, a fresh `clientRequestId` per seat and per round). Do not use
-`t3_thread_send`, `create_threads` or `t3_thread_launch`. Freeze the subject
-while seats run. Cancel a failed seat and verify it stopped before replacing
-it. Outside T3, use each card's route. If a seat cannot run, report it instead
-of substituting.
+`orchestrator_capabilities` with `search` set to each model name, match each
+seat's driver to an enabled provider instance supporting the selected model and
+effort, then start all selected seats in parallel with `delegate_task` using
+that `providerInstanceId` (`role: "review"`, `mode: "async"`, a fresh
+`clientRequestId` per seat and per round). Do not use `t3_thread_send`,
+`create_threads` or `t3_thread_launch`. Freeze the subject while seats run.
+Cancel a failed seat and verify it stopped before replacing it. Outside T3, use
+each card's route. If a seat cannot run, report it instead of substituting.
 
 Give each delegate the request and relevant context; keep their work read-only.
 Ask each delegate for a score out of 10. Count each parallel review pass as one
@@ -59,12 +61,16 @@ document):
 - Verify each finding empirically and keep a finding ledger with stable IDs.
   Between rounds, make the smallest justified fixes within scope. Once
   agreement is reached, make no edits for `nit`s alone.
-- Agreement requires every seat at `>= 8.6/10` (or the user's target) with no
-  open `blocker` or `should` on the current revision.
-- For round 2+, rerun all 3 seats in parallel as targeted rechecks on the delta
-  and open findings after any substantive edit so every score covers the same
-  revision. After a rebuttal or clarification with no substantive edit, rerun
-  only seats below target or with open findings.
+- Agreement requires every seat to return `VERDICT: APPROVE` and a numeric
+  score `>= 8.6/10` (or the user's target) with no open `blocker` or `should`
+  on the current revision. A missing score (`no score`) never satisfies
+  agreement. If a seat returns `CHANGES` with nits alone and no open `blocker`
+  or `should`, stop and report nits-only `CHANGES` without claiming agreement.
+- For round 2+, rerun all selected seats in parallel as targeted rechecks on
+  the delta and open findings after any substantive edit so every score covers
+  the same revision. After a rebuttal or clarification with no substantive
+  edit, rerun only seats that have not yet met agreement (missing or
+  below-target score, open `blocker`/`should`, or non-`APPROVE` verdict).
 - Stop as blocked if `max_rounds` runs out or a finding stays disputed after
   two replies, and show both sides for the user to decide. Exhausting the
   budget or hitting a dispute is never agreement.
