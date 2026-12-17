@@ -129,7 +129,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
 | [`gh-stack`](../../skills/gh-stack/SKILL.md) | dependent PRs, stacked pull requests | Stack, Frozen head | PR |
-| [`handoff`](../../skills/handoff/SKILL.md) | transfer context, passer le relais | — | — |
 | [`headless`](../../skills/headless/SKILL.md) | CLI agents, scripted review | — | — |
 | [`label-for-issues`](../../skills/label-for-issues/SKILL.md) | issue triage, GitHub labels, dependencies, étiquettes | — | — |
 | [`poteto-mode`](../../authoring/poteto/poteto-mode/references/agent-runtime.md#delegate) | poteto mode, worker brief, mandat, delegation, Matt handoff, independent verification | core:Brief, Worker, Worktree, Independent verification, Self-review, Task checkpoint | Verification skill, Stack, Decision log, Implementation handoff |
@@ -265,7 +264,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`feel-me`](../../skills/feel-me/SKILL.md) | goal alignment, acceptance criteria, clarifier le mandat | — | — |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
 | [`git-local`](../../skills/git-local/SKILL.md) | opensrc, repository cache | — | — |
-| [`handoff`](../../skills/handoff/SKILL.md) | transfer context, passer le relais | — | — |
 | [`headless`](../../skills/headless/SKILL.md) | CLI agents, scripted review | — | — |
 | [`interrogate`](../../skills/interrogate/SKILL.md) | adversarial review, design challenge | — | — |
 | [`make-bot-ui`](../../skills/make-bot-ui/SKILL.md) | agent interface, webhook | — | — |

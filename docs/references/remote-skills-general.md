@@ -107,7 +107,6 @@ A mode's routes run through that mode's SKILL.md.
 - `frontend-design`: Use when choosing the visual direction, typography, or aesthetic of a new or reshaped UI. Use `impeccable` to critique or polish an existing interface.
 - `graphviz`: Use when drawing, editing, or rendering a Graphviz or `dot` diagram, or a statechart when the request names no other tool.
 - `grilling`: Use when the user wants to stress-test a plan, decision, or idea through an interview or says `grill me`.
-- `handoff`: Use when the user asks to prepare a handoff for another agent.
 - `html-publish`: Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service. Use html-mode for artifact design and browser review.
 - `image-creator`: Use when generating or editing images or animated GIFs from the terminal with OpenAI GPT Image (default), or through Antigravity and Nano Banana, including requests that name Flare, Sunburst, a quality level, or the API.
 - `mermaid`: Use when choosing, creating, editing, or validating Mermaid diagrams to explain concepts, systems, processes, or data.
