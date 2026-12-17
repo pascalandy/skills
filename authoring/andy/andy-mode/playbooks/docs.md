@@ -37,7 +37,7 @@ For `ChangeCapture`, `RationaleCapture`, or `ArtifactDocumenter`, gather evidenc
 ### Documentation update loop
 
 1. Draft the smallest durable update the evidence supports. Keep guesses about intent and future plans out of the facts.
-2. For agent-only documents, skip `write-with-clarity` and go straight to step 3. For human or mixed audiences, reload and use `write-with-clarity` to tighten the prose while preserving facts, rationale, scope, and placement.
+2. For agent-only documents, skip prose tightening and go straight to step 3. For human or mixed audiences, reload and use `andy-mode ; write-with-clarity` ([write-with-clarity.md](write-with-clarity.md)) to tighten the prose while preserving facts, rationale, scope, and placement.
 3. Apply, propose, or export the update as requested. Check accuracy, canonical placement, duplication, and cross-references against the evidence and documentation map before running the Wiki Map prefilter.
 
 ### Wiki Map prefilter after capture
