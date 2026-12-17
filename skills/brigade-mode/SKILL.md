@@ -15,7 +15,7 @@ version: "5.1.1"
 - Load 🧰 t3-runtime before following the route. A Head Chef or Cook also loads 🧰 oem first. The route's chain replaces oem's When You Need Me for Cooks; Head Chef follows oem's When You Need Me (🧰 feel-me) under Asking Pascal in `playbooks/<route>/<route>.md`
 - **A delegated Watchdog, ending in `watchdog`:** read only `playbooks/<route>/sop/watchdog.md` and your brief, then run its scheduled tick
 - **Two parts, `$brigade ; <route>` or `$brigade-mode ; <route>`:** you are the Head Chef, the thread the user talks to. Read `playbooks/<route>/<route>.md` and run its use case on the agreed plan
-- **Three parts ending in `manic-4`, such as `$brigade ; nachos ; manic-4`:** you are the thread the user talks to. Read `playbooks/<route>/<route>.md` and run its use case on the agreed plan, in fast track as the playbook defines it
+- **Three parts ending in `manic-4`, such as `$brigade ; onigiri ; manic-4`:** you are the thread the user talks to. Read `playbooks/<route>/<route>.md` and run its use case on the agreed plan, in fast track as the playbook defines it
 - **Other three-part invocations, `$brigade-mode ; <route> ; <sop>`:** another thread of the route launched or delegated you. Only dispatch a current role. Head Chef runs planning directly. Read `playbooks/<route>/<route>.md` for your role and the shared rules, then read `playbooks/<route>/sop/<sop>.md` and follow it
 
 No SOP is ever named `manic-4`, so the cases never overlap.
@@ -26,11 +26,10 @@ Use the time zone the user states for clock times in messages and Details. If th
 
 ## Routes
 
-[Earlier brigades](https://github.com/pascalandy/skills/tree/main/docs/ideas/references/2026-12-09-brigade-archive) are for reference only. Run only routes listed below.
+[Earlier brigades (2026-12-09)](https://github.com/pascalandy/skills/tree/main/docs/ideas/references/2026-12-09-brigade-archive) and [archived route (2026-12-17)](https://github.com/pascalandy/skills/tree/main/docs/ideas/references/2026-12-17-brigade-archive) are for reference only. Run only routes listed below.
 
 ### Appetizers
 
 | Route | Aliases | Use when |
 |---|---|---|
-| [`nachos`](playbooks/nachos/nachos.md) | | Deliver a wave plan in batches under one Head Chef. Cooks merge under the route's gates |
 | [`onigiri`](playbooks/onigiri/onigiri.md) | | Deliver a rolling-wave-planning 6.0.0 plan (JSON plan and journal) in batches under one Head Chef. Cooks merge under the route's gates |

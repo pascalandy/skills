@@ -1,6 +1,6 @@
 """`scripts/watch.py set`, driven through the command the way a Head Chef runs it.
 
-Each test writes a watch.toml in the layout of playbooks/nachos/sop/watchdog.md,
+Each test writes a watch.toml in the layout of playbooks/onigiri/sop/watchdog.md,
 section Files, runs the command, and reads the answer, the exit code and the
 bytes of the file.
 """

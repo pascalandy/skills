@@ -760,7 +760,7 @@ def test_repository_dependency_changes_select_their_test_modules(
 @pytest.mark.parametrize(
     ("changed_path", "selected"),
     [
-        ("authoring/andy/brigade-mode/playbooks/nachos/nachos.md", True),
+        ("authoring/andy/brigade-mode/playbooks/onigiri/onigiri.md", True),
         ("authoring/andy/brigade-mode/scripts/watch.py", True),
         ("authoring/andy/headless/SKILL.md", False),
         ("scripts/check.py", True),

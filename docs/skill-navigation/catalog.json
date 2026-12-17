@@ -522,7 +522,7 @@
     },
     {
       "skill": "skills:brigade-mode",
-      "procedure": "nachos",
+      "procedure": "onigiri",
       "domains": [
         "sdlc"
       ],
@@ -583,21 +583,6 @@
         "merge gates",
         "orchestration des agents"
       ],
-      "source": "skills/brigade-mode/playbooks/nachos/nachos.md",
-      "description": "Run a wave plan under one Head Chef. Head Chef prepares the wave, Cooks deliver reviewed PR stacks in parallel where possible, and independent QA verifies Epic acceptance before merge. Route findings to triage, preserve evidence and close each wave with a demo."
-    },
-    {
-      "skill": "skills:brigade-mode",
-      "procedure": "onigiri",
-      "domains": [
-        "sdlc"
-      ],
-      "facets": [
-        "coordination"
-      ],
-      "defines": [],
-      "uses": [],
-      "aliases": [],
       "source": "skills/brigade-mode/playbooks/onigiri/onigiri.md",
       "description": "Run a wave plan under one Head Chef. Head Chef prepares the wave, Cooks deliver reviewed PR stacks in parallel where possible, and independent QA verifies Epic acceptance before merge. Route findings to triage, preserve evidence and close each wave with a demo."
     },
@@ -3247,7 +3232,7 @@
         "Scenario",
         "QA map",
         "Regression graph",
-        "Issue publication",
+        "Verdict publication",
         "QA machine",
         "GUI session",
         "Evidence",
@@ -3456,7 +3441,7 @@
         "single-task QA"
       ],
       "source": "skills/rolling-wave-planning/SKILL.md",
-      "description": "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Nachos, Head Chef coordinates the plan. An agent working one task follows its task card instead."
+      "description": "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Onigiri, Head Chef coordinates the plan. An agent working one task follows its task card instead."
     },
     {
       "skill": "skills:rust",
