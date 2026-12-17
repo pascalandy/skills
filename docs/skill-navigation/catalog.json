@@ -2096,25 +2096,6 @@
       "description": "CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps returned by Brigade."
     },
     {
-      "skill": "skills:handoff",
-      "procedure": "",
-      "domains": [
-        "agents",
-        "sdlc"
-      ],
-      "facets": [
-        "coordination"
-      ],
-      "defines": [],
-      "uses": [],
-      "aliases": [
-        "transfer context",
-        "passer le relais"
-      ],
-      "source": "skills/handoff/SKILL.md",
-      "description": "Use when the user asks to prepare a handoff for another agent."
-    },
-    {
       "skill": "skills:headless",
       "procedure": "",
       "domains": [
