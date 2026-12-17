@@ -176,6 +176,7 @@ Deep focus covers it.
   focused test that fails without the fix, if the goal needs it.
 - Disagree: say why, with evidence (file:line, test, output, source).
 - Out of scope or nit: decline in one line. List as follow-up.
+- On `VERDICT: APPROVE` with no open `blocker` or `should`: make no code edits for `nit`s; record them in the ledger.
 
 Update the ledger. For code, re-run checks and `git diff --shortstat <base>`.
 If review grew the subject, cut first. Do not agree just to end the loop.
@@ -189,7 +190,7 @@ from step 2. Apply the following rules only after all full reviews.
    should and nothing substantive changed since the last review. Comment,
    wording or formatting edits are cosmetic only when outside the goal
    and behavior is unchanged. Use only the latest round's verdict.
-   - APPROVE still covers cosmetic edits. Check step 5 for agreement.
+   - On APPROVE with no open blocker or should once all required reviews and seats have completed, stop immediately without starting an extra round for nits (APPROVE still covers cosmetic edits). Check step 5 for agreement.
    - For CHANGES with nits alone, stop and report nits only, whether
      declined, fixed cosmetically or both. Do not claim APPROVE.
 2. Stop for approval, persistent dispute or exhausted budget as in step 5.

@@ -225,7 +225,7 @@ Read only the SOP for your current role and step, plus each section it links to.
 
 ## Settings
 
-Read [config.toml](config.toml) for settings and their readers; edit the source copy when changing them.
+Read [config.toml](config.toml) for settings and their readers; edit the source copy when changing them. Once per run at Align step 1 (before any role selection), Head Chef copies it to `<run-root>/config.snapshot.toml` and reuses that snapshot across waves and recovery so mid-run skill updates never cause silent config drift; reload only on Pascal's explicit order.
 
 ## Process
 
@@ -299,7 +299,7 @@ Head Chef chooses one absolute `<run-root>` per machine at `${TMPDIR:-$HOME/.cac
 
 ## Model selection
 
-Before launching a role, use its entry in [config.toml](config.toml). Pascal's explicit model, version or effort wins for the requested role only. For tool-call delegates follow [Shared rules](#shared-rules) instead.
+Before launching a role, read its entry from `<run-root>/config.snapshot.toml` (written once per run at Align step 1, or [config.toml](config.toml) before that snapshot exists). Pascal's explicit model, version or effort wins for the requested role only; cap `low`-tier docs, QA-evidence and demo reviews at `high` even when a code-review override uses `xhigh`. For tool-call delegates follow [Shared rules](#shared-rules) instead.
 
 1. Read your selection with `t3_thread_configure` without `modelSelection`. For Cooks, default to `[cook].agent`. Note requested alternatives with Align choices and use the matching `on-request-*` entry for the named batches or all batches, only for Cooks not yet launched
 2. Resolve aliases with 🧰 fleet: `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias>`. For Pi add `--pi` and, when configured, `--route <pi-route>`. Use the returned `id` (Pi: `pi`) and effort. Only when fleet is absent, use an unambiguous catalog match and its default effort. A role's `reasoning-level` overrides the default

@@ -4,7 +4,7 @@ Run in one delegated thread for the Head Chef, the run's only Watchdog. At each 
 
 ## Arm
 
-Head Chef delegates you with `delegate_task`, `mode: "async"`, the `[watchdog]` entry matching Head Chef's provider in `config.toml` (a different provider from Head Chef so one provider outage never takes down both), `🐕 Watchdog · Head Chef <id4>` as delegate and schedule title, and this brief:
+Head Chef delegates you with `delegate_task`, `mode: "async"`, reading both the `[watchdog]` entry matching Head Chef's provider (a different provider from Head Chef so one provider outage never takes down both) and `watch-minutes` from `<run-root>/config.snapshot.toml` when arming or rearming, `🐕 Watchdog · Head Chef <id4>` as delegate and schedule title, and this brief:
 
 ```text
 $brigade-mode ; onigiri ; watchdog
