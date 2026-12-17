@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "rwp/event@6",
+  "$id": "rwp/event@6.1",
   "title": "Rolling-wave plan: one line of plan/events.jsonl",
   "description": "The journal is append-only. Only the Coordinator appends, with `plan_graph.py log`. Never edit or delete a line: a later event corrects an earlier one.",
   "type": "object",

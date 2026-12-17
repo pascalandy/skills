@@ -9,10 +9,10 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 - **SOP**: a role's procedure in `sop/`
 - **Batch**: one Cook's work in one repository, tracked in `watch.toml`. For implementation, group cards by epic under [Decisions](#decisions). The wave demo has its own batch. In messages to Pascal, use wave-plan terms (Wave, Epic, Task, QA, Demo). Never call a batch a "lot"
 - **Card**: the complete output of `plan_graph.py show <ID>`
-- **Blocker**: a graph edge from the RWP 6.0.0 plan. A shared file is not a blocker; stack cards that change the same file in one batch
+- **Blocker**: a graph edge from the RWP 6.1.0 plan. A shared file is not a blocker; stack cards that change the same file in one batch
 - **Wave map**: Head Chef's view of graph batches, dependencies, parallel work and the critical path
 - **QA item**: a plan task for independent tests. Final Epic QA tests the candidate before merge. Intermediate QA tests merged cards. It opens no PR and has no Cook
-- **Wave plan**: a rolling-wave-planning 6.0.0 JSON plan in `plan/project.json`, `plan/waves/*.json` and `plan/events.jsonl`. Execute only the active wave after `check` passes, `ready.agent_ready` is true and `ready` lists the card
+- **Wave plan**: a rolling-wave-planning 6.1.0 JSON plan in `plan/project.json`, `plan/waves/*.json` and `plan/events.jsonl`. Execute only the active wave after `check` passes, `ready.agent_ready` is true and `ready` lists the card
 - **PM item**: a point for which a wave plan waits on Pascal, such as a human task or an open question. Head Chef identifies PM items and asks Pascal directly
 - **Demo task**: the task `WNN-DEMO` of a wave plan. Each active wave has one by default. It gives Pascal a demo that is easy to watch: guided videos and screenshots of what the wave changed for a user, or the reason that nothing visible changed. It tests nothing. The `show <ID>` card gives the demo recipe, based on `references/demo-task.md` of rolling-wave-planning and the `## Demo` section of `plan/qa.md`
 - **Tool-call delegate**: a delegate that runs tool calls for its lead under 🧰 tool-call-delegation. The lead is the role that schedules those calls
@@ -26,7 +26,7 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 
 ## Plan and journal contract
 
-Use the RWP 6.0.0 CLI and JSON plan. Head Chef alone runs `log` and edits `plan/`. Cooks, QA and the Watchdog never run `log` or edit the plan; they report facts to Head Chef. The launch brief contains each task card: Head Chef pastes `show <ID>` verbatim, adds route execution rules and reviewer selections, and may append short `Head Chef notes` for mid-wave decisions, traps or risks that realign a Cook. Do not rewrite the card, write a full file analysis, or leak implementation notes into QA briefs.
+Use the RWP 6.1.0 CLI and JSON plan. Head Chef alone runs `log` and edits `plan/`. Cooks, QA and the Watchdog never run `log` or edit the plan; they report facts to Head Chef. The launch brief contains each task card: Head Chef pastes `show <ID>` verbatim, adds route execution rules and reviewer selections, and may append short `Head Chef notes` for mid-wave decisions, traps or risks that realign a Cook. Do not rewrite the card, write a full file analysis, or leak implementation notes into QA briefs.
 
 Head Chef keeps one journal worktree and branch per repository for the wave and runs `log`, `status` and `ready` there. Each `log` appends to `events.jsonl` and re-renders `plan/views/`; commit each append. A commit that changes only `events.jsonl` and `plan/views/` is journal-only: it needs no plan review, no sparring, and merges in batches through a plan PR at checkpoints (with the next triage or review PR, after each epic merge, and before Close). Launch, Coordinate and QA items read `status`/`ready` on that journal branch, not on the published default branch. Recovery reads that branch. Cook PRs never touch `plan/`, so no rebase conflict arises except in `plan/views/`, which `render` regenerates.
 

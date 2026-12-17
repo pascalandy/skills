@@ -1,5 +1,5 @@
 {
-  "schema": "rwp/project@6",
+  "schema": "rwp/project@6.1",
   "id": "ACME",
   "title": "Self-serve onboarding",
   "business_case": "00-business-case.md",

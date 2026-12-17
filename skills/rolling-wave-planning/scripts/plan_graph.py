@@ -2536,7 +2536,7 @@ def render_views(plan: Plan) -> dict[str, str]:
         if plan.waves[wave_id].get("epics"):
             nodes, edges = wave_graph(plan, wave_id)
             graph = {
-                "schema": "rwp/graph@6",
+                "schema": "rwp/graph@6.1",
                 "wave": wave_id,
                 "nodes": nodes,
                 "edges": edges,
@@ -2856,7 +2856,10 @@ def generated(path: Path) -> bool:
         text = path.read_bytes().decode("utf-8")
         if path.name.endswith(".graph.json"):
             data = json.loads(text)
-            return isinstance(data, dict) and data.get("schema") == "rwp/graph@6"
+            return isinstance(data, dict) and data.get("schema") in (
+                "rwp/graph@6",
+                "rwp/graph@6.1",
+            )
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return False
     return text.startswith(GENERATED)
