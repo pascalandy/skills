@@ -2269,11 +2269,16 @@ class Plan:
         )
         epic = {**self.epics[self.epic_of[item_id]], **epic}
         item_wave = self.wave_of[item_id]
-        context = {
+        context: dict[str, Any] = {
             "id": epic["id"],
+            "wave_goal": self.waves[item_wave]["goal"],
             "outcome": epic.get("outcome"),
             "full_check": epic.get("full_check", checks["full"]),
         }
+        if "problem" in epic:
+            context["problem"] = epic["problem"]
+        if epic.get("traces"):
+            context["traces"] = epic["traces"]
         if item_id in self.qa:
             qa = self.qa[item_id]
             verified = self.verified(item_id)
@@ -2282,38 +2287,122 @@ class Plan:
                 for task_id in verified
                 for need in self.tasks[task_id].get("needs", [])
             }
-            return {
+            verifies_items: list[dict[str, Any]] = []
+            for task_id in verified:
+                t = self.tasks[task_id]
+                entry: dict[str, Any] = {
+                    "id": task_id,
+                    "title": t["title"],
+                    "acceptance": t.get("acceptance", []),
+                    "verify": t.get("verify", checks["fast"]),
+                }
+                if "after" in t:
+                    entry["after"] = t["after"]
+                if "traps" in t:
+                    entry["traps"] = t["traps"]
+                if t.get("out_of_scope"):
+                    entry["out_of_scope"] = t["out_of_scope"]
+                verifies_items.append(entry)
+            qa_card: dict[str, Any] = {
                 "id": item_id,
                 "kind": "qa",
                 "epic": context,
                 "final": qa.get("final", True),
                 "context": qa.get("context"),
                 "scenarios": qa.get("scenarios", []),
-                "verifies": [
-                    {
-                        "id": task_id,
-                        "title": self.tasks[task_id]["title"],
-                        "acceptance": self.tasks[task_id].get("acceptance", []),
-                        "verify": self.tasks[task_id].get("verify", checks["fast"]),
-                    }
-                    for task_id in verified
-                ],
+                "verifies": verifies_items,
                 "needs": list(needs.values()),
                 "qa_machine": self.project["qa_machine"],
                 "procedure": str(SCHEMAS / "qa-task.md"),
                 "state": self.task_state(item_id),
             }
+            decisions = self.resolve_decisions(
+                epic, qa, *(self.tasks[t] for t in verified)
+            )
+            if decisions:
+                qa_card["decisions"] = decisions
+            return qa_card
         task = dict(self.tasks[item_id])
         task.setdefault("kind", "feature")
         task.setdefault("executor", "agent")
         task["verify"] = task.get("verify", checks["fast"])
-        task.pop("touches", None)
-        return {
+        task_card: dict[str, Any] = {
             **task,
             "epic": {**context, **self.epic_closure(epic["id"], item_wave)},
             "state": self.task_state(item_id),
             "blocked_by": self.blockers(item_id),
         }
+        decisions = self.resolve_decisions(epic, task)
+        if decisions:
+            task_card["decisions"] = decisions
+        return task_card
+
+    def resolve_decisions(self, *sources: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """Decisions named by `Dnnn` in `sources`, from the journal or archive."""
+        fields = (
+            "traces",
+            "problem",
+            "outcome",
+            "context",
+            "today",
+            "after",
+            "acceptance",
+            "traps",
+            "out_of_scope",
+        )
+        found: list[str] = []
+        for source in sources:
+            for key in fields:
+                value = source.get(key)
+                texts = (
+                    [value]
+                    if isinstance(value, str)
+                    else [x for x in value if isinstance(x, str)]
+                    if isinstance(value, list)
+                    else []
+                )
+                for text in texts:
+                    for match in re.findall(r"\bD[0-9]{3,}\b", text):
+                        if match not in found:
+                            found.append(match)
+            for scenario in source.get("scenarios", []) or []:
+                if not isinstance(scenario, Mapping):
+                    continue
+                for val in scenario.values():
+                    texts = (
+                        [val]
+                        if isinstance(val, str)
+                        else [x for x in val if isinstance(x, str)]
+                        if isinstance(val, list)
+                        else []
+                    )
+                    for text in texts:
+                        for match in re.findall(r"\bD[0-9]{3,}\b", text):
+                            if match not in found:
+                                found.append(match)
+        archive = self.root / "archive" / "decisions.md"
+        archive_text = archive.read_text(encoding="utf-8") if archive.is_file() else ""
+        resolved: list[dict[str, Any]] = []
+        for decision_id in found:
+            if decision_id in self.decisions:
+                decision = self.decisions[decision_id]
+                resolved.append(
+                    {
+                        "id": decision_id,
+                        "text": decision["text"],
+                        "why": decision["why"],
+                    }
+                )
+            elif archive_text and re.search(
+                rf"\b{re.escape(decision_id)}\b", archive_text
+            ):
+                resolved.append(
+                    {
+                        "id": decision_id,
+                        "archived": "archive/decisions.md",
+                    }
+                )
+        return resolved
 
     def batches(self, wave_id: str) -> list[list[str]]:
         nodes = [

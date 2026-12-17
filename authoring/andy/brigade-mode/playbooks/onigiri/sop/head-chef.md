@@ -25,6 +25,7 @@ Role: Cook <b>.1 <id4>. Report only to Head Chef, threadId <full threadId>, with
 Batch: <b>, <name>, repository <absolute clone path>
 Worktree: <absolute path>, branch <branch>, base <trunk>
 Card: <paste the complete output of `plan_graph.py show <ID>` verbatim for each card, in batch order>
+Head Chef notes: <optional short points on mid-wave decisions, traps or risks to realign the Cook; omit or none when not needed>
 Closing: <yes, with the current final QA IDs and the earlier merged PRs of the epic | no>
 
 Checks: <for implementation, the epic's Full check and final QA item or reported waiver; the card contains each task's Verify. For other work, give its required checks>
