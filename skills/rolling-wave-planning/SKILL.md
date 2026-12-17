@@ -3,7 +3,7 @@ name: "rolling-wave-planning"
 id: "593436"
 description: "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Onigiri, Head Chef coordinates the plan. An agent working one task follows its task card instead."
 kind: "dev"
-version: "6.0.0"
+version: "6.1.0"
 ---
 # Rolling Wave Planning
 

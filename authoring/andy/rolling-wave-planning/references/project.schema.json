@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "rwp/project@6",
+  "$id": "rwp/project@6.1",
   "title": "Rolling-wave plan: project (L1)",
   "description": "plan/project.json. The Coordinator writes it. The order of `waves` is the queue.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "id", "title", "objective", "success_criteria", "limits", "checks", "qa_machine", "waves"],
   "properties": {
-    "schema": {"const": "rwp/project@6"},
+    "schema": {"enum": ["rwp/project@6", "rwp/project@6.1"]},
     "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]{1,11}$", "description": "Short project slug in uppercase"},
     "title": {"type": "string", "minLength": 1},
     "business_case": {"type": "string", "default": "00-business-case.md", "description": "Path from plan/ to the read-only business case"},

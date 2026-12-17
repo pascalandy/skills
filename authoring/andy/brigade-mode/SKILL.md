@@ -3,7 +3,7 @@ name: "brigade-mode"
 id: "113680"
 description: "Use only when explicitly invoked as `brigade` or `brigade-mode`, followed by `;` and a route name, where `brigade` may be any voice-to-text spelling that sounds like it, such as `brigad` or `brigade mode`."
 kind: "dev"
-version: "5.1.1"
+version: "6.1.0"
 ---
 
 # Brigade mode
@@ -32,4 +32,4 @@ Use the time zone the user states for clock times in messages and Details. If th
 
 | Route | Aliases | Use when |
 |---|---|---|
-| [`onigiri`](playbooks/onigiri/onigiri.md) | | Deliver a rolling-wave-planning 6.0.0 plan (JSON plan and journal) in batches under one Head Chef. Cooks merge under the route's gates |
+| [`onigiri`](playbooks/onigiri/onigiri.md) | | Deliver a rolling-wave-planning 6.1.0 plan (JSON plan and journal) in batches under one Head Chef. Cooks merge under the route's gates |

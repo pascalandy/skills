@@ -3205,3 +3205,48 @@ def test_close_returns_limits_review_note(plan: Path) -> None:
         },
     )
     assert "project.json limits" in closed["note"]
+
+
+def test_schema_version_6_1_and_legacy_6_compatibility(plan: Path) -> None:
+    # Current @6.1 fixture validates and renders rwp/graph@6.1 views
+    assert run(plan, "check")[0] == 0
+    assert run(plan, "render")[0] == 0
+    rendered_graph = json.loads((plan / "views" / "W02-sign-in.graph.json").read_text())
+    assert rendered_graph["schema"] == "rwp/graph@6.1"
+
+    # Legacy @6 project, waves and previously rendered @6 graph views stay supported
+    edit_project(plan, lambda p: p.update(schema="rwp/project@6"))
+    for wave_file in (plan / "waves").glob("*.json"):
+        edit_wave(plan, wave_file.name, lambda w: w.update(schema="rwp/wave@6"))
+    w02_graph_path = plan / "views" / "W02-sign-in.graph.json"
+    w02_legacy = json.loads(w02_graph_path.read_text(encoding="utf-8"))
+    w02_legacy["schema"] = "rwp/graph@6"
+    w02_graph_path.write_text(json.dumps(w02_legacy) + "\n", encoding="utf-8")
+    legacy_orphan = plan / "views" / "W99-old.graph.json"
+    legacy_orphan.write_text(
+        json.dumps({"schema": "rwp/graph@6", "wave": "W99"}) + "\n", encoding="utf-8"
+    )
+    malformed_orphan = plan / "views" / "W98-custom.graph.json"
+    malformed_orphan.write_text('{"schema": []}\n', encoding="utf-8")
+    assert run(plan, "check")[0] == 0
+    assert run(plan, "render")[0] == 0
+    assert not legacy_orphan.exists()
+    assert malformed_orphan.exists()
+    upgraded_graph = json.loads(w02_graph_path.read_text(encoding="utf-8"))
+    assert upgraded_graph["schema"] == "rwp/graph@6.1"
+
+    # Malformed occupied graph path is rejected cleanly without TypeError
+    w02_graph_path.write_text('{"schema": {}}\n', encoding="utf-8")
+    code, err = run(plan, "render")
+    assert code == 1
+    assert not err["ok"]
+    assert w02_graph_path.read_text(encoding="utf-8") == '{"schema": {}}\n'
+    w02_graph_path.unlink()
+    assert run(plan, "render")[0] == 0
+
+    # Unsupported schema versions are rejected
+    edit_project(plan, lambda p: p.update(schema="rwp/project@6.2"))
+    assert "project.json" in errors_of(plan)
+    edit_project(plan, lambda p: p.update(schema="rwp/project@6.1"))
+    edit_wave(plan, "W02-sign-in.json", lambda w: w.update(schema="rwp/wave@7"))
+    assert "waves/W02-sign-in.json" in errors_of(plan)

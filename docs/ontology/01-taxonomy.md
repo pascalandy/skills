@@ -347,7 +347,7 @@
 - Blocker
   - Def: a reason a card waits for another card
   - Is not: a blocker in `rolling-wave-planning`, the task that must finish first
-  - Note: `brigade-mode`, onigiri route: a graph edge from the RWP 6.0.0 plan; overlapping `touches` are stacked, not blockers
+  - Note: `brigade-mode`, onigiri route: a graph edge from the RWP 6.1.0 plan; overlapping `touches` are stacked, not blockers
 - Card
   - Def: a unit of work within a batch
   - Note: `brigade-mode`, onigiri route

@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "rwp/wave@6",
+  "$id": "rwp/wave@6.1",
   "title": "Rolling-wave plan: wave (L2) with its epics (L3) and tasks (L4)",
   "description": "plan/waves/<id>-<slug>.json. The Coordinator writes it. It holds the plan only: what to build and how QA tests it. Execution state is in plan/events.jsonl.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "id", "title", "status", "goal"],
   "properties": {
-    "schema": {"const": "rwp/wave@6"},
+    "schema": {"enum": ["rwp/wave@6", "rwp/wave@6.1"]},
     "id": {"type": "string", "pattern": "^W[0-9]{2}[B-Z]?$"},
     "title": {"type": "string", "minLength": 1},
     "status": {"enum": ["draft", "ready", "dropped"], "description": "Plan maturity. Activation and closure are events"},
