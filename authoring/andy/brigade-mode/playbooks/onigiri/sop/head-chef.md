@@ -88,7 +88,7 @@ After required reviews, an explicit decision to advance or a permitted skip, on 
 Use [qa](qa.md) for the QA workflow and evidence standard. Fill the brief below with the recipes and the durable paths of the project.
 
 1. When a QA task becomes eligible, register slot `qa-<q>` in `watch.toml`, unless it has one. Keep one slot for the run, including when a wave review carries it. Recheck queued items when their graph dependencies change. Apply these steps before reserving a machine or launching an agent:
-   - Prepare the transfer recipe and a durable relay folder under the project's evidence root or `~/projects/.qa-evidence/`
+   - For cross-host QA, prepare the transfer recipe and a durable relay folder under the project's evidence root or `~/projects/.qa-evidence/`; when QA and Head Chef share the same host and durable disk, cite the durable Run path directly
    - Pick the QA machine that the QA item or the QA role of fleet names, under the Another machine row of Decisions. Use the machine of the run only for work that is wholly nonvisual
    - For each GUI pass, use the coordination host the project requires
      1. Verify that `t3_environment_links` reports a `reachable` link to the QA machine
@@ -112,7 +112,7 @@ Use [qa](qa.md) for the QA workflow and evidence standard. Fill the brief below 
 
 ```text
 $brigade-mode ; onigiri ; qa
-Role: QA <q> for Head Chef <id4>, threadId <full threadId>. Report only to it with t3_thread_send.
+Role: QA <q> for Head Chef <id4>, threadId <full threadId>. Send mid-run notices to it with t3_thread_send; return 🧪 QA done once as your final delegated result.
 Repo: <absolute path of each detached QA worktree or required build export, with its repository, assigned SHA and revision check>. Use only assigned worktrees for Git operations. Write evidence to paths in Run and scratch files only to Work folder. Keep the Cooks' worktrees untouched.
 Revision: <assigned candidate, merged or default-branch SHA and tree ID>
 Phase: <final candidate | merged work | finding recheck>
@@ -120,7 +120,7 @@ Card: <paste the complete output of `plan_graph.py show <QA ID>` verbatim>
 Machine: <QA machine, project, reserved slot, fleet procedure and any pre-install confirmation with Head Chef>
 Execution rules: <QA procedures, pinned revision and report requirements>
 Run: <run ID and durable QA evidence root outside worktrees/caches>
-Relay: <durable inline-PNG folder on Head Chef's machine outside worktrees/caches, recipient machine and transfer recipe; verify the delivered copies are readable>
+Relay: <durable inline-PNG folder on Head Chef's machine outside worktrees/caches, recipient machine and transfer recipe, or `same-host: cite durable Run path directly` when QA and Head Chef share the same host and durable disk>
 Procedure: read <absolute playbook path>/sop/qa.md and follow its Test and Report and handoff sections in full.
 Rules: <rules.md path, plus additions>
 Work folder: <absolute path>
