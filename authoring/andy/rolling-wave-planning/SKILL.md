@@ -85,7 +85,7 @@ The graph has only real dependencies. The script derives each edge:
 - **Contract:** a task that `uses` a contract waits for the task that `defines` it
 - **`waits_for`:** another dependency, with `why`: `result` (the merged work of a task, or of each task of an epic), `qa` (a passing verdict) or `human` (a human task)
 - **QA:** a final QA task verifies each task of its epic
-- **Demo:** the demo waits for each task of its wave, never for QA
+- **Demo:** the demo waits for each live task of its wave (except optional `demo.excludes` IDs for internal chores that do not affect the demo), never for QA
 
 Two tasks that change the same files are not dependent. `touches` is optional, and `check -v` warns when a ready agent task omits it and lists overlaps between parallel tasks. The executor or the Coordinator stacks such tasks. A task can start on a blocker that the same executor holds open, in one stack. It merges after that blocker.
 
@@ -164,7 +164,7 @@ Each epic has a final QA task in each wave where it has agent tasks. It tests th
 
 - **Feasibility:** when you plan a scenario, make sure QA can run it: a fixture it can reach, a permitted environment and an observable result. Otherwise plan the harness first
 - **Independence:** a fresh session on the QA machine, with no implementation context. A session that wrote or reviewed a task never tests it
-- **Run:** QA follows [QA task](references/qa-task.md). `ready` lists a final QA task as a `candidate` when each of its tasks is started, so QA can test the combined candidate before merge
+- **Run:** QA follows [QA task](references/qa-task.md). `ready` lists a final QA task as a `candidate` when each of its tasks is started, so QA can test the combined candidate before merge. Log a non-settling candidate QA attempt as `qa_attempt` (`rejected` increments the two-rejection stop while keeping the QA ID open for retest; a non-settling `accepted` or `accepted-with-findings` attempt whose candidate must still be retested after a `Full` failure resets the rejection streak without closing the QA ID); log `verdict` when the QA item settles
 - **Blocking:** by default no task waits for QA. Add `waits_for` with `why: qa` only for a shared contract, security, data loss, money, an irreversible migration or a release. Such a wait ends when the verdict passes and each tested task is merged
 
 [QA task](references/qa-task.md) gives the verdict rules. Only QA closes a finding, with `finding_closed`, after its reproduction passes on the default branch. Only the PM waives a QA task or a finding, with a decision that `waives` it. Only a PM decision drops a QA task, a human task, or a wave that holds an open QA or human task. To skip the only final QA task of an epic with agent work, the PM waives it. After two `rejected` verdicts in a row on one epic, `status` says `next: pm`: ask the PM and log the answer as a decision with that epic as `scope`.

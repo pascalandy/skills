@@ -2950,3 +2950,220 @@ def test_task_words_excludes_guardrails_while_citations_still_fail(plan: Path) -
         ),
     )
     assert "cites `src/app.rs:12`" in errors_of(plan)
+
+
+def test_intermediate_qa_stays_post_merge_and_rejects_qa_attempt(plan: Path) -> None:
+    human_done(plan)
+    mid = {
+        "id": "E02-QA2",
+        "final": False,
+        "verifies": ["E02-T01"],
+        "scenarios": [{"steps": "Check session", "expect": "Saved"}],
+    }
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].insert(0, mid))
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    _, ready = run(plan, "ready")
+    assert "E02-QA2" not in ready.get("candidate", [])
+    assert "E02-QA2" in ready["blocked"]
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#10"})
+    _, ready_after = run(plan, "ready")
+    assert "E02-QA2" in ready_after["ready"]
+    assert "not final QA" in refused(
+        plan,
+        {
+            "type": "qa_attempt",
+            "qa": "E02-QA2",
+            "verdict": "rejected",
+            "revision": "sha1",
+            "report": "qa/r1.json",
+        },
+    )
+
+
+def test_qa_attempt_tracks_rejections_without_closing_qa_id(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-QA1", "by": "qa-1"})
+    attempt = {
+        "type": "qa_attempt",
+        "qa": "E02-QA1",
+        "verdict": "rejected",
+        "revision": "sha1",
+        "report": "qa/r1.json",
+    }
+    log(plan, attempt)
+    assert run(plan, "status")[1]["next"] == "execute"
+    log(plan, {**attempt, "revision": "sha2", "report": "qa/r2.json"})
+    _, qa_card = run(plan, "show", "E02-QA1")
+    assert [a["revision"] for a in qa_card["qa_attempts"]] == ["sha1", "sha2"]
+    assert all(
+        not key.startswith("_") for entry in qa_card["qa_attempts"] for key in entry
+    )
+    wave_view = (plan / "views" / "W02-sign-in.md").read_text(encoding="utf-8")
+    assert "QA attempts: 2 (rejected@sha1, rejected@sha2)" in wave_view
+    _, status = run(plan, "status")
+    assert status["next"] == "pm"
+    assert "E02" in status["reason"]
+    log(plan, {"type": "decision", "scope": "E02", "text": "Retry once.", "why": "pm"})
+    log(
+        plan,
+        {
+            "type": "verdict",
+            "qa": "E02-QA1",
+            "verdict": "accepted",
+            "revision": "sha3",
+            "report": "qa/r3.json",
+        },
+    )
+    assert run(plan, "status")[1]["next"] == "execute"
+
+
+def test_non_settling_passing_qa_attempt_resets_rejection_streak(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-QA1", "by": "qa-1"})
+    log(
+        plan,
+        {
+            "type": "qa_attempt",
+            "qa": "E02-QA1",
+            "verdict": "rejected",
+            "revision": "sha1",
+            "report": "qa/r1.json",
+        },
+    )
+    # Candidate passes QA while Full fails; non-settling pass resets streak without closing QA
+    log(
+        plan,
+        {
+            "type": "qa_attempt",
+            "qa": "E02-QA1",
+            "verdict": "accepted",
+            "revision": "sha2",
+            "report": "qa/r2.json",
+        },
+    )
+    log(
+        plan,
+        {
+            "type": "qa_attempt",
+            "qa": "E02-QA1",
+            "verdict": "rejected",
+            "revision": "sha3",
+            "report": "qa/r3.json",
+        },
+    )
+    assert run(plan, "status")[1]["next"] == "execute"
+    # Second consecutive rejection after the pass still stops for PM
+    log(
+        plan,
+        {
+            "type": "qa_attempt",
+            "qa": "E02-QA1",
+            "verdict": "rejected",
+            "revision": "sha4",
+            "report": "qa/r4.json",
+        },
+    )
+    assert run(plan, "status")[1]["next"] == "pm"
+
+
+def test_carrying_or_unrelated_drop_preserves_rejection_streak_until_pm_decision(
+    plan: Path,
+) -> None:
+    human_done(plan)
+    mid = {
+        "id": "E02-QA2",
+        "final": False,
+        "verifies": ["E02-T01"],
+        "scenarios": [{"steps": "Check session", "expect": "Saved"}],
+    }
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["qa"].insert(0, mid))
+    log(plan, {"type": "start", "task": "E02-T01", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-T02", "by": "cook-1"})
+    log(plan, {"type": "start", "task": "E02-QA1", "by": "qa-1"})
+    attempt = {
+        "type": "qa_attempt",
+        "qa": "E02-QA1",
+        "verdict": "rejected",
+        "revision": "sha1",
+        "report": "qa/r1.json",
+    }
+    log(plan, attempt)
+    log(plan, {**attempt, "revision": "sha2", "report": "qa/r2.json"})
+    assert run(plan, "status")[1]["next"] == "pm"
+
+    # Dropping an unrelated QA of E02 using a wave-scoped PM decision must NOT clear E02's streak
+    drop_dec = log(
+        plan,
+        {
+            "type": "decision",
+            "by": "pm",
+            "scope": "W02",
+            "text": "Drop intermediate QA",
+            "why": "scope",
+        },
+    )
+    log(
+        plan,
+        {
+            "type": "drop",
+            "task": "E02-QA2",
+            "decision": drop_dec["event"]["id"],
+            "why": "scope",
+        },
+    )
+    assert run(plan, "status")[1]["next"] == "pm"
+
+    # Carrying the stuck QA without an epic-scoped PM decision must NOT bypass the PM stop
+    moved_qa: dict[str, Any] = {}
+
+    def take_qa(wave: dict[str, Any]) -> None:
+        epic = wave["epics"][0]
+        moved_qa.update(next(q for q in epic["qa"] if q["id"] == "E02-QA1"))
+        epic["qa"] = [q for q in epic["qa"] if q["id"] != "E02-QA1"]
+
+    edit_wave(plan, "W02-sign-in.json", take_qa)
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[{"id": "E02", "continued_from": "W02", "qa": [moved_qa]}]
+        ),
+    )
+    log(plan, {"type": "carry", "task": "E02-QA1", "to": "W03"})
+    assert run(plan, "status")[1]["next"] == "pm"
+
+    # Only an epic-scoped PM decision clears the streak
+    log(
+        plan,
+        {
+            "type": "decision",
+            "by": "pm",
+            "scope": "E02",
+            "text": "Retry E02 in W03.",
+            "why": "pm",
+        },
+    )
+    assert run(plan, "status")[1]["next"] != "pm"
+
+
+def test_demo_excludes_unblocks_demo_and_rejects_unknown_id(plan: Path) -> None:
+    human_done(plan)
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: w["demo"].update(excludes=["E02-T02"]),
+    )
+    assert run(plan, "check")[0] == 0
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#10"})
+    _, ready = run(plan, "ready")
+    assert "W02-DEMO" in ready["ready"]
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: w["demo"].update(excludes=["E02-T99"]),
+    )
+    assert "excludes unknown task E02-T99" in errors_of(plan)
