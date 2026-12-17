@@ -609,3 +609,53 @@ def test_an_interrupt_exits_130_and_leaves_no_partial_file(watch: Path) -> None:
         "watch.toml",
         "watch.toml.lock",
     ]
+
+
+def test_active_skips_replaced_empty_and_settled_terminal_slots(watch: Path) -> None:
+    text = (
+        WATCH
+        + '\n[[slots]]\nslot = "qa-1"\nthreadId = "t-qa1"\nlastReceivedPhase = "done"\nreportReceived = true\n'
+        + '\n[[slots]]\nslot = "cook-1.1"\nthreadId = "t-c1"\nlastReceivedPhase = "handed-off"\nreportReceived = true\n'
+        + '\n[[slots]]\nslot = "qa-2"\nthreadId = "t-qa2"\nlastReceivedPhase = "done"\nreportReceived = false\n'
+        + '\n[[slots]]\nslot = "cook-2.1"\nthreadId = ""\nlastReceivedPhase = "queued"\nreportReceived = false\n'
+    )
+    watch.write_text(text, encoding="utf-8")
+
+    result = run("active", str(watch))
+
+    reply = answer(result)
+    assert result.returncode == 0
+    assert reply["parentThreadId"] == "parent-1"
+    assert [s["slot"] for s in reply["watched"]] == [
+        "head-chef",
+        "qa-77",
+        "qa-7",
+        "qa-2",
+    ]
+    assert reply["allTerminal"] is False
+
+
+def test_active_reports_all_terminal_only_when_every_slot_settled(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "watch.toml"
+    path.write_text(
+        'parentThreadId = "p1"\nprojectId = "proj"\n'
+        '[[slots]]\nslot = "head-chef"\nthreadId = "p1"\nlastReceivedPhase = "⛳"\nreportReceived = true\n'
+        '[[slots]]\nslot = "qa-1"\nthreadId = "t1"\nlastReceivedPhase = "done"\nreportReceived = true\n',
+        encoding="utf-8",
+    )
+
+    reply = answer(run("active", str(path)))
+
+    assert reply["watched"] == []
+    assert reply["allTerminal"] is True
+
+
+def test_help_active_matches_active_help() -> None:
+    via_help = run("help", "active")
+    via_flag = run("active", "--help")
+
+    assert (via_help.returncode, via_flag.returncode) == (0, 0)
+    assert via_help.stdout == via_flag.stdout
+    assert "examples:" in via_flag.stdout

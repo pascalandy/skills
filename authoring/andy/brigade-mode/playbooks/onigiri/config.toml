@@ -19,9 +19,9 @@ on-request-dsf = { instance = "pi", model = "deepseek-slow", pi-route = "openrou
 retro = true # Cook: run its closing retros
 
 [watchdog]
-watch-on-claude = { instance = "claudeAgent", model = "haiku", reasoning-level = "medium" } # Head Chef on Claude: same-provider Watchdog
-watch-on-codex = { instance = "codex", model = "luna", reasoning-level = "high" } # Head Chef on Codex: same-provider Watchdog
-watch-on-antigravity = { instance = "antigravity", model = "neon", reasoning-level = "low" } # Head Chef on Antigravity: same-provider Watchdog
+watch-on-claude = { instance = "codex", model = "luna", reasoning-level = "medium" } # Head Chef on Claude: cross-provider Watchdog
+watch-on-codex = { instance = "claudeAgent", model = "haiku", reasoning-level = "medium" } # Head Chef on Codex: cross-provider Watchdog
+watch-on-antigravity = { instance = "codex", model = "luna", reasoning-level = "medium" } # Head Chef on Antigravity: cross-provider Watchdog
 watch-minutes = 15 # Watchdog: schedule interval
 
 [qa]
