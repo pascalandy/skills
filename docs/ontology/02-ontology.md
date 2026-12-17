@@ -91,7 +91,6 @@
 - A **Re-QA task** replaces a rejected **QA task** in dependent work
 - A **Discovery** can become a new **Task** after triage
 - An **Epic hand-off** brings the history of the **Epic** to the closing team
-- A **QA record PR** preserves evidence of a **QA task**
 - A **QA verdict** records the assessment of a **QA task**
 - A **Finding recheck** preserves the original **QA verdict**
 - **Wave readiness** can precede **Activation** of a **Wave**
@@ -100,9 +99,8 @@
 ## Brigade (kitchen:)
 
 - A **Batch** that opens pull requests has one **PR** per **Card**
-- An implementation **Batch** covers one **Epic** unless a blocker or shared file requires a split
+- An implementation **Batch** covers one **Epic** unless a graph-required merge or QA boundary requires a split
 - The **Demo task** has its own **Batch**
-- A record-only **Batch** delivers a QA record in a **PR**
 - A **Blocker** makes one **Card** wait for another
 - A **Barrage** reviews the **Stack** of a **Batch**
 - A **Primary role** coordinates the **Wave** or owns a **Batch** at a time

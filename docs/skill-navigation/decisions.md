@@ -11,13 +11,13 @@ Start with the decision you need. The [skill index](README.md) helps you find th
 | Which label can I apply to that issue? | [Label rules](../../skills/label-for-issues/SKILL.md#classification-rules) |
 | Can the PR watcher stop waiting? | [Watch modes](../../skills/babysit-pr/SKILL.md#everywhere-else-pr-wait) |
 | Can reviewers start? | [Ready for review](../ontology/01-taxonomy.md#records) |
-| May the change merge? | [Delivery modes](../ontology/01-taxonomy.md#delivery), then the applicable [Full Send gate](../../skills/full-send/SKILL.md#merge-gate) or [Nachos gates](../../skills/brigade-mode/playbooks/nachos/nachos.md#merge-gates) |
+| May the change merge? | [Delivery modes](../ontology/01-taxonomy.md#delivery), then the applicable [Full Send gate](../../skills/full-send/SKILL.md#merge-gate) or [Onigiri gates](../../skills/brigade-mode/playbooks/onigiri/onigiri.md#merge-gates) |
 
 ## Which QA phase?
 
 An approval covers a review of a change. A QA verdict covers a running build. When both are required, check [the agreement between code review and QA](../../skills/qa-loop/SKILL.md#contract-with-code-review).
 
-In Nachos, identify the phase before reserving a machine or claiming an issue. [Final Epic QA](../../skills/brigade-mode/playbooks/nachos/sop/head-chef.md#final-epic-qa) distinguishes testing the candidate from publishing the result. [QA items](../../skills/brigade-mode/playbooks/nachos/sop/head-chef.md#qa-items) covers readiness for intermediate tests.
+In Onigiri, identify the phase before reserving a machine or claiming a QA task. [Final Epic QA](../../skills/brigade-mode/playbooks/onigiri/sop/head-chef.md#final-epic-qa) distinguishes testing the candidate from publishing the result. [QA items](../../skills/brigade-mode/playbooks/onigiri/sop/head-chef.md#qa-items) covers readiness for intermediate tests.
 
 ## Who receives the brief?
 

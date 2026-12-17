@@ -210,7 +210,7 @@ def glossary() -> tuple[set[str], set[frozenset[str]]]:
                 label = normalized(name)
                 target = context + label
                 if target not in local:
-                    # Nachos adopts the wave Epic. Grooming has its own meaning.
+                    # Onigiri adopts the wave Epic. Grooming has its own meaning.
                     if target == "kitchen:epic":
                         target = "plan:epic"
                     else:

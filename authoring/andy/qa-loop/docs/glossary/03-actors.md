@@ -26,4 +26,4 @@
   - Limit: never uses the app as its evidence
 - Coordinator
   - Role: in a wave plan, the session that maintains the plan and promotes accepted scenarios at wave review
-  - Note: `rolling-wave-planning` defines this actor. Head Chef performs this work in Nachos
+  - Note: `rolling-wave-planning` defines this actor. Head Chef performs this work in Onigiri

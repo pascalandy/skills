@@ -12,7 +12,6 @@ A mode's routes run through that mode's SKILL.md.
 ## Modes
 
 - `brigade-mode`: Use only when explicitly invoked as `brigade` or `brigade-mode`, followed by `;` and a route name, where `brigade` may be any voice-to-text spelling that sounds like it, such as `brigad` or `brigade mode`.
-  - `nachos`: Run a wave plan under one Head Chef.
   - `onigiri`: Run a wave plan under one Head Chef.
 - `code-review-mode`: Use for a code review of a branch or code area, an architecture review, a test audit, a thermonuclear review, or a sweep for bugs and unfinished code outside any diff, and whenever writing or changing tests.
   - `architecture-review`: Review the module shape across a code area and propose refactors that turn shallow modules into deep ones.
@@ -91,7 +90,7 @@ A mode's routes run through that mode's SKILL.md.
 - `qa-loop`: Use when the user says 'qa loop', asks for QA or a functional review of a running app, or when another skill hands over a change or a wave for QA.
 - `review-brief`: Use only when explicitly invoked as `review-brief`.
 - `right-sized-architecture`: Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size.
-- `rolling-wave-planning`: Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Nachos, Head Chef coordinates the plan. An agent working one task follows its task card instead.
+- `rolling-wave-planning`: Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Onigiri, Head Chef coordinates the plan. An agent working one task follows its task card instead.
 - `rust`: Use when writing, fixing, or reviewing Rust code, setting up a new Cargo crate or workspace, adding lints or a check recipe to an existing Rust project, or when a Clippy lint, a failing test, or a borrow-checker error tempts a shortcut.
 - `schema-designer`: Use to design, review, change, or validate structured data: its data model, its format (JSON, JSON Lines, YAML, TOML, SQLite, Markdown frontmatter), and its schema. Covers files, API messages, CLI output, graphs, and databases.
 - `statechart`: Use only when explicitly invoked as `statechart`.

@@ -7,7 +7,7 @@ tags:
   - topic/ci
   - status/stable
 date_created: 2026-09-26
-date_updated: 2026-12-09
+date_updated: 2026-12-17
 ---
 
 `just check` is the routine verdict, and it runs on your machine. `just signoff` posts a passing result to GitHub as a green `signoff` commit status, and `main` merges a PR only when its head commit carries one. Commit hooks run a fast subset before each commit. GitHub Actions runs `just check --sweep` only when started by hand, to publish a release
@@ -59,8 +59,6 @@ If `gh stack merge` refuses with `Base branch was modified` because `main` moved
 ## Add or change a check
 
 Keep `just check` CI-safe: it needs `uv` and `pnpm`, no secrets or private packages, and uses the network only to download tools, such as the Bun that `pnpm dlx` runs for poteto-mode's TypeScript tests. To add a check, add a row to `CHECKS` in `scripts/check.py`. Script tests follow [[script-conventions]]
-
-The selected `brigade-models` check runs TLC on the TLA+ models of the `nachos` route of `brigade-mode`, in `scripts/tests/model/` of that package: each `<Model>.<scenario>.cfg`, each mutation, reachable state and open counterexample of `<Model>.mutations.toml`, and each anchor, a quoted rule that must stay in the route's prose. A new model in that folder needs no change to the check. It takes Java and TLC from mise, with the pins of the statechart skill, or from `JAVA` and `TLA2TOOLS` when they are set. Without mise, it uses the `java` of the PATH and downloads the pinned `tla2tools.jar` once. The record review test runs the Cook’s Bash check with Git and jq against a local remote. It verifies a standalone QA copy and rejects one that hides a code change behind an intermediate base. With `BRIGADE_MODELS_RECORD=1`, it also rewrites `<Model>.tlc/`: git keeps the summary, and `.gitignore` keeps the TLC traces local
 
 The selected `html-mode` check first installs the Chromium headless shell required by its Playwright pin in the user's browser cache. Playwright reuses an installed build and removes cached builds that no installed Playwright references. An unselected check and `--list` run no install command
 

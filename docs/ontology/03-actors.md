@@ -27,7 +27,7 @@
   - Role: the agent session that executes each assigned **Task** from its task card. A designated successor can take over verification and delivery
 - Coordinator
   - Role: the single session that maintains the plan for each **Wave** and coordinates execution when requested
-  - Note: Head Chef in Nachos. Outside a brigade, the session running `rolling-wave-planning` works on behalf of the PM. See the [role decision](decisions.md#plan-ownership-and-epic-closure)
+  - Note: Head Chef in Onigiri. Outside a brigade, the session running `rolling-wave-planning` works on behalf of the PM. See the [role decision](decisions.md#plan-ownership-and-epic-closure)
 
 ## Brigade (kitchen:)
 
@@ -42,7 +42,7 @@
 - Cook
   - Role: **Primary role** that owns a **Batch**, its worktree and its stack until delivery or transfer
 - Epic Check Cook
-  - Role: the Cook who takes over the closing **Stack** and closes the Epic issue when every closure condition holds
+  - Role: the Cook who takes over the closing **Stack** to verify and merge the Epic, while Head Chef logs journal-based completion once landed revisions match the tested integration
   - Note: a specialization of Cook, with one owner at a time
 - QA
   - Role: **Supporting role** that independently tests acceptance, supplies evidence and publishes its verdict

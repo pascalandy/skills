@@ -22,7 +22,7 @@
 - A **Finding** belongs to one **Scenario**, cites its **Evidence** and has one **Severity**
 - A **Round** ends with one **Verdict**
 - A **Loop outcome** accounts for the **Verdict** of each completed **Round**
-- **Issue publication** records the **Verdict** of a **Round** without repeating its scenarios
+- **Verdict publication** records the **Verdict** of a **Round** without repeating its scenarios
 - A **Verdict** is derived from each **Scenario result** and from the **Severity** of each open **Finding**
 
 ### Scenarios

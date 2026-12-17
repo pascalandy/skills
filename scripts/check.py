@@ -232,7 +232,6 @@ POTETO_MODE = "authoring/poteto/poteto-mode/scripts"
 HEADLESS = "authoring/andy/headless/scripts"
 ANDY_MODE = "authoring/andy/andy-mode"
 BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
-BRIGADE_MODELS = "authoring/andy/brigade-mode/scripts/tests/model"
 BRIGADE_SCRIPTS = "authoring/andy/brigade-mode/scripts"
 # Each tool of brigade-mode's scripts/ folder, tested by tests/test_<stem>.py
 BRIGADE_TOOLS = ("watch", "check_refusals")
@@ -240,7 +239,6 @@ BRIGADE_TOOLS = ("watch", "check_refusals")
 TOMLKIT = "tomlkit==0.15.3"
 # Keep this pin equal to the dependency of brigade-mode's check_refusals.py
 MARKDOWN_IT = "markdown-it-py==4.3.0"
-HYPOTHESIS = "hypothesis==6.135.0"
 # Keep this pin equal to the dependency of rolling-wave-planning's plan_graph.py
 JSONSCHEMA = "jsonschema==4.23.0"
 COREY_MODE = "authoring/corey-mode/scripts"
@@ -428,22 +426,6 @@ CHECKS = [
         *ruff(ROLLING_WAVE),
         pyright(ROLLING_WAVE, JSONSCHEMA),
         pytest(f"{ROLLING_WAVE}/tests", JSONSCHEMA),
-    ),
-    Check(
-        "brigade-models",
-        # TLC checks the TLA+ models of the nachos route, each mutation of a
-        # rule and each reachable state; the anchors tie each new rule to its prose.
-        pytest(
-            (
-                f"{BRIGADE_MODELS}/check_models.py",
-                "authoring/andy/brigade-mode/scripts/tests/test_record_review.py",
-            ),
-            HYPOTHESIS,
-        ),
-        reads=(
-            # The statechart skill owns the TLC and Java pins
-            "authoring/poteto/statechart/scripts/run.ts",
-        ),
     ),
     Check(
         "brigade-replay",

@@ -1,7 +1,7 @@
 ---
 name: "rolling-wave-planning"
 id: "593436"
-description: "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Nachos, Head Chef coordinates the plan. An agent working one task follows its task card instead."
+description: "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Onigiri, Head Chef coordinates the plan. An agent working one task follows its task card instead."
 kind: "dev"
 version: "6.0.0"
 ---
@@ -16,11 +16,11 @@ The plan says **what** to build and how QA tests it. The executing agents decide
 | Actor | Who | Does |
 |---|---|---|
 | PM | Pascal | Writes the business case, answers PM questions, does human tasks, watches each demo, does the UAT, waives QA |
-| Coordinator | The session that loads this skill. In Nachos, Head Chef | Alone writes `plan/` and appends to the journal |
+| Coordinator | The session that loads this skill. In Onigiri, Head Chef | Alone writes `plan/` and appends to the journal |
 | Implementer | An agent session | Works one task from its card and the agent file (`AGENTS.md` or `CLAUDE.md`) |
 | QA | A fresh session on the QA machine | Tests an epic against its scenarios and gives the verdict |
 
-- Never infer PM approval from silence. In Nachos, apply its PM item rule within the scope Pascal authorized
+- Never infer PM approval from silence. In Onigiri, apply its PM item rule within the scope Pascal authorized
 - The PM gives the implementation instructions when execution starts: branches, PRs, reviews and merges. Keep them out of `plan/`
 
 ## Levels
@@ -61,7 +61,6 @@ The schemas in [references/](references/) define each JSON file: [project](refer
 - A wave file stays `draft`, `ready` or `dropped`. The journal makes it `active` and then `implemented`
 - The views use English headings around the plan text
 - **A plan from 5.x** (`01-project.md` and Markdown wave files): when the PM next plans a wave, write `project.json` and convert the open waves to JSON. Keep only the active wave and the next one `ready`; return the others to `draft`. Number new epics after the archive's highest epic: `next_ids.epic` does not see the archive. Log in this order: `activate` for the wave that runs now, then the conversion decision with an explicit ID after the archive's highest, such as `"id": "D301"` (later IDs continue from it), then `done` for each finished human task, then `done` for each task already merged and a `verdict` for each QA task that already passed, together in dependency order: a task that waits for a QA task comes after its verdict. While a human task of that wave is open, the gate refuses those `done` events: finish it first, or carry it to the next wave when the merged work did not need it. Remove each `uses` of a contract that only an archived wave defines. Move the implemented wave files and `decisions.md` to `plan/archive/` unchanged
-- **Nachos** (brigade-mode) cannot run any plan until it adopts this CLI: it calls `plan_graph.py` with a wave file and with options that 6.0.0 removed, such as `--ready` and `--release`, and it reads GitHub issues. Run a plan outside Nachos until then
 
 ## The script
 

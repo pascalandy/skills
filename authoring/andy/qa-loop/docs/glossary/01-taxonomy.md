@@ -34,7 +34,7 @@
 
 - Coordination host
   - Def: the machine from which the coordinator launches the QA agent and receives the report
-  - Note: In the nachos route, the Head Chef coordinates the round
+  - Note: In Onigiri, the Head Chef coordinates the round
 - Evidence
   - Def: the files a QA agent captures in the run folder to show what it saw: captures, videos and terminal transcripts
   - Is not: proof, which the author observed in its own session
@@ -42,17 +42,17 @@
 - Evidence transfer
   - Def: delivery of copies of a round’s evidence to the receiver
   - Is not: acceptance of the tested build
-  - Note: In the nachos route, `🧪 QA evidence received` confirms readback on the receiving machine
+  - Note: In Onigiri, `🧪 QA evidence received` confirms readback on the receiving machine
 - Finding
   - Def: one failure the QA agent saw, with the steps that reproduce it, the expected and observed results, its evidence and a severity
   - Is not: a code review finding, which cites `file:line` instead of a scenario and an evidence path
 - GUI session
   - Def: the desktop session in which the QA agent can operate and capture a visible surface
   - Is not: an SSH connection to the QA machine
-- Issue publication
-  - Def: recording the QA report, verdict and state on the assigned issue
+- Verdict publication
+  - Def: recording the QA report, verdict and state in the plan journal or assigned tracker
   - Is not: evidence transfer, which only delivers copies
-  - Note: For final Epic QA, the plan requires a matching integration before publication, and a brigade also requires a claim on the ready issue
+  - Note: For final Epic QA, the plan requires a matching integration before publication; in Onigiri, Head Chef claims the QA task with a journal `start` event before launch and logs the settling verdict on `Cards merged`
 - Loop outcome
   - Def: the author’s report of how the QA loop ended on a revision, accounting for disputes, blockers and the round budget
   - Is not: a verdict issued by a QA agent for one round
