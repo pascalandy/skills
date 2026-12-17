@@ -79,7 +79,7 @@ ag-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases
 cc-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases=["Claude reviewer"]}
 codex-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases=["Codex reviewer"]}
 dsf-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliases=["DeepSeek reviewer"]}
-council = {domains=["sdlc","agents"], facets=["review","coordination"], uses=["Delegate"], aliases=["review panel","multi-model feedback"]}
+council = {domains=["sdlc","agents"], facets=["review","coordination"], uses=["Delegate"], aliases=["review panel","multi-model feedback","concile"]}
 interrogate = {domains=["sdlc","agents"], facets=["review","architecture"], aliases=["adversarial review","design challenge"]}
 no-comments = {domains=["sdlc"], facets=["review"], aliases=["source comments","comment audit"]}
 qa-loop = {domains=["sdlc"], facets=["qa","verification"], defines=["Check","Code review","Demo","Proof","qa:QA","UAT","QA agent","qa:Finding","qa:Verdict","Scenario","QA map","Regression graph","Verdict publication","QA machine","GUI session","Evidence","Promotion","Surface","Run folder","Round"], aliases=["functional review","acceptance testing","QA finale","QA intermédiaire","assurance qualité","test fonctionnel","author proof"], uses=["Finding ledger","Review waiver","Final Epic QA","Intermediate QA"]}
