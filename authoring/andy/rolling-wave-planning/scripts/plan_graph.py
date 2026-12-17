@@ -2826,7 +2826,13 @@ def command_log(args: argparse.Namespace) -> Mapping[str, Any]:
                 "do not log the event again",
                 report={"changes": changes[:1] + error.done, "event": event},
             ) from None
-    return {"event": event, "changes": changes}
+    result: dict[str, Any] = {"event": event, "changes": changes}
+    if event["type"] == "close":
+        result["note"] = (
+            "Review project.json limits against wave learnings and QA rejections, "
+            "and either adjust limits or note why current limits hold."
+        )
+    return result
 
 
 class ViewError(ScriptError):
