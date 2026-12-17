@@ -99,7 +99,7 @@ For `Release: yes`, add repository's required release content, e.g. `CHANGELOG.m
 
 ## Closing hand-off
 
-- For a closing stack, finish the required docs, release content and Loop 1 first. Stop writers, release every watch with `unwatch_pull_request`, send `Epic Check ready` with all heads, current PRs, ledger, evidence, remaining budgets and counters to Head Chef. Settle without cleanup, merge or a delivery report. Do no more work in that slot
+- For a closing stack, finish the required docs, release content and Loop 1 first. Stop writers, release every watch with `unwatch_pull_request`, rename your own thread to `🧑‍🍳 Cook <b>.1 <id4> ⏹️ <batch> → Epic Check`, send `Epic Check ready` with all heads, current PRs, ledger, evidence, remaining budgets and counters to Head Chef, then settle without cleanup, merge or a delivery report. Do no more work in that slot
 - As successor, follow [Epic Check hand-off](head-chef.md#epic-check-hand-off) and acknowledge ownership. Keep the inherited worktree and identifiers. You now own all fixes, reviews, Full, merge and Closing
 - For a `standalone` stack (demo or non-epic PR), keep the original Cook. The current owner runs [Loop 2](#loops) before Proof unless fast track permits a skip
 - For an `intermediate` stack of an open epic, keep the original Cook. When the repository's `AGENTS.md` exempts open-epic subtasks, skip Loop 2, `Full` and `signoff` after fast checks and required Loop 1; Epic Check owns the single cumulative Loop 2, final QA and `Full` at epic closure

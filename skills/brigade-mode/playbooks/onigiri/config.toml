@@ -1,6 +1,6 @@
 service-tier = "standard" # Launching role: default for thread and delegate selections
 runtime-mode = "inherit" # All threads: retain inherited modes throughout the run
-retro-max-issues = 2 # Head Chef and Cook: issue limit per thread per retro
+retro-max-issues = 2 # Head Chef: issue limit per centralized retro pass
 pr-assignee = "pascalandy" # Cook and Head Chef: assign every PR
 
 [head-chef]
@@ -9,14 +9,14 @@ retro = true # Head Chef: run its closing retros
 
 [plan-review]
 review-1 = { instance = "codex", model = "astra", reasoning-level = "high" } # Head Chef: first reviewer of a plan PR
-review-2 = { instance = "antigravity", model = "neon", reasoning-level = "high" } # Head Chef: second reviewer, once review 1 has ended
+review-2 = { instance = "antigravity", model = "neon", reasoning-level = "high" } # Head Chef: second reviewer of a plan PR (round 1 in parallel with review-1)
 
 [cook]
 agent = { instance = "codex", model = "astra", reasoning-level = "medium" } # Head Chef: Cook selection
 on-request-claude = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: Cook when Pascal asks for Claude or Opus
 on-request-neon = { instance = "antigravity", model = "neon", reasoning-level = "high" } # Head Chef: Cook when Pascal asks for Neon or Antigravity
 on-request-dsf = { instance = "pi", model = "deepseek-slow", pi-route = "openrouter-hub", reasoning-level = "max" } # Head Chef: Cook when Pascal asks for DSF or DeepSeek Flash
-retro = true # Cook: run its closing retros
+retro = false # Cook: disabled while retros are centralized in Head Chef Close (record objective frictions instead)
 
 [watchdog]
 watch-on-claude = { instance = "codex", model = "luna", reasoning-level = "medium" } # Head Chef on Claude: cross-provider Watchdog

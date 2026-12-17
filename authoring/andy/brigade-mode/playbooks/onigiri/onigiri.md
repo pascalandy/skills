@@ -36,7 +36,7 @@ During a wave, every plan change (triage, carry, review and journal batches) hap
 
 After merge, Head Chef logs task `done` with merged `pr` in dependency order; `stop` (`replan` or `impediment`), `resume`, `discovery`, `release` with `why` identifying split or abandon, QA `verdict` (`revision`, `report`), each `finding`, and `finding_closed` after QA recheck. Demo uses `start` then `done` with `result`. At wave review (every batch final or stopped), log `carry`, PM-authorized `drop`, the PM decision and `close` with each exit criterion and evidence. Log an in-scope PM question as soon as it arises. Launch new work only while `ready.agent_ready` is true for the active wave. Use `ready.agent_ready` for launch eligibility and the active wave's entry in `status.waves[]` for `epics_done` and `epics`. Dependents of a QA task wait until its verified tasks are `done`; run `ready` after logging `done`. See [Planning](sop/planning.md).
 
-Journal-only commits need no plan review. Triage text gets one review round. A new or restructured wave or `project.json` keeps the two plan review rounds.
+Journal-only commits need no plan review. Ordinary triage edits and wave-review edits to a `draft` wave get one review (`review-1`). Promoting a wave to `ready`, substantively restructuring an already-`ready` wave, or restructuring `project.json` keeps both plan reviews (with round 1 in parallel).
 
 ## Roles
 
@@ -70,7 +70,7 @@ Every thread computes its status from its own facts and last phases received fro
 | 🍳 cooking | Cook implements, runs its loops, writes docs, proves, babysits or fixes its stack | none |
 | ❓ waiting on Pascal | Head Chef waits on Pascal for an item in Asking Pascal | none |
 | 🔀 merging | Cook merges its stack and releases | none |
-| 🧹 closing | Cook runs retros and cleanup | none |
+| 🧹 closing | Cook records objective frictions and runs cleanup | none |
 | 🍽️ served | Cook sent `🍽️ Batch ready`, waits for Head Chef's decision | none |
 | ⏸️ paused | Cook waits on the Head Chef | none |
 | ⛳ delivered | All in-scope slots and own deliverables are done | Head Chef, Cook |
@@ -79,7 +79,7 @@ Every thread computes its status from its own facts and last phases received fro
 Cook, in priority order:
 
 1. ⏸️ while waiting on Head Chef for an answer other than a decision on `🍽️ Batch ready`
-2. Once batch stops, or its stack merged and its release is done: 🧹 until retros and cleanup are done; then ⛳ for a merged and released batch, else ⏹️
+2. Once batch stops, or its stack merged and its release is done: 🧹 until friction notes and cleanup are done; then ⛳ for a merged and released batch, else ⏹️
 3. 🔀 after the merge rule in Decisions authorizes frozen heads or Head Chef sends `🔀 Merge` for their freeze, through release; a Stop read before the first merge command ends it with no merge
 4. 🍽️ after `🍽️ Batch ready`, while waiting for Head Chef's decision
 5. 🍳 otherwise
@@ -270,9 +270,9 @@ A Cook without a PR reports that choice and goes directly to Closing after its w
 
 ### Retros
 
-If enabled, review your Detail once. For a skill defect use 🧰 andy-mode ; retro-skill-usage. For a broader process issue use 🧰 andy-mode ; retro-global. Note `no findings` when neither applies. On a return, consider only new evidence. Head Chef covers cross-role gaps and reuses existing evidence links.
+During the run, any local role that hits an objective friction (a skill script error, more than one `Full` run on the same stack, a redundant review round, a lock wait over 2 minutes, or a missing/dead skill reference) writes one factual line (`<slot> | <category> | <evidence>`) to its own file `<run-root>/frictions/<slot>.md`. Remote QA and read-only delegates include any objective friction line directly in their report to Head Chef instead of writing to a remote run root.
 
-File each finding once, up to `retro-max-issues` per thread per retro. Quote the evidence, including command and exit code when applicable. Describe screenshots. Never cite a temporary path.
+At Close, if `[head-chef].retro` is enabled, Head Chef runs one centralized retro pass over `<run-root>/frictions/*.md`, remote QA reports and cross-role Details instead of per-Cook end-of-thread retros. For a skill defect use 🧰 andy-mode ; retro-skill-usage. For a broader process issue use 🧰 andy-mode ; retro-global. Note `no findings` only when `<run-root>/frictions/*.md`, remote QA reports and Details show neither. On a return, consider only new evidence. File each finding once, up to `retro-max-issues` per retro. Quote the evidence, including command and exit code when applicable. Describe screenshots. Never cite a temporary path.
 
 ## Work folders
 
@@ -293,7 +293,7 @@ Head Chef chooses one absolute `<run-root>` per machine at `${TMPDIR:-$HOME/.cac
 
 **Ownership and removal**
 
-- Follow 🧰 oem for deletion. Cooks, reviewers and tool-call delegates remove their own folders before the final report, after enabled retros. Cook keeps briefs through `🍽️ Batch ready` and Fix. After children stop, remove their remaining folders except those reported kept. Head Chef follows [Close](sop/head-chef.md#close) for run roots and durable evidence. Missing means removed. On failure keep that folder and its parents and relay the exact path to Head Chef
+- Follow 🧰 oem for deletion. Cooks, reviewers and tool-call delegates remove their own folders before the final report. Cook keeps briefs through `🍽️ Batch ready` and Fix. After children stop, remove their remaining folders except those reported kept. Head Chef follows [Close](sop/head-chef.md#close) for run roots and durable evidence. Missing means removed. On failure keep that folder and its parents and relay the exact path to Head Chef
 - For worktrees use `git -C <clone> worktree remove <literal path>`, never `--force`. A delegate removes extra worktrees it created, but reports its T3 checkout path and branch before detaching. Its lead notes both and removes that checkout only after the delegate stops
 - Delete only the verified run-created local `t3/` branch after checkout removal: `git -C <clone> update-ref -d refs/heads/<branch> <literal nonzero isolation commit from the delegation brief>`. Keep and report the branch if attribution or SHA is missing or the guard fails. Never escalate
 

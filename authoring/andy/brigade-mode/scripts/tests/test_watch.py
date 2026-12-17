@@ -659,3 +659,148 @@ def test_help_active_matches_active_help() -> None:
     assert (via_help.returncode, via_flag.returncode) == (0, 0)
     assert via_help.stdout == via_flag.stdout
     assert "examples:" in via_flag.stdout
+
+
+def test_replace_marks_old_record_and_appends_successor_atomically(watch: Path) -> None:
+    result = run(
+        "replace",
+        str(watch),
+        "qa-77",
+        "--new-thread",
+        "thread-77b",
+        "lastReceivedPhase=🍳",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert answer(result)["changes"] == [
+        ["replace", "qa-77", '"thread-77b"'],
+        ["add", "qa-77.threadId", '"thread-77b"'],
+    ]
+    old, current = records(watch, "qa-77")
+    assert (old["threadId"], old["replacedBy"], old["handoffComplete"]) == (
+        "thread-77",
+        "thread-77b",
+        True,
+    )
+    assert (
+        current["threadId"],
+        current["projectId"],
+        current["lastReceivedPhase"],
+    ) == (
+        "thread-77b",
+        "project-1",
+        "🍳",
+    )
+    assert "replacedBy" not in current
+    # Follow-up set and active operate on the new successor only
+    assert run("set", str(watch), "qa-77", "hold=true").returncode == 0
+    assert records(watch, "qa-77")[1]["hold"] is True
+    active = answer(run("active", str(watch)))
+    qa77 = [s for s in active["watched"] if s["slot"] == "qa-77"]
+    assert len(qa77) == 1 and qa77[0]["threadId"] == "thread-77b"
+
+
+def test_replace_dry_run_writes_nothing_and_same_thread_is_refused(watch: Path) -> None:
+    dry = run("replace", "--dry-run", str(watch), "qa-77", "--new-thread", "thread-new")
+    assert dry.returncode == 0
+    assert answer(dry)["pending_checks"]
+    assert watch.read_text(encoding="utf-8") == WATCH
+
+    same_id = run("replace", str(watch), "qa-77", "--new-thread", "thread-77")
+    assert same_id.returncode == 1
+    assert "already has threadId" in answer(same_id)["errors"][0]
+
+
+def test_help_replace_matches_replace_help() -> None:
+    via_help = run("help", "replace")
+    via_flag = run("replace", "--help")
+
+    assert (via_help.returncode, via_flag.returncode) == (0, 0)
+    assert via_help.stdout == via_flag.stdout
+    assert "examples:" in via_flag.stdout
+
+
+def test_replace_handles_pending_and_preserves_slot_metadata(tmp_path: Path) -> None:
+    path = tmp_path / "watch.toml"
+    path.write_text(
+        'parentThreadId = "p1"\nprojectId = "proj"\n\n'
+        "[[slots]]\n"
+        'slot = "cook-1.1"\n'
+        'threadId = "t-old"\n'
+        'projectId = "proj-1"\n'
+        'batch = "E91"\n'
+        'repository = "mixtape"\n'
+        'worktree = "/tmp/wt-1"\n'
+        'branch = "feat/e91"\n'
+        'cards = ["E91-T01", "E91-T02"]\n'
+        "freeze = 2\n"
+        'workFolder = "/tmp/run/cook-1.1"\n'
+        'evidenceFolder = "/tmp/qa/e91"\n'
+        'lastReceivedPhase = "🍽️"\n'
+        "hold = true\n"
+        "reportReceived = true\n"
+        'outcome = "handed-off"\n',
+        encoding="utf-8",
+    )
+
+    step1 = run("set", str(path), "cook-1.1", "replacedBy=pending")
+    assert step1.returncode == 0, step1.stderr
+    step2 = run("replace", str(path), "cook-1.1", "--new-thread", "t-new")
+    assert step2.returncode == 0, step2.stderr
+
+    old, current = records(path, "cook-1.1")
+    assert (old["threadId"], old["replacedBy"], old["handoffComplete"]) == (
+        "t-old",
+        "t-new",
+        True,
+    )
+    assert current["threadId"] == "t-new"
+    assert current["batch"] == "E91"
+    assert current["repository"] == "mixtape"
+    assert current["worktree"] == "/tmp/wt-1"
+    assert current["branch"] == "feat/e91"
+    assert current["cards"] == ["E91-T01", "E91-T02"]
+    assert current["freeze"] == 2
+    assert current["workFolder"] == "/tmp/run/cook-1.1"
+    assert current["evidenceFolder"] == "/tmp/qa/e91"
+    assert current["lastReceivedPhase"] == "🍳"
+    assert current["hold"] is False
+    assert current["reportReceived"] is False
+    assert "outcome" not in current
+    assert "replacedBy" not in current
+
+
+def test_replace_refuses_pending_target_and_ambiguous_records(tmp_path: Path) -> None:
+    path = tmp_path / "watch.toml"
+    base = (
+        'parentThreadId = "p1"\n\n'
+        "[[slots]]\n"
+        'slot = "cook-1.1"\n'
+        'threadId = "t-1"\n'
+        'replacedBy = "pending"\n\n'
+        "[[slots]]\n"
+        'slot = "cook-1.1"\n'
+        'threadId = "t-2"\n'
+    )
+    path.write_text(base, encoding="utf-8")
+
+    pending_target = run("replace", str(path), "cook-1.1", "--new-thread", "pending")
+    assert pending_target.returncode == 2
+    assert path.read_text(encoding="utf-8") == base
+
+    ambiguous = run("replace", str(path), "cook-1.1", "--new-thread", "t-3")
+    assert ambiguous.returncode == 1
+    assert (
+        "both an active record and a replacedBy='pending'"
+        in answer(ambiguous)["errors"][0]
+    )
+    assert path.read_text(encoding="utf-8") == base
+
+    two_pending = base.replace(
+        'threadId = "t-2"\n', 'threadId = "t-2"\nreplacedBy = "pending"\n'
+    )
+    path.write_text(two_pending, encoding="utf-8")
+    dup_pending = run("replace", str(path), "cook-1.1", "--new-thread", "t-3")
+    assert dup_pending.returncode == 1
+    assert "2 records with replacedBy='pending'" in answer(dup_pending)["errors"][0]
+    assert path.read_text(encoding="utf-8") == two_pending
