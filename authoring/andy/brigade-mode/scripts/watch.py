@@ -387,7 +387,8 @@ from tomlkit.items import Item
 
 PROG = "watch.py"
 KEY = re.compile(r"[A-Za-z0-9_-]+")
-COMMANDS = ("set",)
+COMMANDS = ("set", "active")
+TERMINAL_PHASES = frozenset({"⛳", "⏹️", "done", "delivered", "stopped", "handed-off"})
 POLL = 0.05
 
 EXIT_CODES = exit_codes(
@@ -413,6 +414,15 @@ examples:
   uv run scripts/watch.py set watch.toml head-chef 'planRevision="abc123"'
   uv run scripts/watch.py set --dry-run watch.toml cook-2.1 'progressSince="2026-12-07T10:00:00Z"'
   uv run scripts/watch.py set --timeout 30s watch.toml head-chef reportReceived=true"""
+
+ACTIVE_EPILOG = """\
+List every current [[slots]] record (no replacedBy) that still needs a
+Watchdog check: a non-empty threadId and not already settled (reportReceived =
+true with a terminal phase: ⛳, ⏹️, done, delivered, stopped or handed-off).
+
+examples:
+  uv run scripts/watch.py active watch.toml
+  uv run scripts/watch.py active -- -watch.toml"""
 
 log = logging.getLogger("watch")
 
@@ -504,8 +514,7 @@ def read(path: Path) -> str:
     return text
 
 
-def current_record(path: Path, data: dict[str, Any], slot: str) -> int:
-    """The index in `slots` of the one current record of `slot`."""
+def parse_slots(path: Path, data: dict[str, Any]) -> list[dict[str, Any]]:
     records = data.get("slots", [])
     if not isinstance(records, list) or not all(
         isinstance(record, dict) for record in records
@@ -513,14 +522,18 @@ def current_record(path: Path, data: dict[str, Any], slot: str) -> int:
         raise ScriptError(
             f"{path}: slots is not an array of tables; write each record as [[slots]]"
         )
-    names: list[str] = []
     for number, record in enumerate(records, start=1):
-        name = record.get("slot")
-        if not isinstance(name, str):
+        if not isinstance(record.get("slot"), str):
             raise ScriptError(
                 f'{path}: [[slots]] record {number} has no string slot; give it slot = "<name>"'
             )
-        names.append(name)
+    return records
+
+
+def current_record(path: Path, data: dict[str, Any], slot: str) -> int:
+    """The index in `slots` of the one current record of `slot`."""
+    records = parse_slots(path, data)
+    names = [str(record["slot"]) for record in records]
     matches = [
         index
         for index, record in enumerate(records)
@@ -689,10 +702,57 @@ def set_fields(args: argparse.Namespace) -> dict[str, Any]:
     return {"changes": changes}
 
 
+def active_slots(args: argparse.Namespace) -> dict[str, Any]:
+    path = Path(args.file).resolve()
+    text = read(path)
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        raise ScriptError(
+            f"{path} is not valid TOML: {error}; rebuild it from the thread history"
+        ) from None
+    records = parse_slots(path, data)
+    current = [record for record in records if "replacedBy" not in record]
+    default_project = data.get("projectId", "")
+    watched: list[dict[str, Any]] = []
+    settled_count = 0
+    for record in current:
+        phase = record.get("lastReceivedPhase", "")
+        reported = record.get("reportReceived") is True
+        is_terminal = reported and isinstance(phase, str) and phase in TERMINAL_PHASES
+        if is_terminal:
+            settled_count += 1
+            continue
+        thread_id = record.get("threadId", "")
+        if not isinstance(thread_id, str) or not thread_id:
+            continue
+        watched.append(
+            {
+                "slot": record["slot"],
+                "threadId": thread_id,
+                "projectId": record.get("projectId", default_project),
+                "lastReceivedPhase": phase if isinstance(phase, str) else "",
+                "hold": bool(record.get("hold", False)),
+                "reportReceived": reported,
+            }
+        )
+    return {
+        "parentThreadId": data.get("parentThreadId", ""),
+        "watched": watched,
+        "allTerminal": bool(current) and settled_count == len(current),
+    }
+
+
+def dispatch(args: argparse.Namespace) -> dict[str, Any]:
+    if args.command == "active":
+        return active_slots(args)
+    return set_fields(args)
+
+
 def build() -> Parser:
     parser = Parser(
         prog=PROG,
-        description="Set fields of one slot in a Head Chef's watch.toml, under a lock.",
+        description="Read or update slots in a Head Chef's watch.toml, under a lock.",
         epilog=EPILOG,
         exit_codes=EXIT_CODES,
     )
@@ -725,6 +785,14 @@ def build() -> Parser:
         default=10.0,
         help="how long to wait for the lock, such as 30s or 2m (default: 10s)",
     )
+    active = commands.add_parser(
+        "active",
+        help="list current slots that still need a Watchdog check",
+        description="List every current slot in watch.toml that still needs a Watchdog check.",
+        epilog=ACTIVE_EPILOG,
+        exit_codes=EXIT_CODES,
+    )
+    active.add_argument("file", help="the watch.toml file to inspect")
     return parser
 
 
@@ -753,7 +821,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "help": f"{PROG} --help",
             },
         )
-    return run_script(parser, set_fields, argv, debug="WATCH_DEBUG")
+    return run_script(parser, dispatch, argv, debug="WATCH_DEBUG")
 
 
 if __name__ == "__main__":
