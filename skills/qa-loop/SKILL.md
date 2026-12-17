@@ -19,10 +19,10 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 
 ## QA agent
 
-- Model: use the ID and effort from `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve neon --loop`. Without fleet, use the newest Neon at `high`. A model or effort the user names wins
+- Model: use the ID from `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve sonnet` at effort `medium`. Without fleet, use the newest Sonnet at `medium`. A model, driver or effort the user or calling playbook names wins
 - Machine: the one the user names, else the QA map's environment, else the `qa` role of the fleet skill. With none of these, the current machine, and only for scenarios with no visible part
-- T3: find the QA machine with `t3_environment_links` and a project on it with `t3_project_list`. Call `orchestrator_capabilities` with that `environmentId` and `search` set to the model name. Start each round with `delegate_task` (`role: "test"`, `mode: "async"`, a new `clientRequestId`), passing `target.environmentId`, `target.projectId`, the enabled provider whose driver is `antigravity`, and the effort in `thought_level`. Read the child thread and record the model it executed
-- Outside T3: on the QA machine, use the Antigravity CLI route of the `ag-loop` skill for a fresh session, passing the chosen model and effort explicitly. A scenario with a visible part needs a session that can capture the screen, which a plain SSH session cannot
+- T3: find the QA machine with `t3_environment_links` and a project on it with `t3_project_list`. Call `orchestrator_capabilities` with that `environmentId` and `search` set to the model name. Start each round with `delegate_task` (`role: "test"`, `mode: "async"`, a new `clientRequestId`), passing `target.environmentId`, `target.projectId`, the enabled provider whose driver matches the chosen model (`claudeAgent` by default for Sonnet), and the effort in that driver's option (`effort` for `claudeAgent`, `thought_level` for `antigravity`, `reasoningEffort` for `codex`). Read the child thread and record the model it executed
+- Outside T3: on the QA machine, use the matching CLI route for a fresh session (`cc-loop` for Claude models, `ag-loop` for Antigravity, `codex-loop` for Codex), passing the chosen model and effort explicitly. A scenario with a visible part needs a session that can capture the screen, which a plain SSH session cannot
 - No route to the model or to the machine: report the obstacle. Do not substitute a model, and do not run the scenarios yourself
 
 ## Budget
