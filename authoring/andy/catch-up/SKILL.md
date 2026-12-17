@@ -19,7 +19,7 @@ Réponds dans le fil, puis arrête-toi. Ne lance, ne reprends et n’interromps 
 
 ## Terminé
 
-Choisis **Terminé** seulement si rien ne reste en suspens et que tu as vérifié le résultat ou confirmé que le besoin a disparu. En une ou deux phrases, rappelle l’objectif, donne le résultat ou la raison de l’abandon et confirme que je peux fermer la conversation.
+Choisis **Terminé** seulement si rien ne reste en suspens et que tu as confirmé que l’objectif est atteint ou que le besoin a disparu. Rappelle l’objectif et le résultat ou la raison de l’abandon en une phrase. Confirme que je peux fermer la conversation.
 
 ## À suivre
 
@@ -27,8 +27,8 @@ Choisis **À suivre** s’il reste du travail, une décision ou une vérificatio
 
 - Rappelle l’objectif
 - Indique ce qui est fait et ce qui reste. Situe le travail dans la feuille de route si elle existe
-- Recommande la prochaine action et dis qui doit agir. Précise si je dois intervenir. Si une décision m’appartient, motive ta recommandation
+- Recommande la prochaine action et nomme le responsable. Si personne n’en a la charge, dis-le et propose qui devrait la prendre. Précise si je dois intervenir. Si une décision m’appartient, motive ta recommandation
 
-Par exemple, si la publication demandée reste à confirmer après la fusion, choisis **À suivre**.
+Par exemple, après une fusion sans preuve de publication ni agent actif, écris « À suivre. La correction est fusionnée. Personne ne vérifie sa publication. Je te recommande de me confier cette vérification avant de fermer le fil. »
 
 Si la suite exige une autre conversation, termine par un prompt prêt à copier-coller dans un bloc de code. Inclus l’objectif, les décisions, le point de reprise et la prochaine action. Donne les liens utiles sans recopier les documents. Omets les secrets et les renseignements personnels.
