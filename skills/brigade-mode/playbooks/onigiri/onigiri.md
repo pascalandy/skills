@@ -19,7 +19,7 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 - **Chain**: reviewer or tool-call delegate reports to its lead, Cook and QA to Head Chef, Head Chef to Pascal
 - **Review tier**: `high` or `low` for one PR, from the rule the repository's `AGENTS.md` gives, applied to the files the PR changes. Without such a rule, every PR is high
 - **Loop 1**: 🧰 review-loop on one high PR, using the manic-1 (adversarial) and manic-2 (blast radius) barrages
-- **Loop 2**: the epic council. A seat is one reviewer that `[loop-2]` names. Both seats review independently within one 🧰 review-loop budget on what will merge together, whole stack or single PR, using the manic-3 (Outcome and docs) and manic-5 (simplicity and tests) barrages. Each reviewer gives a score out of 10
+- **Loop 2**: the epic council. A seat is one reviewer that `[loop-2]` names for the Cook's provider. Both seats review independently within one 🧰 review-loop budget on what will merge together, whole stack or single PR, using the manic-3 (Outcome and docs) and manic-5 (simplicity and tests) barrages. Exception: when every PR in the stack is `low` and touches only QA evidence or demo files under the repository's `AGENTS.md` path rules, Loop 2 runs seat 1 alone. Each reviewer gives a score out of 10
 - **Epic Check Cook**: the fresh `🍳 Cook · Epic Check 01` that takes over the closing Cook's slot and worktree after implementation, docs and Loop 1. It owns Loop 2, independent QA coordination, discretionary Full, fixes and merge
 - **Fast track**: `$brigade ; onigiri ; manic-4` or Pascal’s request during a run. Skip docs and both review loops where permitted. Keep the hand-off, required release content, QA and mandatory checks
 - **Shipped behavior**: what a user or caller of the cards' work can observe. A comment, wording, format, docs or test-only change keeps approval when it leaves that unchanged, even if a reviewer proposed it. Text an agent executes, e.g. a prompt or a skill instruction, is behavior
@@ -303,16 +303,8 @@ Before launching a role, use its entry in [config.toml](config.toml). Pascal's e
 
 1. Read your selection with `t3_thread_configure` without `modelSelection`. For Cooks, default to `[cook].agent`. Note requested alternatives with Align choices and use the matching `on-request-*` entry for the named batches or all batches, only for Cooks not yet launched
 2. Resolve aliases with 🧰 fleet: `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias>`. For Pi add `--pi` and, when configured, `--route <pi-route>`. Use the returned `id` (Pi: `pi`) and effort. Only when fleet is absent, use an unambiguous catalog match and its default effort. A role's `reasoning-level` overrides the default
-3. Check the exact ID and options in `orchestrator_capabilities`. Match `instance` to an enabled provider's `driverKind`, not its ID. Use two providers for loop 2 and the parent's provider for the Watchdog. Escalate missing or unsupported selections through the chain before launch
+3. Check the exact ID and options in `orchestrator_capabilities`. Match `instance` to an enabled provider's `driverKind`, not its ID. Code reviewers never share the Cook's provider: pick the matching entry in `[loop-1]` and `[loop-2]`. Use two providers for a two-seat loop 2 and the parent's provider for the Watchdog. Escalate missing or unsupported selections through the chain before launch
 4. Map effort to Codex `reasoningEffort`, claudeAgent `effort`, Pi `thinking` or antigravity `thought_level`. Map `service-tier` `standard`/`fast` to Codex `serviceTier` `default`/`priority` or claudeAgent `fastMode` `false`/`true`. Role settings override top-level defaults. Send only supported options. Threads use `modelSelection`; delegates use `target` with `providerInstanceId` instead of `instanceId`. Inherit runtime and interaction modes throughout
-
-### Neon comparison
-
-Keep the configured Astra and Opus seats by default. When Pascal asks to compare Neon with Opus, Head Chef assigns the comparison at Align. Pair implementation batches of similar scope and risk in plan order within the same repository. Exclude fast track and batches with explicit seat overrides. Give the first batch in each pair the usual seats and the next batch Astra and `[loop-2].comparison-seat`. Leave unpaired batches on the default. Explicit role choices take precedence.
-
-Note each pair and its selections with the Align choices. Keep seat priorities, review rules and the first model fixed. Pass the assignment through launch, replacement and Epic Check. Never add a third seat or switch models for a retry. Escalate unavailable choices before launch.
-
-For the final report, compare the first Loop 2 round of each paired implementation stack. On each subject, compare the second seat's findings with Astra's. Separate new defects from duplicate findings and differences in severity. Use the ledger to report distinct fixes, declines and review time per model, including sample sizes and missing evidence. Different batches limit the comparison.
 
 ## Report
 
@@ -347,7 +339,7 @@ Head Chef → Pascal, in Canadian French. At Align, send Align plan below, follo
 ⚠️ Conflit : <route rule> contre <repository rule> → <decision>, or omit
 Je veux <goal>, pour régler <problem>
 Planification <version> · Vague <wave> · <prête pour les agents, or pas prête : <n> points pour toi>
-Épic <E##> (Cook <b>) · <repository> · après <dependencies and blocker reason, or aucun> · en parallèle avec <parallel epics/Cooks, or aucun> · release <oui/non> · cook <Cook model> · revue <Loop 1 et les deux modèles du conseil, paire si comparaison>
+Épic <E##> (Cook <b>) · <repository> · après <dependencies and blocker reason, or aucun> · en parallèle avec <parallel epics/Cooks, or aucun> · release <oui/non> · cook <Cook model> · revue <Loop 1 et les deux modèles du conseil>
 - <task> : <acceptance criterion> → <evidence that will prove it>
 Démo <WNN-DEMO> (Cook <b>) · <repository> · après toutes les tâches de la vague · cook <Cook model>
 QA <q> : teste <tasks> · avant <epics/Cooks that wait on it, or aucun>
@@ -357,7 +349,7 @@ Pour toi : <Pascal-owned tasks>
 
 Head Chef messages Pascal only for an action in Asking Pascal, a requested status or these notices: Align plan, an incident, a merge outcome, a wave review's summary, withdrawal of a Pascal ask, QA start and QA end, each full QA report relayed inline, the wave demo report, the wave-end feedback round under [Wave feedback](sop/head-chef.md#wave-feedback) when the repository defines one, final report and kept folders after cleanup. It never relays that there is nothing to do. A merge or withdrawal notice has at most 3 lines: outcome, PR range and next step. The wave demo notice gives the first line of the demo report, its link and the video folder. It shows the screenshots or captures inline when they exist, so that Pascal can review the demo quickly. The summary of a wave review has at most 5 lines: the closed wave and whether its exit criteria are met, the QA verdicts and the open findings, each change to the structure of the plan, the wave that is ready, and the plan PR.
 
-Head Chef notes overrides, exceptional calls and authorizations in its Detail. Include it in next allowed message as one `<details>` block after any open `$feel-me` block, with summary `Detail · Head Chef <id4>`. Write settled asks in prose inside it. When a [Neon comparison](#neon-comparison) was requested, include its results in that same Detail block in the final report, even if no pair qualified. For the final report, which summarizes the whole run across all executed waves (deduplicated by `<repo>:<epicId>`), use this template:
+Head Chef notes overrides, exceptional calls and authorizations in its Detail. Include it in next allowed message as one `<details>` block after any open `$feel-me` block, with summary `Detail · Head Chef <id4>`. Write settled asks in prose inside it. For the final report, which summarizes the whole run across all executed waves (deduplicated by `<repo>:<epicId>`), use this template:
 
 ```text
 <⛳ or ⏹️> <done>/<epics> épics livrés : <one-line outcome>

@@ -8,29 +8,39 @@ max-parallel = 4 # Head Chef: simultaneous Cooks when Decisions allow parallel
 retro = true # Head Chef: run its closing retros
 
 [plan-review]
-review-1 = { instance = "codex", model = "astra" } # Head Chef: first reviewer of a plan PR
-review-2 = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: second reviewer, once review 1 has ended
+review-1 = { instance = "codex", model = "astra", reasoning-level = "high" } # Head Chef: first reviewer of a plan PR
+review-2 = { instance = "antigravity", model = "neon", reasoning-level = "high" } # Head Chef: second reviewer, once review 1 has ended
 
 [cook]
-agent = { instance = "codex", model = "astra" } # Head Chef: Cook selection
+agent = { instance = "codex", model = "astra", reasoning-level = "medium" } # Head Chef: Cook selection
 on-request-claude = { instance = "claudeAgent", model = "opus", reasoning-level = "high" } # Head Chef: Cook when Pascal asks for Claude or Opus
+on-request-neon = { instance = "antigravity", model = "neon", reasoning-level = "high" } # Head Chef: Cook when Pascal asks for Neon or Antigravity
 on-request-dsf = { instance = "pi", model = "deepseek-slow", pi-route = "openrouter-hub", reasoning-level = "max" } # Head Chef: Cook when Pascal asks for DSF or DeepSeek Flash
 retro = true # Cook: run its closing retros
 
 [watchdog]
-watch-on-claude = { instance = "claudeAgent", model = "haiku" } # Head Chef on Claude: same-provider Watchdog
-watch-on-codex = { instance = "codex", model = "terra" } # Head Chef on Codex: same-provider Watchdog
+watch-on-claude = { instance = "claudeAgent", model = "haiku", reasoning-level = "medium" } # Head Chef on Claude: same-provider Watchdog
+watch-on-codex = { instance = "codex", model = "luna", reasoning-level = "high" } # Head Chef on Codex: same-provider Watchdog
+watch-on-antigravity = { instance = "antigravity", model = "neon", reasoning-level = "low" } # Head Chef on Antigravity: same-provider Watchdog
 watch-minutes = 15 # Watchdog: schedule interval
 
 [qa]
-agent = { instance = "antigravity", model = "neon", reasoning-level = "high" } # Head Chef: QA selection
+agent = { instance = "claudeAgent", model = "sonnet", reasoning-level = "medium" } # Head Chef: QA selection
 
-[loop-1] # Cook: reviewer of loop 1, on each high PR; review-loop owns the round budget
-reviewer = { instance = "codex", model = "astra" }
+[loop-1] # Cook: reviewer of loop 1, on each high PR; never same provider as Cook; review-loop owns the round budget
+on-codex-cook = { instance = "antigravity", model = "neon", reasoning-level = "high" }
+on-other-cook = { instance = "codex", model = "astra", reasoning-level = "high" }
 
-[loop-2] # Cook: the epic council, once on the whole stack; review-loop owns the round budget
-seats = [
-  { instance = "codex", model = "astra" },
-  { instance = "claudeAgent", model = "opus" },
-] # Cook: seat order determines priority
-comparison-seat = { instance = "antigravity", model = "neon" } # Head Chef: only for the second seat in a requested comparison
+[loop-2] # Cook: the epic council, once on the whole stack; never same provider as Cook; seat order determines priority
+on-codex-cook = [
+  { instance = "antigravity", model = "neon", reasoning-level = "high" },
+  { instance = "claudeAgent", model = "opus", reasoning-level = "high" },
+]
+on-claude-cook = [
+  { instance = "codex", model = "astra", reasoning-level = "high" },
+  { instance = "antigravity", model = "neon", reasoning-level = "high" },
+]
+on-other-cook = [
+  { instance = "codex", model = "astra", reasoning-level = "high" },
+  { instance = "claudeAgent", model = "opus", reasoning-level = "high" },
+]
