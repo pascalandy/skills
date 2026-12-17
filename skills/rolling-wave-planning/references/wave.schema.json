@@ -168,7 +168,8 @@
       "additionalProperties": false,
       "properties": {
         "after": {"$ref": "#/$defs/text_list", "minItems": 1, "description": "One line for each change that a user can see"},
-        "none": {"type": "string", "minLength": 1, "description": "Why the wave changed nothing that a user can see"}
+        "none": {"type": "string", "minLength": 1, "description": "Why the wave changed nothing that a user can see"},
+        "excludes": {"type": "array", "items": {"$ref": "#/$defs/task_id"}, "uniqueItems": true, "description": "Optional live task IDs in this wave that the demo does not wait for, such as internal doc chores"}
       },
       "oneOf": [{"required": ["after"]}, {"required": ["none"]}]
     }

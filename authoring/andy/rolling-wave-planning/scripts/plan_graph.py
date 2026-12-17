@@ -868,10 +868,16 @@ class Plan:
                 found.append({"from": task_id, "to": qa_id, "why": "verifies"})
         for wave_id, wave in self.waves.items():
             if "demo" in wave:
+                excluded = set(wave["demo"].get("excludes", []))
                 for task_id in self.live_wave_tasks(wave_id):
-                    found.append(
-                        {"from": task_id, "to": self.demo_id(wave_id), "why": "demo"}
-                    )
+                    if task_id not in excluded:
+                        found.append(
+                            {
+                                "from": task_id,
+                                "to": self.demo_id(wave_id),
+                                "why": "demo",
+                            }
+                        )
         unique: dict[tuple[str, str], dict[str, str]] = {}
         for edge in found:
             # Work that never happens waits for nothing
@@ -1180,6 +1186,12 @@ class Plan:
                 f"{wave_id}: {len(tasks)} tasks; split the wave (limit {limits['wave_tasks']})"
             )
         demo = wave.get("demo", {})
+        wave_task_set = set(self.wave_tasks(wave_id))
+        for excluded in demo.get("excludes", []):
+            if excluded not in wave_task_set:
+                self.errors.append(
+                    f"{self.demo_id(wave_id)}: excludes unknown task {excluded} in {wave_id}"
+                )
         self.check_text(
             wave_id,
             " ".join(
@@ -1361,6 +1373,7 @@ class Plan:
         self.settled_at: dict[str, int] = {}
         self.covers: dict[str, list[str]] = {}
         self.merged_pr: dict[str, str] = {}
+        self.qa_attempts: dict[str, list[dict[str, Any]]] = {}
         self.rejections: dict[str, int] = {}
         self.journal_index = 0
         self.checking = False
@@ -1698,7 +1711,7 @@ class Plan:
         return None
 
     def qa_problem(self, qa_id: str) -> str | None:
-        """Why QA cannot test `qa_id` now: a final QA tests a candidate of started tasks."""
+        """Why QA cannot test `qa_id` now: final QA can test a candidate."""
         need = {"started", "done"} if self.qa[qa_id].get("final", True) else {"done"}
         missing = [
             t
@@ -1830,6 +1843,37 @@ class Plan:
         epic_id = self.epic_of[qa_id]
         streak = self.rejections.get(epic_id, 0)
         self.rejections[epic_id] = streak + 1 if event["verdict"] == "rejected" else 0
+        return None
+
+    def on_qa_attempt(self, event: dict[str, Any]) -> str | None:
+        qa_id = event["qa"]
+        if qa_id not in self.qa:
+            return f"unknown {qa_id}"
+        if not self.qa[qa_id].get("final", True):
+            return (
+                f"{qa_id} is not final QA; log a verdict and add a re-QA task instead"
+            )
+        if self.finished(qa_id) or qa_id in self.waived:
+            return f"{qa_id} is dropped or waived"
+        if qa_id in self.verdict_of:
+            return f"{qa_id} already has its final verdict"
+        if qa_id in self.stopped:
+            return f"{qa_id} is stopped; resume it first"
+        if self.active is None:
+            return f"{qa_id}: no wave is active"
+        if self.checking:
+            started = self.state.get(qa_id) == "started"
+            problem = self.work_problem(qa_id, gate=not started) or self.qa_problem(
+                qa_id
+            )
+            if problem:
+                return problem
+        self.qa_attempts.setdefault(qa_id, []).append(event)
+        epic_id = self.epic_of[qa_id]
+        if event["verdict"] == "rejected":
+            self.rejections[epic_id] = self.rejections.get(epic_id, 0) + 1
+        else:
+            self.rejections[epic_id] = 0
         return None
 
     def on_finding(self, event: dict[str, Any]) -> str | None:
@@ -2332,6 +2376,11 @@ class Plan:
             )
             if decisions:
                 qa_card["decisions"] = decisions
+            if self.qa_attempts.get(item_id):
+                qa_card["qa_attempts"] = [
+                    {k: v for k, v in attempt.items() if not k.startswith("_")}
+                    for attempt in self.qa_attempts[item_id]
+                ]
             return qa_card
         task = dict(self.tasks[item_id])
         task.setdefault("kind", "feature")
@@ -2647,6 +2696,10 @@ def render_wave(plan: Plan, wave_id: str) -> str:
                 "",
                 f"- State: {plan.task_state(qa['id'])}",
             ]
+            attempts = plan.qa_attempts.get(qa["id"], [])
+            if attempts:
+                summary = ", ".join(f"{a['verdict']}@{a['revision']}" for a in attempts)
+                lines.append(f"- QA attempts: {len(attempts)} ({summary})")
             lines += [
                 f"- {s['steps']} → {s['expect']}" for s in qa.get("scenarios", [])
             ]

@@ -21,6 +21,7 @@
     {"$ref": "#/$defs/resume"},
     {"$ref": "#/$defs/discovery"},
     {"$ref": "#/$defs/verdict"},
+    {"$ref": "#/$defs/qa_attempt"},
     {"$ref": "#/$defs/finding"},
     {"$ref": "#/$defs/finding_closed"},
     {"$ref": "#/$defs/carry"}
@@ -179,6 +180,19 @@
         "revision": {"$ref": "#/$defs/text"},
         "report": {"$ref": "#/$defs/text"},
         "covers": {"type": "array", "items": {"$ref": "#/$defs/task_id"}, "description": "Set by `log`: the tasks the QA task tested. A task added later needs a new final QA task"}
+      }
+    },
+    "qa_attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "at", "qa", "verdict", "revision", "report"],
+      "description": "A non-settling candidate QA attempt that keeps the QA ID open for retest: rejected increments the epic's consecutive rejection streak, and a passing attempt resets it without closing the QA ID",
+      "properties": {
+        "type": {"const": "qa_attempt"}, "at": {"$ref": "#/$defs/at"},
+        "qa": {"$ref": "#/$defs/qa_id"},
+        "verdict": {"enum": ["rejected", "accepted", "accepted-with-findings"]},
+        "revision": {"$ref": "#/$defs/text"},
+        "report": {"$ref": "#/$defs/text"}
       }
     },
     "finding": {
