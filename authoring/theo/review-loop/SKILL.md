@@ -45,8 +45,8 @@ For `cc-loop`, `ag-loop` and `codex-loop`, use the ID and effort from
 Without fleet, use the newest version of the selected model at `high`.
 Other loaders supply their own effort.
 Without an assigned reviewer or loader, take the other family than the author of
-the subject: `codex-loop` for an author on Claude, `cc-loop` for an author on
-GPT. Other author, or unknown: ask.
+the subject: `codex-loop` for an author on Claude or Gemini, `ag-loop` for an
+author on GPT. Other author, or unknown: ask.
 
 ### Deep
 

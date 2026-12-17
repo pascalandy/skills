@@ -739,7 +739,7 @@
         "Codex reviewer"
       ],
       "source": "skills/codex-loop/SKILL.md",
-      "description": "Use when the user says 'codex loop', 'sol loop', 'better call sol', or 'astra loop'."
+      "description": "Use when the user says 'codex loop', 'sol loop', 'better call sol', 'astra loop', or 'better call astra'."
     },
     {
       "skill": "skills:coding-eng-laws",
