@@ -729,14 +729,64 @@ class Plan:
             for qa in epic.get("qa", [])
         ]
 
-    def final_qa(self, epic_id: str) -> str | None:
+    def final_qa(self, epic_id: str, until: str | None = None) -> str | None:
+        limit = len(self.queue) if until is None else self.position(until)
         finals = [
             qa["id"]
-            for _, epic in self.live_parts(epic_id)
+            for wave_id, epic in self.live_parts(epic_id)
+            if self.position(wave_id) <= limit
             for qa in epic.get("qa", [])
             if qa.get("final", True) and self.live(qa["id"])
         ]
         return finals[-1] if finals else None
+
+    def live_wave_tasks(self, wave_id: str) -> list[str]:
+        return [t for t in self.wave_tasks(wave_id) if self.state.get(t) != "dropped"]
+
+    def epic_closure(self, epic_id: str, wave_id: str) -> dict[str, Any]:
+        limit = self.position(wave_id)
+        closed_verified: set[str] = set()
+        for part_wave, epic in self.live_parts(epic_id):
+            if part_wave in self.closed and self.position(part_wave) < limit:
+                part_has_passing_final = False
+                for qa in epic.get("qa", []):
+                    if (
+                        qa.get("final", True)
+                        and self.live(qa["id"])
+                        and self.qa_passed(qa["id"])
+                    ):
+                        part_has_passing_final = True
+                        closed_verified.update(self.verified(self.current_qa(qa["id"])))
+                if part_has_passing_final:
+                    closed_verified.update(
+                        task["id"]
+                        for task in epic.get("tasks", [])
+                        if "fixes" in task and self.live(task["id"])
+                    )
+        tasks = self.epic_tasks(epic_id, until=wave_id)
+        agent_tasks = [t for t in tasks if self.tasks[t].get("executor") != "human"]
+        if wave_id in self.closed:
+            closure_final = self.final_qa(epic_id, until=wave_id)
+        else:
+            open_finals = [
+                qa["id"]
+                for part_wave, epic in self.live_parts(epic_id)
+                if part_wave not in self.closed and self.position(part_wave) <= limit
+                for qa in epic.get("qa", [])
+                if qa.get("final", True) and self.live(qa["id"])
+            ]
+            closure_final = open_finals[-1] if open_finals else None
+        return {
+            "remaining_tasks": [t for t in agent_tasks if not self.finished(t)],
+            "merged_prs": [
+                {"task": t, "pr": self.merged_pr[t]}
+                for t in agent_tasks
+                if self.state.get(t) == "done"
+                and t in self.merged_pr
+                and t not in closed_verified
+            ],
+            "final_qa": closure_final,
+        }
 
     def verified(self, qa_id: str) -> list[str]:
         """The tasks a QA task tests: those its verdict covered, once it has one."""
@@ -818,7 +868,7 @@ class Plan:
                 found.append({"from": task_id, "to": qa_id, "why": "verifies"})
         for wave_id, wave in self.waves.items():
             if "demo" in wave:
-                for task_id in self.wave_tasks(wave_id):
+                for task_id in self.live_wave_tasks(wave_id):
                     found.append(
                         {"from": task_id, "to": self.demo_id(wave_id), "why": "demo"}
                     )
@@ -1299,6 +1349,7 @@ class Plan:
         self.started_in: dict[str, str] = {}
         self.settled_at: dict[str, int] = {}
         self.covers: dict[str, list[str]] = {}
+        self.merged_pr: dict[str, str] = {}
         self.rejections: dict[str, int] = {}
         self.journal_index = 0
         self.checking = False
@@ -1674,6 +1725,8 @@ class Plan:
         if problem:
             return problem
         self.state[item] = "done"
+        if "pr" in event:
+            self.merged_pr[item] = event["pr"]
         self.settled_at[item] = self.journal_index
         self.holder.pop(item, None)
         self.started_in.pop(item, None)
@@ -1883,12 +1936,14 @@ class Plan:
             and self.state.get(t) != "dropped"
         ]
 
-    def epic_done(self, epic_id: str) -> bool:
-        tasks = self.epic_tasks(epic_id)
-        final = self.final_qa(epic_id)
+    def epic_done(self, epic_id: str, until: str | None = None) -> bool:
+        limit = len(self.queue) if until is None else self.position(until)
+        tasks = self.epic_tasks(epic_id, until=until)
+        final = self.final_qa(epic_id, until=until)
         qa_ids = [
             qa["id"]
-            for _, epic in self.epic_parts[epic_id]
+            for wave_id, epic in self.epic_parts[epic_id]
+            if self.position(wave_id) <= limit
             for qa in epic.get("qa", [])
         ]
         blocking = [
@@ -1896,11 +1951,25 @@ class Plan:
             for f in self.open_findings(qa_ids)
             if self.findings[f]["severity"] in OPEN_FINDING
         ]
-        return (
-            all(self.finished(task) for task in tasks)
-            and (self.qa_passed(final) if final else not self.needs_qa(tasks))
-            and not blocking
-        )
+        required = self.needs_qa(tasks)
+        if required:
+            if final is None or not self.qa_passed(final):
+                qa_ok = False
+            else:
+                current = self.current_qa(final)
+                covered = set(self.verified(current))
+                qa_pos = self.position(self.wave_of[current])
+                qa_ok = all(
+                    t in covered
+                    or (
+                        "fixes" in self.tasks[t]
+                        and self.position(self.wave_of[t]) <= qa_pos
+                    )
+                    for t in required
+                )
+        else:
+            qa_ok = True
+        return all(self.finished(task) for task in tasks) and qa_ok and not blocking
 
     def gate(self, wave_id: str) -> dict[str, Any]:
         unresolved = [
@@ -1994,7 +2063,19 @@ class Plan:
                 stackable.append(item)
             else:
                 blocked[item] = waiting
-        result.update({"ready": ready, "taken": taken, "blocked": blocked})
+        epics = list(
+            dict.fromkeys(epic["id"] for epic in self.waves[wave_id].get("epics", []))
+        )
+        result.update(
+            {
+                "ready": ready,
+                "taken": taken,
+                "blocked": blocked,
+                "epics": {
+                    epic_id: self.epic_closure(epic_id, wave_id) for epic_id in epics
+                },
+            }
+        )
         if candidate:
             result["candidate"] = candidate
         if by is not None:
@@ -2109,18 +2190,27 @@ class Plan:
 
     def status(self) -> dict[str, Any]:
         waves: list[dict[str, Any]] = []
+        planned_fixes = {
+            task["fixes"]
+            for task_id, task in self.tasks.items()
+            if "fixes" in task and self.live(task_id)
+        }
         for wave_id in self.queue:
             wave = self.waves[wave_id]
             epics = list(dict.fromkeys(epic["id"] for epic in wave.get("epics", [])))
-            tasks = self.wave_tasks(wave_id)
+            tasks = self.live_wave_tasks(wave_id)
             row: dict[str, Any] = {
                 "id": wave_id,
                 "title": wave["title"],
                 "status": self.wave_status(wave_id),
                 "epics": len(epics),
-                "epics_done": sum(1 for epic in epics if self.epic_done(epic)),
+                "epics_done": sum(
+                    1 for epic in epics if self.epic_done(epic, until=wave_id)
+                ),
                 "tasks": len(tasks),
-                "tasks_finished": sum(1 for task in tasks if self.finished(task)),
+                "tasks_finished": sum(
+                    1 for task in tasks if self.state.get(task) == "done"
+                ),
             }
             if row["status"] in {"ready", "active"}:
                 row.update(self.gate(wave_id))
@@ -2142,7 +2232,13 @@ class Plan:
                 ],
                 "stopped": dict(self.stopped),
                 "discoveries": [d for d in self.discoveries if d not in self.resolved],
-                "findings": self.open_findings(),
+                "findings": [
+                    f
+                    for f in self.open_findings()
+                    if not (
+                        self.findings[f]["severity"] == "nit" and f in planned_fixes
+                    )
+                ],
             },
             "next_ids": self.next_ids(),
         }
@@ -2172,6 +2268,7 @@ class Plan:
             if wave_id == self.wave_of[item_id]
         )
         epic = {**self.epics[self.epic_of[item_id]], **epic}
+        item_wave = self.wave_of[item_id]
         context = {
             "id": epic["id"],
             "outcome": epic.get("outcome"),
@@ -2213,13 +2310,17 @@ class Plan:
         task.pop("touches", None)
         return {
             **task,
-            "epic": context,
+            "epic": {**context, **self.epic_closure(epic["id"], item_wave)},
             "state": self.task_state(item_id),
             "blocked_by": self.blockers(item_id),
         }
 
     def batches(self, wave_id: str) -> list[list[str]]:
-        nodes = self.wave_tasks(wave_id) + self.wave_qa(wave_id)
+        nodes = [
+            node
+            for node in self.wave_tasks(wave_id) + self.wave_qa(wave_id)
+            if self.state.get(node) != "dropped"
+        ]
         if "demo" in self.waves[wave_id]:
             nodes.append(self.demo_id(wave_id))
         inside = set(nodes)

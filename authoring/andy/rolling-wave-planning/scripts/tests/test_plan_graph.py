@@ -2494,3 +2494,374 @@ def test_a_final_qa_with_nothing_to_test_is_not_ready(plan: Path) -> None:
     carry_out(plan, "E02-T02")
     carry_out(plan, "E02-T01")
     assert "E02-QA1" not in run(plan, "ready")[1]["ready"]
+
+
+def test_continuing_an_epic_in_a_later_draft_keeps_closed_wave_done(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[
+                {
+                    "id": "E01",
+                    "continued_from": "W01",
+                    "tasks": [{"id": "E01-T09", "title": "Extend baseline"}],
+                }
+            ]
+        ),
+    )
+    _, status = run(plan, "status")
+    assert status["waves"][0]["epics_done"] == 1
+    assert status["waves"][2]["epics_done"] == 0
+
+
+def test_dropped_task_leaves_counts_batches_and_demo_edges(plan: Path) -> None:
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[
+                {
+                    "id": "E03",
+                    "outcome": "Billing works.",
+                    "tasks": [
+                        {"id": "E03-T01", "title": "Old task"},
+                        {"id": "E03-T02", "title": "Live task"},
+                    ],
+                }
+            ],
+            demo={"after": ["Users pay."]},
+        ),
+    )
+    log(plan, {"type": "decision", "text": "Drop old task.", "why": "replaced"})
+    log(
+        plan, {"type": "drop", "task": "E03-T01", "why": "replaced", "decision": "D004"}
+    )
+    _, status = run(plan, "status")
+    assert (status["waves"][2]["tasks"], status["waves"][2]["tasks_finished"]) == (1, 0)
+    run(plan, "render")
+    graph = json.loads((plan / "views" / "W03-billing.graph.json").read_text())
+    assert all("E03-T01" not in batch for batch in graph["batches"])
+    assert all(edge["from"] != "E03-T01" for edge in graph["edges"])
+
+
+def test_planned_nit_finding_leaves_pm_findings_while_blocker_stays(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    verdict = {"type": "verdict", "qa": "E02-QA1", "revision": "a", "report": "r"}
+    log(plan, {**verdict, "verdict": "accepted-with-findings"})
+    log(plan, {"type": "finding", "qa": "E02-QA1", "severity": "nit", "text": "Typo"})
+    log(
+        plan,
+        {
+            "type": "finding",
+            "qa": "E02-QA1",
+            "severity": "should",
+            "text": "Missing check",
+        },
+    )
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            epics=[
+                {
+                    "id": "E03",
+                    "outcome": "Cleanup.",
+                    "tasks": [
+                        {
+                            "id": "E03-T01",
+                            "title": "Fix nit",
+                            "kind": "fix",
+                            "fixes": "F001",
+                        },
+                        {
+                            "id": "E03-T02",
+                            "title": "Fix should",
+                            "kind": "fix",
+                            "fixes": "F002",
+                        },
+                    ],
+                }
+            ]
+        ),
+    )
+    _, status = run(plan, "status")
+    assert status["pm"]["findings"] == ["F002"]
+
+
+def test_show_and_ready_expose_epic_closure_and_merged_prs(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#101"})
+    _, ready = run(plan, "ready")
+    assert ready["epics"]["E02"] == {
+        "remaining_tasks": ["E02-T02"],
+        "merged_prs": [{"task": "E02-T01", "pr": "#101"}],
+        "final_qa": "E02-QA1",
+    }
+    _, card = run(plan, "show", "E02-T02")
+    assert card["epic"]["remaining_tasks"] == ["E02-T02"]
+    assert card["epic"]["merged_prs"] == [{"task": "E02-T01", "pr": "#101"}]
+    assert card["epic"]["final_qa"] == "E02-QA1"
+
+
+def test_continued_epic_closure_excludes_closed_wave_prs_and_qa(plan: Path) -> None:
+    human_done(plan)
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#101"})
+    log(plan, {"type": "done", "task": "E02-T02", "pr": "#102"})
+    log(
+        plan,
+        {
+            "type": "verdict",
+            "qa": "E02-QA1",
+            "verdict": "accepted",
+            "revision": "rev1",
+            "report": "r1",
+        },
+    )
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "demo"})
+    decision = log(
+        plan,
+        {
+            "type": "decision",
+            "by": "pm",
+            "scope": "W02",
+            "text": "Close W02",
+            "why": "done",
+        },
+    )
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())[
+        "exit_criteria"
+    ]
+    exit_ = [{"criterion": c, "met": True, "evidence": "r1"} for c in criteria]
+    log(
+        plan,
+        {
+            "type": "close",
+            "wave": "W02",
+            "decision": decision["event"]["id"],
+            "exit": exit_,
+        },
+    )
+    # Before W03 has its own final QA (draft wave), show must not leak W02's E02-QA1 or W02 PRs
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            status="draft",
+            epics=[
+                {
+                    "id": "E02",
+                    "continued_from": "W02",
+                    "tasks": [
+                        {
+                            "id": "E02-T04",
+                            "title": "Follow-up part 1",
+                            "today": "Old.",
+                            "after": "Part 1.",
+                            "acceptance": ["Part 1 works."],
+                            "traces": ["SC1"],
+                        },
+                        {
+                            "id": "E02-T05",
+                            "title": "Follow-up part 2",
+                            "today": "Old.",
+                            "after": "Part 2.",
+                            "acceptance": ["Part 2 works."],
+                            "traces": ["SC1"],
+                        },
+                    ],
+                }
+            ],
+        ),
+    )
+    _, draft_card = run(plan, "show", "E02-T04")
+    assert draft_card["epic"]["merged_prs"] == []
+    assert draft_card["epic"]["final_qa"] is None
+
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            status="ready",
+            exit_criteria=["Follow-up part 1 passes.", "Follow-up part 2 passes."],
+            demo={"after": ["Follow-up visible."]},
+            epics=[
+                {
+                    "id": "E02",
+                    "continued_from": "W02",
+                    "tasks": [
+                        {
+                            "id": "E02-T04",
+                            "title": "Follow-up part 1",
+                            "today": "Old.",
+                            "after": "Part 1.",
+                            "acceptance": ["Part 1 works."],
+                            "traces": ["SC1"],
+                        },
+                        {
+                            "id": "E02-T05",
+                            "title": "Follow-up part 2",
+                            "today": "Old.",
+                            "after": "Part 2.",
+                            "acceptance": ["Part 2 works."],
+                            "traces": ["SC1"],
+                        },
+                    ],
+                    "qa": [
+                        {
+                            "id": "E02-QA2",
+                            "final": True,
+                            "context": "Follow-up QA.",
+                            "scenarios": [
+                                {
+                                    "steps": "Run follow-up",
+                                    "expect": "Part 1 and 2 pass.",
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        ),
+    )
+    log(plan, {"type": "activate", "wave": "W03"})
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#201"})
+    _, card = run(plan, "show", "E02-T05")
+    assert card["epic"]["remaining_tasks"] == ["E02-T05"]
+    assert card["epic"]["merged_prs"] == [{"task": "E02-T04", "pr": "#201"}]
+    assert card["epic"]["final_qa"] == "E02-QA2"
+
+    # Even if W03's final QA is dropped in the journal while E02-T04/T05 are done,
+    # W02's already-accepted E02-QA1 must NOT mark W03's E02 done.
+    log(plan, {"type": "done", "task": "E02-T05", "pr": "#202"})
+    drop_dec = log(
+        plan,
+        {
+            "type": "decision",
+            "by": "pm",
+            "scope": "E02",
+            "text": "Drop W03 QA",
+            "why": "test",
+        },
+    )
+    with (plan / "events.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(
+            json.dumps(
+                {
+                    "at": "2026-06-01T00:00:00Z",
+                    "type": "drop",
+                    "task": "E02-QA2",
+                    "decision": drop_dec["event"]["id"],
+                    "why": "test",
+                }
+            )
+            + "\n"
+        )
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("plan_graph", SCRIPT)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    loaded = module.Plan(plan)
+    assert loaded.epic_done("E02", until="W03") is False
+    assert loaded.epic_closure("E02", "W03")["final_qa"] is None
+
+
+def test_post_verdict_fix_task_closes_epic_and_never_leaks_to_next_wave(
+    plan: Path,
+) -> None:
+    human_done(plan)
+    log(plan, {"type": "done", "task": "E02-T01", "pr": "#101"})
+    log(plan, {"type": "done", "task": "E02-T02", "pr": "#102"})
+    log(
+        plan,
+        {
+            "type": "verdict",
+            "qa": "E02-QA1",
+            "verdict": "accepted-with-findings",
+            "revision": "rev1",
+            "report": "r1",
+        },
+    )
+    log(
+        plan,
+        {
+            "type": "finding",
+            "qa": "E02-QA1",
+            "severity": "should",
+            "text": "Missing retry",
+        },
+    )
+    fix = {
+        "id": "E02-T04",
+        "title": "Add retry",
+        "kind": "fix",
+        "fixes": "F001",
+        "today": "No retry.",
+        "after": "Retries once.",
+        "acceptance": ["Retries once."],
+        "traces": ["SC1"],
+    }
+    edit_wave(plan, "W02-sign-in.json", lambda w: w["epics"][0]["tasks"].append(fix))
+    log(plan, {"type": "done", "task": "E02-T04", "pr": "#104"})
+    # Still blocked until finding_closed is logged
+    w02_before = next(w for w in run(plan, "status")[1]["waves"] if w["id"] == "W02")
+    assert w02_before["epics_done"] == 0
+
+    log(plan, {"type": "finding_closed", "finding": "F001", "evidence": "qa/r2.json"})
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "demo"})
+    decision = log(
+        plan,
+        {
+            "type": "decision",
+            "by": "pm",
+            "scope": "W02",
+            "text": "Close W02",
+            "why": "done",
+        },
+    )
+    criteria = json.loads((plan / "waves" / "W02-sign-in.json").read_text())[
+        "exit_criteria"
+    ]
+    exit_ = [{"criterion": c, "met": True, "evidence": "r1"} for c in criteria]
+    log(
+        plan,
+        {
+            "type": "close",
+            "wave": "W02",
+            "decision": decision["event"]["id"],
+            "exit": exit_,
+        },
+    )
+    w02_after = next(w for w in run(plan, "status")[1]["waves"] if w["id"] == "W02")
+    assert w02_after["status"] == "implemented"
+    assert w02_after["epics_done"] == 1
+
+    edit_wave(
+        plan,
+        "W03-billing.json",
+        lambda w: w.update(
+            status="draft",
+            epics=[
+                {
+                    "id": "E02",
+                    "continued_from": "W02",
+                    "tasks": [
+                        {
+                            "id": "E02-T05",
+                            "title": "Follow-up task",
+                            "today": "Old.",
+                            "after": "New.",
+                            "acceptance": ["Works."],
+                            "traces": ["SC1"],
+                        }
+                    ],
+                }
+            ],
+        ),
+    )
+    _, card = run(plan, "show", "E02-T05")
+    assert card["epic"]["merged_prs"] == []
+    assert card["epic"]["final_qa"] is None
