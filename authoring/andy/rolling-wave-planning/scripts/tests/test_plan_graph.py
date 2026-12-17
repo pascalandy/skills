@@ -3167,3 +3167,41 @@ def test_demo_excludes_unblocks_demo_and_rejects_unknown_id(plan: Path) -> None:
         lambda w: w["demo"].update(excludes=["E02-T99"]),
     )
     assert "excludes unknown task E02-T99" in errors_of(plan)
+
+
+def test_close_returns_limits_review_note(plan: Path) -> None:
+    for item in ("E02-T03", "E02-T01", "E02-T02"):
+        log(plan, {"type": "done", "task": item, "pr": "#1"})
+    log(
+        plan,
+        {
+            "type": "verdict",
+            "qa": "E02-QA1",
+            "verdict": "accepted",
+            "revision": "a",
+            "report": "r",
+        },
+    )
+    log(plan, {"type": "done", "task": "W02-DEMO", "result": "Demo recorded"})
+    log(plan, {"type": "decision", "text": "Close W02.", "why": "All green"})
+    closed = log(
+        plan,
+        {
+            "type": "close",
+            "wave": "W02",
+            "decision": "D004",
+            "exit": [
+                {
+                    "criterion": "A new user signs up and lands on the dashboard.",
+                    "met": True,
+                    "evidence": "E02-QA1",
+                },
+                {
+                    "criterion": "A wrong password shows one error and creates no session.",
+                    "met": True,
+                    "evidence": "E02-QA1",
+                },
+            ],
+        },
+    )
+    assert "project.json limits" in closed["note"]
