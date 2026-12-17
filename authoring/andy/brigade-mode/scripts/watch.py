@@ -387,7 +387,7 @@ from tomlkit.items import Item
 
 PROG = "watch.py"
 KEY = re.compile(r"[A-Za-z0-9_-]+")
-COMMANDS = ("set", "active")
+COMMANDS = ("set", "active", "replace")
 TERMINAL_PHASES = frozenset({"⛳", "⏹️", "done", "delivered", "stopped", "handed-off"})
 POLL = 0.05
 
@@ -423,6 +423,15 @@ true with a terminal phase: ⛳, ⏹️, done, delivered, stopped or handed-off)
 examples:
   uv run scripts/watch.py active watch.toml
   uv run scripts/watch.py active -- -watch.toml"""
+
+REPLACE_EPILOG = """\
+Atomically mark the current [[slots]] record of SLOT as replaced
+(replacedBy = NEW_THREAD, handoffComplete = true) and append a new current
+[[slots]] record with threadId = NEW_THREAD under the sibling lock file.
+
+examples:
+  uv run scripts/watch.py replace watch.toml cook-2.1 --new-thread thread-ec-02
+  uv run scripts/watch.py replace --dry-run watch.toml cook-2.1 --new-thread thread-ec-02 lastReceivedPhase=🍳"""
 
 log = logging.getLogger("watch")
 
@@ -743,9 +752,188 @@ def active_slots(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+REPLACE_RESET_KEYS = frozenset(
+    {
+        "slot",
+        "threadId",
+        "replacedBy",
+        "handoffComplete",
+        "lastReceivedPhase",
+        "hold",
+        "reportReceived",
+        "outcome",
+    }
+)
+
+
+def replaceable_record(path: Path, data: dict[str, Any], slot: str) -> int:
+    """The index in `slots` of the one current or pending-replacement record of `slot`."""
+    records = parse_slots(path, data)
+    names = [str(record["slot"]) for record in records]
+    if slot not in names:
+        known = ", ".join(dict.fromkeys(names)) or "none"
+        raise UsageError(
+            f"{path}: no [[slots]] record has slot {slot!r}; slots: {known}"
+        )
+    unreplaced = [
+        index
+        for index, record in enumerate(records)
+        if names[index] == slot and "replacedBy" not in record
+    ]
+    pending = [
+        index
+        for index, record in enumerate(records)
+        if names[index] == slot and record.get("replacedBy") == "pending"
+    ]
+    if unreplaced and pending:
+        raise ScriptError(
+            f"{path}: slot {slot!r} has both an active record and a replacedBy='pending' record; "
+            "reconcile it by hand before replacing"
+        )
+    if len(unreplaced) == 1:
+        return unreplaced[0]
+    if len(unreplaced) > 1:
+        raise ScriptError(
+            f"{path}: slot {slot!r} has {len(unreplaced)} records without replacedBy; "
+            "keep one current record and set replacedBy on the others by hand"
+        )
+    if len(pending) == 1:
+        return pending[0]
+    if len(pending) > 1:
+        raise ScriptError(
+            f"{path}: slot {slot!r} has {len(pending)} records with replacedBy='pending'; "
+            "reconcile them by hand before replacing"
+        )
+    raise ScriptError(
+        f"{path}: every record of slot {slot!r} has replacedBy; append its current record first"
+    )
+
+
+def edit_replace(
+    path: Path,
+    text: str,
+    slot: str,
+    new_thread: str,
+    fields: list[tuple[str, str]],
+) -> tuple[str, list[list[str]]]:
+    """Mark current (or pending) record of `slot` replaced and append a fresh successor record."""
+    if new_thread.strip() == "pending":
+        raise UsageError("--new-thread must be a real thread ID, not 'pending'")
+    try:
+        data = tomllib.loads(text)
+        document = tomlkit.parse(text)
+    except (tomllib.TOMLDecodeError, ParseError) as error:
+        raise ScriptError(
+            f"{path} is not valid TOML: {error}; rebuild it from the thread history"
+        ) from None
+    index = replaceable_record(path, data, slot)
+    old_data = data["slots"][index]
+    if old_data.get("threadId") == new_thread:
+        raise ScriptError(
+            f"{path}: slot {slot!r} already has threadId {new_thread!r}; pass the successor's threadId"
+        )
+    old_record = document["slots"][index]
+    expected = copy.deepcopy(data)
+    old_expected = expected["slots"][index]
+
+    new_thread_item = tomlkit.string(new_thread)
+    old_record["replacedBy"] = new_thread_item
+    old_record["handoffComplete"] = tomlkit.boolean(True)
+    old_expected["replacedBy"] = new_thread
+    old_expected["handoffComplete"] = True
+
+    successor = tomlkit.table()
+    successor_expected: dict[str, Any] = {}
+    successor["slot"] = tomlkit.string(slot)
+    successor_expected["slot"] = slot
+    successor["threadId"] = tomlkit.string(new_thread)
+    successor_expected["threadId"] = new_thread
+
+    for key, value in old_data.items():
+        if key in REPLACE_RESET_KEYS:
+            continue
+        copied = copy.deepcopy(value)
+        successor[key] = tomlkit.item(copied)
+        successor_expected[key] = copied
+
+    for key, item, plain in (
+        ("lastReceivedPhase", tomlkit.string("🍳"), "🍳"),
+        ("hold", tomlkit.boolean(False), False),
+        ("reportReceived", tomlkit.boolean(False), False),
+    ):
+        successor[key] = item
+        successor_expected[key] = plain
+
+    for key, raw in fields:
+        if key in ("threadId", "replacedBy"):
+            raise UsageError(
+                f"field {key!r} is owned by replace; pass --new-thread instead"
+            )
+        value = typed(raw)
+        plain = tomllib.loads(f"v = {value.as_string()}\n")["v"]
+        successor[key] = value
+        successor_expected[key] = plain
+
+    document["slots"].append(successor)
+    expected["slots"].append(successor_expected)
+
+    result = tomlkit.dumps(document)
+    try:
+        written = tomllib.loads(result)
+    except tomllib.TOMLDecodeError as error:
+        raise ScriptError(
+            f"the edit of {path} would not parse: {error}; report it with the command you ran"
+        ) from None
+    if not same(written, expected):
+        raise ScriptError(
+            f"the replace of {path} would change unexpected fields; "
+            "report it with the command you ran"
+        )
+    changes = [
+        ["replace", slot, new_thread_item.as_string()],
+        ["add", f"{slot}.threadId", new_thread_item.as_string()],
+    ]
+    return result, changes
+
+
+def replace_slot(args: argparse.Namespace) -> dict[str, Any]:
+    if not args.new_thread or not args.new_thread.strip():
+        raise UsageError("--new-thread must be a non-empty thread ID")
+    if args.new_thread.strip() == "pending":
+        raise UsageError("--new-thread must be a real thread ID, not 'pending'")
+    fields: list[tuple[str, str]] = list(args.fields or [])
+    keys = [key for key, _ in fields]
+    repeated = sorted({key for key in keys if keys.count(key) > 1})
+    if repeated:
+        raise UsageError(f"field {', '.join(repeated)} given twice; pass each key once")
+    path = Path(args.file).resolve()
+    text = read(path)
+    if args.dry_run:
+        _, changes = edit_replace(path, text, args.slot, args.new_thread, fields)
+        pending = [f"the lock on {path.name}.lock, which only a real run takes"]
+        return {"changes": changes, "pending_checks": pending}
+    with locked(path.with_name(f"{path.name}.lock"), args.timeout):
+        text = read(path)
+        result, changes = edit_replace(path, text, args.slot, args.new_thread, fields)
+        replace(path, result)
+        log.info("replaced slot %s in %s", args.slot, path)
+        try:
+            sync_folder(path.parent)
+        except OSError as error:
+            raise ScriptError(
+                f"{path} changed, but flushing its folder to disk failed: "
+                f"{error.strerror or error}; the change may not survive a power loss, "
+                "so run: sync",
+                report={"changes": changes},
+            ) from None
+    return {"changes": changes}
+
+
 def dispatch(args: argparse.Namespace) -> dict[str, Any]:
     if args.command == "active":
         return active_slots(args)
+    if args.command == "replace":
+        return replace_slot(args)
     return set_fields(args)
 
 
@@ -793,6 +981,39 @@ def build() -> Parser:
         exit_codes=EXIT_CODES,
     )
     active.add_argument("file", help="the watch.toml file to inspect")
+    rep = commands.add_parser(
+        "replace",
+        help="mark a slot replaced and append its successor atomically",
+        description="Mark the current record of one slot replaced and append a new current record.",
+        epilog=REPLACE_EPILOG,
+        exit_codes=EXIT_CODES,
+    )
+    rep.add_argument("file", help="the watch.toml file to edit in place")
+    rep.add_argument("slot", help="the logical slot, such as cook-2.1")
+    rep.add_argument(
+        "--new-thread",
+        required=True,
+        help="the successor threadId to record in replacedBy and the new slot record",
+    )
+    rep.add_argument(
+        "fields",
+        nargs="*",
+        type=assignment,
+        metavar="KEY=VALUE",
+        help="optional extra fields for the new successor record",
+    )
+    rep.add_argument(
+        "-n",
+        "--dry-run",
+        action="store_true",
+        help="answer the changes without taking the lock or writing",
+    )
+    rep.add_argument(
+        "--timeout",
+        type=duration,
+        default=10.0,
+        help="how long to wait for the lock, such as 30s or 2m (default: 10s)",
+    )
     return parser
 
 
