@@ -12,6 +12,7 @@ description: "Route wiki-map requests to ingest, query, lint, or compile workflo
 
 | Request Pattern | Route To |
 |---|---|
+| pre-write capture, post-write documentation conformance, Wiki Map postflight | `postflight.md` -> read `SCHEMA.md` when prefilter finds a boundary; keep the caller's scope and do not load an operational sub-skill or workflow |
 | create wiki map, create wiki, bootstrap, init wiki, new wiki, organize files | `Ingest/MetaSkill.md` -> `workflows/CreateWikiMap.md` |
 | ingest, process source, add source, add to wiki, webclip, process article | `Ingest/MetaSkill.md` -> `workflows/IngestSingle.md` |
 | batch ingest, process sources, ingest all, bulk import | `Ingest/MetaSkill.md` -> `workflows/IngestBatch.md` |

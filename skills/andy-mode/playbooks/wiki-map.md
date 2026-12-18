@@ -10,6 +10,8 @@ Build and maintain a persistent Markdown knowledge base with explicit provenance
 
 Read `references/wiki-map/ROUTER.md` and load only the matched branch. An explicit combined schema-plus-topology request loads UpgradeSchema and NormalizeWikiMap in that order
 
+When a caller guards a local documentation update with bounded Wiki Map conformance, run the pre-write capture, post-write prefilter, and postflight in `references/wiki-map/postflight.md` and read `references/wiki-map/SCHEMA.md` only for detected boundaries without loading an operational Wiki Map sub-skill
+
 Read `references/wiki-map/SCHEMA.md` whenever the request operates on a wiki. It defines V3, the orientation protocol, approval gates, and both supported wiki types
 
 ## V3 model
@@ -104,6 +106,7 @@ V3 does not create, read, rotate, or append Wiki Map operational `LOG.md` files.
 |---|---|
 | AGENTS.md instructions | `references/wiki-map/AGENTS-instructions.md` |
 | Router | `references/wiki-map/ROUTER.md` |
+| Post-write postflight | `references/wiki-map/postflight.md` |
 | Schema | `references/wiki-map/SCHEMA.md` |
 | Ingest | `references/wiki-map/Ingest/MetaSkill.md` |
 | Query | `references/wiki-map/Query/MetaSkill.md` |
