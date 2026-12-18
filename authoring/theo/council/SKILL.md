@@ -19,18 +19,20 @@ document, and ask each for a score out of 10.
   every seat reaches `>= 8.6/10` and `APPROVE` with no open `blocker` or
   `should`, up to 4 rounds.
 
-A model, seat count, score target or round cap the user names wins.
+A model, effort or seat count the user names wins; in consensus mode, a
+user-named score target or round cap wins too.
 
 ## Running rounds (consensus)
 
-- Verify each finding empirically before editing; freeze the subject while a
-  round runs, and apply only the smallest in-scope fixes between rounds.
+- Count each parallel review pass as one round. Verify each finding empirically
+  before editing; freeze the subject while a round runs, and apply only the
+  smallest in-scope fixes between rounds.
 - After substantive edits, rerun all selected seats on the delta and open
-  findings; after a clarification alone, rerun only seats that have not yet met
-  agreement.
+  findings; after a rebuttal or clarification alone, rerun only seats that have
+  not yet met agreement.
 - Fight scope creep: never add tests or helpers just to chase nits or higher
   scores. Stop as blocked if `max_rounds` runs out or a finding stays disputed
-  after two replies.
+  after two replies, and show both sides for the user to decide.
 
 ## Reporting
 
