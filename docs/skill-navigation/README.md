@@ -97,6 +97,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`diagnose`](../../skills/diagnose/SKILL.md) | debugging, repro parity, root cause, diagnostic | Verification run | Verification skill |
+| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | Diátaxis, docs-as-code, project documentation, réécrire la documentation, mettre à jour la documentation | — | Source, Architecture decision record, Independent verification |
 | [`frontend-design`](../../skills/frontend-design/SKILL.md) | UI design, typography | — | — |
 | [`git-local`](../../skills/git-local/SKILL.md) | opensrc, repository cache | — | — |
 | [`html-mode/prototype`](../../skills/html-mode/playbooks/prototype.md) | HTML mockup, maquette | Prototype, Mockup | HTML artifact |
@@ -155,6 +156,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) | formal methods, model checking, formal verification setup | — | — |
 | [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill, Feature map | — |
 | [`diagnose`](../../skills/diagnose/SKILL.md) | debugging, repro parity, root cause, diagnostic | Verification run | Verification skill |
+| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | Diátaxis, docs-as-code, project documentation, réécrire la documentation, mettre à jour la documentation | — | Source, Architecture decision record, Independent verification |
 | [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready, Review waiver, Merge gate | Proof, Signoff, Review approval, Independent verification |
 | [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof, Merge gate |
 | [`html-mode/statechart`](../../skills/html-mode/playbooks/statechart.md) | interactive state machine | — | State invariant |
@@ -304,6 +306,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`corey-mode/copywriting`](../../skills/corey-mode/playbooks/copywriting/copywriting.md) | marketing copy, rédaction publicitaire | — | — |
 | [`corey-mode/image`](../../skills/corey-mode/playbooks/image/image.md) | campaign imagery | — | — |
 | [`corey-mode/video`](../../skills/corey-mode/playbooks/video/video.md) | marketing video | — | — |
+| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | Diátaxis, docs-as-code, project documentation, réécrire la documentation, mettre à jour la documentation | — | Source, Architecture decision record, Independent verification |
 | [`firecrawl`](../../skills/firecrawl/SKILL.md) | web scraping, site crawl | — | — |
 | [`frontend-design`](../../skills/frontend-design/SKILL.md) | UI design, typography | — | — |
 | [`graphviz`](../../skills/graphviz/SKILL.md) | DOT diagrams | — | — |
