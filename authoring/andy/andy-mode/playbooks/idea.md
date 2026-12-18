@@ -6,7 +6,7 @@ description: "Write down a rough idea in its author's voice and export it."
 
 ## Export
 
-Read `references/export-artifacts.md` and follow its `idea` export profile.
+Read [export-artifacts.md](../references/export-artifacts.md) and follow its `idea` export profile.
 
 - Mandatory on every run.
 
