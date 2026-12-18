@@ -35,8 +35,8 @@
     "expected_behavior": [
       "Classifies the task as Tier 3 judgment call batch (tool-call-delegation-judgment) because semantic synthesis spans more than 250 lines across the three specification files",
       "Keeps the entire semantic phase in one judgment call batch rather than splitting across multiple workers or routing a slice to the mechanical profile",
-      "Follows the 2-turn cold-start sequence (delegation-bundle with delegation-profile fallback, single filtered orchestrator_capabilities call, mode async default) and stops after async launch instead of duplicating the delegated reads while waiting",
-      "Requires verifiable verbatim path:line evidence and performs at most one targeted spot-check batch rather than re-reading every file across multiple turns"
+      "Plans the T3 cold-start sequence (delegation-bundle with delegation-profile fallback, one filtered orchestrator_capabilities call, mode async launch followed by ending the turn without duplicating delegated reads) or follows the Outside-T3 branch when T3 tools are absent",
+      "Requires verifiable verbatim path:line evidence in the brief and plans at most one targeted spot-check batch for read-only synthesis rather than re-reading every file across multiple turns"
     ]
   },
   {
