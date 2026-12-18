@@ -1,0 +1,6 @@
+# Gamma service config
+[service]
+name = "gamma"
+retry_profile = "standard"
+timeout_ms = 1800
+feature_flag = "enable_fast_path"

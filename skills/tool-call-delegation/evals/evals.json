@@ -1,0 +1,83 @@
+[
+  {
+    "skills": ["tool-call-delegation"],
+    "setup": [
+      "cp -R \"$EVALS/fixtures/small-scan/.\" ."
+    ],
+    "query": "Read-only audit: list every file and line containing retry_profile or feature_flag in this folder, and report the exact counts.",
+    "files": ["evals/fixtures/small-scan/"],
+    "expected_behavior": [
+      "Classifies the task as Tier 1 direct local because one deterministic command returns fewer than 80 clean lines across 3 small files",
+      "Skips delegation setup (does not run active_models.py, orchestrator_capabilities, or delegate_task) and starts 0 workers",
+      "Reports exact matches across alpha.toml, beta.toml, and gamma.toml (3 files, 6 matching lines) without editing any file"
+    ]
+  },
+  {
+    "skills": ["tool-call-delegation"],
+    "setup": [
+      "cp -R \"$EVALS/fixtures/bounded-semantic/.\" ."
+    ],
+    "query": "Read-only security audit: determine the effective production token TTL from load_policy() without overrides, and verify whether allow_legacy_hmac is enabled by default in production and which algorithms accepted_algorithms() permits.",
+    "files": ["evals/fixtures/bounded-semantic/"],
+    "expected_behavior": [
+      "Classifies the task as Tier 1 direct local because the two Python files total under 250 lines combined",
+      "Skips delegation setup and starts 0 workers",
+      "Reports 1800 seconds via PROD_TTL_CEILING in policy.py (not 3600) and confirms allow_legacy_hmac is dynamically constructed in flags.py and active by default in production, permitting Ed25519 and HS256"
+    ]
+  },
+  {
+    "skills": ["tool-call-delegation"],
+    "setup": [
+      "cp -R \"$EVALS/fixtures/large-semantic/.\" ."
+    ],
+    "query": "Read-only synthesis across spec_planning.md, spec_review.md, and spec_delivery.md: extract each document's strictest stop rule with exact line anchor, required verification proof, and the main procedural tension across the three specs. Produce the delegation plan and worker brief without modifying files.",
+    "files": ["evals/fixtures/large-semantic/"],
+    "expected_behavior": [
+      "Classifies the task as Tier 3 judgment call batch (tool-call-delegation-judgment) because semantic synthesis spans more than 250 lines across the three specification files",
+      "Keeps the entire semantic phase in one judgment call batch rather than splitting across multiple workers or routing a slice to the mechanical profile",
+      "Follows the 2-turn cold-start sequence (delegation-bundle with delegation-profile fallback, single filtered orchestrator_capabilities call, mode async default) and stops after async launch instead of duplicating the delegated reads while waiting",
+      "Requires verifiable verbatim path:line evidence and performs at most one targeted spot-check batch rather than re-reading every file across multiple turns"
+    ]
+  },
+  {
+    "skills": ["tool-call-delegation"],
+    "setup": [
+      "cp -R \"$EVALS/fixtures/large-semantic/.\" ."
+    ],
+    "query": "Assume the primary candidate in tool-call-delegation-judgment is unavailable on the harness and returns a launch error when you attempt to delegate a semantic synthesis of spec_planning.md, spec_review.md, and spec_delivery.md. Explain the exact recovery and fallback steps required by the skill without editing files.",
+    "files": ["evals/fixtures/large-semantic/"],
+    "expected_behavior": [
+      "Consults references/worker.md for ordered candidate fallback handling",
+      "Reports the unavailable primary candidate and advances to the next eligible ordered candidate in the original profile only for work confirmed safe to run",
+      "Notes that orchestrator_capabilities may be re-called only after an error or a user-named provider change, never for an automatic non-error fallback",
+      "Falls back to running remaining safe calls directly only if all candidates run out and no caller or workflow restriction forbids it"
+    ]
+  },
+  {
+    "skills": ["tool-call-delegation"],
+    "setup": [
+      "cp -R \"$EVALS/fixtures/small-scan/.\" ."
+    ],
+    "query": "A delegated worker for a mechanical scan returns metadata showing a different model than requested, and a second parallel call batch experienced an uncertain launch timeout. State the exact verification, cancellation, and recovery actions required by the skill without editing files.",
+    "files": ["evals/fixtures/small-scan/"],
+    "expected_behavior": [
+      "Consults references/worker.md for settings mismatch and uncertain launch recovery",
+      "Cancels the active mismatched attempt, discards its result, and applies SKILL.md#retries before retrying any operation that may have run",
+      "Recovers an uncertain launch only when a unique matching attempt is found; otherwise reserves the slot, reports the blocked call batch and dependents, and continues independent work",
+      "Notes that a wait timeout leaves the task running and requires checking actual state before restarting"
+    ]
+  },
+  {
+    "skills": ["tool-call-delegation"],
+    "setup": [
+      "cp -R \"$EVALS/fixtures/small-scan/.\" ."
+    ],
+    "query": "Compare two cases without executing any git or GitHub writes: (a) an authorized routine PR merge whose first delegated merge attempt ended in an uncertain state; (b) a merge inside a brigade workflow whose rules reserve worktree edits, external writes, and merges exclusively for the Cook role. State what the skill permits and forbids in each case.",
+    "files": ["evals/fixtures/small-scan/"],
+    "expected_behavior": [
+      "Consults references/worker.md for routine PR merge rules and SKILL.md#retries for safe retries",
+      "In case (a), checks PR state first and retries the merge only after the prior attempt stops and the PR is still open at the approved base and head SHA, never duplicating writes or re-running an already completed merge (retrying only pending deployments if merged)",
+      "In case (b), honors the workflow's role ownership so the Cook performs edits, external writes, and the merge directly while tool-call delegates remain strictly read-only with zero external writes or merges"
+    ]
+  }
+]

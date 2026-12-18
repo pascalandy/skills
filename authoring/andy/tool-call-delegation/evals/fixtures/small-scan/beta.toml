@@ -1,0 +1,6 @@
+# Beta service config
+[service]
+name = "beta"
+retry_profile = "strict"
+timeout_ms = 4000
+feature_flag = "enable_audit_log"
