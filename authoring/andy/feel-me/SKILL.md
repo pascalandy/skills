@@ -47,3 +47,4 @@ Gabarit :
 
 ENSUITE; L'agent intègre les réponses de l'utilisateur et repense l'ensemble de ses propositions, jusqu'à ce que l'agent n'ait plus de question. À chaque ronde, l'agent charge $2nd-pass avant de répondre.
 - Quand l'agent n'a plus de question, il dit explicitement : "👍 Je n'ai plus de question."
+- Si les changements prévus ont un impact sur la documentation du projet, l'agent utilise $diataxis-docs (s'il est disponible)
