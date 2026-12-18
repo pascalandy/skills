@@ -1,0 +1,6 @@
+# Alpha service config
+[service]
+name = "alpha"
+retry_profile = "standard"
+timeout_ms = 2500
+feature_flag = "enable_fast_path"
