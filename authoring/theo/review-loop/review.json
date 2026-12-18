@@ -10,7 +10,7 @@
       {
         "focus": "Challenge the goal, assumptions, architecture and dependencies.",
         "candidates": ["astra"],
-        "effort": "high"
+        "effort": "xhigh"
       },
       {
         "focus": "Look for blind spots, failure modes and gaps in recovery or rollback.",

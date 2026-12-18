@@ -10,12 +10,14 @@ configuration-is-needed: true
 
 Load `review-loop` and follow it with this reviewer:
 
-- Model: `ds4p1-slow`, DeepSeek V4.1 Flash through Pascal's cliproxy hub, at
-  `max`
-- T3: provider `pi`, model `openrouter-hub/ds4p1-slow`, effort option
+- Model: `deepseek-slow` resolved with
+  `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve deepseek-slow --route openrouter-hub`
+  (use its `pi` field; without fleet, fall back to `openrouter-hub/ds4p1-slow`),
+  at `max`
+- T3: the enabled provider whose driver is `pi`, that Pi model ID, effort option
   `thinking`
 - Outside T3: Pi headless, as the `headless` skill's Pi reference says, with
-  `--model openrouter-hub/ds4p1-slow --thinking max`. The recipe keeps no session, so
+  `--model <pi id> --thinking max`. The recipe keeps no session, so
   each round is a fresh run with the round 1 brief and the ledger. Its tools
   cannot run git, so put the diff in the prompt file
-- Name in the report: DeepSeek Flash (`ds4p1-slow`)
+- Name in the report: DeepSeek Flash
