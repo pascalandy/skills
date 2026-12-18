@@ -17,7 +17,6 @@ A mode's routes run through that mode's SKILL.md.
   - `cass`: Search coding-agent session history or maintain CASS, its indexes, and remote sources.
   - `distill`: Apply a named distill prompt to a local text file and save the result in a timestamped folder beside it.
   - `distill-prompt`: List, choose, or add a reusable prompt for distilling long-form text, ready for the `distill` route.
-  - `docs`: Update documentation for changes, decisions, and artifacts or clean up existing docs by fixing drift, duplicates, frontmatter, and structure.
   - `glossary`: Create or revise a canonical glossary of a project's or domain's vocabulary.
   - `idea`: Write down a rough idea in its author's voice and export it.
   - `illustration`: Design and generate a 16:9 hand-drawn illustration that turns one key idea of a text into a scene.

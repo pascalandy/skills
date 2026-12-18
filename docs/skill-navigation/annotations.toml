@@ -118,7 +118,6 @@ andy-mode = {domains=["knowledge"], aliases=["writing and research"], defines=["
 "andy-mode/cass" = {domains=["agents"], aliases=["session history","index maintenance"]}
 "andy-mode/distill" = {domains=["knowledge"], aliases=["text synthesis","synthèse"]}
 "andy-mode/distill-prompt" = {domains=["knowledge","agents"], aliases=["reusable prompts"]}
-"andy-mode/docs" = {domains=["knowledge","sdlc"], facets=["implementation"], aliases=["documentation maintenance","mettre à jour la documentation"]}
 "andy-mode/glossary" = {domains=["knowledge"], aliases=["canonical vocabulary","glossaire","terminologie"], defines=["Glossary"]}
 "andy-mode/idea" = {domains=["knowledge"], aliases=["capture an idea","noter une idée"]}
 "andy-mode/illustration" = {domains=["knowledge"], aliases=["illustrate a text"]}
@@ -138,7 +137,7 @@ corey-mode = {domains=["operations"], aliases=["marketing","growth"]}
 "corey-mode/image" = {domains=["operations","knowledge"], aliases=["campaign imagery"]}
 "corey-mode/video" = {domains=["operations","knowledge"], aliases=["marketing video"]}
 "corey-mode/schema" = {domains=["operations"], aliases=["SEO structured data","schema.org","JSON-LD"]}
-diataxis-docs = {domains=["knowledge","sdlc"], facets=["implementation","verification"], aliases=["Diátaxis","docs-as-code","project documentation","réécrire la documentation","mettre à jour la documentation"], uses=["Source","Architecture decision record","Independent verification"]}
+diataxis-docs = {domains=["knowledge","sdlc"], facets=["implementation","verification"], aliases=["Diátaxis","docs-as-code","project documentation","documentation maintenance","réécrire la documentation","mettre à jour la documentation"], uses=["Source","Architecture decision record","Independent verification"]}
 firecrawl = {domains=["knowledge"], aliases=["web scraping","site crawl"]}
 graphviz = {domains=["knowledge"], aliases=["DOT diagrams"]}
 grilling = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["stress-test a plan","entretien"], uses=["Glossary","Architecture decision record"]}

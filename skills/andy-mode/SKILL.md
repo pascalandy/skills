@@ -40,7 +40,6 @@ A path that starts with `playbooks/`, `scripts/`, or `references/<route>/` names
 
 | Route | Aliases | Use when |
 |---|---|---|
-| [`docs`](playbooks/docs.md) | `docs-cleaner`, `docs-reorg` | Document one completed change, settled decision, or existing artifact. Fix drift, duplicates, frontmatter, or structure in existing docs |
 | [`wiki-map`](playbooks/wiki-map.md) | | Build or maintain a Markdown knowledge base with provenance and indexes |
 | [`glossary`](playbooks/glossary.md) | | Create or revise a canonical glossary |
 | [`ontology`](playbooks/ontology.md) | | Generate the five-file ontology of a folder of text |
@@ -77,6 +76,6 @@ For CASS maintenance or recovery, read its [maintenance procedure](references/ca
 
 ## Callers
 
-A skill or command outside this mode reaches one route by reading its playbook in the active `andy-mode` skill directory, such as `playbooks/retro-skill-usage.md`. It keeps its own task and loads another route only when that playbook calls for it.
+A skill or command outside this mode reaches one route by reading its playbook in the active `andy-mode` skill directory, such as `playbooks/retro-skill-usage.md`. It keeps its own task and loads another route only when that playbook calls for it. Shared local export conventions for `idea` and external callers live in [export-artifacts.md](references/export-artifacts.md).
 
 Use [routing cases](references/routing-cases.md) when changing a route name, an alias, or this file's routing rules.
