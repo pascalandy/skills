@@ -68,7 +68,7 @@ A mode's routes run through that mode's SKILL.md.
 - `commit`: Use when creating atomic git commits, staging logical changes, splitting commits, or formatting commit messages.
 - `cookbook`: Use only when explicitly invoked as `cookbook`. Document a procedure as YAML cookbooks with a schema and dry-run simulation.
 - `correct`: Use only when explicitly invoked as `correct`.
-- `council`: Use only when explicitly invoked as `council`.
+- `council`: Use only when explicitly invoked as `council` or `concile`.
 - `create-formal-verification-skill`: Use only when explicitly invoked as `create-formal-verification-skill`.
 - `create-verification-skill`: Use only when explicitly invoked as `create-verification-skill`.
 - `diagnose`: Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a project’s verification run fails, or to check a claimed cause, repro, or fix.

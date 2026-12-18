@@ -126,7 +126,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`brigade-mode`](../../authoring/andy/brigade-mode/references/glossary.md) | brigade mode, orchestration des agents, brigade roles | Head Chef, Cook, Epic Check Cook, Watchdog, Barrage | — |
 | [`brigade-mode/onigiri`](../../skills/brigade-mode/playbooks/onigiri/onigiri.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, Task card, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`catch-up`](../../skills/catch-up/SKILL.md) | catch me up, status check, état du travail, conversation terminée, compte rendu | — | — |
-| [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
+| [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback, concile | — | Delegate |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
 | [`gh-stack`](../../skills/gh-stack/SKILL.md) | dependent PRs, stacked pull requests | Stack, Frozen head | PR |
 | [`headless`](../../skills/headless/SKILL.md) | CLI agents, scripted review | — | — |
@@ -196,7 +196,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`codex-loop`](../../skills/codex-loop/SKILL.md) | Codex reviewer | — | Review verdict |
 | [`coding-language`](../../skills/coding-language/SKILL.md) | language conventions, linting, programmation | — | — |
 | [`coding-standard`](../../skills/coding-standard/SKILL.md) | script design, coding conventions | — | — |
-| [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
+| [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback, concile | — | Delegate |
 | [`dsf-loop`](../../skills/dsf-loop/SKILL.md) | DeepSeek reviewer | — | Review verdict |
 | [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready, Review waiver, Merge gate | Proof, Signoff, Review approval, Independent verification |
 | [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof, Merge gate |
@@ -254,7 +254,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`catch-up`](../../skills/catch-up/SKILL.md) | catch me up, status check, état du travail, conversation terminée, compte rendu | — | — |
 | [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
-| [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback | — | Delegate |
+| [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback, concile | — | Delegate |
 | [`create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) | formal methods, model checking, formal verification setup | — | — |
 | [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill, Feature map | — |
 | [`feel-me`](../../skills/feel-me/SKILL.md) | goal alignment, acceptance criteria, clarifier le mandat | — | — |
