@@ -1,19 +1,19 @@
 ---
 name: "diataxis-docs"
 id: "337106"
-description: "Use when auditing, updating, or rewriting project documentation in native Markdown with Diátaxis and Docs-as-Code, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description."
+description: "Use when auditing, updating, or rewriting documentation for code, business processes, or workflows in native Markdown with Diátaxis and Docs-as-Code, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description."
 kind: "dev"
 ---
 
 # Diátaxis documentation
 
-Audit, update, or rewrite project documentation in native Markdown with Diátaxis and Docs-as-Code, grounded in primary sources and verified against real behavior. Write the target documentation in the requested language, or match the repository's existing documentation language.
+Audit, update, or rewrite documentation for software, business processes, or workflows in native Markdown with Diátaxis and Docs-as-Code, grounded in primary sources and verified against real behavior. Write the target documentation in the requested language, or match the repository's existing documentation language.
 
 ## Choose the mode
 
 Pick one mode from the request before reading deeply or planning edits:
 
-- **audit** leaves all files unchanged and returns evidence-backed classifications and recommendations
+- **audit** leaves all files unchanged, runs applicable read-only checks, and returns evidence-backed classifications and recommendations
 - **update** scopes work to a recent change, a single bounded artifact, a settled decision, or an existing changelog or release notes file without touching unrelated pages
 - **rewrite** restructures or rewrites a documentation set across Diátaxis quadrants and pauses for approval before moving or deleting existing files unless full autonomy was explicitly granted
 
@@ -25,7 +25,7 @@ Call companion skills by portable name and fall back cleanly when one is absent 
 
 - Load `writing-for-agents` when creating, editing, or reviewing agent-facing files such as `AGENTS.md`, `CLAUDE.md`, or `SKILL.md`
 - Load `technical-writing` and `unslop` for human or mixed documentation; if absent, keep one Diátaxis quadrant per page, write active plain prose, and cut filler
-- Load `cookbook` and `schema-designer` when a procedure tracks states, prerequisites, approvals, partial mandates, or resume steps
+- Load `cookbook` and `schema-designer` when authoring or updating a procedure that tracks states, prerequisites, approvals, partial mandates, or resume steps; during **audit** mode or on existing JSON or TOML procedures, apply only their design and validation rules without starting a new YAML authoring flow
 - Load `blast-radius` when affected files, downstream impact, or canonical placement are unclear; if sources still conflict, preserve the conflict, list the candidate targets, and ask instead of guessing
 - Load `review-loop` for an independent review of a structural rewrite when available
 
@@ -35,18 +35,19 @@ Start from whatever primary source defines ground truth in the target project be
 
 - In software or technical repositories, read entry points, argument parsers, routes, exported interfaces, task runners such as `justfile`, `Makefile`, or `package.json`, configuration loaders, defaults, environment variables, schemas, exit codes, integration tests, and live `--help` output
 - In non-code repositories such as business processes, editorial sites, or personal workflows, read authoritative records, policies, templates, configurations, and linked structured procedures
-- In a Git workspace, capture the change baseline with `git status --short`, `git diff --stat`, `git diff`, and `git diff --cached` when staged changes matter; if no diff exists, state that explicitly and rely on other primary evidence
+- In a Git workspace, capture both committed branch changes and local working-tree changes with `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`, using the requested base or the merge-base with the default branch, alongside `git status --short`, `git diff`, and `git diff --cached` when staged changes matter; if neither range nor working tree has a diff, state that explicitly and rely on other primary evidence
 - Read existing documentation last as claims to verify against those primary sources, and list every inbound caller pointing to doc paths across `README.md`, `AGENTS.md`, ancestor `INDEX.md` files, CLI help strings, CI workflows, and source comments
 - Read any existing `postmortem-*.md` only as input evidence; leave postmortems, incident reviews, and retrospectives outside this skill
 
-## 2. Build the inventory and guardrails
+## 2. Build the inventory and branch
 
-- In **update** mode, check whether the diff or target actually changes documented behavior; if nothing needs changing, record an explicit `no-docs` decision with its reason instead of making a gratuitous edit
+- In **update** mode, check whether the inspected diff or target changes documented behavior; if nothing needs changing, record an explicit `no-docs` decision with its evidence and stop without entering steps 3 to 5
 - For a settled architecture decision record in `explanation/`, capture context, alternatives, tradeoffs, and consequences while separating facts from interpretation; if the decision is still open, stop and hand back to planning instead of inventing a choice
 - For a shipped change in a repository that maintains `CHANGELOG.md` or release notes, update that file in **update** mode when the change calls for it
 - In **audit** and **rewrite** modes, classify each existing page as `keep`, `update`, `split`, `merge`, `move`, `redirect`, or `remove`
 - Distinguish stale claims from older material that remains valid, preserve unique examples and domain terms when merging, and remove material only with evidence that it is wrong, duplicated, superseded, or intentionally retired
 - Create only the Diátaxis quadrants the project actually needs rather than empty placeholder folders
+- In **audit** mode, skip step 3, run only applicable read-only checks from step 4, and report findings and recommendations without editing files
 - In **rewrite** mode, present the inventory and wait for approval before moving or deleting existing pages unless the caller already authorized autonomous execution
 
 ### Split example
@@ -62,25 +63,29 @@ Start from whatever primary source defines ground truth in the target project be
 
 ## 3. Write native Markdown and link structured procedures
 
-- Write standard CommonMark or GitHub Flavored Markdown with relative forward-slash links and no generator-locked directives
-- Keep one Diátaxis quadrant per file, splitting and linking where modes meet
+Enter this step only for authorized edits in **update** or **rewrite** mode:
+
+- During targeted **update** edits, preserve each existing page's structure, voice, terminology, required site frontmatter, and publishing conventions; flag mixed-mode drift or generator lock-in as a recommendation instead of restructuring or converting without authorization
+- For new pages and authorized **rewrite** work, write standard CommonMark or GitHub Flavored Markdown with relative forward-slash links, no generator-locked directives, and one Diátaxis quadrant per file, splitting and linking where modes meet
 - Keep one canonical source for every volatile fact by generating reference material from code or pointing to `--help`, schemas, or configuration files instead of copying options across pages
-- Place stateful operational procedures in standalone YAML, JSON, or TOML files with their schema under `cookbook` and `schema-designer`, link them from `how-to/` without duplicating steps, and keep execution logs separate from instructions
+- Place stateful operational procedures in standalone YAML, JSON, or TOML files with their schema, preserving an existing format contract when one already exists, link them from how-to pages without duplicating steps, and keep execution logs separate from instructions
 - Update every inbound caller in `README.md`, `AGENTS.md`, ancestor `INDEX.md` files, code, or CI whenever a document path or heading changes
 
 ## 4. Verify objectively
 
-Run every check that applies to the target project and record actual commands and outcomes:
+Run every check that applies to the target project and record actual commands, tool availability, and outcomes:
 
-- Execute every command, flag, and runnable snippet from tutorials and how-to guides in a clean environment against the current commit and confirm the exit code and output match the page; mark commands with external side effects as `not executed` and verify them by dry-run instead
-- Run an automated link check with `lychee` or a local script across all Markdown files and repo callers to confirm zero broken relative links, zero dead anchors, and zero orphaned pages
-- Confirm every symbol, file path, flag, environment variable, and default value in `reference/` matches `HEAD` verbatim
-- Validate every linked structured procedure with `uvx check-jsonschema --check-metaschema` and `uvx check-jsonschema --schemafile`, parse it with the target format parser, check uniqueness of step IDs and internal references, and run the three independent simulations required by `cookbook`
-- Run an independent cold-start check with a fresh worker that has no drafting history and reads only the updated documentation for a target tutorial or how-to task, without opening implementation code, to expose hidden prerequisites, logic gaps, or wrong outputs; for non-code workflows, run that cold-start check as a step-by-step dry-run
+- Execute every command, flag, and runnable snippet from affected tutorials and how-to guides in a clean environment against the active working state and confirm the exit code and output match the page; mark commands with external side effects as `not executed` and verify them by dry-run instead
+- Run an automated link and heading-fragment check with `lychee` or a local script across affected Markdown files and repo callers; assess page reachability separately from declared entry points such as `README.md` or a root `INDEX.md`, and in **update** mode report unrelated pre-existing link errors or orphans without expanding the authorized edit scope
+- Confirm every symbol, file path, flag, environment variable, default value, or policy rule in any reference page, regardless of directory name, matches the active working state or authoritative project records verbatim
+- Validate both the schema metaschema and every affected structured procedure with the project's validator first, falling back to `uvx check-jsonschema --check-metaschema` and `uvx check-jsonschema --schemafile` after confirming `uv --version`, and report an explicit validation gap when no validator is available; parse the procedure with the target format parser, verify uniqueness of step IDs and internal references, and have a fresh worker without drafting history dry-run three simulations covering a partial mandate, an interruption, and an already-completed operation, or run them sequentially and report missing independence as unmet when delegation is unavailable
+- Run an independent cold-start check for affected tutorials, how-to guides, or structured procedures with a fresh worker that has no drafting history and reads only the updated documentation without opening implementation code, running a step-by-step dry-run for non-code workflows; mark changelog-only, pure reference, or rationale-only updates as inapplicable, and when delegation is unavailable or disallowed, run the walkthrough sequentially and report missing independence as unmet
 
 ## 5. Fix loop and stop condition
 
-- Fix each documentation defect surfaced by checks or the cold-start run, then rerun every affected check until it passes or a concrete blocker prevents progress
+Enter the fix loop only for authorized edits in **update** or **rewrite** mode:
+
+- Fix each in-scope documentation defect surfaced by checks or the cold-start run, then rerun every affected check until it passes or a concrete blocker prevents progress
 - Report real software or process defects exposed during verification separately instead of hiding them in prose
-- Stop in **audit** mode once the evidence-backed inventory and recommendations are ready, and in **update** or **rewrite** mode once every applicable check passes or blockers are documented
-- Return the final mode, file inventory or `no-docs` decision, verification commands with observed results, cold-start findings, exposed software or process defects, and any unverified gaps
+- Stop in **audit** mode once the evidence-backed inventory and read-only findings are ready, in **update** mode immediately after a `no-docs` decision, and in **update** or **rewrite** mode once every applicable check passes or concrete blockers are documented
+- Return the final mode, file inventory or `no-docs` decision, verification commands with observed results, cold-start findings or applicability status, exposed software or process defects, and any unverified gaps
