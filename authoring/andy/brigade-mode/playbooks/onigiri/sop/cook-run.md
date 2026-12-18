@@ -90,7 +90,7 @@ For each open blocker or should, log every recheck's round, seat, head, evidence
 
 ## Docs
 
-1. Before editing local docs, run the pre-write capture of 🧰 andy-mode ; wiki-map (`references/wiki-map/postflight.md`). Run 🧰 diataxis-docs in update mode on final diff. After doc checks pass, run the post-write prefilter and bounded postflight in `references/wiki-map/postflight.md`. Place each doc change as [Decisions](../onigiri.md#decisions) tells; use [Approval](../onigiri.md#approval) for review coverage. If no doc changes, note no-docs decision for loop 2. Done when every affected doc matches behavior or report explains no-docs decision
+1. Run 🧰 diataxis-docs in update mode on final diff. Place each doc change as [Decisions](../onigiri.md#decisions) tells; use [Approval](../onigiri.md#approval) for review coverage. If no doc changes, note no-docs decision for loop 2. Done when every affected doc matches behavior or report explains no-docs decision
 2. Do Release content. Rate each PR this step opened, e.g. a top docs PR or release-content layer, run Loop 1 on each high one. Done when docs and required release content are pushed and all required Loop 1 rounds have ended
 
 ## Release content

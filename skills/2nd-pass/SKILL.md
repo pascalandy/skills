@@ -11,7 +11,7 @@ Review the requested deliverable against the user's requirements and the evidenc
 
 Inspect related docs, skills, and project files only when the deliverable or current changes directly affect them. State the review boundary before expanding a check. Record unrelated pre-existing issues separately rather than turning the pass into a general project audit.
 
-If a repository change leaves a page in `/docs` out of date, use `diataxis-docs` in update mode when available and when the fix is authorized and assigned to you; before writing local docs, run the pre-write capture of `andy-mode ; wiki-map` (`references/wiki-map/postflight.md`), and after doc checks pass, run its post-write prefilter and bounded postflight. Otherwise, report the affected page.
+If a repository change leaves a page in `/docs` out of date, use `diataxis-docs` in update mode when available and when the fix is authorized and assigned to you. Otherwise, report the affected page.
 
 ## Quality Bar
 
