@@ -192,6 +192,7 @@ A mode's routes run through that mode's SKILL.md.
 - `create-formal-verification-skill`: Use only when explicitly invoked as `create-formal-verification-skill`.
 - `create-verification-skill`: Use only when explicitly invoked as `create-verification-skill`.
 - `diagnose`: Use for any request to debug, find a root cause, or explain why something fails or got slower, before reading code. Also use when a project’s verification run fails, or to check a claimed cause, repro, or fix.
+- `diataxis-docs`: Use when auditing, updating, or rewriting documentation for code, business processes, or workflows in native Markdown with Diátaxis and Docs-as-Code, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description.
 - `dsf-loop`: Use when the user says 'dsf loop', 'deepseek loop', or 'better call deepseek'.
 - `file-pr`: Use to plan the PR split before branching or delegating implementation, to file, open, create or update a PR, write its title or description, or check identity before a GitHub push.
 - `full-send`: Use only when explicitly invoked as `full send`.
