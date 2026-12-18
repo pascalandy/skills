@@ -111,25 +111,6 @@
     },
     {
       "skill": "skills:andy-mode",
-      "procedure": "docs",
-      "domains": [
-        "knowledge",
-        "sdlc"
-      ],
-      "facets": [
-        "implementation"
-      ],
-      "defines": [],
-      "uses": [],
-      "aliases": [
-        "documentation maintenance",
-        "mettre à jour la documentation"
-      ],
-      "source": "skills/andy-mode/playbooks/docs.md",
-      "description": "Update documentation for changes, decisions, and artifacts or clean up existing docs by fixing drift, duplicates, frontmatter, and structure."
-    },
-    {
-      "skill": "skills:andy-mode",
       "procedure": "glossary",
       "domains": [
         "knowledge"
@@ -1720,6 +1701,7 @@
         "Diátaxis",
         "docs-as-code",
         "project documentation",
+        "documentation maintenance",
         "réécrire la documentation",
         "mettre à jour la documentation"
       ],

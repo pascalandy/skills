@@ -434,7 +434,7 @@ def readme(entries: list[Entry]) -> str:
         "",
         (
             "Choose a domain or search for an alias. Follow a skill to its source. "
-            "For `mode/route`, name the mode and the route, as in `andy-mode ; docs`. "
+            "For `mode/route`, name the mode and the route, as in `andy-mode ; idea`. "
             "Search aliases help you find a method. The linked instructions decide when to run it."
         ),
         "",

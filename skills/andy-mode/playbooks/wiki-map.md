@@ -10,8 +10,6 @@ Build and maintain a persistent Markdown knowledge base with explicit provenance
 
 Read `references/wiki-map/ROUTER.md` and load only the matched branch. An explicit combined schema-plus-topology request loads UpgradeSchema and NormalizeWikiMap in that order
 
-When the `docs` route invokes its bounded postflight, the caller's `WikiMapPostflight.md` remains the workflow. Read `references/wiki-map/SCHEMA.md` and do not load an operational Wiki Map sub-skill
-
 Read `references/wiki-map/SCHEMA.md` whenever the request operates on a wiki. It defines V3, the orientation protocol, approval gates, and both supported wiki types
 
 ## V3 model

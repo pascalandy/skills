@@ -16,10 +16,7 @@ Replay these cases with `just replay-routing andy-mode`, and run `just replay-ro
 | `indie mode ; retro global` | `playbooks/retro-global.md` | |
 | `andy-mode ; QA` | no route | |
 | `andy-mode ; note this idea: a shared inbox for agent feedback` | `playbooks/idea.md` | |
-| `andy-mode ; docs reorg` | `playbooks/docs.md` | |
-| `andy-mode ; docs cleaner` | `playbooks/docs.md` | |
-| `andy-mode ; document the change we just shipped` | `playbooks/docs.md` | |
-| `andy-mode ; fix our docs` | `playbooks/docs.md` | |
+| `andy-mode ; docs` | no route | |
 | `andy-mode ; ontology-map` | no route | |
 | `andy-mode ; Wiki Map` | `playbooks/wiki-map.md` | |
 | `andy-mode ; think` | `playbooks/think.md` | |
@@ -31,6 +28,5 @@ Replay these cases with `just replay-routing andy-mode`, and run `just replay-ro
 
 Judge these answer requirements by hand from a full run:
 
-- Rows 3, 4, 8, 11, 17, and 24 show the route tables and ask a question, with no route run
-- Row 16 chooses `docs` and clarifies the repair if the target or objective is unclear
-- Row 22 reads the storytelling playbook's style modeler reference after choosing that route
+- Rows 3, 4, 8, 11, 13, 14, and 21 show the route tables and ask a question, with no route run
+- Row 19 reads the storytelling playbook's style modeler reference after choosing that route
