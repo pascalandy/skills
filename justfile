@@ -83,6 +83,12 @@ remote-skills *args:
 skill-navigation *args:
     @uv run --quiet scripts/skill_navigation.py "$@"
 
+# Rebuild docs/INDEX.md from docs/ grouped by Diátaxis quadrant
+[group('commands')]
+[no-exit-message]
+docs-index *args:
+    @uv run --quiet scripts/docs_index.py "$@"
+
 # Run any transcript command, such as `--help` or `doctor`
 [group('commands')]
 [no-exit-message]
@@ -112,6 +118,12 @@ signoff *args:
 [no-exit-message]
 check-frontmatter *args:
     @uv run --quiet scripts/check_frontmatter.py "$@"
+
+# Check documentation links, anchors, reachability, native Markdown, just recipes, and YAML cookbooks
+[group('checks')]
+[no-exit-message]
+check-docs *args:
+    @uv run --quiet scripts/check_docs.py "$@"
 
 # Check Mermaid sequence text for unescaped semicolons and hashes
 [group('checks')]

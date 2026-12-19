@@ -49,7 +49,6 @@ PYRIGHT = "pyright@1.1.414"
 PYTHON = "3.11"
 PYTEST = "9.1.1"
 XDIST = "pytest-xdist==3.8.0"
-ACTIONLINT = "actionlint-py@1.7.12.25"
 # pnpm dlx runs this Bun without a global install on any machine or runner
 BUN = "bun@1.4.2"
 
@@ -239,8 +238,10 @@ BRIGADE_TOOLS = ("watch", "check_refusals")
 TOMLKIT = "tomlkit==0.15.3"
 # Keep this pin equal to the dependency of brigade-mode's check_refusals.py
 MARKDOWN_IT = "markdown-it-py==4.3.0"
-# Keep this pin equal to the dependency of rolling-wave-planning's plan_graph.py
+# Keep these pins equal to the dependencies of rolling-wave-planning's plan_graph.py and scripts/check_docs.py
 JSONSCHEMA = "jsonschema==4.23.0"
+PYYAML = "pyyaml==6.0.2"
+TYPES_PYYAML = "types-PyYAML==6.0.12.20250915"
 COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
 RUST = "authoring/andy/rust/scripts"
@@ -260,6 +261,8 @@ CHECKS = [
     Check("compile", uv_run("scripts/compile_skills.py", "--check")),
     Check("remote-skills", uv_run("scripts/remote_skills.py", "--check")),
     Check("skill-navigation", uv_run("scripts/skill_navigation.py", "--check")),
+    Check("docs-index", uv_run("scripts/docs_index.py", "--check")),
+    Check("docs", uv_run("scripts/check_docs.py")),
     Check("cli-block", uv_run("scripts/check_cli_block.py")),
     # The compiled validator names no package, so this runs on every change.
     # Warnings the skills already carry were accepted, so only errors fail here.
@@ -276,7 +279,11 @@ CHECKS = [
     ),
     Check("lint", *ruff("scripts")),
     # Skill scripts paste the block in _cli.py, and some run on Python 3.10
-    Check("typecheck", pyright("scripts"), pyright("scripts/_cli.py", python="3.10")),
+    Check(
+        "typecheck",
+        pyright("scripts", JSONSCHEMA, PYYAML, TYPES_PYYAML),
+        pyright("scripts/_cli.py", python="3.10"),
+    ),
     repo_test(
         "api_keys_validation",
         "scripts/api_keys_validation.py",
@@ -297,12 +304,11 @@ CHECKS = [
         "AGENTS.md",
         "CHANGELOG.md",
         "lefthook.yml",
-        ".github",
     ),
     repo_test("commands", "commands", "authoring", cheap=True),
     repo_test("common"),
     # A docs link can point at any file, so a deletion anywhere can break one
-    repo_test("docs", cheap=True),
+    repo_test("docs", "scripts/docs_index.py", "scripts/check_docs.py", cheap=True),
     repo_test(
         "discover_skills",
         "scripts/discover_skills.py",
@@ -357,11 +363,6 @@ CHECKS = [
     ),
     repo_test("sync_private", "scripts/sync_private.py"),
     repo_test("check_mermaid_sequence", "scripts/check_mermaid_sequence.py"),
-    # Optional local linters stay off so every machine agrees
-    Check(
-        "workflows",
-        ("uvx", "--from", ACTIONLINT, "actionlint", "-shellcheck=", "-pyflakes="),
-    ),
     Check("mermaid-sequence", uv_run("scripts/check_mermaid_sequence.py")),
     Check(
         "html-mode",

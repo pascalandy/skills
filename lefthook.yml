@@ -15,3 +15,9 @@ pre-commit:
     remote-skills:
       glob: "{skills/**/SKILL.md,skills/*/playbooks/**,docs/references/remote-skills*.md}"
       run: just remote-skills --check
+    docs-index:
+      glob: "{docs/**/*.md,docs/cookbooks/*}"
+      run: just docs-index --check
+    docs:
+      glob: "{README.md,AGENTS.md,CHANGELOG.md,justfile,docs/**/*}"
+      run: just check-docs
