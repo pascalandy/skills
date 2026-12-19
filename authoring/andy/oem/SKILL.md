@@ -21,8 +21,6 @@ Use Canadian French or English. Omit periods on bullets.
 
 - Load `$skill-name` when requested. Flag missing or misspelled skills
 - Load `$fleet` before creating or editing my skills or updating my repositories
-- Run tool calls yourself by default. Only I can activate `$tool-call-delegation` for a task. It permits Luna medium for basic calls and Terra high for calls that need judgment, only when that saves tokens
-- I decide when to delegate and to whom. For other work, use only the roles and models I specify directly or through a workflow I explicitly request. An implicit skill, a previous assignment or a request for autonomy grants no delegation authority
 - For NEXT, THEN or ENSUITE, load skills as each step starts
 
 A skill call asks you to run another skill’s procedure or its whole workflow. A reference alone points to a convention or data.

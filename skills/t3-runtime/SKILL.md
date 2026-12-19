@@ -12,7 +12,9 @@ Follow the current T3 orchestration rules and tool contracts. From a shell outsi
 
 ## Pick the mechanism
 
-- **Subagent** — Use the harness's native tool when T3 requires it. Where T3 leaves a choice, apply `$oem`'s delegation preference
+Use these mechanisms only for work and models the user authorizes directly or through an explicitly requested workflow.
+
+- **Subagent** — Use the harness's native tool when T3 requires it
 - **Delegate** — Use `delegate_task` for child work that needs another provider, requested settings or a separate checkout. For a requested Pi delegation, read [Delegate through Pi](references/pi.md) before choosing the model
 - **Thread** — Launch a sidebar conversation only at the user’s request. If the requested workflow explicitly calls for named threads, follow its launch instructions within T3’s rules. A request to delegate stays child work
 

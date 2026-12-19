@@ -6,7 +6,7 @@ kind: "general"
 configuration-is-needed: true
 ---
 
-Choose the tool by how to reach the sources. Unless the user explicitly requests a scout or a workflow that assigns one, [run the levels yourself](#run-the-levels-yourself). Permission to delegate tool calls alone never authorizes a scout. For authorized scouts, choose the profile by the reasoning needed and respect the user's model limits.
+Choose the tool by how to reach the sources. Unless the user explicitly requests a scout or a workflow that assigns one, [run the levels yourself](#run-the-levels-yourself). For authorized scouts, choose the profile by the reasoning needed and respect the user's model limits.
 
 ## Steps
 

@@ -16,7 +16,7 @@ Activation covers only the requested task, calls and lead. Keep any narrower lim
 
 Group independent calls. Filter at the source and limit output to the evidence you need. Keep short reads, files you need verbatim and cheap deterministic filters local. Use a worker only when the brief, returned evidence and verification together should cost fewer tokens than handling the output directly. File size alone never triggers delegation.
 
-As lead, make implementation decisions, edit files and verify results yourself. Keep planning, diagnosis, synthesis, reviews, Git writes, merges, deployments and external writes with their designated owner. A request to use this skill grants no authority to assign those tasks or launch web scouts.
+As lead, make implementation decisions, edit files and verify results yourself. Delegate only the specified calls and the extraction of evidence from their output. Keep ownership of the task and all external writes.
 
 ## Choose one profile per call batch
 

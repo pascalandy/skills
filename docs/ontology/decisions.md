@@ -147,7 +147,7 @@ An open `blocker` or `should` keeps the independent [QA verdict](../../skills/qa
 
 | Term | Related term | Decision | Source passages |
 | --- | --- | --- | --- |
-| `core:Subagent` | `core:Worker` | Use the native tool when the harness requires it | [Use the harness's native tool when T3 requires it.](../../skills/t3-runtime/SKILL.md) · [a native subagent running the selected model](../../skills/codex-loop/SKILL.md) |
+| `core:Subagent` | `core:Worker` | Use the native tool when the harness requires it | [Use the harness's native tool when T3 requires it](../../skills/t3-runtime/SKILL.md) · [a native subagent running the selected model](../../skills/codex-loop/SKILL.md) |
 | `core:Delegate` | `core:Worker` | Start a new T3 child for each delegated review round | [child work that needs another provider, requested settings or a separate checkout](../../skills/t3-runtime/SKILL.md) · [Use `delegate_task` every round](../../skills/review-loop/SKILL.md) |
 | `core:Thread` | `core:Worker` | Check authority to start a separate conversation and bind the correct checkout | [Launch a sidebar conversation only at the user’s request.](../../skills/t3-runtime/SKILL.md) · [Thread bound to its own worktree](../../skills/brigade-mode/playbooks/onigiri/onigiri.md) |
 | `core:Tool-call delegate` | `core:Call batch` | Scope related calls to one result | [Runs specified tool calls and returns evidence](../../skills/brigade-mode/playbooks/onigiri/onigiri.md) · [Group related calls into one call batch per distinct result.](../../skills/tool-call-delegation/references/worker.md) |
