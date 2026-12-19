@@ -864,6 +864,7 @@ def test_coverage_uses_every_task_on_the_qa_card(tmp_path: Path) -> None:
     )
     cmd = ("coverage", str(card), "revision1")
     template = answer(run(*cmd))["template"]
+    assert run(*cmd, "").returncode == 1
     checks = template["checks"]
     assert set(checks) == {
         "need.1",

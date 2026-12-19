@@ -1028,7 +1028,7 @@ def coverage(args: argparse.Namespace) -> dict[str, Any]:
         "revision": args.revision,
         "scope": hashlib.sha256(json.dumps(scope, sort_keys=True).encode()).hexdigest(),
     }
-    if not args.report:
+    if args.report is None:
         return {"template": {**identity, "checks": dict.fromkeys(keys)}}
 
     report = json_object(args.report)
@@ -1132,7 +1132,9 @@ def build() -> Parser:
         exit_codes=EXIT_CODES,
     )
     proof.add_argument("card", help="JSON from plan_graph.py show <QA ID>")
-    proof.add_argument("revision", help="exact revision assigned by Head Chef")
+    proof.add_argument(
+        "revision", help="full commit SHA assigned by Head Chef, without the tree ID"
+    )
     proof.add_argument("report", nargs="?", help="completed template JSON object")
     rep = commands.add_parser(
         "replace",

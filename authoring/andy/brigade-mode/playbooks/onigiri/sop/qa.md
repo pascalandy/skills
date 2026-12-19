@@ -37,9 +37,9 @@ Copy and check off this workflow:
 
 ## Coverage
 
-For each final or intermediate QA attempt, use the complete assigned `show <QA ID>` JSON card, including tasks inherited from earlier waves. From this skill run `uv run scripts/watch.py coverage <card.json> <revision>`. Save only its `template` object, keeping the scope fingerprint, as `proof.json` alongside the report. The one-based keys follow card order: `need.N`, `scenario.N`, `<task ID>.N` for acceptance items and `<task ID>.verify`. A finding recheck uses only its assigned reproduction.
+For each final or intermediate QA attempt, use the complete assigned `show <QA ID>` JSON card, including tasks inherited from earlier waves. Use the full commit SHA from `Revision` alone for `<revision>`. From this skill run `uv run scripts/watch.py coverage <card.json> <revision>`. Save only its `template` object, keeping the scope fingerprint, as `proof.json` in the durable run folder, including nonvisual runs. The one-based keys follow card order: `need.N`, `scenario.N`, `<task ID>.N` for acceptance items and `<task ID>.verify`. A finding recheck uses only its assigned reproduction.
 
-For each pass replace the null with `{"status":"pass","evidence":"<durable path and exact observation>"}`. Reuse a reference when one probe proves multiple items. A permitted fast-suite reuse needs the Cook's matching result. Record the actual trigger and outcome. A skipped probe, unobserved precondition or unrelated regression suite leaves the item incomplete. Keep the reason in the report.
+For each pass replace the null with `{"status":"pass","evidence":"<durable path and exact observation>"}`. Reuse a reference when one probe proves multiple items. Reuse only a permitted fast check whose command, full SHA, successful result and readable evidence match the assignment. Otherwise run the required check on that revision. If the environment or build export prevents it, report the missing key and prerequisite to Head Chef. Record the actual trigger and outcome. A skipped probe, unobserved precondition or unrelated regression suite leaves the item incomplete. Keep the reason in the report.
 
 Before reporting a pass, run `uv run scripts/watch.py coverage <card.json> <revision> <proof.json>` and include the file in the evidence handoff. The command checks the QA ID, revision, scope and completeness. QA and Head Chef check what the evidence proves. If an item failed or a blocker or should is open, report rejection even if other items remain. Otherwise use the blocked path for missing evidence, with the outstanding keys. A missing test alone never consumes a rejection. Keep the existing RWP verdict values and journal fields.
 
@@ -55,7 +55,7 @@ If cancellation prevents the notice, Head Chef confirms the cancellation and not
 
 **Accepted or rejected run**
 
-Before reporting completion, deliver the final `qa.json` and display copies to the durable relay folder in your brief; skip the relay copy when QA and Head Chef already share the same host and durable evidence disk, citing the durable paths directly. Keep the originals on the QA disk. Use the transfer method your brief authorizes.
+Before reporting completion, deliver `proof.json` for passing cards, the run summary, and any applicable `qa.json` and display copies to the durable relay folder in your brief; skip the relay copy when QA and Head Chef already share the same host and durable evidence disk, citing the durable paths directly. Keep the originals on the QA disk. Use the transfer method your brief authorizes.
 
 - If you transfer the files, run the authorized recipe. Verify the copies by reading them back on Head Chef’s machine
 - If another actor transfers the files, send Head Chef `🧪 QA evidence ready` with the source paths. Head Chef starts the named transfer actor. Wait for `🧪 QA evidence received` to confirm readback on the coordination host
