@@ -193,14 +193,13 @@ Run `status`. Lead with the active wave and whether agents can start. Then list 
 
 | Item | Format |
 |---|---|
-| Wave | `W01`; an inserted wave `W01B` |
 | Epic | `E01`, global |
 | Task | `E03-T01` |
 | QA task | `E03-QA1` |
 | Demo | `W02-DEMO` |
 | Question, decision, discovery, finding | `Q001`, `D001`, `X001`, `F001`; `log` assigns them |
 
-- Never renumber or reuse an ID. A dropped item keeps its ID
+- Plan waves in increasing ID order (`W01`, `W01B`, `W02`) and move deferred work to a later wave. Never renumber or reuse an ID, even for a dropped item
 - Put the task ID in each PR title. In commits, branches and code, name a task by its ID without the wave
 - A task never changes epics. To move it, drop it and add a new task that names the old ID in its text
 - An epic that continues in a later wave repeats its ID there with `continued_from`
