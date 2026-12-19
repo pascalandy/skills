@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pascalandy/skills/blob/main/docs/cookbooks/cookbook.schema.json",
+  "title": "Operational procedure cookbook",
+  "description": "Schema for stateful operational procedures with prerequisites, approval mandates, idempotency, and recovery rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "goal",
+    "evidence_log",
+    "approval_policy",
+    "states",
+    "prerequisites",
+    "steps",
+    "recovery"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Supported cookbook schema version."
+    },
+    "id": {
+      "$ref": "#/$defs/slug",
+      "description": "Stable procedure identifier."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_log": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["location_template", "per_item_tracking", "fields"],
+      "properties": {
+        "location_template": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path template outside repository instructions where execution results and proofs are stored."
+        },
+        "per_item_tracking": {
+          "type": "boolean",
+          "description": "Whether batch items record individual outcomes and proofs."
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "approval_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compare_observed_vs_desired",
+        "present_numbered_roadmap",
+        "bind_numbers_to_step_ids",
+        "respect_partial_mandate_on_resume",
+        "verify_uncertain_before_retry",
+        "no_duplicate_effects"
+      ],
+      "properties": {
+        "compare_observed_vs_desired": { "const": true },
+        "present_numbered_roadmap": { "const": true },
+        "bind_numbers_to_step_ids": { "const": true },
+        "respect_partial_mandate_on_resume": { "const": true },
+        "verify_uncertain_before_retry": { "const": true },
+        "no_duplicate_effects": { "const": true }
+      }
+    },
+    "states": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "description", "terminal"],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "description": { "type": "string", "minLength": 1 },
+          "terminal": { "type": "boolean" }
+        }
+      }
+    },
+    "prerequisites": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "check", "on_fail"],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "kind": { "enum": ["mandatory", "conditional"] },
+          "condition": { "type": "string", "minLength": 1 },
+          "check": { "type": "string", "minLength": 1 },
+          "on_fail": { "type": "string", "minLength": 1 }
+        },
+        "if": {
+          "required": ["kind"],
+          "properties": { "kind": { "const": "conditional" } }
+        },
+        "then": {
+          "required": ["condition"]
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "from_state",
+          "to_state",
+          "approval_required",
+          "idempotent",
+          "command_template",
+          "expected_outcome",
+          "verify_before_retry",
+          "on_failure"
+        ],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "title": { "type": "string", "minLength": 1 },
+          "from_state": { "$ref": "#/$defs/slug" },
+          "to_state": { "$ref": "#/$defs/slug" },
+          "requires_prerequisites": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/slug" },
+            "uniqueItems": true
+          },
+          "depends_on": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/slug" },
+            "uniqueItems": true
+          },
+          "condition": { "type": "string", "minLength": 1 },
+          "approval_required": { "type": "boolean" },
+          "idempotent": { "type": "boolean" },
+          "command_template": { "type": "string", "minLength": 1 },
+          "expected_outcome": { "type": "string", "minLength": 1 },
+          "verify_before_retry": { "type": "string", "minLength": 1 },
+          "on_failure": { "type": "string", "minLength": 1 },
+          "resume_step": { "$ref": "#/$defs/slug" }
+        }
+      }
+    },
+    "recovery": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "trigger",
+          "max_attempts",
+          "action",
+          "resume_at_step",
+          "stop_if_repeated"
+        ],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "trigger": { "type": "string", "minLength": 1 },
+          "max_attempts": { "type": "integer", "minimum": 0 },
+          "action": { "type": "string", "minLength": 1 },
+          "resume_at_step": { "$ref": "#/$defs/slug" },
+          "stop_if_repeated": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    }
+  }
+}

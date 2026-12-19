@@ -1,67 +1,51 @@
----
-name: Script output
-description: The output rule: what a script answers in one JSON line, its keys, how agents and scripts read it, and why each choice was made
-tags:
-  - area/ea
-  - kind/doc
-  - topic/scripts
-  - status/stable
-date_created: 2026-10-04
-date_updated: 2026-12-06
----
+# Script output contract
 
-A script answers in one line of JSON, so an agent or another script knows the outcome from one read. The rule needs no Python, so a project in Bash or TypeScript can apply it as written.
+Every script in `scripts/` and in a skill answers in one compact JSON line so agents and calling scripts parse the outcome in one read. The contract is language-agnostic.
+
+For design rationale and rejected alternatives, see [Script output decisions](../explanation/script-output-decisions.md).
 
 ## The rule
 
-This section is the normative definition. Other pages and skills link here instead of restating it
+This section is the normative definition. Other pages and skills link here instead of restating it.
 
-- Everything passed: `{"ok":true}` on stdout, exit code 0
-- Anything else: stdout stays empty, the last line of stderr is `{"ok":false,"errors":["…"]}`, and the exit code is not 0. Each error says what failed and the command that fixes it
-- `ok` always agrees with the exit code
-- A success with a warning is not a success: what needs action fails the command, and the rest moves to `-v`
-- `--help` and `--version` are documentation and stay text on stdout, exit 0 (decision 9)
+- **Success.** `{"ok":true}` (plus command data when applicable) on stdout, exit code `0`
+- **Failure.** Empty stdout, `{"ok":false,"errors":["..."]}` as the last line of stderr after diagnostics, non-zero exit code; each error states what failed and the command that fixes it
+- `ok` always matches `exit_code == 0`
+- Warnings do not exist on success: anything needing action fails the run; informational progress moves to `-v` on stderr
+- `--help` and `--version` are documentation and remain plain text on stdout, exit `0`
 
 ## Read the answer
 
-An agent runs the command and reads the line. It adds nothing after the command, since `| jq … >/dev/null` brings the silence back
+Agents read the JSON line directly without piping to `jq >/dev/null`. Calling scripts check the exit code or run `jq -e .ok`:
 
-A script tests the exit code, or pipes stdout to `jq -e .ok`:
-
-| stdout | `jq -e .ok` exits, with jq 1.8 |
+| stdout | `jq -e .ok` exit (jq 1.8) |
 |---|---|
-| `{"ok":true}` | 0 |
-| `{"ok":false,…}` | 1 |
-| empty, from a failure | 4 |
-| an object without `ok` | 1 |
-| text before the JSON | 5 |
+| `{"ok":true}` | `0` |
+| `{"ok":false,...}` | `1` |
+| empty (failure) | `4` |
+| object without `ok` | `1` |
+| non-JSON prefix | `5` |
 
-To read a failure's errors, merge the streams and keep the last line: `just check 2>&1 | tail -n1 | jq .errors`
+To read failure errors: `just check 2>&1 | tail -n1 | jq .errors`.
 
-`just check` ends child output with a newline before its verdict, including when `--verbose` streams that output. This also covers a passing child after an earlier failure. A child that prints no final newline cannot join its diagnostic to the JSON answer
-
-Read the answer as a JSON object: key order carries no meaning, so a reader never matches a prefix such as `{"ok":`. A reader ignores a key it does not know, so a new key never breaks a caller, and a test asserts only the keys it reads (decision 16). `answer_in()` and `changes_in()` in `scripts/_common.py` read it that way
+Treat answers as JSON objects: never rely on key order, ignore unknown keys so new fields stay backward-compatible, and assert only the keys a test reads. `scripts/_common.py` provides `answer_in()` and `changes_in()`. `just check` guarantees a trailing newline after child output (including under `--verbose`) so diagnostics never merge into the JSON line.
 
 ## Keys
 
-Every answer uses only these keys beside a command's own data, so a caller never guesses what a key means:
-
-| Key | When | Holds |
+| Key | When | Value |
 |---|---|---|
-| `ok` | always | `true` exactly when the exit code is 0 |
-| `errors` | a failure | one message per problem, each ending with the command that fixes it |
-| `help` | a usage error, exit 2 | `<name> --help` |
-| `retry` | a temporary failure, exit 75 | the same command, safe to run again as is |
-| `rerun` | an unexpected error | the same command with `--debug` |
-| `changes` | a command that changes state, on success, dry run, `--check`, or a failure after a change landed | one array per change, `[action, object]` with an optional detail |
-| `pending_checks` | a dry run | one message per check that only a real run makes, such as reading a key, so a caller knows what can still stop the run (decision 16) |
-| `file`, `files` | a command whose job is content, on success or failure | the path it wrote, or a list of what it wrote: paths, or objects with a `path` and the command's details, as `image-creator` answers |
+| `ok` | Always | `true` iff exit code is `0` |
+| `errors` | Failure | List of error strings, each ending with the fix command |
+| `help` | Usage error (exit `2`) | `<name> --help` |
+| `retry` | Temporary failure (exit `75`) | Same command, safe to rerun |
+| `rerun` | Unexpected exception | Same command with `--debug` |
+| `changes` | Mutating command (apply, `--dry-run`, `--check`, or partial failure) | List of `[action, object]` (optional third detail element) |
+| `pending_checks` | Dry run | List of checks deferred to a real run (for example secret lookup) |
+| `file`, `files` | Content-producing command | Output path, or list of paths or detail objects with `path` |
 
-Any other key is the data the command exists to return, such as `checks` for `just check --list` (decision 6). A new key that means the same as one above reuses that name
+Any other key carries command-specific payload (such as `checks` for `just check --list`). Reuse an existing key name whenever the meaning matches.
 
 ## Examples
-
-Real runs in this repository. A success, the check names `--list` asks for, and a usage error, which exits 2:
 
 ```console
 $ just check
@@ -70,59 +54,27 @@ $ just check --list --only lint --only typecheck
 {"ok":true,"checks":["lint","typecheck"]}
 ```
 
+A usage error exits `2` on stderr:
+
 ```json
 {"ok":false,"errors":["unrecognized arguments: --typo"],"help":"just check --help"}
 ```
 
-A failure, after a SKILL.md quoted its `name` with single quotes. stderr replays the failing check's output, which here ends with that check's own answer, then the verdict. The exit code is 1, and the verdict is always the last line:
-
 ```console
-$ just check --only frontmatter
-==> frontmatter: uv run scripts/check_frontmatter.py
-{"ok":false,"errors":["authoring/andy/code-review-mode/SKILL.md:2: name uses single quotes; use double quotes"]}
-{"ok":false,"errors":["frontmatter failed; rerun: just check --only frontmatter"]}
-```
-
-A change, after a pasted cli block went stale. The diagnostic line names the change, then `--fix` reports it under `changes`:
-
-```console
-$ uv run scripts/check_cli_block.py
-update	authoring/andy/headless/scripts/headless.py
-{"ok":false,"errors":["1 pasted cli block differs from scripts/_cli.py; run: uv run scripts/check_cli_block.py --fix"]}
 $ uv run scripts/check_cli_block.py --fix
 {"ok":true,"changes":[["update","authoring/andy/headless/scripts/headless.py"]]}
 ```
 
-## How this repository does it
+## Enforcement in this repository
 
-- `answer()` prints the line and derives `ok` from the exit code. `run_script()` sends every outcome through it. Both live in the cli block of `scripts/_cli.py`, so a skill script that pastes the block answers the same way: a success, an expected failure, a usage error, a bug, and an interrupt, which answers `{"ok":false,"errors":["interrupted"]}` with exit code 130. The script's `work` function returns the data beside `ok`, usually `{}`
-- Each `justfile` recipe that runs such a script carries `[no-exit-message]`, for decision 10
-- The lock, decision 13: `scripts/tests/test_cli_contract.py` fails when a script in `scripts/` writes to stdout anywhere but in `answer()`, logs a warning, or answers a usage error in another form, and `scripts/tests/test_justfile.py` fails when a recipe that runs one lacks `[no-exit-message]`. pyright checks that `work` returns a dict
-- A pytest or pyright warning fails `just check`: `scripts/check.py` runs pytest with `-W error` and pyright with `--warnings` (#487). When a dependency starts to warn, filter that one warning in its check, with a comment that says why
-
-## Why
-
-Decided on 2026-10-04, while planning #430
-
-1. **One compact JSON line.** `{"ok":true}` costs about 5 tokens. A silent success made agents rerun `just check` 3 or 4 times in 3 sessions out of 3 (#424, #444, #482): behind a filter that condenses output, silence reads as lost output. Pascal wants the shortest answer, the same in every project
-2. **The key is `ok`, and its value is the boolean `true` or `false`, never a string.** It is the shortest, the Slack API uses it, and `transcript` already does. Rejected: `success`, longer for the same meaning. Rejected: `"exit": 0`, which repeats the exit code and lies under jq, since jq treats the number 1 as true: `jq -e .exit` reports success on `{"exit":1}`
-3. **`ok` agrees with the exit code.** One function builds the success object and the failure object
-4. **A success goes to stdout; a failure leaves stdout empty and ends stderr, after the diagnostics.** Failures already worked this way, and the code that reported them is reused
-5. **One line rather than indented JSON.** The verdict is always the last line, so `tail -n1 | jq` works. Indented JSON grows with its lists, to about 48 lines for `just check --sweep`. Pascal compared one line, indented, and one key per line, and chose the line
-6. **Data only when it is the command's job**: `--list`, `--dry-run`, or `changes` for a command that changes state. The checks that ran stay visible with `-v`. A change is an array such as `["install","andy-mode"]`, which costs fewer tokens than an object
-7. **A failure gives `errors`, one message per problem, each with the command that fixes it.** `help`, `retry`, or `rerun` follow only when they add something. A failure also keeps the data a caller needs to recover: the `changes` that already happened, such as a signoff posted before a later step failed, or the `files` a run wrote before it failed
-8. **A warning is never a success.** What needs action fails the command, and the rest moves to `-v`. This covers pytest and pyright warnings too (#487).
-9. **No `--json` flag, since JSON is the default. `--help` and `--version` stay text**, because they are documentation. `--version` prints one line, `<name> <version>`, the form tools read by convention. Pascal confirmed `--version` on 2026-10-07
-10. **Every recipe that runs a script carries `[no-exit-message]`.** Without it, `just` prints `error: Recipe '…' failed on line N` after the object, which is then no longer the last line
-11. **An agent reads the line; a script reads the exit code or `jq -e .ok`**, as [Read the answer](#read-the-answer) shows. A script never parses text, and an agent that hides the line is back to silence
-12. **Retired on 2026-10-20.** Output-filter handling no longer applies
-13. **The lock lives in `test_cli_contract.py`, not in a new check** (#492), because that test already lists every script
-14. **Rejected: a sentence in `AGENTS.md` that explains the silence** (the first proposal in #430), because it fixes one script in one repository. **Rejected: text in a terminal and JSON elsewhere**, because the agent and the human would see two different outputs
-15. **A script whose job is content writes the content to a file and answers with its path**, such as `{"ok":true,"file":"…"}`, so the line stays one line an agent reads whole. A script that streams events, such as a watcher, writes them to stderr and ends with its answer on stdout. Pascal decided on 2026-10-06 that skill scripts follow the rule too, these included (#494)
-16. **A dry run lists its `pending_checks`, and a reader ignores a key it does not know.** Pascal decided on 2026-12-06, after a review of skill scripts through Nicely's contract: `transcript --dry-run` answered a ready plan before it read its Deepgram key, and a test that compared a whole answer would break on any new key. Errors stay strings and a bad configuration stays exit 1, because the callers checked relay the message without branching on a code
+- `answer()` and `run_script()` in `scripts/_cli.py` (and pasted `cli-block` copies) emit every outcome, including `{"ok":false,"errors":["interrupted"]}` on exit `130`
+- Every `justfile` recipe invoking a script carries `[no-exit-message]` so `just` does not print a trailing error line after the JSON object
+- `scripts/tests/test_cli_contract.py` rejects `print()`/`sys.stdout` writes outside `answer()`, `log.warning()` calls, and non-JSON usage errors; `scripts/tests/test_justfile.py` enforces `[no-exit-message]`
+- `scripts/check.py` runs pytest with `-W error` and pyright with `--warnings` (filter third-party dependency warnings narrowly with a comment)
 
 ## Related
 
-- [[script-conventions]]
-- [[checks]]
-- [Nicely's output contract](https://github.com/pascalandy/nicely/blob/main/docs/north-star/contract/output.md) descends from this rule and adds error codes, exit 78, and an opt-in `--json` for its human face. A script that needs them becomes a Nicely provider
+- [Script output decisions](../explanation/script-output-decisions.md)
+- [Script conventions](script-conventions.md)
+- [Checks reference](checks.md)
+- [Nicely's output contract](https://github.com/pascalandy/nicely/blob/main/docs/north-star/contract/output.md) (extends this contract with error codes, exit `78`, and opt-in `--json` for human-facing CLIs)

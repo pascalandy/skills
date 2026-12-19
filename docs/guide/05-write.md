@@ -38,7 +38,7 @@ The agent reads what you gave it, asks only what blocks the work, and keeps your
 concise
 ```
 
-In chat and text for agents, the style is telegraphic: no filler, no pleasantries, and arrows for cause and effect. In documents for people, the agent keeps articles and complete sentences. To work on clarity too, you can choose `andy-mode ; write-with-clarity`.
+The agent shortens its reply or your text while keeping the meaning, tone, and every piece of information. For example, "It is possible that I will have to postpone the call" becomes "I may have to postpone the call." Commands and links stay intact. To get a summary, ask for one explicitly. To work on clarity too, you can choose `andy-mode ; write-with-clarity`.
 
 ## Check a text before you send it with `2nd-pass`
 

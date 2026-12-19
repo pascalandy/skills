@@ -1,0 +1,135 @@
+schema_version: 1
+id: "release"
+title: "Publish a tagged GitHub release locally"
+goal: "Validate main with a full check sweep, tag an immutable vX.Y.Z commit, and publish its GitHub Release from CHANGELOG.md."
+
+evidence_log:
+  location_template: "${TMPDIR:-/tmp}/skills-cookbooks/release-<version>-<run-id>.jsonl"
+  per_item_tracking: false
+  fields:
+    - "timestamp"
+    - "run_id"
+    - "roadmap_number"
+    - "approved_steps"
+    - "step_id"
+    - "version"
+    - "head_sha"
+    - "status"
+    - "evidence"
+
+approval_policy:
+  compare_observed_vs_desired: true
+  present_numbered_roadmap: true
+  bind_numbers_to_step_ids: true
+  respect_partial_mandate_on_resume: true
+  verify_uncertain_before_retry: true
+  no_duplicate_effects: true
+
+states:
+  - id: "unverified"
+    description: "Candidate version, CHANGELOG.md section, and main checkout state have not been inspected."
+    terminal: false
+  - id: "planned"
+    description: "Version choice, skill delta, exact main SHA, and numbered roadmap are persisted in the evidence log and awaiting approval."
+    terminal: false
+  - id: "validated"
+    description: "Main checkout matches origin/main cleanly, CHANGELOG.md holds the version section, and both `just check --sweep` and `just release-check` passed."
+    terminal: false
+  - id: "tagged"
+    description: "Immutable tag `vX.Y.Z` points to the validated HEAD on both local and origin."
+    terminal: false
+  - id: "published"
+    description: "GitHub Release `vX.Y.Z` is verified on GitHub for the exact tagged commit with notes matching CHANGELOG.md."
+    terminal: true
+  - id: "blocked"
+    description: "Release stopped because validation failed, tag or release mismatched, or a non-transient error occurred."
+    terminal: true
+
+prerequisites:
+  - id: "semver-policy"
+    kind: "mandatory"
+    check: "Read `CHANGELOG.md` 0.x bump rules and `git tag --list 'v*' --sort=v:refname`."
+    on_fail: "Pick a `vMAJOR.MINOR.PATCH` version strictly greater than every earlier release tag (excluding `<vX.Y.Z>` itself when resuming a tag already pushed at this exact `HEAD`)."
+  - id: "clean-main"
+    kind: "mandatory"
+    check: "git fetch --tags origin main && test \"$(git symbolic-ref --short HEAD)\" = main && test -z \"$(git status --porcelain -uall)\" && test \"$(git rev-parse HEAD)\" = \"$(git rev-parse origin/main)\""
+    on_fail: "Switch to a clean `main` checkout at the exact `origin/main` SHA before releasing."
+  - id: "gh-auth"
+    kind: "mandatory"
+    check: "gh auth status"
+    on_fail: "Authenticate `gh` with release write permission on `pascalandy/skills`."
+  - id: "changelog-pr"
+    kind: "conditional"
+    condition: "`CHANGELOG.md` does not yet contain a non-empty `## [X.Y.Z] - YYYY-MM-DD` section on `origin/main`."
+    check: "just release-check vX.Y.Z --verbose"
+    on_fail: "Stop after `inspect-candidate` and ask the operator to approve a separate PR that adds `[X.Y.Z]` to `CHANGELOG.md`; never create or merge that PR implicitly. Once merged and pulled onto `main`, restart from `inspect-candidate`."
+
+steps:
+  - id: "inspect-candidate"
+    title: "List skill changes since the previous tag and persist the numbered roadmap"
+    from_state: "unverified"
+    to_state: "planned"
+    requires_prerequisites:
+      - "semver-policy"
+      - "clean-main"
+    approval_required: false
+    idempotent: true
+    command_template: "git fetch --tags origin main && just release-check vX.Y.Z --verbose"
+    expected_outcome: "Lists added, changed, and removed skills on stderr, reports whether `CHANGELOG.md` already has `[X.Y.Z]`, and writes one `<run-id>` evidence log (reused on resume) with exact `HEAD`, existing tag/release state, and the numbered roadmap bound to stable `step_id`s. Persist `approved_steps` after operator approval and stop after the last approved step; any change in `HEAD` or `<vX.Y.Z>` requires renewed approval."
+    verify_before_retry: "Read the `<run-id>` evidence log, `git rev-parse HEAD`, and `git ls-remote --tags origin \"refs/tags/<vX.Y.Z>\" \"refs/tags/<vX.Y.Z>^{}\"`."
+    on_failure: "If only the missing `CHANGELOG.md` section failed, satisfy `changelog-pr` first; otherwise resolve the reported git error."
+
+  - id: "validate-head"
+    title: "Run full sweep and release-check on main"
+    from_state: "planned"
+    to_state: "validated"
+    requires_prerequisites:
+      - "clean-main"
+      - "changelog-pr"
+    depends_on:
+      - "inspect-candidate"
+    approval_required: true
+    idempotent: true
+    command_template: "just check --sweep && just release-check vX.Y.Z"
+    expected_outcome: "Both commands print `{\"ok\":true}` and exit 0 on the exact `origin/main` HEAD."
+    verify_before_retry: "Confirm `git rev-parse HEAD` still equals the logged SHA and `origin/main` before skipping re-validation."
+    on_failure: "Stop in state `blocked`, fix the failure via a PR on `main`, and restart from `inspect-candidate` for renewed approval."
+    resume_step: "validate-head"
+
+  - id: "push-tag"
+    title: "Create and push immutable release tag"
+    from_state: "validated"
+    to_state: "tagged"
+    requires_prerequisites:
+      - "clean-main"
+    depends_on:
+      - "validate-head"
+    approval_required: true
+    idempotent: false
+    command_template: "Check local `git rev-parse --verify -q \"refs/tags/<vX.Y.Z>^{commit}\"` and peeled remote `git ls-remote --tags origin \"refs/tags/<vX.Y.Z>\" \"refs/tags/<vX.Y.Z>^{}\"` (prefer the `^{}` line for annotated tags). Create locally only if absent (`git tag <vX.Y.Z>`), then push only if absent remotely (`git push origin \"refs/tags/<vX.Y.Z>\"`)."
+    expected_outcome: "Both local and remote `refs/tags/<vX.Y.Z>` peel to the exact validated `HEAD`. Never move or delete a pushed tag."
+    verify_before_retry: "If the peeled remote tag already equals `HEAD`, log `already-tagged` and advance to `publish-release`. If the local tag already equals `HEAD` while remote lacks it, run only `git push origin \"refs/tags/<vX.Y.Z>\"`. If either local or peeled remote tag points to another commit, stop in `blocked` and pick a new version."
+    on_failure: "If push failed due to a network error, check remote peeled state first before retrying `git push origin \"refs/tags/<vX.Y.Z>\"`; never force-push tags."
+
+  - id: "publish-release"
+    title: "Extract notes and create the GitHub Release"
+    from_state: "tagged"
+    to_state: "published"
+    requires_prerequisites:
+      - "gh-auth"
+    depends_on:
+      - "push-tag"
+    approval_required: true
+    idempotent: false
+    command_template: "notes=$(mktemp) && just release-check vX.Y.Z --notes \"$notes\" && gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file \"$notes\""
+    expected_outcome: "GitHub Release `<vX.Y.Z>` exists on GitHub for the exact tagged commit with notes matching `CHANGELOG.md`. Never edit or replace a published release."
+    verify_before_retry: "Run `gh release view <vX.Y.Z> --json tagName,targetCommitish,body,url`. If found, verify that `tagName` equals `<vX.Y.Z>`, the peeled tag commit matches `HEAD`, and `body` matches the extracted `CHANGELOG.md` notes before marking `published` (if anything differs, stop in `blocked` without editing the release). Proceed to create only on a confirmed `release not found` (HTTP 404); on network, auth, or rate-limit errors, stop in `blocked` and diagnose first."
+    on_failure: "Follow recovery `recover-publish-failure`."
+
+recovery:
+  - id: "recover-publish-failure"
+    trigger: "`gh release create` fails after `<vX.Y.Z>` is already pushed."
+    max_attempts: 1
+    action: "Run `gh release view <vX.Y.Z> --json tagName,targetCommitish,body,url` first. If the release exists, verify its tag commit and notes (mark `published` if exact, else stop in `blocked`). If confirmed `release not found` (HTTP 404) and the prior failure was transient (network or GitHub 5xx), rerun `publish-release` once from the same HEAD. On any auth/network uncertainty or non-transient error (bad notes or code defect), never move or delete `<vX.Y.Z>`: stop in `blocked`, fix on `main`, and start a new patch release."
+    resume_at_step: "publish-release"
+    stop_if_repeated: "After one failed retry, stop in state `blocked` and report the error and tag SHA."

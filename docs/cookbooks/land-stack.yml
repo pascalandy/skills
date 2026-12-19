@@ -1,0 +1,146 @@
+schema_version: 1
+id: "land-stack"
+title: "Land a GitHub PR stack"
+goal: "Sign off each authorized stack layer up to the approved ceiling, collect cross-OS proof when scripts or check config change, and merge with gh stack."
+
+evidence_log:
+  location_template: "${TMPDIR:-/tmp}/skills-cookbooks/land-stack-<stack>-<run-id>.jsonl"
+  per_item_tracking: true
+  fields:
+    - "timestamp"
+    - "run_id"
+    - "roadmap_number"
+    - "approved_steps"
+    - "step_id"
+    - "layer_branch"
+    - "pr_number"
+    - "base_branch"
+    - "head_sha"
+    - "status"
+    - "evidence"
+
+approval_policy:
+  compare_observed_vs_desired: true
+  present_numbered_roadmap: true
+  bind_numbers_to_step_ids: true
+  respect_partial_mandate_on_resume: true
+  verify_uncertain_before_retry: true
+  no_duplicate_effects: true
+
+states:
+  - id: "unverified"
+    description: "Stack state has not yet been compared against desired head SHAs, bases, order, and signoff status."
+    terminal: false
+  - id: "planned"
+    description: "Observed layers, order, bases, SHAs, PR states, ceiling, and required cross-OS checks are persisted in the evidence log and awaiting approval on the numbered roadmap."
+    terminal: false
+  - id: "signed-off"
+    description: "Every unmerged in-mandate layer through the ceiling carries a green signoff status at its exact pushed head SHA."
+    terminal: false
+  - id: "cross-os-proven"
+    description: "Cross-OS proof is recorded for each eligible landable ceiling when script or check files changed, or skipped with `not-applicable` in the evidence log."
+    terminal: false
+  - id: "landed"
+    description: "All authorized stack layers through the ceiling merged into main."
+    terminal: true
+  - id: "blocked"
+    description: "Landing stopped after a conflict, failed check, drift, indeterminate GitHub state, or second base-branch refusal."
+    terminal: true
+
+prerequisites:
+  - id: "gh-signoff-ext"
+    kind: "mandatory"
+    check: "gh signoff check"
+    on_fail: "Install the extension once with `gh extension install basecamp/gh-signoff` and verify the `signoff` ruleset on main."
+  - id: "gh-stack-ext"
+    kind: "mandatory"
+    check: "gh stack --help"
+    on_fail: "Install the GitHub stack extension (`gh extension install github/gh-stack`, see `skills/gh-stack/SKILL.md`); GitHub refuses `gh pr merge` on native stacked PRs."
+  - id: "clean-worktree"
+    kind: "mandatory"
+    check: "git status --porcelain -uall"
+    on_fail: "Commit, push, or remove uncommitted and untracked files before signing off any layer."
+  - id: "other-os-host"
+    kind: "conditional"
+    condition: "For the approved ceiling (and any lower layer that may land independently), `git diff --name-only $(git merge-base origin/main <ceiling>) <ceiling>` touches `scripts/`, any `<package>/scripts/`, `justfile`, `lefthook.yml`, or `scripts/check.py`."
+    check: "Confirm access to a host whose `uname -s` differs from the local machine (for example Linux vs macOS)."
+    on_fail: "Stop before merge; do not land script or check changes without other-OS `just check` proof at that exact ceiling SHA."
+  - id: "reader-compat"
+    kind: "conditional"
+    condition: "The layers through `<ceiling>` change a file format or output that another script reads across machines still running an older `main`."
+    check: "Confirm the reader still accepts the previous format and plan a follow-up PR to drop legacy parsing (as in #492)."
+    on_fail: "Restore backward-compatible reading before landing."
+
+steps:
+  - id: "preflight-roadmap"
+    title: "Inspect stack layers, order, PR states, and persist the numbered roadmap"
+    from_state: "unverified"
+    to_state: "planned"
+    requires_prerequisites:
+      - "gh-signoff-ext"
+      - "gh-stack-ext"
+      - "clean-worktree"
+    approval_required: false
+    idempotent: true
+    command_template: "git fetch origin && gh stack view --json (identifies stack, ordered branches, PR numbers, and heads), `gh api 'repos/{owner}/{repo}/stacks?pull_request=<bottom-pr>' --jq '.[].pull_requests[].number'` for exact native bottom-to-top PR order, `gh pr view <N> --json state,headRefOid,baseRefName,isDraft,mergeCommit` and `gh signoff status --commit <head-sha>` per layer, and `git diff --name-only $(git merge-base origin/main <ceiling>) <ceiling>` for the target ceiling and every independently landable lower ceiling"
+    expected_outcome: "Records one `<run-id>` log file (reused across resumes) with exact native PR order, bases, PR states (marking already merged layers `already-merged`), head SHAs, the highest contiguous eligible `<ceiling-pr>`, whether `other-os-host` applies to each landable ceiling, and the numbered roadmap binding each item number to its stable `step_id`. Persist `approved_steps`, `<ceiling-pr>`, and target SHAs after operator approval and stop after the last approved step. Any drift in scope, order, bases, or SHAs invalidates the mandate and requires renewed approval."
+    verify_before_retry: "Read the existing `<run-id>` evidence log and rerun `gh stack view --json` and `gh api` stack order check to confirm nothing drifted."
+    on_failure: "Fix remote fetch, auth, or branch state and rerun preflight without mutating GitHub."
+
+  - id: "signoff-layers"
+    title: "Sign off each unmerged in-mandate layer through the ceiling"
+    from_state: "planned"
+    to_state: "signed-off"
+    requires_prerequisites:
+      - "gh-signoff-ext"
+      - "clean-worktree"
+    depends_on:
+      - "preflight-roadmap"
+    approval_required: true
+    idempotent: true
+    command_template: "For each unmerged in-mandate layer bottom to top through `<ceiling-pr>`: git checkout <layer> && just signoff"
+    expected_outcome: "Every unmerged layer in mandate answers `{\"ok\":true,...}` and carries a green `signoff` status on its exact pushed head SHA (a restack changes every SHA and requires re-signing every layer). Already merged layers stay marked `already-merged` and are skipped."
+    verify_before_retry: "Check `gh signoff status --commit <head-sha>` on each unmerged layer SHA before rerunning; already signed layers return `{\"ok\":true}` without re-running checks."
+    on_failure: "Fix the failing check on that layer, restack upper layers if needed, push, and restart from `preflight-roadmap` for renewed approval on the new SHAs."
+    resume_step: "signoff-layers"
+
+  - id: "prove-cross-os"
+    title: "Run cross-OS check proof for each eligible ceiling when scripts or check config changed"
+    from_state: "signed-off"
+    to_state: "cross-os-proven"
+    requires_prerequisites:
+      - "other-os-host"
+    depends_on:
+      - "signoff-layers"
+    condition: "Required for `<ceiling-pr>` (and any lower layer that may land independently) whose own `git diff --name-only $(git merge-base origin/main <layer>) <layer>` matches `other-os-host`. When no landable ceiling matches, record `status: \"not-applicable\"` in the evidence log and advance state directly from `signed-off` to `cross-os-proven`."
+    approval_required: true
+    idempotent: true
+    command_template: "For each eligible ceiling SHA: local run `just check` if signoff reused an existing status; on a host whose `uname -s` differs, run `just check` at that exact `<ceiling-sha>` and post its `{\"ok\":true}` answer, SHA, and OS on `<ceiling-pr>`."
+    expected_outcome: "Both operating systems report `{\"ok\":true}` at each eligible ceiling SHA, recorded on its PR and in the evidence log, or `not-applicable` is logged and state advances to `cross-os-proven`."
+    verify_before_retry: "Inspect existing comments on `<ceiling-pr>` for the current `<ceiling-sha>` before posting so no duplicate proof comment is created."
+    on_failure: "Fix the platform-specific defect, restack, re-sign all affected layers, and restart from `preflight-roadmap` for renewed approval."
+    resume_step: "prove-cross-os"
+
+  - id: "merge-stack"
+    title: "Reverify exact heads, order, and eligibility, then land through the approved ceiling"
+    from_state: "cross-os-proven"
+    to_state: "landed"
+    requires_prerequisites:
+      - "gh-stack-ext"
+      - "reader-compat"
+    depends_on:
+      - "prove-cross-os"
+    approval_required: true
+    idempotent: false
+    command_template: "Immediately before merging, recheck every layer through `<ceiling-pr>` with `gh pr view <N> --json state,headRefOid,baseRefName,isDraft,mergeCommit`, `gh signoff status --commit <head-sha>`, and `gh api 'repos/{owner}/{repo}/stacks?pull_request=<N>'`. Confirm each unmerged layer matches its logged approved `head_sha`, base, non-draft status, native stack order, and (when required) cross-OS proof SHA; restart from `preflight-roadmap` on any drift. For a native stack, run `gh stack merge <ceiling-pr> --yes --squash` (never pass `<stack>`, which merges unauthorized layers above the ceiling). Use `gh pr merge <N> --squash --match-head-commit <head-sha> --subject \"<PR title> (#<N>)\"` only when `gh api` confirms the PR is standalone (not in a native stack)."
+    expected_outcome: "Every authorized PR through `<ceiling-pr>` is confirmed `MERGED` into `main` at its approved SHA, layers above `<ceiling-pr>` stay untouched, and merge SHAs are recorded per layer in the evidence log."
+    verify_before_retry: "First inspect every PR through `<ceiling-pr>` with `gh pr view <N> --json state,headRefOid,baseRefName,isDraft,mergeCommit`. If any query fails or is indeterminate, stop in `blocked` until every state is confirmed. If every authorized PR through `<ceiling-pr>` is already confirmed `MERGED` (matching approved heads), record all merge SHAs and finish in state `landed` without querying a remaining stack or retrying. If only a subset merged, record the confirmed `MERGED` layers: if the lowest unmerged PR still targets a merged branch inside a native stack, stop and follow `skills/gh-stack/SKILL.md#recovery`; otherwise, because logged bases and stack order changed, restart from `preflight-roadmap` to re-approve the remaining unmerged subset before repeating `merge-stack`. Retry `merge-stack` directly only when zero layers merged and every PR head, base, order, and eligibility check still matches the approved log."
+    on_failure: "If GitHub returns `Base branch was modified`, run recovery `recover-base-moved`; otherwise move to `blocked` and report the exact refusal and confirmed per-PR states."
+
+recovery:
+  - id: "recover-base-moved"
+    trigger: "`gh stack merge` refuses with `Base branch was modified` because `main` advanced."
+    max_attempts: 1
+    action: "Run `git fetch origin`. Check out the lowest unmerged layer and run `git merge --no-ff --no-edit origin/main`. Bottom to top through the approved ceiling (and upper layers only if explicitly authorized), check out each higher layer and run `git merge --no-ff --no-edit <layer-below>` (resolve conflicts, `git add <files>`, `git commit --no-edit`). Record the resulting local SHAs in the `<run-id>` evidence log and obtain operator re-approval on those new SHAs before pushing (`git push origin <layer>`) and resuming `signoff-layers`, `prove-cross-os` (when applicable), and one final `merge-stack` attempt."
+    resume_at_step: "signoff-layers"
+    stop_if_repeated: "A second refusal ends the procedure in state `blocked`; report the exact cause without retrying again."

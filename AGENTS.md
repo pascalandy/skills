@@ -1,63 +1,49 @@
 # Skill management
 
-`authoring/` is the skill source. `skills/` is generated output committed for GitHub readers
+`authoring/` is the skill source. `skills/` is generated output committed for GitHub readers. Never edit generated files in `skills/` directly; fix `authoring/` or `scripts/compile_skills.py` and recompile.
 
 ## Change a skill
 
-Before creating, editing, renaming, or removing a skill or its supporting files, follow the local [writing-for-agents](authoring/matt/writing-for-agents/SKILL.md). This file decides where the skill lives and how it ships
+Before creating, editing, renaming, or removing a skill or its supporting files, follow [writing-for-agents](authoring/matt/writing-for-agents/SKILL.md). Run `skill-impact` only when explicitly requested, using public repository evidence only. Never set `disable-model-invocation: true` in skill frontmatter or `policy.allow_implicit_invocation: false` in Codex metadata (`scripts/tests/test_skill_invocation.py` enforces this).
 
-Run `skill-impact` only when explicitly requested. Keep audits focused on the requested scope and use only public evidence in this repository
+1. Edit only the package under `authoring/<category>/<skill>/` or `authoring/<skill>/`
+2. Run `just compile-skills`, then `just remote-skills` (rerun `just compile-skills --debug` on failure)
+3. Update [annotations.toml](docs/skill-navigation/annotations.toml) for new or renamed packages (routes inherit their mode's domains and SDLC facets unless overridden), then run `just skill-navigation`
+4. Review and commit source and generated output together (including `docs/references/skill-count.md`, confirming counts match added, removed, or moved packages). Use `commit` format for commit subjects and PR titles (such as `🧰 skill: <skill>: <subject>`); keep `type(scope): subject` for issue titles from retro playbooks
 
-Never set `disable-model-invocation: true` in skill frontmatter or `policy.allow_implicit_invocation: false` in Codex metadata. Agents may invoke skills when relevant
+Frontmatter and packaging rules not enforced by `--help` alone:
 
-1. For skill content, edit only the skill's package in `authoring/`, including supporting files. Even when working from `skills/<skill-name>/`, never edit generated files directly
-2. Run `just compile-skills`, then `just remote-skills`; if compiling fails, rerun `just compile-skills --debug`
-3. Run `just skill-navigation` after compiling. For new or renamed packages, update [navigation annotations](docs/skill-navigation/annotations.toml). A route inherits the mode’s domains and SDLC facets unless it has its own assignment. Use aliases to help readers find a procedure. Keep its rules in the skill
-4. Review and commit the source and generated output together. The output includes `docs/references/skill-count.md`, the skills per category and kind; confirm each count change matches the skills you added, removed, or moved. Write commit subjects and PR titles in the `commit` skill's format, such as `🧰 skill: <skill>: <subject>`; issue titles keep the retro playbooks' `type(scope): subject`
+- Run `just compile-skills --help`, `just check-frontmatter --help`, `just remote-skills --help`, and `just api-keys-validation --help` for enforced packaging, ID, quoting, mode, and keyring rules
+- Keep a skill's six-digit `id` across renames and moves; assign a fresh ID to a fork and never recycle a retired ID
+- Set `kind: "general"` when someone who never writes code would ask for the skill, and `kind: "dev"` otherwise. A `general` skill must not require a `dev` skill to run
+- Set `role: "helper"` on a skill that other skills call more often than Pascal does
+- Set `configuration-is-needed: true` when a public user must configure a private key, service, or local path first (put it in the route playbook when only that route needs it; omit for documented public tools; `rg -l 'configuration-is-needed' authoring` lists flagged files)
+- Set `api-key` to comma-separated keyring service names read with `--user=api_key` (not logins such as `codex login`). Omit `api-key` for skills reading secrets from fnox; document the fnox key and point to `docs/operations/secrets.md` in `pascalandy/dotfiles`
 
-The compile script maps each package, a folder with a root `SKILL.md` at `authoring/<category>/<skill-name>/` or `authoring/<skill-name>/`, to `skills/<skill-name>/`. It includes supporting files, excludes ignored local artifacts, and fails on duplicate skill names, a package inside another package, or files outside a package
-
-`SKILL.md` frontmatter string values use double quotes. Give each new package a random `id` from `"100000"` to `"999999"`. Keep it across renames and moves. Give a fork a fresh ID and never recycle a retired one. Run `just check-frontmatter` to check format and uniqueness
-
-`SKILL.md` frontmatter sets `kind: "general"` when someone who never writes code would ask for the skill, and `kind: "dev"` otherwise. A `general` skill must not need a `dev` skill to run. When `kind` is missing, compiling publishes `kind: "unknown"` and no check fails; `docs/references/remote-skills.md` lists those skills under Unknown
-
-A mode is a skill named `*-mode` with a `playbooks/` folder of routes; `just remote-skills --help` gives the rules it enforces. Set `role: "helper"` on a skill that other skills call more often than Pascal does, so the remote lists show it last
-
-Set `configuration-is-needed: true` in a skill's frontmatter when a public user must set something up before it works, such as a key read from Pascal's keyring, a private service, or a folder on his machine; put it in a route's playbook instead when only that route needs it. A public tool whose install the skill documents does not count. Omit the key otherwise. No script reads it; `rg -l 'configuration-is-needed' authoring` lists the flagged files
-
-Set `api-key` in the same place when the skill reads an API key or token, even on an optional path. Its value names the keyring entry that holds each key, read with `--user=api_key`, separated by commas, such as `"deepgram"` or `"TRELLO_API_KEY, TRELLO_TOKEN"`. A login such as `codex login` does not count. Omit the field otherwise. `just api-keys-validation` checks that this machine's keyring holds every entry; `rg '^api-key:' authoring` lists each skill and its entries. A skill that reads its key from fnox sets no `api-key`; its docs name the fnox key and point to `docs/operations/secrets.md` in pascalandy/dotfiles
-
-`scripts/tests/test_skill_invocation.py` checks every authored skill for metadata that disables agent invocation
-
-If generated output is wrong, fix `authoring/` or the compile script, then rerun `just compile-skills`
-
-Repository-wide scripts live in `scripts/`; skill-specific scripts stay in the package's `scripts/` and travel with the skill. The `justfile` exposes routine operations
+Repository-wide scripts live in `scripts/`. Skill-specific scripts stay in the package's `scripts/` folder. The `justfile` exposes routine commands and checks.
 
 ## Python execution
 
-Use `uv` for all Python runs, checks, and dependency changes, including skill-local scripts. Never invoke `python3` or bare `python` directly. Scripts in `scripts/` have a PEP 723 block; run them with `uv run scripts/<name>.py`. See the [Python sub-skill](authoring/andy/coding-language/references/Python/MetaSkill.md)
+Use `uv` for all Python runs, checks, and dependency changes, including skill-local scripts. Never invoke `python3` or bare `python` directly. Run PEP 723 scripts in `scripts/` with `uv run scripts/<name>.py`. See the [Python sub-skill](authoring/andy/coding-language/references/Python/MetaSkill.md).
 
-## Checks
+## Checks and delivery
 
-- Use plain `just check` for routine work and signoff. The manual CI workflow uses `just check --sweep` to run unrelated suites too. A failure names the `just check --only NAME` to rerun
-- `just check` always runs direct repository validators and three cheap project-rule tests, then selects other root tests and skill checks by changed inputs. Root tests use named `test-<stem>` checks; skill tests belong in their authoring package. See [checks](docs/references/checks.md) and [script conventions](docs/references/script-conventions.md) for routing details
-- `main` merges a PR only when its head commit carries a green `signoff` status; GitHub Actions runs only to publish a release, as [Manual CI workflow](docs/references/checks.md#manual-ci-workflow) says. After pushing a PR branch, run `just signoff`, then merge one PR with `gh pr merge --squash`, or with the `merge` recipe that a machine's local recipes add. A stack lands with `gh stack merge`, as [Land a stack](docs/references/checks.md#land-a-stack) says. Never merge with `gh pr merge --admin`
-- Run `lefthook install` once per clone. To reproduce a pre-commit failure, run its `just` recipe
-- When `just` is not installed, use `uvx --from rust-just just <recipe>`
+- Run `just check` for routine work and `just check --sweep` for full validation. Run `just docs-index` after adding, moving, or removing docs
+- Run `lefthook install` once per clone. Reproduce a hook failure by running its `just` recipe. When `just` is absent, run `uvx --from rust-just just <recipe>`
+- `main` requires a green `signoff` commit status from `just signoff`. Never bypass it with `gh pr merge --admin`. Follow [sign off and merge](docs/how-to/signoff-and-merge.md) for single PRs and stacks
 
-## Install skills
+## Local installs
 
-With a private root, `just install-skills` also copies fleet's instruction masters into the five harness files and the projects folder. Change those masters in a skills-private worktree and PR; the installed files are copies. [Install skills](docs/references/install-skills.md#agent-instructions) describes their destinations, backups, and conflicts
-
-`just install-skills` compiles current public `authoring/`, including uncommitted and branch-only changes, then installs the selected skills and `commands/*.md` into Pascal's live agents. `just sync` pulls first, then pulls `skills-private/`, the clone of the private repository `pascalandy/skills-private` beside the main checkout. Change a private skill in a worktree of that repository and a PR, never in the clone. The justfile imports a machine's own recipes from `~/.config/skills/local.just` when it exists. Keep each machine's main checkout on `main` and do branch work in a worktree. Otherwise run apply or `sync` only when Pascal asks; `--dry-run` and `--check` preview without writing. Before any other install work, read [install skills](docs/references/install-skills.md)
+Run `just install-skills` or `just sync` only when Pascal asks (`--dry-run` and `--check` preview without writing). Keep each machine's main checkout on `main` and do branch work in a worktree. Change private skills and fleet instruction masters in a `skills-private` worktree and PR, never in the local clone. See [install skills reference](docs/references/install-skills.md) and `just install-skills --help`.
 
 ## Read on demand
 
-[docs/INDEX.md](docs/INDEX.md) lists every reference page with one line on what it holds
+[docs/INDEX.md](docs/INDEX.md) catalogs every document by Diátaxis quadrant.
 
-- Before naming a software-lifecycle concept in a skill, such as an actor, a delegation, a plan level, a delivery step or a verification, read the [SDLC ontology](docs/ontology/README.md) and write its canonical term
-- Before writing or changing a script in `scripts/` or a skill's `scripts/`, read [script conventions](docs/references/script-conventions.md)
+- Before naming a software-lifecycle concept in a skill, read the [SDLC ontology](docs/ontology/README.md) and use its canonical term
+- Before writing or changing any script, read [script conventions](docs/references/script-conventions.md)
 - Before changing `docs/guide/` or `docs/guide-fr-ca/`, read [docs/AGENTS.md](docs/AGENTS.md)
-- Before adding or changing a check, hook, or CI step, or when `just signoff` or a merge is refused, read [checks](docs/references/checks.md)
+- Before adding or changing a check or hook, read [checks reference](docs/references/checks.md)
+- Before signing off, merging a PR, or landing a stack, read [sign off and merge](docs/how-to/signoff-and-merge.md)
 - After changing `compile_skills.py`, `remote_skills.py`, `install_skills.py`, `discover_skills.py`, or a module they import in `scripts/`, load `verify-skills` and run it before `just signoff`
-- To release, follow [release](docs/references/release.md). Never move or delete a pushed tag
+- To publish a release, follow [publish a release](docs/how-to/release.md). Never move or delete a pushed tag
