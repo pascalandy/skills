@@ -97,7 +97,7 @@ A mode's routes run through that mode's SKILL.md.
 - `statechart`: Use only when explicitly invoked as `statechart`.
 - `t3-jobs`: Use when Pascal asks to create, change or audit a recurring T3 Code job, including « créer une job », « modifier une job » or « mettre à jour une veille ».
 - `takeover`: Use when asked to take over a PR, branch, or agent thread.
-- `tool-call-delegation`: Use to delegate tool calls, offload context-heavy or mechanical work to cheaper models, or execute an authorized routine PR merge.
+- `tool-call-delegation`: Use only when the user explicitly activates tool-call-delegation to reduce the tokens spent on tool output.
 - `verify-skills`: Use when verifying `just compile-skills`, `just remote-skills`, `just install-skills`, or `just skills-discover` in the skills repository, such as after changing their scripts or adding, renaming, or moving a skill.
 - `verify-transcript`: Use when validating transcript CLI behavior, locating its verification features, or running the paid YouTube end-to-end check.
 - `verify-video-archive`: Use when validating the macOS or Linux archive workflow reached by `just convert-video`, including real media, prerequisites, terminal progress, source safety, locking, and recovery.

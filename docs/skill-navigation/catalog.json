@@ -3770,7 +3770,7 @@
         "délégation"
       ],
       "source": "skills/tool-call-delegation/SKILL.md",
-      "description": "Use to delegate tool calls, offload context-heavy or mechanical work to cheaper models, or execute an authorized routine PR merge."
+      "description": "Use only when the user explicitly activates tool-call-delegation to reduce the tokens spent on tool output."
     },
     {
       "skill": "skills:transcript",
