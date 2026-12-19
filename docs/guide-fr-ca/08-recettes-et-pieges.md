@@ -67,7 +67,7 @@ Pour un nouveau sujet, ouvre une nouvelle conversation. Une longue conversation 
 - **Énumérer les skills.** L'agent bâcle chaque étape. Donne le but, et une route à la fois.
 - **Un but flou.** "Améliore-le" ne vise rien. Dis qui lit et ce que cette personne doit faire ensuite.
 - **Traduire les noms.** `corey-mode ; rédaction` ne trouve rien. Les noms de la liste restent en anglais.
-- **Les skills qui exigent un ordinateur.** `image-creator`, `transcript`, `html-publish`, `tavily` et les routes `cass`, `qmd` et `trello` d'`andy-mode`, entre autres, lisent des fichiers locaux ou appellent des services externes. Dans une application de conversation, ils échouent ou l'agent improvise. Tout ce que ce guide nomme fonctionne dans ChatGPT ou Claude.
+- **Les skills qui exigent un ordinateur.** `image-creator`, `transcript`, `html-publish`, `tavily` et les routes `cass`, `qmd` et `trello` d'`andy-mode`, entre autres, lisent des fichiers locaux ou appellent des services externes. Dans une application de conversation, ils échouent ou l'agent improvise. Le reste du guide fonctionne dans ChatGPT ou Claude, sauf les prérequis déjà signalés (comme `search-online` et les rondes QA d'`interactive-page`).
 - **Un skill sauté.** Une réponse qui ne nomme aucun skill et ne pose aucune question du playbook est probablement devinée. Demande quel skill a été ouvert. Sinon, recolle la phrase de la [page 1](./01-demarrer.md).
 - **Un `go` trop rapide.** Lis les propositions de l'agent avant.
 - **Un chiffre sans source.** Exige la source et ouvre-la.

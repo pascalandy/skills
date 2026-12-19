@@ -86,7 +86,7 @@ For a truly new topic, a new chat works better than "new task". Long chats carry
 
 - **Listing several skills in one request.** "Use sparring, then storytelling, then copywriting" makes the agent rush each step. State the goal, and run one route at a time.
 - **A vague goal.** "Make it better" gives the agent nothing to aim at. Say who reads the result and what they should do next.
-- **Skills that need a computer.** Some skills work on files on a computer or call outside services: `image-creator`, `transcript`, `html-publish`, `tavily`, and the `andy-mode` routes `cass`, `qmd`, and `trello`, among others. In a chat app they fail, or the agent improvises. Every skill this guide names works in a chat app.
+- **Skills that need a computer.** Some skills work on files on a computer or call outside services: `image-creator`, `transcript`, `html-publish`, `tavily`, and the `andy-mode` routes `cass`, `qmd`, and `trello`, among others. In a chat app they fail, or the agent improvises. Everything else in this guide works in a chat app, except where a page notes prerequisites (such as `search-online` and QA rounds of `interactive-page`).
 - **An agent that skipped the skill.** If the answer names no skill and never asks the playbook's questions, the agent may have guessed. Ask which skill it opened. If it can't say, paste the sentence from [page 1](./01-get-started.md) again.
 - **Saying `go` too early.** Read the agent's proposals first.
 - **Trusting a number without a source.** Ask for sources, and open at least one.

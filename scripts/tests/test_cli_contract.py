@@ -30,9 +30,11 @@ ENTRIES = {
     "scripts/api_keys_validation.py": "just api-keys-validation",
     "scripts/check.py": "just check",
     "scripts/check_cli_block.py": "scripts/check_cli_block.py",
+    "scripts/check_docs.py": "just check-docs",
     "scripts/check_frontmatter.py": "just check-frontmatter",
     "scripts/check_mermaid_sequence.py": "just check-mermaid-sequence",
     "scripts/discover_skills.py": "just skills-discover",
+    "scripts/docs_index.py": "just docs-index",
     "scripts/compile_skills.py": "just compile-skills",
     "scripts/install_skills.py": "just install-skills",
     "scripts/release_check.py": "just release-check",
@@ -78,15 +80,16 @@ def doc_sources() -> Iterator[Path]:
     for name in ("README.md", "AGENTS.md", "CHANGELOG.md", "justfile", "lefthook.yml"):
         yield ROOT / name
     yield from (ROOT / "docs").rglob("*.md")
+    yield from (ROOT / "docs").rglob("*.yml")
+    yield from (ROOT / "docs").rglob("*.yaml")
     yield from (ROOT / "authoring").rglob("*.md")
     yield from (ROOT / "commands").rglob("*.md")
-    yield from (ROOT / ".github").rglob("*.yml")
     yield from SCRIPTS.glob("*.py")
 
 
 # What ends a command inside a line: shell operators everywhere, closing quotes
-# in Python strings, and code spans or table cells in Markdown
-ENDINGS = {".py": "`\"'", ".md": "`|"}
+# in Python strings and YAML values, and code spans or table cells in Markdown
+ENDINGS = {".py": "`\"'", ".md": "`|", ".yml": "`\"'", ".yaml": "`\"'"}
 
 
 def doc_flags(path: str) -> Iterator[tuple[str, str]]:
@@ -151,6 +154,28 @@ def test_help_comes_from_the_shared_parser_and_docs_use_only_its_flags(
     assert section(shown.stdout, "examples")
     assert codes == list(importlib.import_module(Path(path).stem).EXIT_CODES)
     assert unknown == []
+
+
+def test_doc_flags_extracts_flags_from_yaml_cookbooks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "justfile").write_text(
+        'check *args:\n    @uv run --quiet scripts/check.py "$@"\n',
+        encoding="utf-8",
+    )
+    cookbook = tmp_path / "docs/cookbooks/demo.yml"
+    cookbook.parent.mkdir(parents=True)
+    cookbook.write_text(
+        'command_template: "just check --sweep --bad-flag && echo done"\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    monkeypatch.setattr(sys.modules[__name__], "doc_sources", lambda: iter([cookbook]))
+
+    assert list(doc_flags("scripts/check.py")) == [
+        ("--sweep", "docs/cookbooks/demo.yml:1"),
+        ("--bad-flag", "docs/cookbooks/demo.yml:1"),
+    ]
 
 
 @pytest.mark.parametrize("path", sorted(ENTRIES))
