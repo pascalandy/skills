@@ -46,7 +46,7 @@ Journal-only commits need no plan review. Ordinary triage edits and wave-review 
 |---|---|---|---|---|
 | Head Chef | Pascal's pinned thread in the brigade's T3 group | Group: `<project> <id4> <status> <wave>`; Title: `Head Chef <id4> <done>/<epics> epics` | 🟢 ⏳ ❓ ⛳ ⏹️ | Bridges needs and requirements, splits batches, creates each Cook's worktree, launches and guides Cooks, resumes coordination on escalation, relays QA evidence and the wave demo report, retains and removes Cook and QA worktrees under Coordinate. Edits only `plan/` in the project and opens only plan PRs during the run |
 | Cook | Thread bound to its own worktree | `🧑‍🍳 Cook <b>.1 <id4> <status> <batch>` or `🍳 Cook · Epic Check 01` | 🍳 ⏸️ 🍽️ 🔀 🧹 ⛳ ⏹️ | Implementation Cook delivers cards, fast checks, docs and required Loop 1. Epic Check Cook takes over its same slot and worktree, owns Loop 2, QA coordination, discretionary Full, fixes and merge. Epic Check verifies and merges the Epic |
-| Watchdog | Head Chef's delegate | `🐕 Watchdog · Head Chef <id4>` | none | Ticks in its own thread, wakes a thread whose last turn failed, alerts Head Chef when that failure persists or a thread ends without its report |
+| Watchdog | Head Chef's delegate | `🐕 Watchdog · Head Chef <id4>` | none | Ticks in its own thread, wakes a thread whose last turn failed, alerts Head Chef on persistent failure, an unreported end or a stranded review |
 | Reviewer | Cook's or Head Chef's delegate, one review-loop round | `👀 loop-<n> · Cook <b>.1 <id4>` or `👀 plan-review-<n> · Head Chef <id4>` | none | Reviews one round of loop or plan review `<n>` under its brief |
 | Tool-call delegate | Delegate of its lead: a Head Chef or Cook | `🔧 <task> · <role and number of its lead> <id4>` | none | Runs the tool calls or the side work that its lead delegates, such as the Verify of the repository |
 | QA | Head Chef's delegate, one per QA item | `🧪 QA <q> · Head Chef <id4>` | none | Tests the QA card on its pinned revision without implementation context. Reports its verdict, findings and evidence to Head Chef |
@@ -168,6 +168,14 @@ Each gate passes when its purpose holds on frozen heads; its mechanics show how.
 | Undo | Everything the batch does can be undone: by a revert, by an edit history, or by a restore the Cook ran once | Reverting its PRs undoes its code. A required external edit keeps its own edit history. Real data the batch or a job it schedules removes or rewrites has the restore proof Shared rules require; with none, it is a hard stop |
 | Reach | The merge changes nothing the public sees, or Pascal authorized what it changes | Deploy to Pascal's machines is not public. Deploy to a public site or live service is a hard stop. A required release follows the Release row |
 | Judgment | The remaining risk cannot change the result | Apply Pareto 90-10 to work left. Challenge your verdict with 🧰 andy-mode ; sparring. Report confidence, evidence and low-impact remainder |
+
+### Review delivery
+
+Cook and Head Chef apply this to each selected seat, including plan reviews. At launch bind the seat, round and frozen subject (base, head, earlier ranges and PR edits) to its `taskId` and `childThreadId` in the ledger. Follow the delegate's `next`. When yielding for reviews, include each outstanding child thread link and seat in the turn's final progress message. On a partial return keep only the outstanding links. This lets the [Watchdog](sop/watchdog.md#one-tick) identify the current wait without reading a child's result.
+
+On completion, save the returned `task_status` JSON object in your work folder. Only the delegating owner reads it, after the completion wake or confirmed terminal state, never to poll. Run `uv run scripts/watch.py review <saved-taskId> <saved-childThreadId> <status.json>` from this skill. Record the returned run ID once. This verifies delivery only. Count the explicit verdict from that run for the bound subject and seat only. Apply [Approval](#approval) separately to any later subject.
+
+On a missing or mismatched result, reconcile the original task before acting. A failed, cancelled or interrupted run supplies no vote even if its text says APPROVE. Preserve its findings. Respect Stop and holds. Once authorized to continue, confirm the old reader has stopped, then retry only that seat with a fresh task and the ledger in the same round on the unchanged subject. For a changed subject, reassess coverage first. Neither a score nor a decision by Head Chef fills a missing vote.
 
 ### Approval
 

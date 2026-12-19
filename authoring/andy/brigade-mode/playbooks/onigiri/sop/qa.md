@@ -35,9 +35,17 @@ Copy and check off this workflow:
 4. Note each finding with its reproduction, expected result, actual result and severity. Report findings to Head Chef. Done when each finding is in the report
 5. Finish the applicable rechecks, the cleanup of step 6 of `qa-agent.md` and the cleanup of the repository while you keep the GUI reservation. Put their results in the report. Done when you have stopped acting on the test environment, or a blocker is reported for a confirmed shutdown
 
+## Coverage
+
+For each final or intermediate QA attempt, use the complete assigned `show <QA ID>` JSON card, including tasks inherited from earlier waves. From this skill run `uv run scripts/watch.py coverage <card.json> <revision>`. Save only its `template` object, keeping the scope fingerprint, as `proof.json` alongside the report. The one-based keys follow card order: `need.N`, `scenario.N`, `<task ID>.N` for acceptance items and `<task ID>.verify`. A finding recheck uses only its assigned reproduction.
+
+For each pass replace the null with `{"status":"pass","evidence":"<durable path and exact observation>"}`. Reuse a reference when one probe proves multiple items. A permitted fast-suite reuse needs the Cook's matching result. Record the actual trigger and outcome. A skipped probe, unobserved precondition or unrelated regression suite leaves the item incomplete. Keep the reason in the report.
+
+Before reporting a pass, run `uv run scripts/watch.py coverage <card.json> <revision> <proof.json>` and include the file in the evidence handoff. The command checks the QA ID, revision, scope and completeness. QA and Head Chef check what the evidence proves. If an item failed or a blocker or should is open, report rejection even if other items remain. Otherwise use the blocked path for missing evidence, with the outstanding keys. A missing test alone never consumes a rejection. Keep the existing RWP verdict values and journal fields.
+
 ## Report and handoff
 
-Use step 7 of `qa-agent.md` to derive the verdict, and apply the verdict rules of the QA card (RWP `qa-task.md`): a failed acceptance item or check also rejects. For `ACCEPTED` with open `nit` findings, report acceptance with findings.
+Use step 7 of `qa-agent.md` to derive the verdict, and apply the verdict rules of the QA card (RWP `qa-task.md`): a failed acceptance item or check also rejects. Apply [Coverage](#coverage) before either passing verdict. For `ACCEPTED` with open `nit` findings, report acceptance with findings.
 
 **Blocked or cancelled run**
 
