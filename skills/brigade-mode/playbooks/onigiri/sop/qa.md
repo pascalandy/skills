@@ -30,14 +30,27 @@ Copy and check off this workflow:
 ## Test
 
 1. Read the QA item and project rules without implementation context. Stop and tell Head Chef if you wrote or reviewed the changes, the checkout or project build ID fails to prove the assigned SHA, or you lack the reserved local GUI session for visible work. SSH is not enough. You alone operate that session from preflight through cleanup. Delegate nothing
-2. For GUI work, send Head Chef `QA <run> starting now: please don't use <QA machine>`. For other work, send `QA <run> starting: <nonvisual scope>`. Put the run folder under the durable QA disk root of your brief, outside worktrees and caches. Confirm any required run ID with Head Chef before installation. Apply project isolation to every launch, including version checks. Run setup and each scenario once, as steps 1 to 4 of `qa-agent.md` say. Run each scenario with a visible part from the GUI session, never through SSH. Done when every scenario has a result or an explicit blocker
+2. For GUI work, send Head Chef `QA <run> starting now: please don't use <QA machine>`. For other work, send `QA <run> starting: <nonvisual scope>`. Put the run folder under the durable QA disk root of your brief, outside worktrees and caches. Confirm any required run ID with Head Chef before installation. Apply project isolation to every launch, including version checks. Check the card’s `needs` and setup before scenarios. On a failed prerequisite, send the failed command and output via the blocked path, stop testing and complete cleanup. Otherwise run each scenario once as steps 1 to 4 of `qa-agent.md` say. Run each scenario with a visible part from the GUI session, never through SSH. Done when every scenario has a result or an explicit blocker
 3. Read back the evidence and write `qa.json` and the gallery `index.html`, as step 5 of `qa-agent.md` says. Cite those durable artifacts, never a `target/` or cache path. For QA that is wholly nonvisual, follow the repository's nonvisual QA rule instead of inventing a synthetic `qa.json`, keep the run summary and write `no visual evidence: <reason>` instead of pictures and videos. A visible part requires the GUI pass. Done when each result has readable durable evidence or its nonvisual reason
 4. Note each finding with its reproduction, expected result, actual result and severity. Report findings to Head Chef. Done when each finding is in the report
 5. Finish the applicable rechecks, the cleanup of step 6 of `qa-agent.md` and the cleanup of the repository while you keep the GUI reservation. Put their results in the report. Done when you have stopped acting on the test environment, or a blocker is reported for a confirmed shutdown
 
+## Coverage
+
+For each final or intermediate QA attempt, use the complete assigned `show <QA ID>` JSON card, including tasks inherited from earlier waves. Use the full commit SHA from `Revision` alone for `<revision>`. From this skill run `uv run scripts/watch.py coverage <card.json> <revision>`. Save only its `template` object, keeping the scope fingerprint, as `proof.json` in the durable run folder, including nonvisual runs. The one-based keys follow card order: `need.N`, `scenario.N`, `<task ID>.N` for acceptance items and `<task ID>.verify`. A finding recheck uses only its assigned reproduction.
+
+For each pass replace the null with `{"status":"pass","evidence":"<durable path and exact observation>"}`. Reuse a reference when one probe proves multiple items. Record the actual trigger and outcome. Keep skipped probes, unobserved preconditions and unrelated regression suites incomplete with a reason.
+
+Match each `verify` command to its scope, including inherited tasks. Require a successful result and readable evidence for the tested revision.
+
+- For a temporary per-PR measure such as a size budget, cite the original PR and its tested base and head SHAs. Replay only on that exact range if required. Never apply that budget to the cumulative candidate
+- For integration checks use the assigned full commit SHA. Reuse a matching fast result only where permitted. Otherwise run the check on that revision. If evidence is missing and the required check cannot run, report the gap. Keep the report’s revision pinned to the assignment in both cases
+
+Before reporting a pass, run `uv run scripts/watch.py coverage <card.json> <revision> <proof.json>` and include the file in the evidence handoff. The command checks the QA ID, revision, scope and completeness. QA and Head Chef check what the evidence proves. Failed `needs` or setup block the run before verdict. After successful setup, a failed scenario, acceptance item or `verify` check, or an open blocker or should, rejects even if other items remain. Otherwise use the blocked path for missing evidence, with the outstanding keys. Neither a failed prerequisite nor a missing test consumes a rejection. Keep the existing RWP verdict values and journal fields.
+
 ## Report and handoff
 
-Use step 7 of `qa-agent.md` to derive the verdict, and apply the verdict rules of the QA card (RWP `qa-task.md`): a failed acceptance item or check also rejects. For `ACCEPTED` with open `nit` findings, report acceptance with findings.
+Use step 7 of `qa-agent.md` and the QA card’s RWP `qa-task.md` rules, applying [Coverage](#coverage) before either passing verdict. For `ACCEPTED` with open `nit` findings, report acceptance with findings.
 
 **Blocked or cancelled run**
 
@@ -47,7 +60,7 @@ If cancellation prevents the notice, Head Chef confirms the cancellation and not
 
 **Accepted or rejected run**
 
-Before reporting completion, deliver the final `qa.json` and display copies to the durable relay folder in your brief; skip the relay copy when QA and Head Chef already share the same host and durable evidence disk, citing the durable paths directly. Keep the originals on the QA disk. Use the transfer method your brief authorizes.
+Before reporting completion, deliver `proof.json` for passing cards, the run summary, and any applicable `qa.json` and display copies to the durable relay folder in your brief; skip the relay copy when QA and Head Chef already share the same host and durable evidence disk, citing the durable paths directly. Keep the originals on the QA disk. Use the transfer method your brief authorizes.
 
 - If you transfer the files, run the authorized recipe. Verify the copies by reading them back on Head Chef’s machine
 - If another actor transfers the files, send Head Chef `🧪 QA evidence ready` with the source paths. Head Chef starts the named transfer actor. Wait for `🧪 QA evidence received` to confirm readback on the coordination host

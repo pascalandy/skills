@@ -9,10 +9,11 @@ Read this file when you test an epic, or recheck a finding, for a rolling-wave p
 5. Capture the evidence with the `qa-loop` skill and the recipes of `plan/qa.md`: commands and output, screenshots and a guided video for each changed journey
 6. Describe each finding: steps to reproduce, expected result, actual result and severity (`blocker`, `should` or `nit`). Give the first verdict that matches:
    - `rejected`: a scenario, an acceptance item or a check fails, or a `blocker` or `should` finding is open
+   - If no rejection applies but a scenario, acceptance item or required check is untested or lacks evidence, report the gap to the Coordinator. Leave QA incomplete without a verdict. Include earlier tasks in `verifies` when checking coverage
    - `accepted-with-findings`: each scenario passes and only `nit` findings remain
    - `accepted`: in all other cases
 7. Do the cleanup steps of `plan/qa.md`
-8. Send the Coordinator a report: three lines for the PM (scope, verdict, next step), the scenarios and their results, the findings, the evidence paths, the tested SHA and the line `Independence: fresh session on <QA machine>, no implementation context`
+8. Send the Coordinator a report: three lines for the PM (scope, verdict, next step), the scenario and acceptance results, the required checks, the findings, the evidence paths, the tested SHA and the line `Independence: fresh session on <QA machine>, no implementation context`
 
 The QA session changes no code, makes no commit and opens no PR. The Coordinator logs the `verdict` and each `finding`.
 

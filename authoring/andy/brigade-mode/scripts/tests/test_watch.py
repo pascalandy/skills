@@ -1,9 +1,4 @@
-"""`scripts/watch.py set`, driven through the command the way a Head Chef runs it.
-
-Each test writes a watch.toml in the layout of playbooks/onigiri/sop/watchdog.md,
-section Files, runs the command, and reads the answer, the exit code and the
-bytes of the file.
-"""
+"""Exercise watch.py through its CLI with slot records, T3 returns and RWP QA cards."""
 
 from __future__ import annotations
 
@@ -804,3 +799,115 @@ def test_replace_refuses_pending_target_and_ambiguous_records(tmp_path: Path) ->
     assert dup_pending.returncode == 1
     assert "2 records with replacedBy='pending'" in answer(dup_pending)["errors"][0]
     assert path.read_text(encoding="utf-8") == two_pending
+
+
+def test_review_requires_the_delegated_result_not_just_approve(tmp_path: Path) -> None:
+    path = tmp_path / "result.json"
+    result = {
+        "taskId": "task1",
+        "childThreadId": "thread1",
+        "status": "completed",
+        "workState": "result_available",
+        "latestTerminalStatus": "completed",
+        "latestTerminalRunId": "run1",
+        "hasPendingChildRuns": False,
+        "hasPendingQuestion": False,
+        "pendingApproval": None,
+        "summary": "VERDICT: APPROVE",
+    }
+
+    def check(**changes: object) -> subprocess.CompletedProcess[str]:
+        path.write_text(json.dumps({**result, **changes}))
+        return run("review", "task1", "thread1", str(path))
+
+    assert answer(check()) == {"ok": True, "runId": "run1"}
+    assert answer(check(summary="VERDICT: CHANGES"))["ok"]
+    for fields in (
+        {"status": "interrupted", "latestTerminalStatus": "interrupted"},
+        {"status": "failed"},
+        {"latestTerminalStatus": "cancelled"},
+        {"latestTerminalRunId": None},
+        {"taskId": "previous"},
+        {"childThreadId": "other-seat"},
+        {"hasPendingChildRuns": True},
+        {"hasPendingQuestion": True},
+        {"pendingApproval": {"requestId": "ask"}},
+        {"workState": "waiting_for_children"},
+        {"summary": "  "},
+    ):
+        refused = check(**fields)
+        assert refused.returncode == 1
+        assert not answer(refused)["ok"]
+
+
+def test_coverage_uses_every_task_on_the_qa_card(tmp_path: Path) -> None:
+    card = tmp_path / "card.json"
+    report = tmp_path / "proof.json"
+    card.write_text(
+        json.dumps(
+            {
+                "ok": True,
+                "kind": "qa",
+                "id": "E02-QA2",
+                "needs": [{"what": "fixture", "check": "probe"}],
+                "scenarios": [{"steps": "open", "expect": "ready"}],
+                "verifies": [
+                    {
+                        "id": "E02-T01",
+                        "acceptance": ["old", "installed"],
+                        "verify": "fast",
+                    },
+                    {"id": "E02-T02", "acceptance": ["new"], "verify": "fast"},
+                ],
+            }
+        )
+    )
+    cmd = ("coverage", str(card), "revision1")
+    template = answer(run(*cmd))["template"]
+    assert run(*cmd, "").returncode == 1
+    checks = template["checks"]
+    assert set(checks) == {
+        "need.1",
+        "scenario.1",
+        "E02-T01.1",
+        "E02-T01.2",
+        "E02-T01.verify",
+        "E02-T02.1",
+        "E02-T02.verify",
+    }
+    report.write_text(json.dumps(template))
+    assert run(*cmd, str(report)).returncode == 1
+    for key in checks:
+        checks[key] = {"status": "pass", "evidence": "log#" + key}
+    report.write_text(json.dumps(template))
+    assert answer(run(*cmd, str(report))) == {"ok": True, "checked": 7}
+    assert run("coverage", str(card), "revision2", str(report)).returncode == 1
+    original = card.read_text()
+    card.write_text(original.replace('"installed"', '"other requirement"'))
+    assert run(*cmd, str(report)).returncode == 1
+    card.write_text(original)
+    for proof in (
+        None,
+        {"status": "pass", "evidence": " "},
+        {"status": "skipped", "evidence": "not installed"},
+        {"status": "fail", "evidence": "error"},
+    ):
+        checks["E02-T01.2"] = proof
+        report.write_text(json.dumps(template))
+        refused = run(*cmd, str(report))
+        assert refused.returncode == 1
+        assert "E02-T01.2" in str(answer(refused)["errors"])
+    del checks["E02-T01.2"]
+    report.write_text(json.dumps(template))
+    assert "E02-T01.2" in str(answer(run(*cmd, str(report)))["errors"])
+
+
+@pytest.mark.parametrize(
+    "body", ["", "{", "[]", '{"kind":"qa"}', '{"id":"a","id":"b"}']
+)
+def test_coverage_refuses_invalid_cards(tmp_path: Path, body: str) -> None:
+    path = tmp_path / "invalid.json"
+    path.write_text(body)
+    result = run("coverage", str(path), "revision1")
+    assert result.returncode == 1
+    assert not answer(result)["ok"]

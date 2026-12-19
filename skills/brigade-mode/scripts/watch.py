@@ -5,7 +5,7 @@
 # [tool.uv]
 # exclude-newer = "1 week"
 # ///
-"""Set fields of one slot in a Head Chef's watch.toml, under a lock.
+"""Manage a Head Chef's watch.toml and validate T3 review delivery and RWP QA coverage.
 
 The `set` command edits only the current record of a logical slot: the
 `[[slots]]` record whose `slot` matches and which has no `replacedBy`. It holds
@@ -374,6 +374,7 @@ import copy
 import datetime
 import difflib
 import fcntl
+import hashlib
 import math
 import stat
 import tempfile
@@ -387,13 +388,13 @@ from tomlkit.items import Item
 
 PROG = "watch.py"
 KEY = re.compile(r"[A-Za-z0-9_-]+")
-COMMANDS = ("set", "active", "replace")
+COMMANDS = ("set", "active", "replace", "review", "coverage")
 TERMINAL_PHASES = frozenset({"⛳", "⏹️", "done", "delivered", "stopped", "handed-off"})
 POLL = 0.05
 
 EXIT_CODES = exit_codes(
     {
-        1: "failure: the file is missing, unreadable, not regular, empty or not valid watch.toml, the slot has no single current record, or the folder flush after a write failed (the answer still lists changes)",
+        1: "failure: invalid result or incomplete coverage, the file is missing, unreadable, not regular, empty or not valid watch.toml, the slot has no single current record, or the folder flush after a write failed (the answer still lists changes)",
         2: "bad usage, or a slot no record names",
         TEMPORARY: "another writer held the lock past --timeout; safe to retry",
     }
@@ -929,7 +930,136 @@ def replace_slot(args: argparse.Namespace) -> dict[str, Any]:
     return {"changes": changes}
 
 
+def json_object(filename: str) -> dict[str, Any]:
+    def unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate key")
+        return obj
+
+    try:
+        path = Path(filename)
+        if not path.is_file():
+            raise ValueError("expected a regular file")
+        obj = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+        if not isinstance(obj, dict):
+            raise TypeError("expected an object")
+        return obj
+    except (OSError, TypeError, ValueError) as error:
+        raise ScriptError(
+            f"{filename}: {error}; save the original JSON object and retry"
+        ) from None
+
+
+def nonempty(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def review_result(args: argparse.Namespace) -> dict[str, Any]:
+    """Only the owner reads task_status. A completed delivery can still say CHANGES."""
+    result = json_object(args.result)
+    expected = {
+        "taskId": args.task,
+        "childThreadId": args.child,
+        "status": "completed",
+        "latestTerminalStatus": "completed",
+        "workState": "result_available",
+        "hasPendingChildRuns": False,
+        "hasPendingQuestion": False,
+        "pendingApproval": None,
+    }
+    invalid = [
+        key
+        for key, value in expected.items()
+        if key not in result or not same(result[key], value)
+    ]
+    for key in ("taskId", "childThreadId", "latestTerminalRunId", "summary"):
+        if not nonempty(result.get(key)) and key not in invalid:
+            invalid.append(key)
+    if invalid:
+        raise ScriptError(
+            f"{args.result}: no completed review for this delegation ({', '.join(invalid)}); "
+            "reconcile the original task in T3 before retrying"
+        )
+    return {"runId": result["latestTerminalRunId"]}
+
+
+def coverage(args: argparse.Namespace) -> dict[str, Any]:
+    """Derive the evidence keys from the assigned RWP show card, including prior waves."""
+    card = json_object(args.card)
+    if (
+        card.get("kind") != "qa"
+        or not nonempty(card.get("id"))
+        or card.get("ok") is not True
+        or not nonempty(args.revision)
+    ):
+        raise ScriptError(
+            f"{args.card}: use plan_graph.py show <QA ID> and the assigned revision"
+        )
+
+    def items(obj: dict[str, Any], field: str) -> list[Any]:
+        values = obj.get(field)
+        if not isinstance(values, list) or (not values and field != "needs"):
+            raise ScriptError(f"{args.card}: invalid {field}; restore the full QA card")
+        return values
+
+    keys = [f"need.{i}" for i, _ in enumerate(items(card, "needs"), 1)]
+    keys.extend(f"scenario.{i}" for i, _ in enumerate(items(card, "scenarios"), 1))
+    for task in items(card, "verifies"):
+        if (
+            not isinstance(task, dict)
+            or not nonempty(task.get("id"))
+            or not nonempty(task.get("verify"))
+        ):
+            raise ScriptError(
+                f"{args.card}: invalid verifies entry; restore the full QA card"
+            )
+        keys.extend(
+            f"{task['id']}.{i}" for i, _ in enumerate(items(task, "acceptance"), 1)
+        )
+        keys.append(f"{task['id']}.verify")
+    if len(keys) != len(set(keys)):
+        raise ScriptError(f"{args.card}: duplicate task; restore the original QA card")
+
+    # Reordering two criteria keeps their keys but changes which proof belongs to each.
+    scope = [card["needs"], card["scenarios"], card["verifies"]]
+    identity = {
+        "qa": card["id"],
+        "revision": args.revision,
+        "scope": hashlib.sha256(json.dumps(scope, sort_keys=True).encode()).hexdigest(),
+    }
+    if args.report is None:
+        return {"template": {**identity, "checks": dict.fromkeys(keys)}}
+
+    report = json_object(args.report)
+    checks = report.get("checks")
+    if not isinstance(checks, dict) or any(
+        report.get(k) != v for k, v in identity.items()
+    ):
+        raise ScriptError(
+            f"{args.report}: use the coverage template for this QA card and revision"
+        )
+    invalid = sorted(checks.keys() - set(keys))
+    for key in keys:
+        row = checks.get(key)
+        if (
+            not isinstance(row, dict)
+            or row.get("status") != "pass"
+            or not nonempty(row.get("evidence"))
+        ):
+            invalid.append(key)
+    if invalid:
+        raise ScriptError(
+            f"{args.report}: reconcile these checks before acceptance: {', '.join(invalid)}"
+        )
+    return {"checked": len(keys)}
+
+
 def dispatch(args: argparse.Namespace) -> dict[str, Any]:
+    if args.command == "review":
+        return review_result(args)
+    if args.command == "coverage":
+        return coverage(args)
     if args.command == "active":
         return active_slots(args)
     if args.command == "replace":
@@ -940,7 +1070,7 @@ def dispatch(args: argparse.Namespace) -> dict[str, Any]:
 def build() -> Parser:
     parser = Parser(
         prog=PROG,
-        description="Read or update slots in a Head Chef's watch.toml, under a lock.",
+        description="Manage watch.toml slots and check delegated results.",
         epilog=EPILOG,
         exit_codes=EXIT_CODES,
     )
@@ -981,6 +1111,31 @@ def build() -> Parser:
         exit_codes=EXIT_CODES,
     )
     active.add_argument("file", help="the watch.toml file to inspect")
+    review = commands.add_parser(
+        "review",
+        help="verify delivery of a review before reading its verdict",
+        description="Match a terminal T3 task_status JSON result to the selected review delegation.",
+        epilog="examples:\n  watch.py review task1 child1 status.json\n  watch.py review task2 child2 retry.json",
+        exit_codes=EXIT_CODES,
+    )
+    review.add_argument("task", help="taskId saved at launch for this seat and subject")
+    review.add_argument("child", help="childThreadId saved at launch")
+    review.add_argument(
+        "result", help="task_status JSON object for the returned review"
+    )
+    proof = commands.add_parser(
+        "coverage",
+        help="list or check the required evidence for an RWP QA card",
+        description="Without REPORT, return a template. Fill each check with "
+        '{"status":"pass","evidence":"<durable reference>"} only for a verified pass.',
+        epilog="examples:\n  watch.py coverage card.json abc123\n  watch.py coverage card.json abc123 proof.json",
+        exit_codes=EXIT_CODES,
+    )
+    proof.add_argument("card", help="JSON from plan_graph.py show <QA ID>")
+    proof.add_argument(
+        "revision", help="full commit SHA assigned by Head Chef, without the tree ID"
+    )
+    proof.add_argument("report", nargs="?", help="completed template JSON object")
     rep = commands.add_parser(
         "replace",
         help="mark a slot replaced and append its successor atomically",
