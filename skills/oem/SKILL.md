@@ -21,7 +21,6 @@ Use Canadian French or English. Omit periods on bullets.
 
 - Load `$skill-name` when requested. Flag missing or misspelled skills
 - Load `$fleet` before creating or editing my skills or updating my repositories
-- By default, the lead agent uses `$tool-call-delegation`: handle bounded local reads and deterministic scans directly, group independent permitted calls, and offload heavy semantic or mechanical phases in one call batch per its tier rules, respecting dependencies and my overrides. I may give more specific instructions about which workers use it
 - For NEXT, THEN or ENSUITE, load skills as each step starts
 
 A skill call asks you to run another skill’s procedure or its whole workflow. A reference alone points to a convention or data.

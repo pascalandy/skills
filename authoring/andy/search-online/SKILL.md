@@ -6,7 +6,7 @@ kind: "general"
 configuration-is-needed: true
 ---
 
-Choose the scout by the reasoning needed and the tool by how to reach the sources. Delegate each web task at the first suitable level.
+Unless the user explicitly requests a scout or a workflow that assigns one, [run the levels yourself](#run-the-levels-yourself).
 
 ## Steps
 
@@ -87,7 +87,7 @@ Tavily is level 2, Firecrawl level 3, Exa level 4. Start at the named tool's lev
 
 ## Run the levels yourself
 
-When you are a delegated agent, in a headless run or outside T3 Code, run the current level yourself with its tool. Check the tool used and each fact's source URL. An unavailable tool counts as a failed attempt. Apply Step 5, including the named-tool stop, skipping all candidate changes. Run any next level the same way.
+Use this path by default, as a delegated agent, in a headless run or outside T3 Code. Choose the starting level in Step 1 and run its tool yourself. For X, follow the no-delegation case in [X source](#x-source). Check the tool used and each fact's source URL. An unavailable tool counts as a failed attempt. Apply Step 5, including the named-tool stop, skipping all candidate changes. Run any next level the same way.
 
 ## Known limits
 

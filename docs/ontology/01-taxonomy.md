@@ -71,7 +71,7 @@
 - Throughput checkpoint
   - Def: a review of potential parallel work, conflicting writes and blocking steps before execution
 - Tool-call delegate
-  - Def: a delegate that runs tool calls or related work for its Lead agent
+  - Def: a delegate that runs specified tool calls and returns evidence to its Lead agent
   - Avoid: tool worker
   - Note: `tool-call-delegation`. In `brigade-mode`, the Onigiri route limits this lead role to the Head Chef or a Cook. See Roles
 - Uncertain launch
