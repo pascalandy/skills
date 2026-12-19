@@ -14,8 +14,7 @@ Follow the current T3 orchestration rules and tool contracts. From a shell outsi
 
 Use these mechanisms only for work and models the user authorizes directly or through an explicitly requested workflow.
 
-- **Subagent** — Use the harness's native tool when T3 requires it
-- **Delegate** — Use `delegate_task` for child work that needs another provider, requested settings or a separate checkout. For a requested Pi delegation, read [Delegate through Pi](references/pi.md) before choosing the model
+- **Delegate** — Use `delegate_task` by default unless T3 requires a native subagent. For a requested Pi delegation, read [Delegate through Pi](references/pi.md) before choosing the model
 - **Thread** — Launch a sidebar conversation only at the user’s request. If the requested workflow explicitly calls for named threads, follow its launch instructions within T3’s rules. A request to delegate stays child work
 
 A delegate shares the checkout by default. Find delegates in the parent’s Lineage panel. For a separate checkout, set `isolation: "worktree"`. It starts from the parent's last local commit and excludes uncommitted edits. Let T3 prepare it. Keep PR watches with a top-level thread.

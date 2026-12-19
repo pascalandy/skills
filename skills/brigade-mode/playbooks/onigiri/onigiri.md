@@ -15,7 +15,6 @@ description: "Run a wave plan under one Head Chef. Head Chef prepares the wave, 
 - **Wave plan**: a rolling-wave-planning 6.1.0 JSON plan in `plan/project.json`, `plan/waves/*.json` and `plan/events.jsonl`. Execute only the active wave after `check` passes, `ready.agent_ready` is true and `ready` lists the card
 - **PM item**: a point for which a wave plan waits on Pascal, such as a human task or an open question. Head Chef identifies PM items and asks Pascal directly
 - **Demo task**: the task `WNN-DEMO` of a wave plan. Each active wave has one by default. It gives Pascal a demo that is easy to watch: guided videos and screenshots of what the wave changed for a user, or the reason that nothing visible changed. It tests nothing. The `show <ID>` card gives the demo recipe, based on `references/demo-task.md` of rolling-wave-planning and the `## Demo` section of `plan/qa.md`
-- **Tool-call delegate**: runs specified calls for its lead and returns evidence
 - **Chain**: reviewer or tool-call delegate reports to its lead, Cook and QA to Head Chef, Head Chef to Pascal
 - **Review tier**: `high` or `low` for one PR, from the rule the repository's `AGENTS.md` gives, applied to the files the PR changes. Without such a rule, every PR is high
 - **Loop 1**: 🧰 review-loop on one high PR, using the manic-1 (adversarial) and manic-2 (blast radius) barrages
