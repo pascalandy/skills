@@ -45,7 +45,7 @@
   - Role: the Cook who takes over the closing **Stack** to verify and merge the Epic, while Head Chef logs journal-based completion once landed revisions match the tested integration
   - Note: a specialization of Cook, with one owner at a time
 - QA
-  - Role: **Supporting role** that independently tests acceptance, supplies evidence and publishes its verdict
+  - Role: **Supporting role** that independently tests acceptance and reports its verdict and evidence to Head Chef for recording
   - Note: the QA agent of the QA glossary. It can block a merge
 - Reviewer
   - Role: **Supporting role** that examines a proposed change and returns a **Review verdict**
