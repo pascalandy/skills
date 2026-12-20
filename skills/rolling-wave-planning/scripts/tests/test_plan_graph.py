@@ -78,20 +78,15 @@ def test_example_passes_and_its_views_are_current() -> None:
     assert code == 0, answer
 
 
-def test_wave_task_limit_rejects_and_points_to_budget_without_splitting(
-    plan: Path,
-) -> None:
-    edit_project(plan, lambda project: project["limits"].update(wave_tasks=2))
-    code, answer = run(plan, "check")
-    assert code == 1
-    assert any(
-        "limits.wave_tasks" in error
-        and "project.json" in error
-        and "split the wave" not in error
-        for error in answer["errors"]
-    )
+@pytest.mark.parametrize("limit", ["wave_tasks", "epic_tasks"])
+def test_limit_keeps_scope(plan: Path, limit: str) -> None:
+    edit_project(plan, lambda project: project["limits"].update({limit: 2}))
+    errors = errors_of(plan)
+    assert f"limits.{limit}" in errors
+    assert "project.json" in errors
+    assert "split the" not in errors
 
-    edit_project(plan, lambda project: project["limits"].update(wave_tasks=30))
+    edit_project(plan, lambda project: project["limits"].update({limit: 3}))
     assert run(plan, "check")[0] == 0
 
 

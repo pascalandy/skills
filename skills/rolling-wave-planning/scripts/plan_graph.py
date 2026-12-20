@@ -1183,7 +1183,8 @@ class Plan:
         tasks = [t for t in self.wave_tasks(wave_id) if self.state.get(t) != "dropped"]
         if len(tasks) > limits["wave_tasks"]:
             self.errors.append(
-                f"{wave_id}: {len(tasks)} tasks exceed limits.wave_tasks ({limits['wave_tasks']}); raise limits.wave_tasks in project.json to fit this wave's goal, then rerun check"
+                f"{wave_id}: {len(tasks)} tasks exceed limits.wave_tasks ({limits['wave_tasks']}). "
+                "Review the goal and adjust limits.wave_tasks in project.json if needed, then rerun check"
             )
         demo = wave.get("demo", {})
         wave_task_set = set(self.wave_tasks(wave_id))
@@ -1217,7 +1218,8 @@ class Plan:
             count = sum(1 for t in epic.get("tasks", []) if t["id"] in tasks)
             if count > limits["epic_tasks"]:
                 self.errors.append(
-                    f"{wave_id}/{epic['id']}: {count} tasks; split the epic (limit {limits['epic_tasks']})"
+                    f"{wave_id}/{epic['id']}: {count} tasks exceed limits.epic_tasks ({limits['epic_tasks']}). "
+                    "Review the outcome and adjust limits.epic_tasks in project.json if needed, then rerun check"
                 )
             carried_final = self.carried_final(epic["id"], wave_id)
             if (

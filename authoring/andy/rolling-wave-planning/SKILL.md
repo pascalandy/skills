@@ -39,7 +39,8 @@ QA tasks and the demo are L4 work with a special role. The script derives their 
 - **Task text:** describe the behavior today and after, the contracts and the checks. Never cite `file:line`, a commit SHA, a helper or a test name: the code changes, and the agent finds it. The script refuses line citations across every task field and bounds `title`, `today`, `after` and `acceptance` by `task_words` (`traps`, `out_of_scope`, `traces`, `verify` and `needs` stay outside the word count)
 - **Acceptance:** each item is a command or steps with an expected result that stays true after integration. Put a temporary measure, such as a per-PR size budget, in `verify`, not in `acceptance`
 - **Epic size:** at most `epic_tasks` tasks in one wave. One task is fine when it gives the whole outcome
-- **Wave scope:** keep all work for one executive product goal in one wave, even when it spans many target languages. For a multilingual product goal, put one epic per target language in that wave, whether there are five languages or sixty; add shared foundation work as needed. Sequence risk, rollout and QA with task and epic dependencies inside the wave. Engineering risk, task count and a preference for smaller waves do not create separate waves by themselves. Interpret a request for smaller waves as smaller implementation tasks and epics inside the intact goal. Keep genuinely separate executive goals in separate waves, and follow an explicit PM instruction on the boundaries
+- **Wave scope:** ask which goals the PM would prioritize and accept independently. Give each of those goals its own wave. Keep technical milestones, rollout stages and QA in dependency order inside the wave. If the PM prefers small waves, keep the tasks small while preserving the goal. Follow explicit PM boundaries
+- **Example:** making a product multilingual is one wave with one epic per target language, whether there are five or sixty. Shared work such as the language selector can have its own epic
 
 ## Files
 
@@ -106,12 +107,12 @@ A wave is `agent_ready` only when it is active, the plan passes `check`, no PM q
 
 1. Read the business case. Discuss the project with the PM
 2. Write `project.json`: objective, success criteria, constraints, out of scope, limits, default checks and the QA machine. Write the requirements of `qa.md` from the business case. Set the optional `qa_target` on a QA task when it requires a specific environment on that machine. Otherwise resolve the target from the QA map and host procedure before delegation. Include the target, desktop access, drivers and durable evidence path in the brief
-3. Group scope by executive product goals: create one wave for each goal the PM would prioritize and accept together. Do not set a target wave count or split a goal because of engineering risk, language count or task count. Include walking-skeleton work and tests of risky assumptions in the goal's wave, then sequence them with dependencies. Keep an explicitly separate PM goal in its own wave
+3. Use the [levels](#levels) to group work by product goal. Put the walking skeleton or a test of the riskiest assumption early in the first wave
 4. Write each wave as a `draft`: goal and known scope. List the waves in `waves` of `project.json`
 5. Log `D001`: the waves and why. Log each PM question that could change the waves
 6. **Checkpoint:** show the PM the waves and the open questions. Then plan W01
 
-When existing plans or drafts conflict, capture the PM's current direction, reconcile the draft boundaries to it during planning and log the decision. Keep prior decisions and journal entries as history; later events correct earlier ones
+When the PM changes the boundaries, log the decision and reconcile the drafts at planning time. Preserve the journal and completed work
 
 **Maturity tasks.** Put these tasks in the plan unless a decision logs the PM's waiver:
 
@@ -123,7 +124,7 @@ When existing plans or drafts conflict, capture the PM's current direction, reco
 
 Do this when the PM says « plan the wave ». Keep at most one ready wave after the active one, so that task text does not go stale. Other waves stay drafts.
 
-1. Write the goal, the exit criteria, the epics with their CMO, FMO and traces, every task, the QA tasks and the demo
+1. Write the goal, the exit criteria, the epics with their CMO, FMO and traces, every task, the QA tasks and the demo. Size `limits.wave_tasks` and `limits.epic_tasks` in `project.json` for the work each goal and outcome needs. If a limit blocks a coherent plan, justify and record the adjustment, then rerun `check`
 2. Find each PM question now. Ask it in the conversation and log it with its answer. Scope a question about a later wave to that wave, not to `project`: a project question holds the gate of the active wave. Decide each question about how to implement yourself, or leave it to the implementer
 3. Run `check` and fix each error. Run the [plan checks](#plan-checks)
 4. Set `"status": "ready"`. Run `render`. Commit `plan: plan WNN`
@@ -158,7 +159,7 @@ When a task shows work that the plan did not include:
 - For a discovery: add a task with `"from": "X001"` to the active wave, or log a decision with `"by": "coordinator"` that `resolves` it and defers it to the review. When the epic's final QA task already passed, also add a new final QA task: `check` refuses other work added after a final verdict, except a fix task
 - For a stopped task: change the plan, then log a decision that `resolves` the task, or `drop` the task
 - For a finding: add a fix task with `"fixes": "F001"`. After a `rejected` verdict, also add a re-QA task with `"replaces"` and the same `final` value. A task that waited for the rejected QA task now waits for its replacement
-- Keep the wave within `wave_tasks`. If the justified goal needs more tasks, retain the goal in this wave and raise `limits.wave_tasks` in `project.json` to a suitable budget before rerunning `check`; adjust `epic_tasks` too when one language epic needs more tasks. Size the budgets from the planned work, then revisit them at wave review against PR sizes and rejections. Never create an artificial wave to satisfy a limit. Run `check`, commit `plan: triage`
+- Apply the [same task limits](#plan-a-wave) during triage. Run `check`, commit `plan: triage`
 
 ## QA
 

@@ -36,8 +36,8 @@
       "properties": {
         "task_acceptance": {"type": "integer", "minimum": 1, "maximum": 5, "description": "Most acceptance items in one task, 5 or fewer"},
         "task_words": {"type": "integer", "minimum": 50, "description": "Most words in the text fields of one task"},
-        "epic_tasks": {"type": "integer", "minimum": 1, "description": "Most tasks in one epic of one wave; set to fit the epic outcome"},
-        "wave_tasks": {"type": "integer", "minimum": 1, "description": "Most tasks in one wave; set to fit its executive goal without splitting that goal"},
+        "epic_tasks": {"type": "integer", "minimum": 1, "description": "Maximum tasks per epic in a wave, sized for the outcome"},
+        "wave_tasks": {"type": "integer", "minimum": 1, "description": "Maximum tasks per wave, sized for the product goal"},
         "qa_scenarios": {"type": "integer", "minimum": 1, "description": "Most scenarios in one QA task"}
       }
     },
