@@ -49,10 +49,6 @@
 - GUI session
   - Def: the desktop session in which the QA agent can operate and capture a visible surface
   - Is not: an SSH connection to the QA machine
-- Verdict publication
-  - Def: recording the QA report, verdict and state in the plan journal or assigned tracker
-  - Is not: evidence transfer, which only delivers copies
-  - Note: For final Epic QA, the plan requires a matching integration before publication; in Onigiri, Head Chef claims the QA task with a journal `start` event before launch and logs the settling verdict on `Cards merged`
 - Loop outcome
   - Def: the author’s report of how the QA loop ended on a revision, accounting for disputes, blockers and the round budget
   - Is not: a verdict issued by a QA agent for one round
@@ -92,6 +88,10 @@
     - `BLOCKED`: no rejection, and the preflight or the launch failed, or a scenario is `blocked` or `not run`
     - `ACCEPTED`: any other case, so every scenario is `pass`
   - Is not: the outcome of the loop, accepted, rejected, stuck or blocked, that the author reports to the PM
+- Verdict publication
+  - Def: recording the QA report, verdict and state in the plan journal or assigned tracker
+  - Is not: evidence transfer, which only delivers copies
+  - Note: For final Epic QA, the Coordinator records the settling verdict once the landed tree matches the tested candidate
 
 ### Scenarios
 

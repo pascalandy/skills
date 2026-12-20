@@ -19,11 +19,11 @@
   - Responsibilities:
     - runs every scenario before it reads any diff
     - opens each file it cites before it reports
-    - in a wave plan, publishes the verdict under the plan’s QA procedure
+    - in a wave plan, sends the verdict, findings and evidence to the Coordinator
   - Limit: changes no code, makes no commit, starts no subagent and answers no login or permission prompt
 - Code reviewer
   - Role: reads the diff from a base commit, in `review-loop`, and cites `file:line`
   - Limit: never uses the app as its evidence
 - Coordinator
-  - Role: in a wave plan, the session that maintains the plan and promotes accepted scenarios at wave review
+  - Role: in a wave plan, maintains the plan, logs the QA agent’s verdict and findings, and promotes accepted scenarios at wave review
   - Note: `rolling-wave-planning` defines this actor. Head Chef performs this work in Onigiri

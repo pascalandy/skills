@@ -22,7 +22,7 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 - Model: use the ID and effort from `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve terra`. Without fleet, use the newest Codex Terra at `high`. A model, driver or effort the user or calling playbook names wins
 - Machine: the one the user names, else the QA map's environment, else the `qa` role of the fleet skill. With none of these, the current machine, and only for scenarios with no visible part
 - T3: find the QA machine with `t3_environment_links` and a project on it with `t3_project_list`. Call `orchestrator_capabilities` with that `environmentId` and `search` set to the model name. Start each round with `delegate_task` (`role: "test"`, `mode: "async"`, a new `clientRequestId`), passing `target.environmentId`, `target.projectId`, `target.model` set to the chosen ID, an enabled provider whose driver matches the model (`codex` for Terra), and the effort in that driver's option (`effort` for `claudeAgent`, `thought_level` for `antigravity`, `reasoningEffort` for `codex`). Read the child thread and record the model it executed
-- Outside T3: on the QA machine, use the matching CLI route for a fresh session (`cc-loop` for Claude models, `ag-loop` for Antigravity, `codex-loop` for Codex), passing the chosen model and effort explicitly. A scenario with a visible part needs a session that can capture the screen, which a plain SSH session cannot
+- Outside T3, use only the launch instructions from `cc-loop` (Claude), `ag-loop` (Antigravity) or `codex-loop` (Codex). Start a fresh session on the QA machine with the QA brief and the chosen model and effort. Do not start `review-loop` in that session. A scenario with a visible part needs a session that can capture the screen, which a plain SSH session cannot
 - No route to the model or to the machine: report the obstacle. Do not substitute a model, and do not run the scenarios yourself
 
 ## Budget
@@ -45,7 +45,9 @@ QA loop:
 
 State the goal and what is out of scope in 1-2 sentences. Then pin three things.
 
-**Commit.** Outside a plan, the head of the change, before the merge. In a wave plan or brigade, test the pinned closing candidate for final Epic QA before merge. Publish the saved verdict only after the plan verifies the integration. In a `rolling-wave-planning` plan or brigade, the Coordinator (Head Chef in Onigiri) claims the QA task with a journal `start` event before launch and logs the settling verdict in the plan's journal. Test intermediate and single-task QA on the default branch after merge. Run the project's checks on that commit first, and send only a build that passes them.
+**Commit.** Outside a plan, test the head of the change before merge. In a `rolling-wave-planning` plan, the Coordinator (Head Chef in Onigiri) claims the QA task with a journal `start` event before launch. Test the pinned closing candidate for final Epic QA before merge, even for a one-task epic. Test intermediate QA on the default branch after merge. Run the project's checks on the assigned commit first, and send only a build that passes them.
+
+In a wave plan, the QA agent reports to the Coordinator. Only the Coordinator logs the verdict and findings in the plan journal. For final Epic QA, the Coordinator logs the settling verdict only after the landed tree matches the tested candidate.
 
 **Launch.** The commands that get that commit on the QA machine, then build and start the app from an empty state, with disposable data. Push the commit first. Use a separate checkout unless the project requires a build export. For an export, include the project's command to match the build ID to the assigned commit. Leave existing clones untouched. Take the build and start commands from the project's verification skill (`verify-<app>`), else from the `Setup` table of the QA map, else from the project's `AGENTS.md`.
 
