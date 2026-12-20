@@ -24,13 +24,12 @@ Prepare a plan for GitHub work. The Glossary defines the levels and terms in thi
 | Parallel | No blocked-by path connects two elements in either direction | absence of a dependency path | If A blocks B and B blocks C, A and C are dependent. |
 | Home repo | The repository that the Product Manager names | home of Epics and Milestones | A Milestone exists only in its own repo. |
 | Grooming | Assembly and refinement of the backlog until ready | | Scrum calls Grooming backlog refinement. |
-| Brigade | The skill that executes ready work. Its Head Chef is the Brigade thread that the user talks to. Batches are parts of the plan. The Head Chef forms batches, one dish per batch with one or more PRs, and serves by Rank. | | Grooming creates no batch. |
 
 Sprint means a fixed period. Wave duplicates Blocked by. Use neither as a level.
 
 Assemble and refine Stories into Epics. Assemble and refine eligible Epics into Milestones.
 Use Rank and Blocked by to specify work order and dependencies.
-Grooming writes the plan only. When execution is requested, Brigade executes a ready target.
+Grooming ends with the GitHub plan. If the user also requests execution, hand the target to a workflow that accepts GitHub issues.
 Talk with the user in the conversation's language. Keep explanations in the Proposal in the conversation's language.
 Keep the glossary terms in English.
 
@@ -85,7 +84,7 @@ Under the caller's workflow, use these rules:
 Use `gh`, the GitHub CLI. The [installation instructions](https://cli.github.com/) explain how to install `gh`.
 
 The skill label-for-issues owns labels, Ready, native operations, filters, and pagination.
-Ready is the label state that identifies work ready for execution.
+Ready records that the work is specified. Before starting it, check authorization and unresolved prerequisites.
 Step 4 of label-for-issues has a `4-epic` migration.
 That migration is the only write allowed before scope filters, even in read-only grooming.
 This exception exists because the Epic filters need that label.
