@@ -78,6 +78,23 @@ def test_example_passes_and_its_views_are_current() -> None:
     assert code == 0, answer
 
 
+def test_wave_task_limit_rejects_and_points_to_budget_without_splitting(
+    plan: Path,
+) -> None:
+    edit_project(plan, lambda project: project["limits"].update(wave_tasks=2))
+    code, answer = run(plan, "check")
+    assert code == 1
+    assert any(
+        "limits.wave_tasks" in error
+        and "project.json" in error
+        and "split the wave" not in error
+        for error in answer["errors"]
+    )
+
+    edit_project(plan, lambda project: project["limits"].update(wave_tasks=30))
+    assert run(plan, "check")[0] == 0
+
+
 def test_open_human_task_holds_the_wave(plan: Path) -> None:
     code, answer = run(plan, "ready")
     assert code == 0

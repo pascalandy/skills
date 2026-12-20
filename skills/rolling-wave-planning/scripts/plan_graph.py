@@ -1183,7 +1183,7 @@ class Plan:
         tasks = [t for t in self.wave_tasks(wave_id) if self.state.get(t) != "dropped"]
         if len(tasks) > limits["wave_tasks"]:
             self.errors.append(
-                f"{wave_id}: {len(tasks)} tasks; split the wave (limit {limits['wave_tasks']})"
+                f"{wave_id}: {len(tasks)} tasks exceed limits.wave_tasks ({limits['wave_tasks']}); raise limits.wave_tasks in project.json to fit this wave's goal, then rerun check"
             )
         demo = wave.get("demo", {})
         wave_task_set = set(self.wave_tasks(wave_id))
