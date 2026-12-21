@@ -26,7 +26,7 @@ Run this preflight before setup or capture. At the first failure, clean up under
 
 ## 2. Launch
 
-Get the brief's commit as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. Prepare and build inside the QA target using the project's procedure, starting from an empty target when it is a fresh guest. Verify the build ID against the brief's commit inside the target with the project command. If the commit or build identity is missing or differs from the brief, reply `VERDICT: BLOCKED` and stop. Start the app, then verify it is reachable from inside the target before running scenarios. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
+Follow the project's launch procedure in the brief. For a checkout, obtain the assigned revision and prove it with `git -C <checkout> rev-parse HEAD` before building. For an exported build, transfer it to the QA target and use the project command there to verify the build ID against the assigned commit. Print the identity check and its output. If the required identity is missing or differs from the brief, reply `VERDICT: BLOCKED` and stop. Start the app, then verify it is reachable from inside the target before running scenarios. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
 
 ## 3. Scenarios
 
