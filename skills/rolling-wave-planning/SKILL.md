@@ -39,7 +39,7 @@ QA tasks and the demo are L4 work with a special role. The script derives their 
 - **Task text:** describe the behavior today and after, the contracts and the checks. Never cite `file:line`, a commit SHA, a helper or a test name: the code changes, and the agent finds it. The script refuses line citations across every task field and bounds `title`, `today`, `after` and `acceptance` by `task_words` (`traps`, `out_of_scope`, `traces`, `verify` and `needs` stay outside the word count)
 - **Acceptance:** each item is a command or steps with an expected result that stays true after integration. Put a temporary measure, such as a per-PR size budget, in `verify`, not in `acceptance`
 - **Epic size:** at most `epic_tasks` tasks in one wave. One task is fine when it gives the whole outcome
-- **Wave scope:** ask which goals the PM would prioritize and accept independently. Give each of those goals its own wave. Keep technical milestones, rollout stages and QA in dependency order inside the wave. If the PM prefers small waves, keep the tasks small while preserving the goal. Follow explicit PM boundaries
+- **Wave scope:** give each product goal its own wave. Even when the PM prefers smaller waves, split a goal only if the PM would prioritize and accept each part independently. Sequence technical milestones, rollout stages and QA within the wave. Follow explicit PM boundaries and confirm unclear ones at the planning checkpoint
 - **Example:** making a product multilingual is one wave with one epic per target language, whether there are five or sixty. Shared work such as the language selector can have its own epic
 
 ## Files
