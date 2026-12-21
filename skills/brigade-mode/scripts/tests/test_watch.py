@@ -883,6 +883,21 @@ def test_coverage_uses_every_task_on_the_qa_card(tmp_path: Path) -> None:
     assert answer(run(*cmd, str(report))) == {"ok": True, "checked": 7}
     assert run("coverage", str(card), "revision2", str(report)).returncode == 1
     original = card.read_text()
+    targeted = json.loads(original)
+    targeted["qa_target"] = "guest-a"
+    card.write_text(json.dumps(targeted))
+    assert run(*cmd, str(report)).returncode == 1
+    scoped = answer(run(*cmd))["template"]
+    scoped["checks"] = checks
+    report.write_text(json.dumps(scoped))
+    assert answer(run(*cmd, str(report))) == {"ok": True, "checked": 7}
+    targeted["qa_target"] = "guest-b"
+    card.write_text(json.dumps(targeted))
+    assert run(*cmd, str(report)).returncode == 1
+    targeted["qa_target"] = " "
+    card.write_text(json.dumps(targeted))
+    assert run(*cmd).returncode == 1
+    report.write_text(json.dumps(template))
     card.write_text(original.replace('"installed"', '"other requirement"'))
     assert run(*cmd, str(report)).returncode == 1
     card.write_text(original)

@@ -105,10 +105,12 @@ Use [qa](qa.md) for the QA workflow and evidence standard. Fill the brief below 
    - For a closing revision send the Cook a blocked `Epic QA result` with its SHA. Confirm that QA stopped acting on the environment, then release the GUI reservation. Keep dependents queued. Stop here on cancellation. After clearance, log `resume` for a stopped QA ID before returning to step 1 and checking `ready.taken`
 
    On `🧪 QA done`:
+   - For a reserved desktop, confirm shutdown and release for this attempt before freeing its GUI slot. If either is uncertain, keep the slot on hold and follow the host recovery procedure. Never release a successor’s reservation
+   - Compare the verified target and drivers in the report and evidence with the brief and any `qa_target` on the assigned card. Missing or mismatched details invalidate a pass. Follow [Incomplete QA](#incomplete-qa) and keep any shutdown hold in force
    - Before accepting or relaying a pass on a final or intermediate QA card, run the [coverage check](qa.md#coverage) on your original card, full assigned commit SHA and received `proof.json`. Read back the evidence. On a gap, follow [Incomplete QA](#incomplete-qa) instead of accepting. Preserve actual rejections and PM waivers
    - Note the verdict and the thread link of QA. Head Chef relays its full PM report inline to Pascal in the same turn, once per attempt.
    - Secure the durable evidence links in the slot. Head Chef coordinates and commits nothing
-   - After a Stop, release the GUI reservation once the cancellation is confirmed. Keep and relay the available evidence for Close, and stop here
+   - After a Stop, confirm cancellation and shutdown before recovering any remaining reservation for this attempt. Keep and relay the available evidence for Close, and stop here
    - For final Epic QA, return to [Final Epic QA step 2](#final-epic-qa) here; do not fall through to intermediate QA handling
    - For intermediate QA, log its `verdict` with `revision` and `report` and each `finding`, then run `ready` to launch dependents
    - Queue each finding under [Planning](#planning). Do the same for a Cook's report of work that the plan did not include
@@ -139,7 +141,7 @@ Work folder: <absolute path>
 
 Head Chef handles a missing report or coverage gap, including a Watchdog alert. Reconcile the current task and any delivered result first. Ignore stale or duplicate notices. Never retry a live delegate or treat a transfer in progress as a missing result. Stop and cancellation take precedence.
 
-1. Keep dependents queued and notify the closing Cook once that QA is blocked on the pinned SHA. Confirm QA has stopped before releasing its GUI reservation. Record the missing keys or report in the slot. Log no `qa_attempt` or `verdict` for missing proof
+1. Keep dependents queued and notify the closing Cook once that QA is blocked on the pinned SHA. Keep the GUI slot on hold until shutdown and release are confirmed for this attempt. Use the host recovery procedure if QA stopped without releasing it. Record the missing keys or report in the slot. Log no `qa_attempt` or `verdict` for missing proof
 2. Once the prerequisite is available and no hold remains, return to [QA items](#qa-items) step 1 for one fresh QA delegate on the same card and SHA. Keep the claim and retry count in the slot, assign a fresh run folder and include the gaps in the brief. Require complete coverage. If still incomplete, keep the hold and escalate under Asking Pascal. A changed final candidate follows [Final Epic QA](#final-epic-qa) instead
 
 ## Wave feedback

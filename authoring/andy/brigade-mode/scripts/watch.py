@@ -1023,6 +1023,10 @@ def coverage(args: argparse.Namespace) -> dict[str, Any]:
 
     # Reordering two criteria keeps their keys but changes which proof belongs to each.
     scope = [card["needs"], card["scenarios"], card["verifies"]]
+    if "qa_target" in card:
+        if not nonempty(card["qa_target"]):
+            raise ScriptError(f"{args.card}: invalid qa_target")
+        scope.append(card["qa_target"])
     identity = {
         "qa": card["id"],
         "revision": args.revision,
