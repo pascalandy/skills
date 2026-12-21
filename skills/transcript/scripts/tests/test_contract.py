@@ -541,7 +541,7 @@ def test_a_failed_summary_leaves_stdout_empty_and_answers_the_saved_transcript(
             "errors": [
                 f"Summary generation failed: quota. The transcript is saved in "
                 f"{result}; fix: "
-                + shlex.join(["transcript", *argv, "--profile", "astra"])
+                + shlex.join(["transcript", *argv, "--profile", "opus"])
             ],
             "files": saved(result, *RAW_FILES),
         }

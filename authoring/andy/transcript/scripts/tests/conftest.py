@@ -54,8 +54,10 @@ def standalone_models(
     monkeypatch.setattr(transcript, "FLEET_RESOLVER", absent)
     monkeypatch.delenv(transcript.FLEET_REGISTRY_ENV, raising=False)
     transcript.profile_model.cache_clear()
+    transcript.profile_pi_model.cache_clear()
     yield
     transcript.profile_model.cache_clear()
+    transcript.profile_pi_model.cache_clear()
 
 
 @pytest.fixture(autouse=True)

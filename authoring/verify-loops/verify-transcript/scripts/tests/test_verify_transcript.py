@@ -481,17 +481,17 @@ def test_profile_discovery_accepts_new_profiles_but_rejects_duplicate_names(tmp_
         if feature.id == "configuration.profiles"
     )
     payload = {
-        "default": "opus",
+        "default": "astra",
         "profiles": [
-            {"name": name, "provider": "claude", "model": "a-model", "effort": "medium"}
-            for name in ("opus", "sonnet", "new-profile")
+            {"name": name, "provider": "codex", "model": "a-model", "effort": "medium"}
+            for name in ("astra", "sonnet", "new-profile")
         ],
     }
     process = verify_transcript.CapturedProcess((), 0, "", "", 0.1, False)
     try:
         assert verify_transcript.validate_feature(
             feature, (), ((process, payload),), context
-        ) == {"default": "opus", "profiles": ["opus", "sonnet", "new-profile"]}
+        ) == {"default": "astra", "profiles": ["astra", "sonnet", "new-profile"]}
 
         payload["profiles"].append(payload["profiles"][-1])
         with pytest.raises(AssertionError, match="duplicate profile names"):
@@ -697,10 +697,10 @@ def test_dry_run_validator_requires_no_output(tmp_path: Path):
         },
         "summary": {
             "enabled": True,
-            "profile": "opus",
-            "provider": "claude",
-            "model": "claude-opus-5-5",
-            "effort": "xhigh",
+            "profile": "astra",
+            "provider": "codex",
+            "model": "gpt-6.3-astra",
+            "effort": "medium",
             "prompt": "synthese-rencontre",
         },
         "output_dir": str(plan.output_dir),
@@ -708,12 +708,12 @@ def test_dry_run_validator_requires_no_output(tmp_path: Path):
     }
     process = verify_transcript.CapturedProcess((), 0, "", "", 0.1, False)
     try:
-        profiles = {"profiles": [{"name": "opus", "model": "claude-opus-5-5"}]}
+        profiles = {"profiles": [{"name": "astra", "model": "gpt-6.3-astra"}]}
         observations = verify_transcript._validate_dry_run(
             feature, plan, process, payload, profiles
         )
-        renamed = {"profiles": [{"name": "opus", "model": "claude-opus-9"}]}
-        with pytest.raises(AssertionError, match="not the opus profile's"):
+        renamed = {"profiles": [{"name": "astra", "model": "gpt-9-astra"}]}
+        with pytest.raises(AssertionError, match="not the astra profile's"):
             verify_transcript._validate_dry_run(
                 feature, plan, process, payload, renamed
             )
