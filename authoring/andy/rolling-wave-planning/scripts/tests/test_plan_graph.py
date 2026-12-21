@@ -378,6 +378,16 @@ def test_show_gives_the_card_with_defaults(plan: Path) -> None:
     assert qa["verifies"][1]["traps"].startswith("Want:")
     assert qa["verifies"][1]["out_of_scope"] == ["Password reset (E03)"]
     assert qa["qa_machine"] == "qa-host"
+    assert "qa_target" not in qa
+    edit_wave(
+        plan,
+        "W02-sign-in.json",
+        lambda w: w["epics"][0]["qa"][0].update(qa_target="desktop-b"),
+    )
+    code, targeted = run(plan, "show", "E02-QA1")
+    assert code == 0
+    assert targeted["qa_machine"] == "qa-host"
+    assert targeted["qa_target"] == "desktop-b"
     code, _ = run(plan, "show", "E99-T01")
     assert code == 2
 

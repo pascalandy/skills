@@ -151,6 +151,7 @@
       "required": ["id"],
       "properties": {
         "id": {"$ref": "#/$defs/qa_id"},
+        "qa_target": {"type": "string", "pattern": "\\S", "description": "Execution environment on the QA machine. Omit to resolve at launch."},
         "final": {"type": "boolean", "default": true, "description": "A final QA verifies every task of the epic. The last final QA in the list is the current one"},
         "verifies": {"type": "array", "items": {"$ref": "#/$defs/task_id"}, "description": "Only for a QA task that is not final"},
         "replaces": {"$ref": "#/$defs/qa_id", "description": "The rejected QA task that this re-QA replaces"},

@@ -21,6 +21,7 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 
 - Model: use the ID and effort from `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve terra`. Without fleet, use the newest Codex Terra at `high`. A model, driver or effort the user or calling playbook names wins
 - Machine: the one the user names, else the QA map's environment, else the `qa` role of the fleet skill. With none of these, the current machine, and only for scenarios with no visible part
+- QA target: resolve the execution environment on that machine from the request, project setup and any local fleet procedure before delegating. A host with no separate environments has one native target. For a fleet machine, load its host procedure even when the request names it directly. Keep a scenario and its prerequisites together. If the required target or driver is unavailable, report the blocker. Never silently change the target, browser or driver
 - T3: find the QA machine with `t3_environment_links` and a project on it with `t3_project_list`. Call `orchestrator_capabilities` with that `environmentId` and `search` set to the model name. Start each round with `delegate_task` (`role: "test"`, `mode: "async"`, a new `clientRequestId`), passing `target.environmentId`, `target.projectId`, `target.model` set to the chosen ID, an enabled provider whose driver matches the model (`codex` for Terra), and the effort in that driver's option (`effort` for `claudeAgent`, `thought_level` for `antigravity`, `reasoningEffort` for `codex`). Read the child thread and record the model it executed
 - Outside T3: on the QA machine, use the matching CLI route for a fresh session (`cc-loop` for Claude models, `ag-loop` for Antigravity, `codex-loop` for Codex), passing the chosen model and effort explicitly. A scenario with a visible part needs a session that can capture the screen, which a plain SSH session cannot
 - No route to the model or to the machine: report the obstacle. Do not substitute a model, and do not run the scenarios yourself
@@ -28,7 +29,7 @@ An agent always does QA. The [glossary](docs/glossary/01-taxonomy.md) defines ea
 ## Budget
 
 - 3 rounds. A round count the user names wins. Round 1 runs every scenario. A later round runs each scenario that did not pass, those that the fix touches, and those with an open finding
-- One QA agent at a time on a QA machine, since it has one desktop. A QA agent starts no subagent
+- One QA agent per round, with no subagents. Separate loops may run on independent desktops. Only one agent operates or records a given desktop at a time. Headless work may share a target when processes, profiles, paths and ports are isolated. Honor stricter project reservations and isolate performance measurements
 - Keep a ledger: finding id, severity, scenario, your answer, evidence path
 - A timeout, an error, no reply, or the end of the budget is not acceptance. Before you replace a QA agent that failed, cancel it and confirm that it stopped
 
@@ -64,15 +65,18 @@ QA only. Do not edit code, commit, push, or start subagents. Use disposable data
 Load the qa-loop skill. Follow references/qa-agent.md, with references/drivers.md for the commands.
 Goal: <goal> Out of scope: <scope>
 Commit: <sha> Repo: <path or URL> Launch: <commands, or the verification skill>
-Machine: <QA machine hostname> Run folder: <absolute evidence root>/<run id>
+Machine: <QA agent host> Target: <environment and identity check>
+Access: <exclusive desktop or headless> Drivers: <per surface, including browser>
+Reservation: <host procedure and unique attempt ID, or manual coordination>
+Run folder: <absolute durable host path>/<run id> Transfer: <guest to host if needed>
 Scenarios:
 S1 [gui|terminal|web] <steps a user does> => <result the user sees>
 S2 ...
 ```
 
-The run id is `<date>-<short sha>-r<round>`, with a suffix such as `-2` when that folder exists already. The evidence root comes from the QA map's environment, else it is `qa-runs/<project>` in the home folder of the QA machine. Write it as an absolute path. When the QA machine does not have this skill, paste [qa-agent.md](references/qa-agent.md) and [drivers.md](references/drivers.md) into the brief, and copy [gallery.py](scripts/gallery.py) to the QA machine and give its path in the brief.
+The run id is `<date>-<short sha>-r<round>`. For concurrent runs append a filesystem-safe target label and a unique attempt suffix. For a single run, add a suffix such as `-2` when that folder exists already. The evidence root comes from the QA map's environment, else it is `qa-runs/<project>` in the home folder of the QA machine. Write it as an absolute path. When the QA machine does not have this skill, paste [qa-agent.md](references/qa-agent.md) and [drivers.md](references/drivers.md) into the brief, and copy [gallery.py](scripts/gallery.py) to the QA machine and give its path in the brief.
 
-Keep the subject unchanged while the round runs. Wait for the QA agent's reply. Do not poll, and do not start a second QA agent.
+Keep the subject unchanged while the round runs. Wait for the QA agent's reply. Do not poll, and do not start a second QA agent for this round. After interruption, confirm the agent and its processes stopped before releasing its reservation or retrying. Use a fresh attempt ID on retry.
 
 Done when the QA agent replied, or its session ended without a reply.
 
@@ -80,7 +84,7 @@ Done when the QA agent replied, or its session ended without a reply.
 
 The QA agent replies in the format that `qa-agent.md` gives: a verdict, one line per scenario, the findings, the demo files and what stayed untested.
 
-1. Check the report against its evidence before you trust it. Fetch the files it names from the QA machine to a local folder outside the repository, and open them. A capture or a transcript that does not show what its line claims voids that line: the scenario becomes `not run`
+1. Match the reported target and drivers to the brief. Treat a mismatch as untested. Check the report against its evidence before you trust it. Fetch the files it names from the QA machine to a local folder outside the repository, and open them. A capture or a transcript that does not show what its line claims voids that line: the scenario becomes `not run`
 2. Check the verdict against the rule in [qa-agent.md](references/qa-agent.md#7-report). A verdict that breaks the rule is not acceptance
 3. Answer each finding:
    - The evidence shows the failure: agree. Outside a plan, make the smallest fix on a new commit. For final Epic QA before merge, return reproductions through the Coordinator to the closing implementer without writing to issues. For merged work in a plan or brigade, send findings to plan triage. In both cases stop after this round

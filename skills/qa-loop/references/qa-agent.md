@@ -15,16 +15,18 @@ QA round:
 
 ## 1. Preflight
 
-Run this preflight before any scenario. At the first failure, reply `VERDICT: BLOCKED` with the command and its output, and stop.
+Run this preflight before setup or capture. At the first failure, clean up under step 6, reply `VERDICT: BLOCKED` with the command and its output, and stop. Apply step 6 to every exit, including launch failures and interruptions.
 
-- The machine is the one the brief names: `hostname`
-- Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder. When it exists already, stop: a round never writes into the folder of another round
-- Each surface in the brief has its driver, a scenario with a video has `ffmpeg`, and the gallery step has `uv` (`uv --version`). `drivers.md`, the file beside this one, gives the command that shows each one is available
-- A scenario with a visible part needs a screen you can capture: take one capture in the run folder, read back its size, then delete it
+- Before setup or claiming a desktop, confirm the target, access mode, drivers (including the browser for web), reservation procedure and run folder. If the brief and project rules leave a choice unresolved, report the missing input as blocked. Do not guess
+- Check the agent host with `hostname`. Verify the QA target separately using the brief's identity check, including the guest identity when the target is a guest. Check each driver where it runs, `ffmpeg` and `ffprobe` where video is recorded and verified, and `uv` on the host that builds the gallery (`uv --version`). `drivers.md`, the file beside this one, gives the command that shows each one is available. Complete these checks before setup or capture
+- Before any claim or log entry, create the durable run folder outside repositories, caches and temporary folders. Use an exclusive create such as `mkdir "$RUN"` with an existing parent. If it already exists or creation fails, stop without writing into it or claiming the desktop. Create `shots/`, `flows/` and `terminal/` inside the new folder
+- For interactive work, claim the named desktop using the host procedure and attempt ID. Check for other users as the procedure requires. Without a lock service, confirm exclusive use with the coordinator. If busy or uncertain, wait outside the desktop or report the blocker. Never displace another owner
+- Keep each action, PID, driver and capture bound to the verified target
+- A scenario with a visible part needs a screen you can capture: capture the assigned surface, confirm its identity and image size, then delete the test capture. For a headless browser use its own screenshot
 
 ## 2. Launch
 
-Get the brief's commit as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. For a project build export, verify the build ID against the brief's commit with the project command. If the identity is missing or differs from the brief, reply `VERDICT: BLOCKED` and stop. Then start the app. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
+Follow the project's launch procedure in the brief. For a checkout, obtain the assigned revision and prove it with `git -C <checkout> rev-parse HEAD` before building. For an exported build, transfer it to the QA target and use the project command there to verify the build ID against the assigned commit. Print the identity check and its output. If the required identity is missing or differs from the brief, reply `VERDICT: BLOCKED` and stop. Start the app, then verify it is reachable from inside the target before running scenarios. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
 
 ## 3. Scenarios
 
@@ -54,13 +56,14 @@ Try what a user near these scenarios would hit: an empty input, a very long one,
 
 ## 5. Read back the evidence
 
-Open each file you will cite and print its facts: the pixel size of an image, the duration and codec of a video, the byte size of a transcript. A file that does not open is not evidence: capture it again. When you cannot, and the table of step 3 requires that file, the scenario is `not run`.
+Transfer guest files to the durable host run folder, preserving relative paths. Open each file you will cite there and print its facts: the pixel size of an image, the duration and codec of a video, the byte size of a transcript. A file that does not open is not evidence: capture it again. When you cannot, and the table of step 3 requires that file, the scenario is `not run`.
 
 Write `qa.json` in the run folder:
 
 ```json
 {
-  "run": "<run id>", "commit": "<sha>", "machine": "<hostname>",
+  "run": "<run id>", "commit": "<sha>", "machine": "<agent host>",
+  "target": "<verified QA target>", "drivers": "<actual tools and browser>",
   "model": "<model>", "effort": "<effort>",
   "scenarios": [{"id": "S1", "surface": "gui", "expected": "…", "observed": "…", "result": "pass", "evidence": ["shots/S1-01.png", "flows/S1.mp4"]}],
   "findings": [{"id": "F1", "severity": "should", "scenario": "S2", "claim": "…", "steps": "…", "expected": "…", "observed": "…", "evidence": ["shots/S2-03.png"]}],
@@ -72,7 +75,7 @@ Then write the gallery, `index.html` in the run folder, with the `scripts/galler
 
 ## 6. Clean up
 
-Stop each process you started, by its PID, never by name. Close the driver sessions you opened. Remove the disposable data. Leave the run folder as it is.
+In each environment stop only your own processes, by PID after confirming identity. Close the driver sessions you opened. Keep the run folder. Remove disposable data after confirming evidence transfer. Finish any project cleanup while still holding the desktop. Release only your own desktop reservation after shutdown and report the target and release. If shutdown is uncertain, keep the reservation and tell the coordinator. Follow the calling workflow's handoff rules.
 
 ## 7. Report
 
@@ -94,6 +97,7 @@ S1 pass | fail | blocked | not run. Observed: <what you saw>. Evidence: <paths>
 F1 [blocker|should|nit] S<n> <claim>. Steps: <reproduction>. Expected: <…>. Observed: <…>. Evidence: <paths>
 Demo: <the evidence files that show what a user can do now, in viewing order, one line each>
 Untested: <what you could not test, and why, or nothing>
+Target: <verified environment, drivers, reservation status>
 Independence: fresh session on <machine>, no implementation context
 ```
 

@@ -2,7 +2,10 @@
 
 Read this file when you test an epic, or recheck a finding, for a rolling-wave plan. Get your card from the Coordinator: the output of `plan_graph.py show <QA ID>`. It gives the scenarios, the tasks that you verify with their acceptance items, and the QA machine.
 
+On every exit after preflight starts, including an early stop, follow step 6 of `qa-loop/references/qa-agent.md` and the project cleanup steps. Report any reservation you cannot safely release.
+
 1. Confirm that this session runs on the QA machine of the card, and that you did not write or review any task that you test. Otherwise stop and tell the Coordinator
+   Confirm the brief matches the card’s `qa_target` when present. Follow the QA agent preflight for the selected environment before setup. Stop on a mismatch and keep the same target through cleanup. Report the verified target and drivers with the evidence
 2. Test the revision that the Coordinator gives you: the combined candidate of the epic before merge, or the default branch. Record its SHA
 3. Run the `needs` checks of the tasks and the setup steps of `plan/qa.md`. If one fails, report the command and its output to the Coordinator and stop
 4. Run each scenario before you read a diff. Then run each acceptance item of each verified task. Then examine the edge cases near the scenarios

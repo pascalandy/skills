@@ -464,7 +464,7 @@ def render(run: Path, record: Mapping[str, Any]) -> str:
         untested = [untested]
     facts = " · ".join(
         f"{name}: {text(record.get(name))}"
-        for name in ("commit", "machine", "model", "effort")
+        for name in ("commit", "machine", "target", "drivers", "model", "effort")
         if record.get(name)
     )
     return f"""<!doctype html>
