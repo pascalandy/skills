@@ -17,6 +17,7 @@ QA round:
 
 Run this preflight before setup or capture. At the first failure, clean up under step 6, reply `VERDICT: BLOCKED` with the command and its output, and stop. Apply step 6 to every exit, including launch failures and interruptions.
 
+- Before claiming a desktop, confirm the target, access mode, drivers (including the browser for web), reservation procedure and run folder. If the brief and project rules leave a choice unresolved, report the missing input as blocked. Do not guess
 - Check the agent host with `hostname`. Apply the named host procedure, including its checks for other users. For interactive work, claim the named desktop using the host procedure and attempt ID. Without a lock service, confirm exclusive use with the coordinator. If busy or uncertain, wait outside the desktop or report the blocker. Never displace another owner
 - Verify the QA target separately using the brief's identity check. Keep each action, PID, driver and capture bound to that target. With a guest, check the build inside it and verify the application is reachable there. A working host connection alone proves neither
 - Create the run folder of the brief with `shots/`, `flows/` and `terminal/` inside. It is outside any repository, cache or temporary folder. When it exists already, stop: a round never writes into the folder of another round
