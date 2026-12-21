@@ -10,6 +10,7 @@
 - Author
   - Role: the agent that runs `qa-loop`; it pins the subject, starts each QA agent, fixes the findings and reports to the PM
   - Responsibilities:
+    - names the QA target and drivers in the brief
     - runs the project's checks on the commit before each round, and keeps its own **Proof**
     - checks each report of a QA agent against its evidence before trusting it
     - promotes the accepted scenarios, outside a plan
@@ -17,6 +18,7 @@
 - QA agent
   - Role: a fresh agent session on the QA machine, with no implementation context, that drives the app, captures the evidence and gives the **Verdict**
   - Responsibilities:
+    - verifies the QA target and holds any desktop reservation until cleanup
     - runs every scenario before it reads any diff
     - opens each file it cites before it reports
     - in a wave plan, publishes the verdict under the plan’s QA procedure

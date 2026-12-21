@@ -13,9 +13,9 @@ Verification skill: `verify-<app>` (or none)
 
 ## Environments
 
-| Name | Machine | Evidence root | Tools |
-|---|---|---|---|
-| qa | <QA machine> | `<absolute path>` | <drivers and tools> |
+| Name | Machine | Target | Evidence root | Tools |
+|---|---|---|---|---|
+| qa | <QA machine> | <environment and identity check> | `<absolute host path>` | <drivers and tools> |
 
 ## Setup
 
@@ -44,6 +44,7 @@ What the change in progress adds or modifies. `qa-loop` tests it.
 
 ## Rules
 
+- Name a target per environment when the host offers several. Include the desktop reservation procedure, driver checks and evidence transfer in setup. For maps without a target, resolve it with the host procedure before launch
 - The `After` column makes the rows a dependency graph. A row runs after each row it names. When a row fails, the scenarios that depend on it are `blocked`, not `fail`
 - A row of either graph is one scenario: what a user does, and a result the user can see. `Surface` is `gui`, `terminal` or `web`. A row of `Setup` is a step, not a scenario
 - A scenario ID is a short stable name. It stays the same when the scenario moves from one graph to the other

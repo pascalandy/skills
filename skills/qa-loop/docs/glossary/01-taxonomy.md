@@ -35,6 +35,9 @@
 - Coordination host
   - Def: the machine from which the coordinator launches the QA agent and receives the report
   - Note: In Onigiri, the Head Chef coordinates the round
+- Desktop reservation
+  - Def: exclusive use of a GUI session by one attempt from preflight through cleanup
+  - Is not: an assignment to a machine or a report that a guest is running
 - Evidence
   - Def: the files a QA agent captures in the run folder to show what it saw: captures, videos and terminal transcripts
   - Is not: proof, which the author observed in its own session
@@ -49,17 +52,16 @@
 - GUI session
   - Def: the desktop session in which the QA agent can operate and capture a visible surface
   - Is not: an SSH connection to the QA machine
-- Verdict publication
-  - Def: recording the QA report, verdict and state in the plan journal or assigned tracker
-  - Is not: evidence transfer, which only delivers copies
-  - Note: For final Epic QA, the plan requires a matching integration before publication; in Onigiri, Head Chef claims the QA task with a journal `start` event before launch and logs the settling verdict on `Cards merged`
 - Loop outcome
   - Def: the author’s report of how the QA loop ended on a revision, accounting for disputes, blockers and the round budget
   - Is not: a verdict issued by a QA agent for one round
   - Note: `qa-loop` reports accepted, rejected, stuck or blocked
 - QA machine
-  - Def: the machine where the QA agent runs and the app is tested
+  - Def: the host where the QA agent runs and keeps the run folder
   - Note: The default QA role names a candidate. It establishes neither the presence of a project clone nor access to a GUI session. The coordination host can be a different machine
+- QA target
+  - Def: the execution environment on the QA machine where the subject runs, either the host itself or a named guest
+  - Is not: a driver, a browser profile or the name of the host alone when several environments are available
 - Round
   - Def: one QA agent's pass over the scenarios at one commit, from its brief to its report
   - Avoid: QA pass
@@ -92,6 +94,10 @@
     - `BLOCKED`: no rejection, and the preflight or the launch failed, or a scenario is `blocked` or `not run`
     - `ACCEPTED`: any other case, so every scenario is `pass`
   - Is not: the outcome of the loop, accepted, rejected, stuck or blocked, that the author reports to the PM
+- Verdict publication
+  - Def: recording the QA report, verdict and state in the plan journal or assigned tracker
+  - Is not: evidence transfer, which only delivers copies
+  - Note: For final Epic QA, the plan requires a matching integration before publication; in Onigiri, Head Chef claims the QA task with a journal `start` event before launch and logs the settling verdict on `Cards merged`
 
 ### Scenarios
 
@@ -119,4 +125,4 @@
     - `gui`: an app window on the desktop
     - `terminal`: a command or a program in a terminal
     - `web`: a page in a browser
-  - Is not: the QA machine, where every surface runs
+  - Is not: the QA target, where the subject runs

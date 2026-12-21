@@ -60,6 +60,18 @@ def test_the_gallery_shows_each_evidence_file_and_escapes_text(tmp_path: Path) -
     assert "a &lt;csv&gt; file" in page
 
 
+def test_target_and_driver_are_visible_and_escaped(tmp_path: Path) -> None:
+    folder = make_run(tmp_path, [])
+    path = folder / "qa.json"
+    record = json.loads(path.read_text())
+    record.update(target="guest <one>", drivers="web & video")
+    path.write_text(json.dumps(record))
+    assert run(str(folder)).returncode == 0
+    page = (folder / "index.html").read_text()
+    assert "target: guest &lt;one&gt;" in page
+    assert "drivers: web &amp; video" in page
+
+
 def test_a_path_with_a_space_or_a_hash_is_quoted_in_links(tmp_path: Path) -> None:
     run_folder = make_run(tmp_path, ["shots/export-01.png"])
     (run_folder / "shots" / "S1 #1.png").write_bytes(b"png")

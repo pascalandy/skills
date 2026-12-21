@@ -14,7 +14,9 @@
 ### Rounds
 
 - A **Round** tests one **Subject** on one **QA machine**
-- A visible **Scenario** uses a **GUI session** on the **QA machine**
+- A **Round** identifies its **QA target** on the **QA machine**
+- An interactive **Scenario** holds a **Desktop reservation** for the **GUI session** on its **QA target**
+- A **Driver** acts on the **Surface** of the assigned **QA target**
 - An **Evidence transfer** to the **Coordination host** leaves the **Verdict** unchanged
 - A **Round** takes its scenarios from the **Current graph**, and a regression round from the **Regression graph**
 - A **Round** gives one **Scenario result** to each **Scenario** it runs

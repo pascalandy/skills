@@ -2368,6 +2368,7 @@ class Plan:
                 "verifies": verifies_items,
                 "needs": list(needs.values()),
                 "qa_machine": self.project["qa_machine"],
+                **({"qa_target": qa["qa_target"]} if "qa_target" in qa else {}),
                 "procedure": str(SCHEMAS / "qa-task.md"),
                 "state": self.task_state(item_id),
             }

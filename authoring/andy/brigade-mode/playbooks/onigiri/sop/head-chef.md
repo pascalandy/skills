@@ -94,7 +94,7 @@ Use [qa](qa.md) for the QA workflow and evidence standard. Fill the brief below 
    - For each GUI pass, use the coordination host the project requires
      1. Verify that `t3_environment_links` reports a `reachable` link to the QA machine
      2. Use the link’s `environmentId` with `t3_project_list` to verify the target project
-     3. Reserve one GUI slot on the QA machine through shutdown
+     3. Assign one GUI slot per independent desktop through shutdown. Resolve the card’s `qa_target` or the project and host default before launch. Give QA a unique attempt ID and the reservation procedure. QA claims the desktop during preflight. Keep retries on the assigned target and verify shutdown before recovering an interrupted reservation
 
      SSH cannot provide the GUI session. If placement or access fails, keep the draft. Continue independent work and seek access under fleet.
    - If the project requires a build export, use its export procedure from the pinned source. Note the assigned SHA, tree, export path and build identity check in the slot and brief. Otherwise, on the selected machine, fetch `origin` and create each detached QA worktree at the assigned revision with `git -C <clone> worktree add --detach <path> <assigned SHA>`, under the worktree root of the QA machine. Note each worktree or export with its machine in the slot
@@ -125,7 +125,8 @@ Tree: <tree ID>
 Check records: <task ID, command, full tested SHA, result and durable reference for each reusable check, plus original PR and full base SHA for per-PR measures, or none>
 Phase: <final candidate | merged work | finding recheck>
 Card: <paste the complete output of `plan_graph.py show <QA ID>` verbatim>
-Machine: <QA machine, project, reserved slot, fleet procedure and any pre-install confirmation with Head Chef>
+Machine: <QA machine, project, fleet procedure and any pre-install confirmation with Head Chef>
+Target: <execution environment, identity check, drivers, reserved desktop or headless, attempt ID and claim procedure>
 Execution rules: <QA procedures, pinned revision and report requirements>
 Run: <run ID and durable QA evidence root outside worktrees/caches>
 Relay: <durable evidence folder for proof.json and applicable display files on Head Chef's machine outside worktrees/caches, recipient machine and transfer recipe, or `same-host: cite durable Run path directly` when QA and Head Chef share the same host and durable disk>

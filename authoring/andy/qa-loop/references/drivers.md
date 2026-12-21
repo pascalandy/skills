@@ -1,6 +1,10 @@
 # Drivers
 
-Read this file when you are the QA agent and a scenario names a surface. Each section gives the command that shows the driver is available, the commands that drive the app, and the commands that capture the evidence. The commands are for a macOS QA machine. On another system, use its capture tool and name it in the report.
+Read this file when you are the QA agent and a scenario names a surface. Each section gives the command that shows the driver is available, the commands that drive the app, and the commands that capture the evidence. The examples assume a native macOS desktop unless the host procedure gives a target-specific command. On another system, use its capture tool and name it in the report.
+
+## Target and capture
+
+Use the commands below on the assigned surface. A host-side desktop command such as `cua do`, `screencapture` or an AVFoundation recording can capture the host while the app runs in a guest. For a guest use the host procedure's explicitly targeted client or run the driver inside that guest. Never switch a shared global desktop. Confirm window and focus before input. Stop if the target changes. A browser recording proves only the browser it shows. When the required driver or recording is unavailable, report the blocker.
 
 Start each process that must outlive one command, such as the recorder or the herdr server, from a shell that stays open until you stop it. A background job can end with the command call that started it: the recorder then leaves no file, and `workspace create` answers `server_not_running`. Define `RUN` again in each new shell.
 
@@ -33,9 +37,11 @@ ffprobe -v error -count_frames -select_streams v:0 \
 
 To record one window only, replace `scale=1920:-2` with `crop=<width>:<height>:<x>:<y>` in pixels, from the window bounds. The bounds are in points, and on a Retina screen one point is two pixels. `-t 300` limits a recording to 5 minutes if the stop step fails. Record with `ffmpeg`, because `screencapture -V` keeps less than one second of a five-second request. A session that cannot capture the screen, such as a plain SSH session, fails the preflight.
 
-The crop records a rectangle of the screen, with every window over it. Move other windows out of it before you start. A dialog you must not answer, such as a permission prompt, voids the part of the video it covers. Right after `open`, the window list can miss the new window: read it again.
+The crop records a rectangle of the screen, with every window over it. Wait for other users to clear the area. Move only your own windows. A dialog you must not answer, such as a permission prompt, voids the part of the video it covers. Right after `open`, the window list can miss the new window: read it again.
 
 ## `gui`: Cua
+
+The following `cua do` commands apply only to an assigned native desktop. For a guest use the targeted client above.
 
 Cua ships in the Cua Spaces app. Install it from the `cua-spaces-<version>-darwin-universal.dmg` of the newest `cua-spaces-v<version>` release of [trycua/cua](https://github.com/trycua/cua/releases), into `/Applications`. The app updates itself. Then put its command on the `PATH`: `ln -s "/Applications/Cua Spaces.app/Contents/MacOS/cua" ~/.local/bin/cua`. Check Cua with `cua --version` and `cua do --no-record status`. The status names the target desktop: it must be the one under test. When the fleet skill is installed, its `references/CUA-MINI.md` gives the setup of the QA machine.
 

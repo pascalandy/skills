@@ -104,7 +104,7 @@ A wave is `agent_ready` only when it is active, the plan passes `check`, no PM q
 ## Plan the project
 
 1. Read the business case. Discuss the project with the PM
-2. Write `project.json`: objective, success criteria, constraints, out of scope, limits, default checks and the QA machine. Write the requirements of `qa.md` from the business case
+2. Write `project.json`: objective, success criteria, constraints, out of scope, limits, default checks and the QA machine. Write the requirements of `qa.md` from the business case. Set the optional `qa_target` on a QA task when it requires a specific environment on that machine. Otherwise resolve the target from the QA map and host procedure before delegation. Include the target, desktop access, drivers and durable evidence path in the brief
 3. Divide the project into 3 to 7 waves, ordered by risk and dependency. W01 is a walking skeleton or a test of the riskiest assumption
 4. Write each wave as a `draft`: goal and known scope. List the waves in `waves` of `project.json`
 5. Log `D001`: the waves and why. Log each PM question that could change the waves
