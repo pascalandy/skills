@@ -21,8 +21,8 @@ Web research progress:
 
 **Step 1: Profile and starting level chosen.** For X or Twitter, follow [X source](#x-source) instead. Respect explicit model and effort choices. For each other task, pick the profile first.
 
-- `web-research` for direct lookups and fixed extraction, even across many documents. Example: collect the supported versions from 50 release notes
-- `web-research-complex` immediately for ambiguous questions, conflicting sources or multi-step reasoning. Example: determine which migration rules apply when the guide and release notes disagree
+- `search-online` for direct lookups and fixed extraction, even across many documents. Example: collect the supported versions from 50 release notes
+- `search-online-advanced` immediately for ambiguous questions, conflicting sources or multi-step reasoning. Example: determine which migration rules apply when the guide and release notes disagree
 
 Use the [named tool](#named-tool) when specified. Otherwise pick the tool by access needs, defaulting to level 1.
 
@@ -33,7 +33,7 @@ Use the [named tool](#named-tool) when specified. Otherwise pick the tool by acc
 | Extract a blocked or JS-rendered page, or crawl a site | Level 3 |
 | Semantic discovery ("find things like X") or deep research | Level 4 |
 
-For instance, a complex question about two public pages can start at level 1 with the complex profile.
+For instance, a complex question about two public pages can start at level 1 with the advanced profile.
 
 **Step 2: Route confirmed.** When you cannot delegate, go to [Run the levels yourself](#run-the-levels-yourself). In T3 Code, load `$t3-runtime`. Resolve the candidates from [The ladder](#the-ladder). Check `orchestrator_capabilities` for an enabled child provider, model and effort, reusing earlier results. Search by model if the short list omits it. If an explicit choice is unavailable, report it and stop unless the user allowed a fallback. Otherwise try the next eligible candidate. No route counts as a failed attempt in Step 5.
 
@@ -59,7 +59,7 @@ Done when each check passes or you name the one that failed. A failed check coun
 
 **Step 5: Escalate or finish.** Stop when verified facts answer the question. Respect [named tool](#named-tool) limits on failure.
 
-- If verified sources reveal a reasoning problem during delegated research at levels 1 to 3, switch once from `web-research` to `web-research-complex` at the same level, subject to explicit choices. Pass the evidence and unresolved question. Keep the complex profile on later levels. If the evidence is sufficient and no further escalation applies, report any remaining ambiguity
+- If verified sources reveal a reasoning problem during delegated research at levels 1 to 3, switch once from `search-online` to `search-online-advanced` at the same level, subject to explicit choices. Pass the evidence and unresolved question. Keep the advanced profile on later levels. If the evidence is sufficient and no further escalation applies, report any remaining ambiguity
 - For blocked, empty, unverified or insufficient sources, repeat Steps 2 to 4 at the next level. At level 1, first try the next eligible candidate once if one remains. At level 4, report the exact error or missing evidence and stop
 
 ## The ladder
@@ -69,7 +69,7 @@ Done when each check passes or you name the one that failed. A failed check coun
 3. `$firecrawl`
 4. Pi with the `exa` extension (`exa_search`, `exa_fetch`, `exa_answer`)
 
-Use `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile <profile>` and take candidates in order. For level 4, pass `web-research-complex --pi` to the same command because Exa requires Pi. Report resolver errors before launching. Without fleet, use a capable reasoning model for complex work or a fast model for collection, at its default effort, with a Pi route for Exa.
+Use `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile <profile>` and take candidates in order. For level 4, pass `search-online-advanced --pi` to the same command because Exa requires Pi. Report resolver errors before launching. Without fleet, use a capable reasoning model for complex work or a fast model for collection, at its default effort, with a Pi route for Exa.
 
 - **Codex candidate**: `delegate_task` with the Codex provider instance from Step 2, the candidate's model, and `target.options` `reasoningEffort` set to the candidate's effort and `serviceTier: "default"`
 - **Claude candidate**: `delegate_task` with the Claude provider instance from Step 2, the candidate's model, and `target.options.effort` set to the candidate's effort
