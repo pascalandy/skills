@@ -124,7 +124,7 @@ For final Cook reports, send once and settle in the same turn on success. A queu
 | QA start | QA → Head Chef → Pascal | Announces the reserved GUI session under [QA items](sop/head-chef.md#qa-items) |
 | 🧪 QA evidence ready | QA → Head Chef | Starts the authorized transfer actor that the brief names, for the durable relay copies and the run summary |
 | 🧪 QA evidence received | Head Chef → QA | Confirms the readback on the receiver side. QA reports done only after it |
-| 🧪 QA end | QA → Head Chef → Pascal | Reports a blocked or cancelled run and its available evidence. Releases the GUI reservation. The QA item stays incomplete |
+| 🧪 QA end | QA → Head Chef → Pascal | Reports a blocked or cancelled run and its available evidence. Follow [Desktop release](sop/head-chef.md#desktop-release). The QA item stays incomplete |
 | 🧪 QA done | QA → Head Chef → Pascal | Gives the verdict, scenario results, findings and PM evidence report. Head Chef relays the full report inline. The settling final verdict is logged on `Cards merged` |
 | `🙋 <card> : <URL>` | Cook → Head Chef | Reports a ready Pascal-owned card to Head Chef, which verifies it against the Plan and presents it to Pascal under Asking Pascal |
 | ⏹️ Cut `<card>` | Head Chef → Cook | Removes scope Pascal cut |

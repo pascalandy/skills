@@ -17,16 +17,16 @@ QA round:
 
 Run this preflight before setup or capture. At the first failure, clean up under step 6, reply `VERDICT: BLOCKED` with the command and its output, and stop. Apply step 6 to every exit, including launch failures and interruptions.
 
-- Before claiming a desktop, confirm the target, access mode, drivers (including the browser for web), reservation procedure and run folder. If the brief and project rules leave a choice unresolved, report the missing input as blocked. Do not guess
-- Check the agent host with `hostname`. Before any claim or log entry, create the durable run folder outside repositories, caches and temporary folders. Use an exclusive create such as `mkdir "$RUN"` with an existing parent. If it already exists or creation fails, stop without writing into it or claiming the desktop. Create `shots/`, `flows/` and `terminal/` inside the new folder
+- Before setup or claiming a desktop, confirm the target, access mode, drivers (including the browser for web), reservation procedure and run folder. If the brief and project rules leave a choice unresolved, report the missing input as blocked. Do not guess
+- Check the agent host with `hostname`. Verify the QA target separately using the brief's identity check, including the guest identity when the target is a guest. Check each driver where it runs, `ffmpeg` and `ffprobe` where video is recorded and verified, and `uv` on the host that builds the gallery (`uv --version`). `drivers.md`, the file beside this one, gives the command that shows each one is available. Complete these checks before setup or capture
+- Before any claim or log entry, create the durable run folder outside repositories, caches and temporary folders. Use an exclusive create such as `mkdir "$RUN"` with an existing parent. If it already exists or creation fails, stop without writing into it or claiming the desktop. Create `shots/`, `flows/` and `terminal/` inside the new folder
 - For interactive work, claim the named desktop using the host procedure and attempt ID. Check for other users as the procedure requires. Without a lock service, confirm exclusive use with the coordinator. If busy or uncertain, wait outside the desktop or report the blocker. Never displace another owner
-- Verify the QA target separately using the brief's identity check. Keep each action, PID, driver and capture bound to that target. With a guest, check the build inside it and verify the application is reachable there. A working host connection alone proves neither
-- Check each driver where it runs, `ffmpeg` and `ffprobe` where video is recorded and verified, and `uv` on the host that builds the gallery (`uv --version`). `drivers.md`, the file beside this one, gives the command that shows each one is available
+- Keep each action, PID, driver and capture bound to the verified target
 - A scenario with a visible part needs a screen you can capture: capture the assigned surface, confirm its identity and image size, then delete the test capture. For a headless browser use its own screenshot
 
 ## 2. Launch
 
-Get the brief's commit as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. For a project build export, verify the build ID against the brief's commit with the project command. If the identity is missing or differs from the brief, reply `VERDICT: BLOCKED` and stop. Then start the app. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
+Get the brief's commit as the brief says. Print the command that proves the commit and its output, such as `git -C <checkout> rev-parse HEAD`. Prepare and build inside the QA target using the project's procedure, starting from an empty target when it is a fresh guest. Verify the build ID against the brief's commit inside the target with the project command. If the commit or build identity is missing or differs from the brief, reply `VERDICT: BLOCKED` and stop. Start the app, then verify it is reachable from inside the target before running scenarios. The app is ready when it is usable, not when a process answers. Record the PID of each process you start.
 
 ## 3. Scenarios
 

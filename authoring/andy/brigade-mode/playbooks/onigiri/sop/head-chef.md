@@ -110,7 +110,7 @@ Use [qa](qa.md) for the QA workflow and evidence standard. Fill the brief below 
    - Before accepting or relaying a pass on a final or intermediate QA card, run the [coverage check](qa.md#coverage) on your original card, full assigned commit SHA and received `proof.json`. Read back the evidence. On a gap, follow [Incomplete QA](#incomplete-qa) instead of accepting. Preserve actual rejections and PM waivers
    - Note the verdict and the thread link of QA. Head Chef relays its full PM report inline to Pascal in the same turn, once per attempt.
    - Secure the durable evidence links in the slot. Head Chef coordinates and commits nothing
-   - After a Stop, confirm cancellation and shutdown before recovering any remaining reservation for this attempt. Keep and relay the available evidence for Close, and stop here
+   - After a Stop, confirm cancellation and shutdown before recovering any remaining reservation for this attempt. Follow [Desktop release](#desktop-release). Keep and relay the available evidence for Close, and stop here
    - For final Epic QA, return to [Final Epic QA step 2](#final-epic-qa) here; do not fall through to intermediate QA handling
    - For intermediate QA, log its `verdict` with `revision` and `report` and each `finding`, then run `ready` to launch dependents
    - Queue each finding under [Planning](#planning). Do the same for a Cook's report of work that the plan did not include
