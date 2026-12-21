@@ -24,6 +24,8 @@ The user grants you permission to:
 
 ## Execution agent
 
+Always delegate execution steps (commits, fixes, proofs, rebases, pushes, PR filing, merges and cleanup) to the worker resolved below, even when the change is small or the PR is already open and reviewed. Do not run those steps in the parent or pick another execution model unless the user overrides it.
+
 - Load `fleet`. Run `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile full-send`. Use the resolved driver, model and effort unless the user overrides them. If the registry or model is unavailable, report a blocker and stop.
 - In T3, pass those settings to `delegate_task` through `t3-runtime`. Otherwise, use a native subagent that supports them. Follow harness worktree rules.
 - Include goal, scope, repository, base, the PR split planned with `file-pr` and each head, permitted writes, full-send authorization, proof requirements and merge gate in the brief.
