@@ -32,7 +32,7 @@ Preconditions:
 - **Recovery.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature interface.structured-recovery`. Require the current `transcript list models --provider codex` guidance on `stderr`
 - **Transcript only.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature dry-runs.transcript-only`. Require disabled summary fields and the configured timeout for both sources
 - **Resolved settings.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature youtube.dry-run-summary`. Require the configured provider, model, effort, prompt, timeout, and isolated output path
-- **Zoom defaults.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature zoom.dry-run`. Require the Zoom folder, audio file, Claude model, effort, `synthese-rencontre` prompt, timeout, and isolated output path
+- **Zoom defaults.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature zoom.dry-run`. Require the Zoom folder, audio file, Codex Astra model, medium effort, `synthese-rencontre` prompt, timeout, and isolated output path
 
 ## Gotchas
 

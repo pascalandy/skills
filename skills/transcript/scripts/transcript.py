@@ -2928,7 +2928,7 @@ def resolve_run_plan(args: argparse.Namespace) -> RunPlan:
             profile_pi_model(args.model)
             if (
                 not args.no_prompt
-                and provider in PROVIDER_PI_PREFIXES
+                and provider == PROVIDER_CODEX
                 and isinstance(args.model, str)
             )
             else None
@@ -2942,7 +2942,7 @@ def resolve_run_plan(args: argparse.Namespace) -> RunPlan:
         model = profile.alias if args.no_prompt else profile.model
         pi_model = (
             None
-            if args.no_prompt or provider not in PROVIDER_PI_PREFIXES
+            if args.no_prompt or provider != PROVIDER_CODEX
             else profile_pi_model(profile.alias)
         )
         effort = profile.effort

@@ -43,7 +43,7 @@ uv run <skill_dir>/scripts/transcript.py run file --help
 
 ## Manage inference profiles
 
-Use profiles for every normal model choice. A profile binds the provider, model, and reasoning effort into one named configuration. A profile's model is an alias, such as `sol`, or an explicit ID, such as `glm`'s. With Pascal's fleet skill installed, its resolver gives the alias's current ID and, for `pi` profiles, the machine's Pi route (`--pi`); a missing or invalid registry, a missing resolver or an unknown alias fails the run before any network call. Without the fleet skill, `STANDALONE_MODELS` and the default provider prefix in `scripts/transcript.py` apply. `FLEET_ACTIVE_MODELS` names another registry, such as a test file. Results and metadata record the ID that ran.
+Use profiles for every normal model choice. A profile binds the provider, model, and reasoning effort into one named configuration. A profile's model is an alias, such as `sol`, or an explicit ID, such as `glm`'s. With Pascal's fleet skill installed, its resolver gives the alias's current ID and, for `codex` profiles, the machine's Pi route (`--pi`); a missing or invalid registry, a missing resolver or an unknown alias fails the run before any network call. Without the fleet skill, `STANDALONE_MODELS` and the default provider prefix in `scripts/transcript.py` apply. `FLEET_ACTIVE_MODELS` names another registry, such as a test file. Results and metadata record the ID that ran.
 
 ```bash
 uv run <skill_dir>/scripts/transcript.py list profiles

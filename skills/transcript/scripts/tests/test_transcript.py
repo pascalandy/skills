@@ -224,6 +224,25 @@ class TestProfiles:
         }
         assert calls[0][0][:3] == ["pi", "--model", "hub/gpt-9-astra"]
 
+        openrouter_args = transcript.parse_args(
+            [
+                "run",
+                "youtube",
+                "--url",
+                "https://youtu.be/abc",
+                "--provider",
+                "openrouter",
+                "--model",
+                "astra",
+                "--effort",
+                "medium",
+            ]
+        )
+        openrouter_plan = transcript.resolve_run_plan(openrouter_args)
+        assert openrouter_plan.provider == transcript.PROVIDER_OPENROUTER
+        assert openrouter_plan.model == "gpt-9-astra"
+        assert openrouter_plan.pi_model is None
+
     def test_a_requested_registry_without_a_resolver_fails_the_plan(
         self, monkeypatch
     ) -> None:
