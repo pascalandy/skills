@@ -1541,15 +1541,15 @@ def _validate_dry_run(
             "Zoom dry-run audio is invalid",
         )
         _require(summary.get("enabled") is True, "Zoom summary plan is disabled")
-        _require(summary.get("profile") == "opus", "Zoom summary profile is invalid")
+        _require(summary.get("profile") == "astra", "Zoom summary profile is invalid")
         _require(
-            summary.get("provider") == "claude", "Zoom summary provider is invalid"
+            summary.get("provider") == "codex", "Zoom summary provider is invalid"
         )
         _require(
-            summary.get("model") == _profile_model(profiles, "opus"),
-            "Zoom summary model is not the opus profile's",
+            summary.get("model") == _profile_model(profiles, "astra"),
+            "Zoom summary model is not the astra profile's",
         )
-        _require(summary.get("effort") == "xhigh", "Zoom summary effort is invalid")
+        _require(summary.get("effort") == "medium", "Zoom summary effort is invalid")
         _require(
             summary.get("prompt") == "synthese-rencontre",
             "Zoom summary prompt is invalid",
@@ -1887,7 +1887,7 @@ def validate_feature(
     if feature.probe == "profiles":
         process, payload = captures[0]
         _require(process.exit_code == 0, "profile discovery failed")
-        _require(payload.get("default") == "opus", "default profile is invalid")
+        _require(payload.get("default") == "astra", "default profile is invalid")
         profiles = payload.get("profiles")
         _require(isinstance(profiles, list) and bool(profiles), "profile list is empty")
         for profile in profiles:

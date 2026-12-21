@@ -27,7 +27,7 @@ Preconditions:
 ## Gotchas
 
 - A failed readiness check does not mean the doctor behavior is broken
-- Both diagnostics include the `claude` and `pi` checks; a missing `pi` only warns, because only non-default profiles need it
+- Both diagnostics include the `claude` and `pi` checks; a missing `pi` fails readiness because the default `astra` profile needs it, while a missing `claude` only warns
 - Diagnostics can read the stored YouTube session and Zoom paths but do not mutate them
 - Inspect `readiness_ok` before attempting the paid feature
 - Doctor does not measure upload bandwidth or prove that an audio file reached Deepgram

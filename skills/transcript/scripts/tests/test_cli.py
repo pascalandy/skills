@@ -422,23 +422,23 @@ class TestDoctor:
         "missing,expected",
         [
             (
-                "claude",
+                "pi",
                 {
-                    "name": "claude",
+                    "name": "pi",
                     "status": "fail",
-                    "message": "claude was not found on PATH",
-                    "hint": "Install claude, or skip summary checks: "
+                    "message": "pi was not found on PATH",
+                    "hint": "Install pi, or skip summary checks: "
                     "transcript doctor --no-summary",
                 },
             ),
             (
-                "pi",
+                "claude",
                 {
-                    "name": "pi",
+                    "name": "claude",
                     "status": "warn",
-                    "message": "pi was not found on PATH; "
-                    "only the astra, sol, glm profiles need it",
-                    "hint": "Install pi to use --profile astra",
+                    "message": "claude was not found on PATH; "
+                    "only the opus, sonnet profiles need it",
+                    "hint": "Install claude to use --profile opus",
                 },
             ),
         ],

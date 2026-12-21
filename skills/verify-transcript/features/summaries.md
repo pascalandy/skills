@@ -9,7 +9,7 @@ Summary mode discovers profiles and prompts, resolves one explicit summary plan,
 - `configuration.models` lists low-level Claude, Codex, and OpenRouter suggestions
 - `dry-runs.transcript-only` proves both sources can disable summary configuration without calling a summary model
 - `youtube.dry-run-summary` resolves provider, model, effort, and prompt without paid calls
-- `zoom.dry-run` resolves the Zoom-specific `opus` and `synthese-rencontre` defaults without paid calls
+- `zoom.dry-run` resolves the Zoom-specific `astra` and `synthese-rencontre` defaults without paid calls
 - `youtube.real-summary` proves a real summary from the `sonnet` test profile and its metadata after transcription
 
 ## How to get to it (user POV)
@@ -29,7 +29,7 @@ Preconditions:
 - **Discovery.** Run the default `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify`. Require all three providers and all bundled prompts
 - **Plan.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature youtube.dry-run-summary`. Require the `glm` profile, OpenRouter, `z-ai/glm-5.3-flash`, `medium`, and `summary_with_quotes`
 - **Transcript only.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature dry-runs.transcript-only`. Require `summary.enabled: false` and null provider, model, effort, and prompt values for both sources
-- **Zoom plan.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature zoom.dry-run`. Require the `opus` profile, Claude, the model `transcript list profiles` gives that profile, `xhigh`, and `synthese-rencontre`
+- **Zoom plan.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature zoom.dry-run`. Require the `astra` profile, Codex, the model `transcript list profiles` gives that profile, `medium`, and `synthese-rencontre`
 - **Real summary.** Run `uv run "$VERIFY_DIR/scripts/verify_transcript.py" verify --feature youtube.real-summary --allow-paid`. Require a `sonnet` model on the metadata's summary line, non-empty Markdown, and `Summary status: succeeded` in metadata
 
 ## Gotchas

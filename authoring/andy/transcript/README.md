@@ -20,7 +20,7 @@ The first time, and whenever `just ttr` reports that YouTube refused the vault s
 - `ffmpeg` and `ffprobe` on `PATH` for YouTube
 - A supported JavaScript runtime for YouTube. Deno is enabled automatically; `deno --version` confirms it. Follow the [yt-dlp EJS setup guide](https://github.com/yt-dlp/yt-dlp/wiki/EJS) for installation or a configured alternative
 - Local Zoom recordings for Zoom mode. See [Zoom directories](#zoom-directories)
-- When summary generation is enabled, `claude` (Claude Code) on `PATH` and signed in for the default `opus` profile and the `sonnet` test profile, or `pi` for the `astra`, `sol`, and `glm` profiles
+- When summary generation is enabled, `pi` on `PATH` for the default `astra` profile and the `sol` and `glm` profiles, or `claude` (Claude Code) and signed in for the `opus` profile and the `sonnet` test profile
 - `glow` for optional Markdown preview; Rich is the fallback renderer
 - `fnox` with `DEEPGRAM_TRANSCRIPT_API_KEY` in the fnox store, or that variable in the environment
 - The `andy-mode` skill installed beside this one for Zoom summaries, which use the `synthese-rencontre` prompt of its `distill-prompt` route
@@ -43,7 +43,7 @@ uv run <skill_dir>/scripts/transcript.py run file --help
 
 ## Manage inference profiles
 
-Use profiles for every normal model choice. A profile binds the provider, model, and reasoning effort into one named configuration. A profile's model is an alias, such as `sol`, or an explicit ID, such as `glm`'s. With Pascal's fleet skill installed, its resolver gives the alias's current ID, and a missing or invalid registry, a missing resolver or an unknown alias fails the run before any network call; without it, `STANDALONE_MODELS` in `scripts/transcript.py` applies. `FLEET_ACTIVE_MODELS` names another registry, such as a test file. Results and metadata record the ID that ran.
+Use profiles for every normal model choice. A profile binds the provider, model, and reasoning effort into one named configuration. A profile's model is an alias, such as `sol`, or an explicit ID, such as `glm`'s. With Pascal's fleet skill installed, its resolver gives the alias's current ID and, for `codex` profiles, the machine's Pi route (`--pi`); a missing or invalid registry, a missing resolver or an unknown alias fails the run before any network call. Without the fleet skill, `STANDALONE_MODELS` and the default provider prefix in `scripts/transcript.py` apply. `FLEET_ACTIVE_MODELS` names another registry, such as a test file. Results and metadata record the ID that ran.
 
 ```bash
 uv run <skill_dir>/scripts/transcript.py list profiles
@@ -112,7 +112,7 @@ uv run <skill_dir>/scripts/transcript.py doctor --source youtube
 uv run <skill_dir>/scripts/transcript.py doctor --source file --no-summary
 ```
 
-Each check has a `pass`, `warn`, or `fail` status, which `-v` lists. Each failed check is one error with its fix, and exits `1`. A `warn` check, such as a missing `pi`, needs nothing for the default profile, so it never fails `doctor`. No output contains the Deepgram credential.
+Each check has a `pass`, `warn`, or `fail` status, which `-v` lists. Each failed check is one error with its fix, and exits `1`. A `warn` check, such as a missing `claude`, needs nothing for the default profile, so it never fails `doctor`. No output contains the Deepgram credential.
 
 For a run with changed source or summary settings, inspect the plan first with `--dry-run`. Dry-run source validation is real and read-only. It checks a YouTube URL, resolves Zoom media, or validates a local file, without secrets, API calls, or file creation. `doctor --source file --no-summary` checks the Deepgram credential and the copy configuration.
 
@@ -283,7 +283,7 @@ uvx yt-dlp@2026.7.4 --skip-download --print duration "<youtube-url>"
 
 The length prints in seconds.
 
-Every real test run passes `--profile sonnet`: the current Claude Sonnet at `xhigh` effort. A test only needs a summary to come back, so the default `opus` profile adds cost and nothing else.
+Every real test run passes `--profile sonnet`: the current Claude Sonnet at `xhigh` effort. A test only needs a summary to come back, so keeping paid tests on the pre-authorized `sonnet` profile limits cost and keeps test behavior consistent.
 
 Pascal pre-authorizes every paid test run that follows this rule: a video from this table and `--profile sonnet`. The rule covers the E2E closeout and the `youtube.real-summary` feature of `verify-transcript`, so run them without asking. A new row needs his go-ahead before it counts, and so does any other paid run: a URL outside the table, such as a `--youtube-url` override, another profile, or a hint that switches the profile after a failed summary.
 

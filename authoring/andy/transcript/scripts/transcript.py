@@ -584,7 +584,7 @@ STANDALONE_MODELS = {
     "opus": "claude-opus-5-5",
     "sonnet": "claude-sonnet-5-5",
     "sol": "gpt-6.2-sol",
-    "astra": "gpt-6.2-astra",
+    "astra": "gpt-6.3-astra",
 }
 
 
@@ -655,6 +655,62 @@ def resolve_model_alias(name: str) -> str:
         ) from None
 
 
+def resolve_pi_model_alias(name: str) -> str | None:
+    """Return this machine's Pi target (`provider/model`) for an alias, or None
+    when `name` is not an alias or the fleet skill is not installed."""
+    if not is_model_alias(name):
+        return None
+    resolver = Path.home() / FLEET_RESOLVER
+    registry = os.environ.get(FLEET_REGISTRY_ENV)
+    installed = resolver.parents[1] / "references" / "active-models.toml"
+    if not registry and not installed.exists() and not resolver.exists():
+        return None
+    if not registry and not installed.is_file():
+        raise ModelAliasError(
+            f"the fleet registry {installed} is missing or not a file"
+        )
+    if not resolver.is_file():
+        raise ModelAliasError(
+            f"the fleet resolver {resolver} is missing; install the fleet skill"
+            f" or unset {FLEET_REGISTRY_ENV}"
+        )
+    interpreter = (
+        ["uv", "run", "--python", ">=3.11", "--script"]
+        if sys.version_info < (3, 11)
+        else [sys.executable, "-I"]
+    )
+    command = [*interpreter, str(resolver)]
+    command += ["--registry", registry] if registry else []
+    try:
+        done = subprocess.run(
+            [*command, "resolve", name, "--pi"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ModelAliasError(
+            f"the fleet resolver {resolver} failed: {error}"
+        ) from None
+    if done.returncode != 0:
+        lines = done.stderr.strip().splitlines()
+        try:
+            errors = json.loads(lines[-1])["errors"]
+        except (IndexError, ValueError, KeyError, TypeError):
+            errors = [lines[-1] if lines else f"exit {done.returncode}"]
+        raise ModelAliasError(f"model alias {name}: {'; '.join(map(str, errors))}")
+    try:
+        target = json.loads(done.stdout)["pi"]
+        if not isinstance(target, str) or not target.strip() or "/" not in target:
+            raise ValueError("empty or invalid Pi model target")
+        return target
+    except (ValueError, KeyError, TypeError):
+        raise ModelAliasError(
+            f"the fleet resolver {resolver} gave no Pi model for {name}"
+        ) from None
+
+
 @dataclass(frozen=True)
 class InferenceProfile:
     """One named, complete summary inference choice. `alias` is a model alias,
@@ -670,8 +726,8 @@ class InferenceProfile:
 
 
 INFERENCE_PROFILES = {
+    "astra": InferenceProfile(PROVIDER_CODEX, "astra", "medium"),
     "opus": InferenceProfile(PROVIDER_CLAUDE, "opus", "xhigh"),
-    "astra": InferenceProfile(PROVIDER_CODEX, "astra", "low"),
     "sol": InferenceProfile(PROVIDER_CODEX, "sol", "xhigh"),
     "glm": InferenceProfile(PROVIDER_OPENROUTER, "z-ai/glm-5.3-flash", "medium"),
     # The README's Test videos rule runs every paid test on this profile
@@ -690,7 +746,18 @@ def profile_model(alias: str) -> str:
         ) from None
 
 
-DEFAULT_PROFILE = "opus"
+@functools.cache
+def profile_pi_model(alias: str) -> str | None:
+    """A Pi profile's fleet-routed model target, or None in standalone mode."""
+    try:
+        return resolve_pi_model_alias(alias)
+    except ModelAliasError as error:
+        raise ConfigurationError(
+            str(error), "uv run ~/.pi/agent/skills/fleet/scripts/active_models.py list"
+        ) from None
+
+
+DEFAULT_PROFILE = "astra"
 DEFAULT_PROVIDER = INFERENCE_PROFILES[DEFAULT_PROFILE].provider
 PROVIDER_PI_PREFIXES = {
     PROVIDER_CODEX: "openai-codex/",
@@ -786,6 +853,7 @@ class RunPlan:
     profile: str | None = None
     preview: bool = False
     youtube_auth: YtDlpAuthMode = "anonymous"
+    pi_model: str | None = None
 
 
 @dataclass(frozen=True)
@@ -2053,6 +2121,7 @@ def run_summary_prompt(
     model_name: str,
     effort: str,
     budget: RunBudget,
+    pi_model: str | None = None,
 ) -> dict:
     """Run provider-specific summary generation."""
     system_prompt, user_message = _summary_messages(prompt_path, transcript_path)
@@ -2062,7 +2131,7 @@ def run_summary_prompt(
         )
     elif provider in PROVIDER_PI_PREFIXES:
         output_text = _run_pi_text_prompt(
-            f"{PROVIDER_PI_PREFIXES[provider]}{model_name}",
+            pi_model or f"{PROVIDER_PI_PREFIXES[provider]}{model_name}",
             effort,
             system_prompt,
             user_message,
@@ -2855,6 +2924,15 @@ def resolve_run_plan(args: argparse.Namespace) -> RunPlan:
             if isinstance(args.model, str) and not args.no_prompt
             else args.model
         )
+        pi_model = (
+            profile_pi_model(args.model)
+            if (
+                not args.no_prompt
+                and provider == PROVIDER_CODEX
+                and isinstance(args.model, str)
+            )
+            else None
+        )
         effort = args.effort
     else:
         profile_name = args.profile or DEFAULT_PROFILE
@@ -2862,6 +2940,11 @@ def resolve_run_plan(args: argparse.Namespace) -> RunPlan:
         provider = profile.provider
         # A run without a summary needs no model, so it never asks the fleet registry
         model = profile.alias if args.no_prompt else profile.model
+        pi_model = (
+            None
+            if args.no_prompt or provider != PROVIDER_CODEX
+            else profile_pi_model(profile.alias)
+        )
         effort = profile.effort
 
     if not args.no_prompt and not is_valid_model(provider, model):
@@ -2889,6 +2972,7 @@ def resolve_run_plan(args: argparse.Namespace) -> RunPlan:
         youtube_auth=select_youtube_auth(getattr(args, "cookies", None))
         if source_kind == "youtube"
         else "anonymous",
+        pi_model=pi_model,
     )
 
 
@@ -3520,6 +3604,7 @@ def _generate_summary(
             plan.model,
             plan.effort,
             budget,
+            plan.pi_model,
         )
     except (SummaryCLIError, OSError) as error:
         summary_path.unlink(missing_ok=True)

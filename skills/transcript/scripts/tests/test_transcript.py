@@ -113,9 +113,9 @@ class TestListModels:
             transcript,
             "INFERENCE_PROFILES",
             {
-                "first": transcript.InferenceProfile("claude", "z-model", "high"),
-                "other": transcript.InferenceProfile("codex", "other-model", "low"),
-                "last": transcript.InferenceProfile("claude", "a-model", "medium"),
+                "first": transcript.InferenceProfile("codex", "z-model", "high"),
+                "other": transcript.InferenceProfile("claude", "other-model", "low"),
+                "last": transcript.InferenceProfile("codex", "a-model", "medium"),
             },
         )
 
@@ -128,7 +128,7 @@ class TestListModels:
         stdout, _stderr, code = run_script("list", "models", "--provider", "codex")
         assert code == 0
         assert json.loads(stdout)["models"] == [
-            "gpt-6.2-astra",
+            "gpt-6.3-astra",
             "gpt-6.2-sol",
         ]
 
@@ -164,6 +164,85 @@ class TestProfiles:
             "sonnet": "claude-sonnet-9",
         }
 
+    def test_the_fleet_registry_routes_codex_profiles_through_pi(
+        self, monkeypatch, tmp_path
+    ) -> None:
+        import transcript
+
+        resolver = tmp_path / "fleet/scripts/active_models.py"
+        resolver.parent.mkdir(parents=True)
+        (tmp_path / "fleet/references").mkdir()
+        (tmp_path / "fleet/references/active-models.toml").write_text("")
+        resolver.write_text(
+            "import json, sys\n"
+            "alias = sys.argv[sys.argv.index('resolve') + 1]\n"
+            "payload = {'ok': True, 'id': f'gpt-9-{alias}'}\n"
+            "if '--pi' in sys.argv:\n"
+            "    payload['pi'] = f'hub/gpt-9-{alias}'\n"
+            "print(json.dumps(payload))\n"
+        )
+        monkeypatch.setattr(transcript, "FLEET_RESOLVER", resolver)
+
+        args = transcript.parse_args(
+            ["run", "youtube", "--url", "https://youtu.be/abc"]
+        )
+        plan = transcript.resolve_run_plan(args)
+
+        assert plan.profile == "astra"
+        assert plan.model == "gpt-9-astra"
+        assert plan.pi_model == "hub/gpt-9-astra"
+
+        transcript_path = tmp_path / "raw_transcript.txt"
+        prompt_path = tmp_path / "prompt.md"
+        output_path = tmp_path / "summary.md"
+        transcript_path.write_text("Transcript text", encoding="utf-8")
+        prompt_path.write_text("Prompt text", encoding="utf-8")
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            return SimpleNamespace(stdout="Summary output\n", stderr="")
+
+        monkeypatch.setattr(transcript, "ensure_cli_available", lambda _cmd: None)
+        monkeypatch.setattr(transcript, "run_child", fake_run)
+
+        result = transcript.run_summary_prompt(
+            plan.provider,
+            transcript_path,
+            prompt_path,
+            output_path,
+            plan.model,
+            plan.effort,
+            transcript.RunBudget(float("inf")),
+            plan.pi_model,
+        )
+
+        assert result == {
+            "provider": transcript.PROVIDER_CODEX,
+            "model": "gpt-9-astra",
+            "reasoning_effort": "medium",
+        }
+        assert calls[0][0][:3] == ["pi", "--model", "hub/gpt-9-astra"]
+
+        openrouter_args = transcript.parse_args(
+            [
+                "run",
+                "youtube",
+                "--url",
+                "https://youtu.be/abc",
+                "--provider",
+                "openrouter",
+                "--model",
+                "astra",
+                "--effort",
+                "medium",
+            ]
+        )
+        openrouter_plan = transcript.resolve_run_plan(openrouter_args)
+        assert openrouter_plan.provider == transcript.PROVIDER_OPENROUTER
+        assert openrouter_plan.model == "gpt-9-astra"
+        assert openrouter_plan.pi_model is None
+
     def test_a_requested_registry_without_a_resolver_fails_the_plan(
         self, monkeypatch
     ) -> None:
@@ -179,13 +258,13 @@ class TestProfiles:
         assert code == 0
         assert stderr == ""
         payload = json.loads(stdout)
-        assert payload["default"] == "opus"
+        assert payload["default"] == "astra"
         assert [
             (profile["name"], profile["provider"], profile["model"], profile["effort"])
             for profile in payload["profiles"]
         ] == [
+            ("astra", "codex", "gpt-6.3-astra", "medium"),
             ("opus", "claude", "claude-opus-5-5", "xhigh"),
-            ("astra", "codex", "gpt-6.2-astra", "low"),
             ("sol", "codex", "gpt-6.2-sol", "xhigh"),
             ("glm", "openrouter", "z-ai/glm-5.3-flash", "medium"),
             ("sonnet", "claude", "claude-sonnet-5-5", "xhigh"),
@@ -231,8 +310,8 @@ class TestProfiles:
     @pytest.mark.parametrize(
         "profile,expected",
         [
+            ("astra", ("codex", "gpt-6.3-astra", "medium")),
             ("opus", ("claude", "claude-opus-5-5", "xhigh")),
-            ("astra", ("codex", "gpt-6.2-astra", "low")),
             ("sol", ("codex", "gpt-6.2-sol", "xhigh")),
             ("glm", ("openrouter", "z-ai/glm-5.3-flash", "medium")),
             ("sonnet", ("claude", "claude-sonnet-5-5", "xhigh")),
@@ -299,7 +378,7 @@ class TestPureDiscovery:
 
 
 class TestRunPlan:
-    def test_youtube_default_is_claude_opus_xhigh(self) -> None:
+    def test_youtube_default_is_codex_astra_medium(self) -> None:
         import transcript
 
         args = transcript.parse_args(
@@ -308,23 +387,23 @@ class TestRunPlan:
         plan = transcript.resolve_run_plan(args)
 
         assert plan.source_kind == "youtube"
-        assert plan.provider == "claude"
-        assert plan.profile == "opus"
-        assert plan.model == "claude-opus-5-5"
-        assert plan.effort == "xhigh"
+        assert plan.provider == "codex"
+        assert plan.profile == "astra"
+        assert plan.model == "gpt-6.3-astra"
+        assert plan.effort == "medium"
         assert plan.preview is False
 
-    def test_zoom_default_is_claude_opus_xhigh(self) -> None:
+    def test_zoom_default_is_codex_astra_medium(self) -> None:
         import transcript
 
         args = transcript.parse_args(["run", "zoom", "--latest"])
         plan = transcript.resolve_run_plan(args)
 
         assert plan.source_kind == "zoom"
-        assert plan.provider == "claude"
-        assert plan.profile == "opus"
-        assert plan.model == "claude-opus-5-5"
-        assert plan.effort == "xhigh"
+        assert plan.provider == "codex"
+        assert plan.profile == "astra"
+        assert plan.model == "gpt-6.3-astra"
+        assert plan.effort == "medium"
         assert plan.preview is False
 
     @pytest.mark.parametrize("selection", ["latest", "name", "absolute"])
@@ -673,8 +752,8 @@ class TestProgressReporting:
             (
                 ["run", "youtube", "--url", "https://youtu.be/abc"],
                 (
-                    "Run: source=YouTube | profile=opus | provider=claude | "
-                    "model=claude-opus-5-5 | effort=xhigh | prompt=follow_along_note"
+                    "Run: source=YouTube | profile=astra | provider=codex | "
+                    "model=gpt-6.3-astra | effort=medium | prompt=follow_along_note"
                 ),
             ),
             (
@@ -1841,10 +1920,10 @@ class TestRetryPolicy:
             return deepgram_response()
 
         def fake_subprocess_run(command, **kwargs):
-            assert command[0] == "claude"
+            assert command[0] == "pi"
             observed_summary_timeouts.append(kwargs["timeout"])
             return SimpleNamespace(
-                stdout=json.dumps({"is_error": False, "result": "# Summary"}),
+                stdout="# Summary",
                 stderr="",
                 returncode=0,
             )
@@ -2606,7 +2685,7 @@ class TestPreflightAndCleanup:
         )
 
         assert code == 1
-        assert "Required CLI 'claude' was not found" in capsys.readouterr().err
+        assert "Required CLI 'pi' was not found" in capsys.readouterr().err
         assert not list(tmp_path.iterdir())
 
     def test_download_failure_cleans_temporary_audio(
