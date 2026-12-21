@@ -56,7 +56,7 @@ Use step 7 of `qa-agent.md` and the QA card’s RWP `qa-task.md` rules, applying
 
 For `BLOCKED`, or if a blocker or cancellation ends the run before the report, send Head Chef `🧪 QA end · QA <q> <id4>`. Include the status and available evidence. The QA item stays incomplete.
 
-If cancellation prevents the notice, Head Chef confirms the cancellation and notes available evidence for Close. Before releasing the GUI reservation, Head Chef confirms that you stopped acting on the environment. Stop here.
+If cancellation prevents the notice, Head Chef confirms the cancellation and notes available evidence for Close. Head Chef follows [Desktop release](head-chef.md#desktop-release) even after cancellation. Stop here.
 
 **Accepted or rejected run**
 

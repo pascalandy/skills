@@ -65,7 +65,7 @@ The QA machine needs `herdr` (`brew install herdr`). Check it with `herdr --vers
 
 ```bash
 nohup herdr --session "<run id>" server </dev/null >/dev/null 2>&1 &                       # a headless server for this run
-herdr session list --json                                          # repeat until the session shows "running":true
+herdr session list --json                                          # wait for this run ID to show "running":true
 herdr --session "<run id>" workspace create --no-focus --label qa --cwd "<dir>"            # the pane id is .result.root_pane.pane_id
 herdr --session "<run id>" pane read "<pane>" --source visible --lines 30                  # the screen now
 herdr --session "<run id>" pane run "<pane>" '<command>; echo "S1-a exit=$?"'             # single quotes: the pane expands $?
@@ -78,6 +78,7 @@ herdr --session "<run id>" pane process-info --pane "<pane>"                    
 herdr session stop "<run id>" --json; herdr session delete "<run id>" --json
 ```
 
+- Before creating a workspace, match the exact session name in `herdr session list --json` and wait for its `running` field to become true. A server PID alone is insufficient. If the session misses the launch deadline, stop your server and report the blocker
 - Read the pane before the first command. A shell can open on a question of its own, such as an update prompt, that takes the first key you send. Answer the question, then send the first command
 - `pane run` returns when the server accepts the command, not when the command ends. Wait for its output
 - `wait-output` matches one line at a time. It also sees the command you typed and the output of earlier commands. End each command with a marker of its own, as the `pane run` line above does, and wait for `--regex "^S1-a exit=[0-9]+$"`. The marker also records the exit code. Put the command in single quotes, or your own shell replaces `$?` before the pane sees it. `wait-output` exits 1 on a timeout, and without `--timeout` it waits forever
