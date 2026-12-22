@@ -55,7 +55,7 @@ Use this checklist before returning a generated or revised glossary.
 
 ## Ambiguities
 
-- real unresolved terminology ambiguities use `tk`, per `$oem` Definitions
+- real unresolved terminology ambiguities use plain `tk`
 - `tk` entries describe terminology issues, not project follow-ups
 - existing `0o0o` markers are preserved unless the user explicitly asks to resolve them
 - if no unresolved terminology ambiguity exists, no empty `tk` section or "none identified" placeholder
