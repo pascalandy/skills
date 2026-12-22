@@ -149,7 +149,7 @@ A mode's routes run through that mode's SKILL.md.
   - `to-spec`: Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed.
   - `to-tickets`: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker).
   - `wayfinder`: Plan a huge chunk of work (more than one agent session can hold) as a shared map of decision tickets on your issue tracker, and resolve them one at a time until the way to the destination is clear.
-- `poteto-mode`: Use only when explicitly invoked as `poteto` or `poteto-mode`.
+- `poteto-mode`: Use only when explicitly invoked as `poteto`, `poteto-mode`, or `potato`.
   - `authoring-a-skill`: Write or edit a skill's SKILL.md and supporting files.
   - `autonomous-run`: Drive one long task to completion without stopping, until a stated exit condition holds.
   - `autopilot-full`: Run a queue of independent PRs to merged with full autonomy, one owner per PR and each merge verified first.
@@ -180,7 +180,7 @@ A mode's routes run through that mode's SKILL.md.
 - `babysit-pr`: Use when asked to monitor, watch, or babysit a PR.
 - `blast-radius`: Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust.
 - `cc-loop`: Use when the user says 'cc loop', 'claude loop', 'opus loop', or 'better call opus'.
-- `codex-loop`: Use when the user says 'codex loop', 'sol loop', 'better call sol', 'astra loop', or 'better call astra'.
+- `codex-loop`: Use when the user says 'codex loop', 'cox loop', 'sol loop', 'better call sol', 'astra loop', or 'better call astra'.
 - `coding-eng-laws`: Use when analyzing code, architecture, team, or planning decisions using software engineering laws and principles, or when `coding-eng-laws` is mentioned.
 - `coding-language`: Use when writing, debugging, linting, or reviewing Bash, Python, TypeScript, JavaScript-with-types, or Starlette/ASGI code.
 - `coding-standard`: Use when designing, implementing, or reviewing a script or an agent-friendly CLI, including commands, flags, help text, output, errors, and safety behavior.

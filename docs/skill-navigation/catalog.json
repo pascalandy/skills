@@ -720,7 +720,7 @@
         "Codex reviewer"
       ],
       "source": "skills/codex-loop/SKILL.md",
-      "description": "Use when the user says 'codex loop', 'sol loop', 'better call sol', 'astra loop', or 'better call astra'."
+      "description": "Use when the user says 'codex loop', 'cox loop', 'sol loop', 'better call sol', 'astra loop', or 'better call astra'."
     },
     {
       "skill": "skills:coding-eng-laws",
@@ -2773,7 +2773,7 @@
         "independent verification"
       ],
       "source": "authoring/poteto/poteto-mode/references/agent-runtime.md#delegate",
-      "description": "Use only when explicitly invoked as `poteto` or `poteto-mode`."
+      "description": "Use only when explicitly invoked as `poteto`, `poteto-mode`, or `potato`."
     },
     {
       "skill": "skills:poteto-mode",

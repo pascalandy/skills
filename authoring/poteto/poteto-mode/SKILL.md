@@ -1,7 +1,7 @@
 ---
 name: "poteto-mode"
 id: "528442"
-description: "Use only when explicitly invoked as `poteto` or `poteto-mode`."
+description: "Use only when explicitly invoked as `poteto`, `poteto-mode`, or `potato`."
 kind: "dev"
 ---
 
