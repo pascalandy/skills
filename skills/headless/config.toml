@@ -27,5 +27,5 @@ reasoning-level = "medium"
 
 [opencode]
 provider = "openai"
-model = "gpt-6-astra"
+model = "astra"
 reasoning-level = "high"

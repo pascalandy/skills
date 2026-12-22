@@ -20,8 +20,8 @@ As lead, make implementation decisions, edit files and verify results yourself. 
 
 ## Choose one profile per call batch
 
-- **Luna medium** (`tool-call-delegation`) runs specified calls with fixed extraction rules. For example, run a test suite and return only failing test names, exit status and relevant log lines
-- **Terra high** (`tool-call-delegation-judgment`) handles a bounded question about tool output when extraction needs judgment. For example, match inconsistent error messages to the same request across logs and quote the supporting lines. The lead determines the cause and the fix
+- **Routine extraction** (`tool-call-delegation`) runs specified calls with fixed extraction rules. For example, run a test suite and return only failing test names, exit status and relevant log lines
+- **Bounded judgment** (`tool-call-delegation-judgment`) handles a bounded question about tool output when extraction needs judgment. For example, match inconsistent error messages to the same request across logs and quote the supporting lines. The lead determines the cause and the fix
 
 Honor the user's model restrictions. Never switch models on failure or pick another provider as a fallback. Any other model or assignment requires a separate user instruction.
 

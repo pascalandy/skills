@@ -591,8 +591,8 @@ def test_descendants_left_after_the_child_exits_are_stopped(env, repo, tmp_path)
 # The IDs the shipped aliases take without the fleet skill
 STANDALONE: dict[str, str] = {
     "sol": "gpt-6.2-sol",
-    "astra": "gpt-6.2-astra",
-    "opus": "claude-opus-5-5",
+    "astra": "gpt-6.3-astra",
+    "opus": "claude-opus-5-6",
     "grok": "grok-4.7",
 }
 

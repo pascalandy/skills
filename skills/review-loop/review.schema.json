@@ -28,17 +28,14 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["focus", "candidates"],
+            "required": ["focus", "profile"],
             "properties": {
               "focus": { "type": "string", "pattern": "\\S" },
-              "candidates": {
-                "description": "Fleet aliases in order of preference for this round.",
-                "type": "array",
-                "minItems": 1,
-                "uniqueItems": true,
-                "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" }
-              },
-              "effort": { "enum": ["low", "medium", "high", "xhigh", "max"] }
+              "profile": {
+                "description": "Fleet [delegation.<profile>] name holding the ordered model candidates and efforts for this round.",
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              }
             }
           }
         },

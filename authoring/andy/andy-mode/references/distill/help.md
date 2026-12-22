@@ -79,7 +79,7 @@ Do not open the output folder in Finder when done (macOS only).
 Answer every prompt in the distill-prompt library under `prompts`, such as `{"ok":true,"prompts":["extract_wisdom",…]}`.
 
 **`--list-models`**
-Answer the supported models under `models`, by provider, each provider's default first, as model IDs, such as `{"ok":true,"models":{"codex":["gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-terra"]}}`. Combine with `--provider` to filter.
+Answer the supported models under `models`, by provider, each provider's default first, as model IDs, such as `{"ok":true,"models":{"codex":["gpt-6.3-astra","gpt-6.2-sol","gpt-6.1-terra"]}}`. Combine with `--provider` to filter.
 
 ### Behavior
 
