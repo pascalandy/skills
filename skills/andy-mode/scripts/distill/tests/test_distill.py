@@ -254,8 +254,8 @@ class TestPromptDiscovery:
         result = run_script("--list-models")
 
         models = answer(*result)["models"]
-        assert models["claude"] == ["claude-opus-5-5", "claude-sonnet-5-5"]
-        assert models["codex"] == ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra"]
+        assert models["claude"] == ["claude-opus-5-6", "claude-sonnet-5-6"]
+        assert models["codex"] == ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"]
 
     def test_codex_defaults_to_astra(self, tmp_path: Path) -> None:
         bin_dir = tmp_path / "bin"
@@ -272,7 +272,7 @@ class TestPromptDiscovery:
             *run_script(str(input_file), "--provider", "codex", "--dry-run", env=env)
         )
 
-        assert plan["model"] == "gpt-6.2-astra"
+        assert plan["model"] == "gpt-6.3-astra"
         assert plan["effort"] == "medium"
 
     def test_the_fleet_registry_resolves_the_default_and_an_id_is_accepted(

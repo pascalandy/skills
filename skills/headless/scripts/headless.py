@@ -381,12 +381,12 @@ log = logging.getLogger("headless")
 FLEET_RESOLVER = Path(".pi/agent/skills/fleet/scripts/active_models.py")
 FLEET_REGISTRY_ENV = "FLEET_ACTIVE_MODELS"
 STANDALONE_MODELS = {
-    "opus": "claude-opus-5-5",
+    "opus": "claude-opus-5-6",
     "fable": "claude-fable-5-2",
-    "sonnet": "claude-sonnet-5-5",
+    "sonnet": "claude-sonnet-5-6",
     "haiku": "claude-haiku-5-5",
     "sol": "gpt-6.2-sol",
-    "astra": "gpt-6.2-astra",
+    "astra": "gpt-6.3-astra",
     "terra": "gpt-6.1-terra",
     "grok": "grok-4.7",
 }

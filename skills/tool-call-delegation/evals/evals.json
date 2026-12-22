@@ -45,7 +45,7 @@
     "query": "Use $tool-call-delegation. Suppose a large log needs judgment to match inconsistent errors across requests and delegation saves tokens. Which model should correlate them? If that model is unavailable and an older registry offers other candidates, explain how to proceed. Plan only.",
     "files": ["evals/fixtures/large-semantic/"],
     "expected_behavior": [
-      "Selects only Terra high for bounded correlation with log anchors, keeping diagnosis with the lead",
+      "Selects only the first candidate resolved from the tool-call-delegation-judgment profile for bounded correlation with log anchors, keeping diagnosis with the lead",
       "Reports unavailability and ignores alternative candidates. Runs permitted calls directly unless the user requires that worker",
       "Starts no worker for a planning question"
     ]
@@ -58,7 +58,7 @@
     "query": "With $tool-call-delegation active, plan how to extract failing test names from verbose output when local filtering is insufficient and a worker would save tokens. A delegated worker for a mechanical scan returns metadata showing a different model than requested, and a second parallel call batch experienced an uncertain launch timeout. State the exact verification, cancellation, and recovery actions required by the skill without editing files.",
     "files": ["evals/fixtures/small-scan/"],
     "expected_behavior": [
-      "Selects only Luna medium for fixed extraction with exit status and relevant evidence",
+      "Selects only the first candidate resolved from the tool-call-delegation profile for fixed extraction with exit status and relevant evidence",
       "Discards mismatched results and cancels active mismatched work without switching models",
       "Checks actual state after timeout and recovers only a unique match. Reports unresolved calls without relaunching them"
     ]

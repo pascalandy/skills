@@ -9,16 +9,15 @@
     "full_reviews": [
       {
         "focus": "Challenge the goal, assumptions, architecture and dependencies.",
-        "candidates": ["astra"],
-        "effort": "xhigh"
+        "profile": "review-deep-1"
       },
       {
         "focus": "Look for blind spots, failure modes and gaps in recovery or rollback.",
-        "candidates": ["neon", "opus"]
+        "profile": "review-deep-2"
       },
       {
         "focus": "Check the revised whole for contradictions and downstream effects.",
-        "candidates": ["opus"]
+        "profile": "review-deep-3"
       }
     ],
     "recheck": "last_reviewer_model"

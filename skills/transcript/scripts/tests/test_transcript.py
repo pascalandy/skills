@@ -264,10 +264,10 @@ class TestProfiles:
             for profile in payload["profiles"]
         ] == [
             ("astra", "codex", "gpt-6.3-astra", "medium"),
-            ("opus", "claude", "claude-opus-5-5", "xhigh"),
+            ("opus", "claude", "claude-opus-5-6", "xhigh"),
             ("sol", "codex", "gpt-6.2-sol", "xhigh"),
             ("glm", "openrouter", "z-ai/glm-5.3-flash", "medium"),
-            ("sonnet", "claude", "claude-sonnet-5-5", "xhigh"),
+            ("sonnet", "claude", "claude-sonnet-5-6", "xhigh"),
         ]
 
     def test_profile_discovery_lists_the_ordered_inference_choices(
@@ -311,10 +311,10 @@ class TestProfiles:
         "profile,expected",
         [
             ("astra", ("codex", "gpt-6.3-astra", "medium")),
-            ("opus", ("claude", "claude-opus-5-5", "xhigh")),
+            ("opus", ("claude", "claude-opus-5-6", "xhigh")),
             ("sol", ("codex", "gpt-6.2-sol", "xhigh")),
             ("glm", ("openrouter", "z-ai/glm-5.3-flash", "medium")),
-            ("sonnet", ("claude", "claude-sonnet-5-5", "xhigh")),
+            ("sonnet", ("claude", "claude-sonnet-5-6", "xhigh")),
         ],
     )
     def test_named_profile_resolves_the_complete_target(
