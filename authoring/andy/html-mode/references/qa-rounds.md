@@ -9,7 +9,7 @@ Commit and push only with session authorization. If either is forbidden, build a
 ## Roles
 
 - **A** builds the page with the user-selected model for its thread
-- **B** reviews the repository without changing tracked files, in a separate top-level T3 thread using the first candidate's driver, model and effort from `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile html-qa`; without the fleet skill, use a fast capable model that `orchestrator_capabilities` lists at `high` effort
+- **B** reviews the repository without changing tracked files in a separate top-level T3 thread. Resolve its driver, model, and effort from the first candidate of `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile html-qa`. Without the fleet skill, use a fast model from `orchestrator_capabilities` at `high` effort
 - A launches each B as a new thread. For several sharing A's checkout, use `create_threads` with each entry set to `target: {providerInstanceId: <the enabled instance matching the candidate's driver>, model: <the resolved model ID>, options: {<driver effort option>: <the resolved effort>}}` (`effort` for `claudeAgent`, `thought_level` for `antigravity`, `reasoningEffort` for `codex`). Never use a subagent or delegate for B. Before launching B, load **t3-runtime**. If controls or settings are unavailable, ask the user to open B sessions
 - A chooses B count and coverage
 

@@ -56,11 +56,10 @@ before moving on. Only after the last entry can the loop approve or switch
 to targeted rechecks. For `recheck: last_reviewer_model`, start each recheck
 with a fresh agent using the model and effort of the final full review.
 
-Before the first Deep round, resolve every entry's `profile` with
-`uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-bundle <profile...>`
-(or `delegation-profile <profile>` per entry).
-Use each candidate's resolved `driver`, `model` and `effort`. Read the matching loader only for
-its enabled T3 provider rule, effort option and native route (Codex via `codex-loop`,
+Before the first Deep round, resolve each entry's `profile` with
+`uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-bundle <profile...>`.
+Use each candidate's `driver`, `model`, and `effort`. Read the matching loader only for
+its enabled T3 provider rule, effort option, and native route (Codex via `codex-loop`,
 Antigravity via `ag-loop`, Claude via `cc-loop`, Pi via `dsf-loop`). Report an unknown or invalid profile
 as a configuration error. If Fleet is missing, stop and report it.
 
