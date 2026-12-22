@@ -1,7 +1,7 @@
 ---
 name: "codex-loop"
 id: "252492"
-description: "Use when the user says 'codex loop', 'sol loop', 'better call sol', 'astra loop', or 'better call astra'."
+description: "Use when the user says 'codex loop', 'cox loop', 'sol loop', 'better call sol', 'astra loop', or 'better call astra'."
 kind: "dev"
 ---
 

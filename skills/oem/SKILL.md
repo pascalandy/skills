@@ -33,10 +33,6 @@ Direct and routed whole-task requests use the full workflow unless I specify oth
 
 When you need my decision, load `$feel-me` for its question criteria, rules and template only. Skip goal restatement, file freeze and per-round `2nd-pass`. Direct invocations keep the full workflow.
 
-## Definitions
-
-Write your review flag as plain `tk`. Only I add `0o0o`. Preserve mine.
-
 ## Tools
 
 Prefer `uv`, `rg` and `fd`.

@@ -469,7 +469,7 @@ Permettre à l'utilisateur de faire `CTRL+F` sur `tk` et de retrouver rapidement
 
 ### 10.2 Format canonique
 
-Suivre la définition de `tk` dans `$oem`, section Definitions.
+Écrire le drapeau de revue en `tk` brut (sans crochets ni parenthèses).
 
 Utiliser exactement ce format :
 

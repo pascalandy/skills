@@ -41,5 +41,5 @@ What this example shows:
   `Distinct from` line.
 - The `Avoid` line catches casual variants (`root-ca`, `intermediate CA`) that
   would otherwise become accepted aliases.
-- `tk`, per `$oem` Definitions, flags a real terminology conflict (key rotation vs certificate renewal),
+- plain `tk` flags a real terminology conflict (key rotation vs certificate renewal),
   not a delivery follow-up.

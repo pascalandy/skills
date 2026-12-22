@@ -405,7 +405,7 @@ Rules:
 
 ## Ambiguities
 
-Flag unresolved terminology ambiguities with `tk`, as defined in `$oem` under Definitions.
+Flag unresolved terminology ambiguities with plain `tk` (without brackets or parentheses).
 
 Use this format:
 
