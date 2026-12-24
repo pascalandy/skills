@@ -1,5 +1,5 @@
 ---
-description: "CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps returned by Brigade."
+description: "CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps found during execution."
 ---
 
 # CU3. Refine an existing target
@@ -33,7 +33,7 @@ Done when the target and affected relationships have current evidence
 ### 2. Resolve gaps
 
 1. Apply the Grouping checks and the Definition of Ready.
-2. Include supported gaps from any Brigade refusal.
+2. Include gaps backed by evidence from an attempted handoff or execution.
 3. When this skill caused a gap, propose a retrospective issue that states the failing instruction and evidence.
 4. Only when issue creation is authorized, create that retrospective issue.
 5. Refine the containers themselves as well as their Stories.

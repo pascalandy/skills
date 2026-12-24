@@ -140,7 +140,7 @@ A mode's routes run through that mode's SKILL.md.
 - `grooming-mode`: Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/project.json` or `plan/01-project.md` plans with `rolling-wave-planning` instead.
   - `epic`: CU1: before one final approval, verify backlog issues, then assemble and refine Epics and, when useful, a Milestone.
   - `milestone`: CU2: assemble and refine eligible Epics into a Milestone that has its own checkable outcome, then deliver one combined proposal.
-  - `refine`: CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps returned by Brigade.
+  - `refine`: CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps found during execution.
 - `matt-mode`: Use only when explicitly invoked as `matt-mode`.
   - `codebase-design`: Shared vocabulary for designing deep modules.
   - `domain-modeling`: Build and sharpen a project's domain model.

@@ -2088,7 +2088,7 @@
         "refine issues"
       ],
       "source": "skills/grooming-mode/playbooks/refine.md",
-      "description": "CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps returned by Brigade."
+      "description": "CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps found during execution."
     },
     {
       "skill": "skills:headless",
