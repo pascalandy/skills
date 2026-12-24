@@ -47,7 +47,7 @@ Start from whatever primary source defines ground truth in the target project be
 - In **audit** and **rewrite** modes, classify each existing page as `keep`, `update`, `split`, `merge`, `move`, `redirect`, or `remove`
 - Distinguish stale claims from older material that remains valid, preserve unique examples and domain terms when merging, and remove material only with evidence that it is wrong, duplicated, superseded, or intentionally retired
 - Choose the layout by subject before quadrant, where a subject is an independent service, machine, product area, or routine. A convention the repository declares wins. Otherwise, use the [subject layout](#subject-layout) for a `docs/` tree that covers several subjects; a repository documenting one subject can keep quadrant folders such as `docs/how-to/` and `docs/reference/`
-- In **update** mode, report a layout mismatch as a recommendation and keep existing pages in place
+- In **update** mode, keep the layout already in place, including for a new page, and report a mismatch with the layout above as a recommendation
 - Create only the pages and quadrants each subject actually needs rather than empty placeholders
 - In **audit** mode, skip step 3, run only applicable read-only checks from step 4, and report findings and recommendations without editing files
 - In **rewrite** mode, present the inventory and wait for approval before moving or deleting existing pages unless the caller already authorized autonomous execution
@@ -69,8 +69,8 @@ docs/
 
 - Give each subject one folder directly under `docs/`, with an `INDEX.md` that routes to its pages. Keep structured procedures and their schemas and journals beside those pages
 - Keep `docs/INDEX.md` as the only page at the `docs/` root. Group subjects by family there with sections, not extra folders
-- Start each filename with its quadrant in the documentation's language instead of adding quadrant subfolders: `tutorial-`, `how-to-`, `reference-`, `explanation-` in English, or `tutoriel-`, `guide-`, `reference-`, `explication-` in French
-- Move guides and whole subjects out of any catch-all `references/` folder. Leave dated ideas, logs, and journals that belong to no procedure where they are
+- Start the filename of each page other than `INDEX.md` with its quadrant in the documentation's language instead of adding quadrant subfolders: `tutorial-`, `how-to-`, `reference-`, `explanation-` in English, or `tutoriel-`, `guide-`, `reference-`, `explication-` in French
+- Never create or keep a catch-all `references/` folder: move each of its pages to its subject. Leave existing folders of dated ideas, logs, or journals in place
 - If the repository has a docs validator, recommend enforcing this layout there so it lasts
 
 ### Split example
