@@ -42,17 +42,40 @@ Start from whatever primary source defines ground truth in the target project be
 ## 2. Build the inventory and branch
 
 - In **update** mode, check whether the inspected diff or target changes documented behavior; if nothing needs changing, record an explicit `no-docs` decision with its evidence and stop without entering steps 3 to 5
-- For a settled architecture decision record in `explanation/`, capture context, alternatives, tradeoffs, and consequences while separating facts from interpretation; if the decision is still open, stop and hand back to planning instead of inventing a choice
+- For a settled architecture decision record on an explanation page, capture context, alternatives, tradeoffs, and consequences while separating facts from interpretation; if the decision is still open, stop and hand back to planning instead of inventing a choice
 - For a shipped change in a repository that maintains `CHANGELOG.md` or release notes, update that file in **update** mode when the change calls for it
 - In **audit** and **rewrite** modes, classify each existing page as `keep`, `update`, `split`, `merge`, `move`, `redirect`, or `remove`
 - Distinguish stale claims from older material that remains valid, preserve unique examples and domain terms when merging, and remove material only with evidence that it is wrong, duplicated, superseded, or intentionally retired
-- Create only the Diátaxis quadrants the project actually needs rather than empty placeholder folders
+- Choose the layout by subject before quadrant, where a subject is an independent service, machine, product area, or routine. A convention the repository declares wins. Otherwise, use the [subject layout](#subject-layout) for a `docs/` tree that covers several subjects; a repository documenting one subject can keep quadrant folders such as `docs/how-to/` and `docs/reference/`
+- In **update** mode, report a layout mismatch as a recommendation and keep existing pages in place
+- Create only the pages and quadrants each subject actually needs rather than empty placeholders
 - In **audit** mode, skip step 3, run only applicable read-only checks from step 4, and report findings and recommendations without editing files
 - In **rewrite** mode, present the inventory and wait for approval before moving or deleting existing pages unless the caller already authorized autonomous execution
 
+### Subject layout
+
+```text
+docs/
+├── INDEX.md
+├── billing/
+│   ├── INDEX.md
+│   ├── how-to-issue-refund.md
+│   ├── reference-api.md
+│   └── refund.yml
+└── search/
+    ├── INDEX.md
+    └── explanation-ranking.md
+```
+
+- Give each subject one folder directly under `docs/`, with an `INDEX.md` that routes to its pages. Keep structured procedures and their schemas and journals beside those pages
+- Keep `docs/INDEX.md` as the only page at the `docs/` root. Group subjects by family there with sections, not extra folders
+- Start each filename with its quadrant in the documentation's language instead of adding quadrant subfolders: `tutorial-`, `how-to-`, `reference-`, `explanation-` in English, or `tutoriel-`, `guide-`, `reference-`, `explication-` in French
+- Move guides and whole subjects out of any catch-all `references/` folder. Leave dated ideas, logs, and journals that belong to no procedure where they are
+- If the repository has a docs validator, recommend enforcing this layout there so it lasts
+
 ### Split example
 
-**Input.** A single `docs/deploy.md` mixes why the project uses SQLite, every flag of `deploy`, and a production cutover procedure with approvals and recovery.
+**Input.** In a repository documenting one subject, a single `docs/deploy.md` mixes why the project uses SQLite, every flag of `deploy`, and a production cutover procedure with approvals and recovery.
 
 **Output.**
 
@@ -66,7 +89,7 @@ Start from whatever primary source defines ground truth in the target project be
 Enter this step only for authorized edits in **update** or **rewrite** mode:
 
 - During targeted **update** edits, preserve each existing page's structure, voice, terminology, required site frontmatter, and publishing conventions; flag mixed-mode drift or generator lock-in as a recommendation instead of restructuring or converting without authorization
-- For new pages and authorized **rewrite** work, write standard CommonMark or GitHub Flavored Markdown with relative forward-slash links, no generator-locked directives, and one Diátaxis quadrant per file, splitting and linking where modes meet
+- For new pages and authorized **rewrite** work, write standard CommonMark or GitHub Flavored Markdown with relative forward-slash links, no generator-locked directives, and one Diátaxis quadrant per file, placed according to the layout chosen in step 2, splitting and linking where modes meet
 - Keep one canonical source for every volatile fact by generating reference material from code or pointing to `--help`, schemas, or configuration files instead of copying options across pages
 - Place stateful operational procedures in standalone YAML, JSON, or TOML files with their schema, preserving an existing format contract when one already exists, link them from how-to pages without duplicating steps, and keep execution logs separate from instructions
 - Update every inbound caller in `README.md`, `AGENTS.md`, ancestor `INDEX.md` files, code, or CI whenever a document path or heading changes
