@@ -150,14 +150,16 @@ def lab(tmp_path: Path) -> Lab:
     )
 
 
-def run(lab: Lab, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+def run(
+    lab: Lab, *args: str, timeout: float = 30, **env: str
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(RUNNER), str(lab.skill), *args],
         capture_output=True,
         text=True,
         env={**lab.env, **env},
         check=False,
-        timeout=30,
+        timeout=timeout,
     )
 
 
@@ -414,11 +416,12 @@ def test_a_setup_timeout_stops_before_launching_an_agent(lab: Lab):
             "codex",
             "--timeout",
             f"{seconds}s",
+            timeout=seconds + 30,
         )
 
         assert result.returncode == 1
         assert result.stdout == ""
-        assert "s1-codex\ttimeout" in result.stderr
+        assert "s1-codex\ttimeout\t" in result.stderr
         assert not any(lab.reports.iterdir())
         prepared = (out / "s1-codex" / "setup.log").read_text()
         if prepared:
