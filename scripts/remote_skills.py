@@ -18,7 +18,7 @@ from _common import KINDS, UNKNOWN, frontmatter_description, frontmatter_value, 
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
-DOCS = ROOT / "docs" / "references"
+DOCS = ROOT / "docs" / "reference"
 # Stated once per page, so each bullet spends no tokens on a link
 URL = (
     "https://raw.githubusercontent.com/pascalandy/skills/main/skills/[$skill]/SKILL.md"
@@ -40,15 +40,15 @@ A skill whose frontmatter sets role: "helper" lists under helpers. Modes
 cannot set a role.
 
 A run answers {"ok":true,"changes":[...]}, one [action, path] per page it
-changes, such as ["update","docs/references/remote-skills.md"], and
+changes, such as ["update","docs/reference/remote-skills.md"], and
 {"ok":true} when nothing changes. A dry run answers the same and changes
 nothing; --check fails when a page is stale, with the changes beside the
 error.
 
 pages:
-  docs/references/remote-skills.md          every skill, one section per kind
-  docs/references/remote-skills-general.md  general skills only
-  docs/references/remote-skills-dev.md      dev skills only
+  docs/reference/remote-skills.md          every skill, one section per kind
+  docs/reference/remote-skills-general.md  general skills only
+  docs/reference/remote-skills-dev.md      dev skills only
 
 examples:
   just remote-skills
@@ -214,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = Parser(
         prog="just remote-skills",
         description="Write the name and description of every skill in skills/ to "
-        "docs/references/remote-skills.md, grouped by kind with modes first, and one "
+        "docs/reference/remote-skills.md, grouped by kind with modes first, and one "
         "page per kind",
         epilog=EPILOG,
         exit_codes=EXIT_CODES,

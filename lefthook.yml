@@ -10,10 +10,10 @@ pre-commit:
       glob: "authoring/**/SKILL.md"
       run: just check-frontmatter
     compiled-skills:
-      glob: "{authoring/**/*,skills/**/*,docs/references/skill-count.md}"
+      glob: "{authoring/**/*,skills/**/*,docs/reference/skill-count.md}"
       run: just compile-skills --check
     remote-skills:
-      glob: "{skills/**/SKILL.md,skills/*/playbooks/**,docs/references/remote-skills*.md}"
+      glob: "{skills/**/SKILL.md,skills/*/playbooks/**,docs/reference/remote-skills*.md}"
       run: just remote-skills --check
     docs-index:
       glob: "{docs/**/*.md,docs/cookbooks/*}"

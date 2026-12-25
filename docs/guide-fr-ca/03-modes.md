@@ -38,7 +38,7 @@ Garde les noms de modes et de routes en anglais, parce que l'agent cherche ces n
 
 ## Trouve la route
 
-[La liste des skills](../references/remote-skills-general.md) décrit chaque route en une ligne. Plus simple, demande :
+[La liste des skills](../reference/remote-skills-general.md) décrit chaque route en une ligne. Plus simple, demande :
 
 ```text
 Quelle route de corey-mode convient à une série de courriels de bienvenue?

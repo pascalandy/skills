@@ -14,7 +14,7 @@ When the user or project supplies its own CLI contract, such as [Nicely's](https
 
 ## Output contract
 
-Every script and CLI answers in one compact JSON line. [script-output](https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md) holds the rule, how to read the answer, and why; read it before you design or change what a command prints. It overrides the sub-skills' advice on output, such as a silent success or an opt-in `--json`.
+Every script and CLI answers in one compact JSON line. [script-output](https://github.com/pascalandy/skills/blob/main/docs/reference/script-output.md) holds the rule, how to read the answer, and why; read it before you design or change what a command prints. It overrides the sub-skills' advice on output, such as a silent success or an opt-in `--json`.
 
 - Everything passed: `{"ok":true}` on stdout, exit 0
 - Anything else: stdout stays empty, the last line of stderr is `{"ok":false,"errors":["…"]}`, and the exit code is not 0. Each error says what failed and the command that fixes it
@@ -24,7 +24,7 @@ Every script and CLI answers in one compact JSON line. [script-output](https://g
 
 ## Script conventions
 
-[script-conventions](https://github.com/pascalandy/skills/blob/main/docs/references/script-conventions.md) holds the flags, the exit codes, and the cases to try before a script is done; read it before you write or review a script.
+[script-conventions](https://github.com/pascalandy/skills/blob/main/docs/reference/script-conventions.md) holds the flags, the exit codes, and the cases to try before a script is done; read it before you write or review a script.
 
 ## Sub-skills
 

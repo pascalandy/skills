@@ -7,7 +7,7 @@ In this page you paste one sentence into your chat app, run a first skill, and k
 Open a new chat and paste this sentence:
 
 ```text
-Read https://raw.githubusercontent.com/pascalandy/skills/main/docs/references/remote-skills-general.md and skip `oem`. When a request of mine matches a skill there, open that skill and follow it.
+Read https://raw.githubusercontent.com/pascalandy/skills/main/docs/reference/remote-skills-general.md and skip `oem`. When a request of mine matches a skill there, open that skill and follow it.
 ```
 
 The agent opens the page. It lists every skill for non-developers, with one line about each. The agent may answer with a short summary of what it found.

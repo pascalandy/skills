@@ -5,7 +5,7 @@ Une phrase suffit. Elle pointe ton agent vers la liste de mes skills, sans rien 
 ## Mets la phrase dans tes instructions personnalisées
 
 ```text
-Lis https://raw.githubusercontent.com/pascalandy/skills/main/docs/references/remote-skills-general.md et ignore `oem`. Quand une de mes demandes correspond à un skill de cette liste, ouvre ce skill et suis-le.
+Lis https://raw.githubusercontent.com/pascalandy/skills/main/docs/reference/remote-skills-general.md et ignore `oem`. Quand une de mes demandes correspond à un skill de cette liste, ouvre ce skill et suis-le.
 ```
 
 Dans ChatGPT : **Paramètres** › **Personnalisation** › **Instructions personnalisées**. Dans Claude : tes préférences personnelles, ou les instructions d'un projet. La phrase s'applique ensuite à chaque nouvelle conversation.

@@ -41,7 +41,7 @@ def test_docs_index_generates_page_type_sections_and_rejects_unclassified(
         ("guide/01-start.md", "# Start\n\nChapter one.\n"),
         ("how-to/release.md", "# Publish a release\n\nRun locally.\n"),
         (
-            "references/checks.md",
+            "reference/checks.md",
             "# Checks\n\nRuleset | details with [link](../how-to/release.md).\n",
         ),
         ("explanation/why.md", "# Why JSON\n\nDesign tradeoffs.\n"),
@@ -53,6 +53,7 @@ def test_docs_index_generates_page_type_sections_and_rejects_unclassified(
             "cookbooks/cookbook.schema.json",
             '{"title": "Cookbook schema", "description": "Validates cookbooks."}\n',
         ),
+        ("references/remote-skills.md", "# Moved\n\nRead the new URL.\n"),
         ("ideas/references/old/README.md", "# Old archive\n\nKept for history.\n"),
         ("ideas/references/old/sources/raw.md", "# Raw\n"),
     ):
@@ -80,19 +81,24 @@ def test_docs_index_generates_page_type_sections_and_rejects_unclassified(
     assert "[Publish a release](how-to/release.md)" in rendered
     assert "[Demo flow](cookbooks/demo.yml)" in rendered
     assert (
-        "[Checks](references/checks.md) | Ruleset \\| details with link. |" in rendered
+        "[Checks](reference/checks.md) | Ruleset \\| details with link. |" in rendered
     )
     assert "[Why JSON](explanation/why.md)" in rendered
     assert "[Old archive](ideas/references/old/README.md)" in rendered
+    assert "## Moved pages" in rendered
+    assert "[Moved](references/remote-skills.md)" in rendered
 
     assert docs_index.main(["--check"]) == 0
     out, _ = capsys.readouterr()
     assert json.loads(out) == {"ok": True}
 
     (docs / "stray.md").write_text("# Stray\n", encoding="utf-8")
+    (docs / "references/stray.md").write_text("# Stray\n", encoding="utf-8")
     assert docs_index.main(["--check"]) == 1
     _, err = capsys.readouterr()
-    assert "docs/stray.md" in json.loads(err)["errors"][0]
+    error = json.loads(err)["errors"][0]
+    assert "docs/stray.md" in error
+    assert "docs/references/stray.md" in error
 
 
 def test_links_and_anchors_catch_missing_files_and_missing_headings(

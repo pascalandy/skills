@@ -11,9 +11,9 @@ import pytest
 import remote_skills
 
 OK = '{"ok":true}\n'
-MAIN = "docs/references/remote-skills.md"
-GENERAL = "docs/references/remote-skills-general.md"
-DEV = "docs/references/remote-skills-dev.md"
+MAIN = "docs/reference/remote-skills.md"
+GENERAL = "docs/reference/remote-skills-general.md"
+DEV = "docs/reference/remote-skills-dev.md"
 URL = (
     "URL: https://raw.githubusercontent.com/pascalandy/skills/main/skills/[$skill]/SKILL.md\n\n"
     "A mode's routes run through that mode's SKILL.md.\n\n"
@@ -24,7 +24,7 @@ URL = (
 def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(remote_skills, "ROOT", tmp_path)
     monkeypatch.setattr(remote_skills, "SKILLS", tmp_path / "skills")
-    monkeypatch.setattr(remote_skills, "DOCS", tmp_path / "docs/references")
+    monkeypatch.setattr(remote_skills, "DOCS", tmp_path / "docs/reference")
     (tmp_path / MAIN).parent.mkdir(parents=True)
     return tmp_path
 

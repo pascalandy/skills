@@ -475,7 +475,7 @@ def test_install_avoids_unwritable_default_temporary_folder(
         text=True,
     ).stdout == (
         " M authoring/content/alpha/SKILL.md\n M skills/alpha/SKILL.md\n"
-        "?? docs/references/skill-count.md\n"
+        "?? docs/reference/skill-count.md\n"
     )
 
 

@@ -49,7 +49,7 @@ Use `cold-email` for people who don't know you yet. Use `emails` for sequences s
 
 ## Find the other routes
 
-The 50 routes fall into seven families: foundation and strategy, SEO and site, conversion, copy and content, paid and measurement, growth and retention, and sales and go-to-market. [The skills list](../references/remote-skills-general.md) names each one. You can also ask:
+The 50 routes fall into seven families: foundation and strategy, SEO and site, conversion, copy and content, paid and measurement, growth and retention, and sales and go-to-market. [The skills list](../reference/remote-skills-general.md) names each one. You can also ask:
 
 ```text
 Which marketing route fits a launch announcement for a new service?
