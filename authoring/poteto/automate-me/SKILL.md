@@ -75,7 +75,7 @@ Resolve and load `writing-for-agents` through the runtime contract. If the autho
 
 ### 5. Iterate on prose
 
-Apply the **unslop** skill and `writing-for-agents` to every line.
+Apply the **unslop** skill to every line, then the clarity check of `writing-for-agents`, which wins.
 
 Show the draft to the user and take feedback. Expect multiple iterations. Cut ruthlessly. A mode skill is not a manual.
 

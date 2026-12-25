@@ -70,6 +70,6 @@ Format comments in this order, omitting sections with no applicable action:
    execution, closure, merge, or publication
 
 Keep comments proportional: brief context, bold option labels only, no duplicate
-recommendation paragraph, no periods at bullet ends. Before posting, check that
+recommendation paragraph. Before posting, check that
 readers can identify who acts next, choose an option, and hand agent work off
 without reconstructing the investigation.

@@ -27,7 +27,7 @@ Read [workspace conventions](workspace.md) before the first artifact write or wh
 Use the complete upstream spec and ticket templates, with these adaptations:
 
 - Arrange every section of the spec in the layout below. Keep the headings "The problem (CMO)" and "The outcome (FMO)", and do not explain CMO or FMO in the body
-- Write the visible part, above For the agent, for the end user who decides: short sentences and plain words. The agent doing the work reads the details
+- Write the visible part, above For the agent, for the end user who decides. The agent doing the work reads the details
 - In the spec's Problem Statement, restate the user's goal and the problem in your own words
 - Number the spec's user stories `US_101`, `US_102`, and onward, as `- US_101: As an <actor>, I want a <feature>, so that <benefit>`. List the use cases, including edge cases, under User Stories
 - Answer N/A in a section that does not apply, unless the template says to omit it, and add a section when the work needs one
