@@ -127,6 +127,7 @@ andy-mode = {domains=["knowledge"], aliases=["writing and research"], defines=["
 "andy-mode/retro-global" = {domains=["agents","catalog"], aliases=["session retrospective","environment improvements"]}
 "andy-mode/retro-skill-usage" = {domains=["catalog"], aliases=["skill audit","skill usage","rétrospective"]}
 "andy-mode/trello" = {domains=["operations"], aliases=["board management","cartes Trello"]}
+iso-24495-1 = {domains=["knowledge"], aliases=["plain language","langage clair","ISO 24495"]}
 asd-ste100 = {domains=["knowledge"], aliases=["simplified technical English"]}
 brainstorm = {domains=["knowledge"], aliases=["idea capture","déposer mes idées"]}
 colorfigures = {domains=["knowledge"], aliases=["isometric illustration","cutaway"]}
@@ -157,7 +158,7 @@ tavily = {domains=["knowledge"], aliases=["web search"]}
 teach = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["guided explanation","apprendre"]}
 technical-writing = {domains=["knowledge","sdlc"], facets=["implementation","review"], aliases=["technical documentation","rédaction technique"]}
 transcript = {domains=["knowledge"], aliases=["audio transcription","transcrire"]}
-unslop = {domains=["knowledge"], aliases=["plain language","prose editing"]}
+unslop = {domains=["knowledge"], aliases=["prose editing"]}
 
 "corey-mode/product-marketing" = {defines=["Product marketing context","Ideal customer profile"]}
 "corey-mode/offers" = {defines=["Offer"], uses=["Product marketing context"]}

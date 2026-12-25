@@ -317,6 +317,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`html-mode/wireframe`](../../skills/html-mode/playbooks/wireframe.md) | low fidelity mockup | — | — |
 | [`html-publish`](../../skills/html-publish/SKILL.md) | publish HTML, page recovery | Publication receipt | HTML artifact |
 | [`image-creator`](../../skills/image-creator/SKILL.md) | image editing, animated GIF | — | — |
+| [`iso-24495-1`](../../skills/iso-24495-1/SKILL.md) | plain language, langage clair, ISO 24495 | — | — |
 | [`matt-mode/domain-modeling`](../../skills/matt-mode/playbooks/domain-modeling/domain-modeling.md) | domain vocabulary, modèle de domaine | Architecture decision record | Glossary |
 | [`matt-mode/grill-with-docs`](../../skills/matt-mode/playbooks/grill-with-docs/grill-with-docs.md) | ADR, record decisions | — | — |
 | [`mermaid`](../../skills/mermaid/SKILL.md) | Markdown diagrams | — | — |
@@ -332,7 +333,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`teach`](../../skills/teach/SKILL.md) | guided explanation, apprendre | — | — |
 | [`technical-writing`](../../skills/technical-writing/SKILL.md) | technical documentation, rédaction technique | — | — |
 | [`transcript`](../../skills/transcript/SKILL.md) | audio transcription, transcrire | — | — |
-| [`unslop`](../../skills/unslop/SKILL.md) | plain language, prose editing | — | — |
+| [`unslop`](../../skills/unslop/SKILL.md) | prose editing | — | — |
 | [`verify-transcript`](../../skills/verify-transcript/SKILL.md) | transcript CLI tests | — | Verification skill |
 | [`why`](../../skills/why/SKILL.md) | design rationale, regression history | — | — |
 | [`writing-for-agents`](../../skills/writing-for-agents/SKILL.md) | skill authoring, agent instructions, AGENTS.md | — | — |
