@@ -27,17 +27,17 @@ Report each problem once, under the item of its owner.
 - Use its **Write** branch to change text and its **Review** branch to report only
 - Give it the reader brief, so that it judges which words are unfamiliar to this reader
 - Keep three things fixed: the outline, the headings, and text that must stay word for word, such as a contract clause or a quotation
-- After a fix, cover the changed passages and the neighbors that depend on them, such as a sentence whose pronoun lost its noun. Leave the rest unchanged
+- After a fix, cover the changed passages and the neighbors that depend on them, such as a sentence whose pronoun lost its noun. Leave the rest unchanged. Skip the call when the fix changes no body text, such as a new heading
 - When an STE item conflicts with a PL decision, keep the PL decision and record the exception
 
-If `asd-ste100` is unavailable, finish the branch without it and report `STE · not run`.
+If `asd-ste100` is unavailable, finish the branch without it. Report `STE · not run` whenever no call was made.
 
 ## Pick the branch
 
 - **Write or rewrite**: follow **Write**
 - **Review**: follow **Review** and leave the document unchanged
-- **Fix named items**, such as `fix PL_09`: apply those items, call `asd-ste100` on the result, then report
-- **ISO only**, when the user excludes STE, as in "ISO only" or "skip STE": follow the matching branch and skip every `asd-ste100` call. Report `STE · not run`.
+- **Fix named items**, such as `fix PL_08`: infer the reader brief, apply those items, call `asd-ste100` on the fix, then report
+- **ISO only**, when the user excludes STE, as in "ISO only" or "skip STE": follow the matching branch and skip every `asd-ste100` call.
   A request that only names ISO 24495-1 still gets both skills
 
 ## Write
