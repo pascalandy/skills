@@ -9,7 +9,7 @@ kind: "general"
 
 Remove the tells of AI-written text while you draft or edit. Keep every checkable fact, how certain each claim is, and the voice the user or project asks for. When a tell carries such a fact, restate it plainly. Praise and claims of importance are not facts. Add no fact.
 
-The rules apply in every language. Each example stands for a whole family. Formats and typography that the project or a domain skill sets win over these rules. Before you finish, reread the text against each rule and fix what remains.
+The rules apply in every language. Each example stands for a whole family. A voice, format, or typography that the user, the project, or a domain skill sets wins over these rules. Before you finish, reread the text against each rule and fix what remains.
 
 ## Tells
 

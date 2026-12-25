@@ -4,20 +4,9 @@ description: "Edit prose for clarity and concision, following Strunk's rules and
 
 # Writing Clearly and Concisely
 
-## Overview
+Edit prose with Strunk's rules, then remove AI tells with `unslop`.
 
-Write with clarity and force. This skill covers what to do (Strunk) and what not to do (AI patterns).
-
-## When to Use This Skill
-
-Use this skill whenever you write prose for humans:
-
-- Documentation, README files, technical explanations
-- Error messages, UI copy, help text, comments
-- Reports, summaries, or any explanation
-- Editing to improve clarity
-
-**If you're writing sentences for a human to read, use this skill.**
+Use this route when a request or a playbook names it. Other documentation follows `technical-writing`.
 
 ## Limited Context Strategy
 
@@ -68,21 +57,10 @@ Load only what you need.
 - **Grammar and punctuation:** `references/write-with-clarity/02-elementary-rules-of-usage.md`
 - **Headings, quotations, and form:** `references/write-with-clarity/04-a-few-matters-of-form.md`
 - **Word choice and common misuses:** `references/write-with-clarity/05-words-and-expressions-commonly-misused.md`
-- **Diagnosing synthetic or overly generic prose:** `references/write-with-clarity/signs-of-ai-writing.md`
 
-Use `references/write-with-clarity/signs-of-ai-writing.md` to spot patterns, not to enforce a mechanical ban list.
+## AI tells
 
-## AI Writing Patterns to Avoid
-
-LLMs regress to statistical means, producing generic, puffy prose. Avoid:
-
-- **Puffery:** pivotal, crucial, vital, testament, enduring legacy
-- **Empty "-ing" phrases:** ensuring reliability, showcasing features, highlighting capabilities
-- **Promotional adjectives:** groundbreaking, seamless, robust, cutting-edge
-- **Overused AI vocabulary:** delve, leverage, multifaceted, foster, realm, tapestry
-- **Formatting overuse:** excessive bullets, emoji decorations, bold on every other word
-
-Be specific, not grandiose. Say what it actually does.
+After the Strunk pass, load `unslop` and apply it to the text.
 
 ## Bottom Line
 

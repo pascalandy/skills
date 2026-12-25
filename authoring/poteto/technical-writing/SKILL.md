@@ -27,7 +27,7 @@ One document, one mode. Two questions pick it: does the content inform action or
 - Understanding + work: **reference**
 - Understanding + learning: **explanation**
 
-**Tutorial: learning by doing.** The learner's success is your job. Open with what the learner will build. Give every step a visible result and say what the learner should see. Cut explanation to one clause and a link. Stay concrete and write as "we".
+**Tutorial: learning by doing.** The learner's success is your job. Open with what the learner will build. Give every step a visible result and say what the learner should see. Cut explanation to one clause and a link. Stay concrete.
 
 **How-to: steps to a goal.** Solve a problem a person has, not an operation the machine can perform. Assume competence. Link background and completeness instead of including them. Allow forks. Name the guide by the task: "How to calibrate the radar array", not "Radar array calibration".
 
@@ -41,7 +41,7 @@ Source: diataxis.fr, fetched 2026-07-18.
 
 ## Write for the reader
 
-- Talk to the reader as "you"
+- Talk to the reader as "you", in tutorials too
 - Leave "please", "simply", "easy", and "quickly" out of instructions
 - Describe what exists. Don't pre-announce ("we will soon support...")
 - Link with the page title or a short description, never "click here". Prefer a sentence of context on the page over a link off it
@@ -51,7 +51,7 @@ Source: diataxis.fr, fetched 2026-07-18.
 - Keep "only" and "not" next to the word they change: "only fails on growth" and "fails only on growth" say different things
 - Show what "and" or "or" joins when a sentence can group two ways, with "both...and" or "either...or"
 - Make text in parentheses a full grammatical unit or its own sentence. Never form plurals with "(s)"
-- Cut every word that adds no meaning. Leave sentences alone when their content did not change
+- When you update a fact, leave alone the sentences whose content did not change
 
 Sources: developers.google.com/style and Kohl, The Global English Style Guide (SAS Press), fetched 2026-07-18.
 

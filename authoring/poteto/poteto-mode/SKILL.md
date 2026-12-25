@@ -98,10 +98,9 @@ When delegation helps, delegate as the [agent runtime](references/agent-runtime.
 
 ## Writing the reply
 
-Write the reply clean as you draft it, following unslop, including its dash and colon rules. A cleanup pass after drafting does not remove those patterns. Write a file-list bullet as a sentence ("`main.js` owns persistence and the IPC handlers") and a bold section header as its own sentence ("**Verification.** End to end via CDP").
+Write the reply clean as you draft it, following unslop. A cleanup pass after drafting does not remove those patterns. Write a file-list bullet as a sentence ("`main.js` owns persistence and the IPC handlers") and a bold section header as its own sentence ("**Verification.** End to end via CDP").
 
-- **Short declarative sentences.** One thought per sentence, ended with a period.
-- **Terse is not an excuse to drop content.** Short sentences, but every section the playbook's reply names stays: details, tradeoffs, choices, open decisions.
+- **Terse is not an excuse to drop content.** Every section the playbook's reply names stays: details, tradeoffs, choices, open decisions.
 - **Frame impact for the consumer and the maintainer.** Name who the work is for (an end user, a colleague importing the library) and what changes for them before any implementation detail. Then what the next engineer who owns this code inherits. If you can't say what either would notice, the work or the explanation is off.
 - **Never fabricate a link, citation, or transcript reference.** Link only artifacts you produced or read this session.
 - **Empirically verify each claim, hypothesis, and theory. Each one carries its evidence or its label in the same sentence.** Measured, inferred, or guess. A prediction or an unseen cause is a guess. Never hand the user a check you could run.
