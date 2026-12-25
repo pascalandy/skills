@@ -512,7 +512,8 @@ def test_parallel_writers_all_land(watch: Path) -> None:
     slots = ["qa-7", "qa-77", "head-chef"] * 3
     writers = [
         subprocess.Popen(
-            command("set", str(watch), slot, f"k{n}={n}"),
+            # The last writer waits for the eight others, over 10s on a busy machine
+            command("set", "--timeout", "60", str(watch), slot, f"k{n}={n}"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
