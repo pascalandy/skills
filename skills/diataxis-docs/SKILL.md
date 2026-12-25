@@ -46,7 +46,7 @@ Start from whatever primary source defines ground truth in the target project be
 - For a shipped change in a repository that maintains `CHANGELOG.md` or release notes, update that file in **update** mode when the change calls for it
 - In **audit** and **rewrite** modes, classify each existing page as `keep`, `update`, `split`, `merge`, `move`, `redirect`, or `remove`
 - Distinguish stale claims from older material that remains valid, preserve unique examples and domain terms when merging, and remove material only with evidence that it is wrong, duplicated, superseded, or intentionally retired
-- Choose the layout by subject before quadrant, where a subject is an independent service, machine, product area, or routine. A convention the repository declares wins. Otherwise, use the [subject layout](#subject-layout) for a `docs/` tree that covers several subjects; a repository documenting one subject can keep quadrant folders such as `docs/how-to/` and `docs/reference/`
+- Keep the Diátaxis quadrant folders `tutorial/`, `how-to/`, `reference/`, and `explanation/` in every layout. A subject is an independent service, machine, product area, or routine. When `docs/` covers several subjects, nest the quadrant folders inside each subject as in the [subject layout](#subject-layout); when it covers one, put them directly under `docs/`. A different convention the repository declares wins
 - In **update** mode, keep the layout already in place, including for a new page, and report a mismatch with the layout above as a recommendation
 - Create only the pages and quadrants each subject actually needs rather than empty placeholders
 - In **audit** mode, skip step 3, run only applicable read-only checks from step 4, and report findings and recommendations without editing files
@@ -59,18 +59,24 @@ docs/
 ├── INDEX.md
 ├── billing/
 │   ├── INDEX.md
-│   ├── how-to-issue-refund.md
-│   ├── reference-api.md
+│   ├── how-to/
+│   │   └── issue-refund.md
+│   ├── reference/
+│   │   └── api.md
 │   └── refund.yml
 └── search/
     ├── INDEX.md
-    └── explanation-ranking.md
+    └── explanation/
+        └── ranking.md
 ```
 
-- Give each subject one folder directly under `docs/`, with an `INDEX.md` that routes to its pages. Keep structured procedures and their schemas and journals beside those pages
+- Give each subject one folder directly under `docs/`. Keep only its `INDEX.md`, quadrant folders, structured procedures with their schemas and journals, and configuration files at the subject root
+- Put every other page in a quadrant folder, even when the subject has only one page. Choose the quadrant by what the reader needs: learn by doing (`tutorial/`), complete a task (`how-to/`), look up a fact (`reference/`), or understand why (`explanation/`)
+- Use these four folder names in any documentation language. Name the file for its topic without repeating the subject or quadrant: `billing/how-to/issue-refund.md`, not `billing/how-to-issue-refund.md`
+- In each subject's `INDEX.md`, link every page under one section per quadrant present. A short table that routes urgent symptoms or alerts can come first
 - Keep `docs/INDEX.md` as the only page at the `docs/` root. Group subjects by family there with sections, not extra folders
-- Start the filename of each page other than `INDEX.md` with its quadrant in the documentation's language instead of adding quadrant subfolders: `tutorial-`, `how-to-`, `reference-`, `explanation-` in English, or `tutoriel-`, `guide-`, `reference-`, `explication-` in French
-- Never create or keep a catch-all `references/` folder: move each of its pages to its subject. Leave existing folders of dated ideas, logs, or journals in place
+- Never create or keep a catch-all `references/` folder: move each of its pages to its subject and quadrant
+- Leave existing folders of dated ideas, logs, or journals in place. A work plan fits no quadrant: report it with a suggested destination, such as its ticket, instead of filing it under `explanation/`
 - If the repository has a docs validator, recommend enforcing this layout there so it lasts
 
 ### Split example
