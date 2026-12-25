@@ -65,7 +65,8 @@ Start from whatever primary source defines ground truth in the target project be
 - For a shipped change in a repository that maintains `CHANGELOG.md` or release notes, update that file in **update** mode when the change calls for it
 - In **audit** and **rewrite** modes, classify each existing page as `keep`, `update`, `split`, `merge`, `move`, `redirect`, or `remove`
 - Distinguish stale claims from older material that remains valid, preserve unique examples and domain terms when merging, and remove material only with evidence that it is wrong, duplicated, superseded, or intentionally retired
-- Use the four [page type](#page-types) folders in every layout. A subject is an independent service, machine, product area, or routine. When `docs/` covers several subjects, nest the type folders inside each subject as in the [subject layout](#subject-layout); when it covers one, put them directly under `docs/`. A different convention the repository declares wins
+- Use the four [page type](#page-types) folders in every layout. A subject is an independent service, machine, product area, or routine. When `docs/` covers several subjects, nest the type folders inside each subject as in the [subject layout](#subject-layout); when it covers one, put them directly under `docs/`
+- When the repository declares a different layout, such as in `AGENTS.md`, keep it for the current work and propose migrating to this one, including the declaration. Migrate only after approval or when the request already asks for it
 - In **update** mode, keep the layout already in place, including for a new page, and report a mismatch with the layout above as a recommendation
 - Create only the pages and type folders each subject actually needs rather than empty placeholders
 - In **audit** mode, skip step 3, run only applicable read-only checks from step 4, and report findings and recommendations without editing files
