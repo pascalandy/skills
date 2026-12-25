@@ -205,7 +205,7 @@ Only these items set the group status to ❓ (emoji alone, with no extra label):
 6. Pascal-owned card ready, per Decisions
 7. A blocking PM item under [Decisions](#decisions)
 
-Head Chef uses 🧰 oem's When You Need Me in Canadian French. Use 🧰 feel-me's question rules, `### Décisions de l'agent`, `### N) 🙋` FMO/CMO options with `🟢 recommandé` and diagram for dependent parts. Skip goal restatement, file freeze and per-round `2nd-pass`.
+Head Chef uses 🧰 oem's When You Need Me in Canadian French. Use 🧰 feel-me's question rules, `### Décisions de l'agent`, `### N) 🙋` CMO/FMO options with `🟢 recommandé` and diagram for dependent parts. Skip goal restatement, file freeze and per-round `2nd-pass`.
 
 Number questions continuously across the run. Map each number to its source slot and local item (e.g. `head-chef#1`) in `watch.toml` (`questionMap`). Ask up to 4 per round, blockers first. Keep ❓ for queued overflow. Put the block last above Detail; on later notices cite unchanged open numbers rather than reposting. Repeat the block only for new or changed items.
 

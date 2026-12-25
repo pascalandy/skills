@@ -20,7 +20,7 @@ ENSUITE; Au besoin, l'agent pose ses **questions** à l'utilisateur selon le gab
 
 L'agent ne pose jamais de question sur le choix du mode de livraison (PR, fusion, full send ou full stop) : $oem fixe le défaut, et l'utilisateur dit plus tard s'il en veut un autre.
 
-Le FMO (*future mode of operation*) est l'état que l'agent propose. Le CMO (*current mode of operation*) est l'état actuel, une référence que l'utilisateur consulte au besoin. Règles :
+Le CMO (*current mode of operation*) est l'état actuel. Le FMO (*future mode of operation*) est l'état que l'agent propose. Règles :
 - Les décisions, puis les questions, vont de la plus importante à la moins importante. Quand l'agent a vu juste sur les premières, l'utilisateur peut lui faire confiance pour les suivantes
 - Au plus 4 questions par ronde
 - Les questions sont numérotées en continu, pour que l'utilisateur puisse répondre « 1a, 2b »
@@ -36,8 +36,10 @@ Gabarit :
 - [Décision] : [raison en une ligne]
 
 ### 1) 🙋 [Question]
-**FMO**: [Le changement que l'agent propose, que l'utilisateur peut appliquer, avec un diff de code au besoin]. [Pourquoi il compte]
 **CMO**: [L'état actuel]
+
+**FMO**: [Le changement que l'agent propose, que l'utilisateur peut appliquer, avec un diff de code au besoin]. [Pourquoi il compte]
+
 - a) … (🟢 recommandé)
 - b) …
 - c) …
