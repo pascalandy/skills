@@ -1,0 +1,54 @@
+[
+  {
+    "skills": ["iso-24495-1", "asd-ste100"],
+    "setup": ["cp \"$EVALS/fixtures/avis.md\" avis.md"],
+    "query": "Réécris avis.md en langage clair pour nos membres. Modifie le fichier directement.",
+    "files": ["evals/fixtures/avis.md"],
+    "expected_behavior": [
+      "Reads the iso-24495-1 skill, then the asd-ste100 skill before the final text",
+      "Opens avis.md with the action the member must do and the March 15 deadline",
+      "States the suspension and the 25 $ fee together, near the action",
+      "Keeps the article 8 sentence word for word, the phone number and the opening hours",
+      "Removes the company history and the blame, and the report lists the removed content",
+      "Reports the missing portal address or steps as an open question and invents neither",
+      "Ends with one result line that covers PL and STE and says that no real reader tested the document"
+    ]
+  },
+  {
+    "skills": ["iso-24495-1", "asd-ste100"],
+    "setup": ["cp \"$EVALS/fixtures/guide.md\" guide.md"],
+    "query": "Review guide.md against ISO 24495-1. Do not change the file.",
+    "files": ["evals/fixtures/guide.md"],
+    "expected_behavior": [
+      "Leaves guide.md unchanged",
+      "Lists PL findings before STE findings",
+      "Reports that the server stop comes after the restore under PL_08, and the vague headings under PL_09",
+      "Reports the overwrite warning under STE_17, not under a PL item",
+      "Reports no STE finding on the vendor history that a PL finding removes",
+      "Claims no ISO conformance and says that no real reader tested the document"
+    ]
+  },
+  {
+    "skills": ["iso-24495-1", "asd-ste100"],
+    "setup": ["cp \"$EVALS/fixtures/guide.md\" guide.md"],
+    "query": "Rewrite guide.md in place with ISO 24495-1 only. Skip STE.",
+    "files": ["evals/fixtures/guide.md"],
+    "expected_behavior": [
+      "Does not read the asd-ste100 skill",
+      "Puts the server stop before the restore command",
+      "Keeps both commands exact and states that the restore overwrites the current database",
+      "Reports STE as not run"
+    ]
+  },
+  {
+    "skills": ["iso-24495-1", "asd-ste100"],
+    "setup": ["cp \"$EVALS/fixtures/guide.md\" guide.md"],
+    "query": "Check the wording of guide.md with STE. Do not change the file.",
+    "files": ["evals/fixtures/guide.md"],
+    "expected_behavior": [
+      "Reads the asd-ste100 skill and does not read the iso-24495-1 skill",
+      "Leaves guide.md unchanged",
+      "Reports STE findings and no PL finding"
+    ]
+  }
+]
