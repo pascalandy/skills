@@ -150,14 +150,16 @@ def lab(tmp_path: Path) -> Lab:
     )
 
 
-def run(lab: Lab, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+def run(
+    lab: Lab, *args: str, timeout: float = 30, **env: str
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(RUNNER), str(lab.skill), *args],
         capture_output=True,
         text=True,
         env={**lab.env, **env},
         check=False,
-        timeout=30,
+        timeout=timeout,
     )
 
 
@@ -398,27 +400,34 @@ def test_an_interrupt_during_setup_launches_no_agent(lab: Lab, number):
 def test_a_setup_timeout_stops_before_launching_an_agent(lab: Lab):
     evals = lab.skill / "evals" / "evals.json"
     evals.write_text(
-        json.dumps([{"query": "Go.", "setup": ["echo preparing; sleep 10"]}])
+        json.dumps([{"query": "Go.", "setup": ["echo preparing; sleep 60"]}])
     )
-    # The deadline also covers the git init before the setup, which takes more
-    # than 0.1s on a loaded machine
-    result = run(
-        lab,
-        "--ref",
-        lab.ref,
-        "--output-dir",
-        str(lab.out),
-        "--agent",
-        "codex",
-        "--timeout",
-        "1s",
-    )
+    # The deadline also covers three git calls before the setup, which took more than
+    # 5s on a saturated machine: lengthen it until it ends a setup that has started
+    for seconds in (1, 3, 9, 20):
+        out = lab.out / str(seconds)
+        result = run(
+            lab,
+            "--ref",
+            lab.ref,
+            "--output-dir",
+            str(out),
+            "--agent",
+            "codex",
+            "--timeout",
+            f"{seconds}s",
+            timeout=seconds + 30,
+        )
 
-    assert result.returncode == 1
-    assert result.stdout == ""
-    assert "s1-codex\ttimeout" in result.stderr
-    assert (lab.out / "s1-codex" / "setup.log").read_text() == "preparing\n"
-    assert not any(lab.reports.iterdir())
+        assert result.returncode == 1
+        assert result.stdout == ""
+        assert "s1-codex\ttimeout\t" in result.stderr
+        assert not any(lab.reports.iterdir())
+        prepared = (out / "s1-codex" / "setup.log").read_text()
+        if prepared:
+            break
+
+    assert prepared == "preparing\n"
 
 
 def test_a_timeout_stops_the_whole_process_group(lab: Lab):
