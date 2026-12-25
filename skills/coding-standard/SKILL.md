@@ -10,7 +10,7 @@ keywords: ["cli", "cli-spec", "cli-design", "cli-implementation", "cli-audit", "
 
 Language-agnostic coding disciplines: what good design looks like, regardless of implementation language.
 
-When the user or project supplies its own CLI contract, such as [Nicely's](https://github.com/pascalandy/nicely/blob/main/docs/north-star/contract.md), follow it over this whole file, the output contract included; use this file only for what it leaves open.
+When the user or project supplies its own CLI contract, such as [Nicely's](https://github.com/pascalandy/nicely/blob/main/docs/reference/contract.md), follow it over this whole file, the output contract included; use this file only for what it leaves open.
 
 ## Output contract
 
