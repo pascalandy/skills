@@ -25,7 +25,7 @@ from _common import FRONTMATTER, run_git
 ROOT = Path(__file__).resolve().parent.parent
 
 EPILOG = """\
-Checks repository documentation against Diátaxis and Docs-as-Code invariants:
+Checks repository documentation against page type and Docs-as-Code invariants:
   1. Relative Markdown links and #heading anchors across README.md, AGENTS.md,
      CHANGELOG.md, and docs/ (excluding archived sources/ trees).
   2. No Obsidian wikilinks ([[...]]) or legacy Wiki Map frontmatter keys.
