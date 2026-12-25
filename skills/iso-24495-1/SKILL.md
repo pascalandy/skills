@@ -102,8 +102,8 @@ Otherwise give these parts, and leave out a part that is empty:
 - The reader brief in one line, with its assumptions marked
 - Removed content and open questions
 - Remaining findings, or all findings for a review
-- One result line for both skills
 - For a document that matters, a suggestion to test it with a few real readers and one task to give them
+- Always end with one result line for both skills, with their counts, in the form of the example below. Translate it into the language of the reply
 
 > PL · 15 items checked, 1 finding. STE · 13 items checked, 0 findings. No real reader has tested this document.
 
