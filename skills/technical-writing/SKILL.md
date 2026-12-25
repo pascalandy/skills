@@ -14,7 +14,7 @@ For a document, such as a README, an RFC, or a docs page, work in this order:
 
 1. Pick its mode and apply the rules below
 2. Apply `unslop`
-3. Load `iso-24495-1` if available, which then calls `asd-ste100`. STE wins over `unslop` on rhythm or voice. Keep the mode and any outline a template sets. Skip this step when the calling workflow loads `iso-24495-1` itself
+3. Load `iso-24495-1` if available, which then calls `asd-ste100`. STE wins over `unslop`. Keep the mode and any outline a template sets. Skip this step when the calling workflow loads `iso-24495-1` itself
 
 Commit messages and PR descriptions skip the mode and step 3.
 
@@ -63,4 +63,3 @@ Sources: developers.google.com/style and Kohl, The Global English Style Guide (S
 - Indent code snippets with tabs
 - A PR body is a briefing that a reviewer can read in under a minute. Link swarm logs, SHA lists, and metric tables instead of pasting them
 - For product UI strings, use your product's copy guidelines instead of this skill
-- When you replace an invented metaphor that `unslop`'s abstract-metaphor rule does not list yet, propose the term, its replacement, and the diff in your reply. Leave that skill unchanged

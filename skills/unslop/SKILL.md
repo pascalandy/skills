@@ -7,11 +7,33 @@ kind: "general"
 
 # unslop
 
-Before you write or edit text, read the version for its language and follow it:
+Remove the tells of AI-written text while you draft or edit. Keep every sourced fact, how certain each claim is, and the voice the user or project asks for. When a tell carries a fact, restate the fact plainly. Add no fact.
 
-1. French: [references/french.md](references/french.md)
-2. English, or any other language: [references/english.md](references/english.md)
+The rules apply in every language. Each example stands for a whole family. Before you finish, reread the text against each rule and fix what remains.
 
-In a text that mixes both, follow the version for the language of the sentences you write.
+## Tells
 
-Use [routing cases](references/routing-cases.md) when changing this routing.
+- **Puffery.** "pivotal", "testament to", "seamless", "significantly", « incontournable ». State what happened. Cut a claim that would fit any other project
+- **AI vocabulary.** "delve", "crucial", "landscape", "showcase", "Additionally", « plonger dans », « favoriser », « mettre en lumière ». Use the everyday word
+- **Dressed-up "is".** "serves as", "boasts", « fait office de », « se veut ». Write "is" or "has"
+- **Metaphor.** "substrate", "north star", "a dial worth turning", « levier ». Name the literal thing
+- **Staged contrast.** "Not just X, but Y", and softer forms such as "beyond X" or « mais aussi ». State Y alone
+- **Forced shapes.** Groups of three made for rhythm, "from X to Y" with no real scale. Keep only the items that state a fact
+- **Tacked-on comment.** "highlighting...", « témoignant de... ». Cut it
+- **Borrowed authority.** "Experts believe", a list of famous names. Name the source or cut the claim
+- **Filler and stacked hedges.** "It is important to note that", « afin de », "could potentially". Cut it, or keep one "may"
+- **Chatbot talk.** Praise for the question, "I hope this helps", knowledge-cutoff disclaimers. Cut it
+- **Stock ending.** "Despite these challenges", "The future looks bright". End on the last fact
+- **Decoration.** Emojis, scattered bold, and a bold label with a colon, such as "**Speed:** Sync is faster". Drop the label and keep the sentence. A bold lead-in that ends in a period and names the item is fine
+
+## Punctuation
+
+Typography and formats set by the project or a domain skill win over this section.
+
+- **Dashes.** Use a period or a comma, not a dash, a hyphen, or parentheses in its place
+- **Colons.** Keep them for a list, an example, or a quotation, not to join two clauses
+- **Quotes.** Straight quotes and apostrophes in English. In French, « », ’, and an em dash to open each line of dialogue
+
+## Text that `asd-ste100` will not finish
+
+In a chat reply, a commit message, or a PR description, also write short direct sentences with plain words, a named actor, one name per thing, and sentence-case headings.

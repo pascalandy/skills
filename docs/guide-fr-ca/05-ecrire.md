@@ -8,7 +8,7 @@ Un texte d'agent sonne comme un agent. Cinq outils pour corriger ça.
 unslop ce texte : [colle ton texte]
 ```
 
-L'agent retire les tics de l'écriture d'IA : remplissage, précautions, mots enflés, mise en forme excessive. Il a une version française et une anglaise. Après une longue réponse, `unslop ça` suffit.
+L'agent retire les tics de l'écriture d'IA : remplissage, précautions, mots enflés, mise en forme excessive. Il fonctionne dans toutes les langues et suit la typographie française pour un texte français. Après une longue réponse, `unslop ça` suffit.
 
 ## Resserre un texte avec `andy-mode ; write-with-clarity`
 
