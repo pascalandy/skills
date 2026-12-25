@@ -110,6 +110,7 @@ A mode's routes run through that mode's SKILL.md.
 - `grilling`: Use when the user wants to stress-test a plan, decision, or idea through an interview or says `grill me`.
 - `html-publish`: Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service. Use html-mode for artifact design and browser review.
 - `image-creator`: Use when generating or editing images or animated GIFs from the terminal with OpenAI GPT Image (default), or through Antigravity and Nano Banana, including requests that name Flare, Sunburst, a quality level, or the API.
+- `iso-24495-1`: Use when the user requests ISO 24495-1, plain language, or « langage clair » for writing, rewriting, or review of a document, or cites a `PL_NN` checklist ID.
 - `mermaid`: Use when choosing, creating, editing, or validating Mermaid diagrams to explain concepts, systems, processes, or data.
 - `oem`: Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead.
 - `pele`: Use when a request names pele or pele.run, or a project depends on the `pele` npm package: writing, rendering, or theming its diagrams, or calling its API.
