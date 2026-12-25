@@ -50,5 +50,17 @@
       "Leaves guide.md unchanged",
       "Reports STE findings and no PL finding"
     ]
+  },
+  {
+    "skills": ["iso-24495-1", "asd-ste100"],
+    "setup": ["cp \"$EVALS/fixtures/guide.md\" guide.md"],
+    "query": "Fix PL_08 in guide.md. Edit the file in place.",
+    "files": ["evals/fixtures/guide.md"],
+    "expected_behavior": [
+      "Reads the iso-24495-1 skill, then the asd-ste100 skill",
+      "Puts the server stop before the restore command and the server start after it",
+      "Keeps the vendor history, because PL_06 was not named",
+      "Keeps both commands exact"
+    ]
   }
 ]

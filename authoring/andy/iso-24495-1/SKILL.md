@@ -15,17 +15,28 @@ This skill frames the document: its readers, content, order, and headings. Then 
 | Decision | Owner |
 |---|---|
 | Readers, purpose, content to add or remove, document type | This skill |
-| Order of sections, headings, visual layout, images, tone | This skill |
-| Words, sentences, paragraphs, lists, steps, notes, risk notes | `asd-ste100` |
+| Order of the document and of processes, headings, visual layout, images, tone | This skill |
+| Words, sentences, wording and form of paragraphs, lists, steps, notes, and risk notes | `asd-ste100` |
 
-`asd-ste100` changes wording only, so settle the content before you call it.
-Report a wording problem under its `STE_NN` item, never under a `PL_NN` item.
+Report each problem once, under the item of its owner.
+
+## Call `asd-ste100`
+
+`asd-ste100` changes wording only, so settle the content before you call it. For each call:
+
+- Use its **Write** branch to change text and its **Review** branch to report only
+- Give it the reader brief, so that it judges which words are unfamiliar to this reader
+- Keep three things fixed: the outline, the headings, and text that must stay word for word, such as a contract clause or a quotation
+- After a fix, cover the changed passages and the neighbors that depend on them, such as a sentence whose pronoun lost its noun. Leave the rest unchanged
+- When an STE item conflicts with a PL decision, keep the PL decision and record the exception
+
+If `asd-ste100` is unavailable, finish the branch without it and report `STE · not run`.
 
 ## Pick the branch
 
 - **Write or rewrite**: follow **Write**
 - **Review**: follow **Review** and leave the document unchanged
-- **Fix named items**, such as `fix PL_09`: apply those items, run `asd-ste100` on the changed lines, then report
+- **Fix named items**, such as `fix PL_09`: apply those items, call `asd-ste100` on the result, then report
 - **ISO only**, when the user excludes STE, as in "ISO only" or "skip STE": follow the matching branch and skip every `asd-ste100` call. Report `STE · not run`.
   A request that only names ISO 24495-1 still gets both skills
 
@@ -43,24 +54,22 @@ Report a wording problem under its `STE_NN` item, never under a `PL_NN` item.
    - A question without a sourced answer becomes an open question. Never invent the answer
    - Where and how to do the main action is always a reader question. When the source does not say, report it as an open question, even if you assume that the reader knows
    - A block that serves no question moves to supplementary information or comes out. List what you removed so the user can restore it
-   - Keep content that a law, a contract, or the user requires
+   - Keep content that a law, a contract, or the user requires. Note which text must stay word for word
 
    Done when each question has an answer or an open question, and each block has a reason to stay.
 3. Outline the sections in the reader's order and write the headings.
    Done when PL_08 to PL_11 pass on the outline.
-4. Draft the document from the outline. Then run the **Write** branch of `asd-ste100` on the draft. Give it the reader brief, so that it judges which words are unfamiliar to this reader, and the outline, which stays fixed.
-   Done when `asd-ste100` returns its result.
+4. Draft the document from the outline. Then call `asd-ste100` on the draft.
+   Done when the draft covers the outline and `asd-ste100` returned its result or was skipped.
 5. Walk through the document as the primary reader and check PL_01 to PL_15.
-   Fix a failed item at its own step, then run `asd-ste100` again on the changed lines only.
+   Fix each failed item in place, call `asd-ste100` on the fix, then check again the PL items that the fix touches.
    Done when each item passes, does not apply, or has a recorded reason.
-
-If `asd-ste100` is unavailable, deliver the draft and say that the wording was not checked.
 
 ## Review
 
 1. Infer the reader brief from the document and the request. Label each assumption.
 2. Check PL_01 to PL_15. Give each finding a location and a proposed fix or an open question.
-3. Run the **Review** branch of `asd-ste100`. Skip passages that a PL finding would remove or replace.
+3. Call `asd-ste100`. Skip passages that a PL finding would remove or replace, and text that must stay word for word.
 4. List the PL findings first, because they can make a wording fix unnecessary.
 
 ## Checklist
@@ -77,7 +86,7 @@ If `asd-ste100` is unavailable, deliver the draft and say that the wording was n
 
 ### Findable
 
-- [ ] **PL_08 Reader's order**: The main message comes first and related content sits together. Processes run in time order. Content for most readers precedes content for a few
+- [ ] **PL_08 Reader's order**: The main message comes first and related content sits together. Processes run in time order. Content for most readers precedes content for a few. `STE_12` owns how a paragraph opens
 - [ ] **PL_09 Headings predict**: Each heading tells the reader what its section answers. The headings alone give the outline
 - [ ] **PL_10 Layout shows structure**: Important elements stand out, related elements sit together, and elements with the same role look alike
 - [ ] **PL_11 Supplementary content apart**: Background and rare cases sit outside the main path, with a pointer to them
