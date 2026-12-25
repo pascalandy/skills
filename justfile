@@ -83,7 +83,7 @@ remote-skills *args:
 skill-navigation *args:
     @uv run --quiet scripts/skill_navigation.py "$@"
 
-# Rebuild docs/INDEX.md from docs/ grouped by Diátaxis quadrant
+# Rebuild docs/INDEX.md from docs/ grouped by page type
 [group('commands')]
 [no-exit-message]
 docs-index *args:

@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Generate docs/INDEX.md from docs/ grouped by Diátaxis quadrant."""
+"""Generate docs/INDEX.md from docs/ grouped by page type."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ changes, and {"ok":true} when it is current. A dry run answers the same without
 writing; --check exits 1 when docs/INDEX.md differs.
 
 Every Markdown file under docs/ (excluding docs/INDEX.md, docs/AGENTS.md, and
-archived sources/ trees) must belong to a recognized Diátaxis section.
+archived sources/ trees) must belong to a recognized section.
 
 examples:
   just docs-index
@@ -192,7 +192,7 @@ def render(docs_root: Path) -> str:
         "<!-- Generated from docs/ by `just docs-index`; do not edit -->",
         "",
         (
-            "Entry point for repository documentation, organized by Diátaxis quadrant. "
+            "Entry point for repository documentation, organized by page type. "
             "See [`AGENTS.md`](../AGENTS.md) for session rules and [`README.md`](../README.md) for the public overview."
         ),
         "",
@@ -237,7 +237,7 @@ def work(args: argparse.Namespace) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = Parser(
         prog="just docs-index",
-        description="Generate docs/INDEX.md from docs/ grouped by Diátaxis quadrant",
+        description="Generate docs/INDEX.md from docs/ grouped by page type",
         epilog=EPILOG,
         exit_codes=EXIT_CODES,
     )

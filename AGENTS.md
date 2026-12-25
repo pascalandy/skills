@@ -38,7 +38,7 @@ Run `just install-skills` or `just sync` only when Pascal asks (`--dry-run` and 
 
 ## Read on demand
 
-[docs/INDEX.md](docs/INDEX.md) catalogs every document by Diátaxis quadrant.
+[docs/INDEX.md](docs/INDEX.md) catalogs every document by page type.
 
 - Before naming a software-lifecycle concept in a skill, read the [SDLC ontology](docs/ontology/README.md) and use its canonical term
 - Before writing or changing any script, read [script conventions](docs/references/script-conventions.md)

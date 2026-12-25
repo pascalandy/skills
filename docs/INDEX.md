@@ -2,7 +2,7 @@
 
 <!-- Generated from docs/ by `just docs-index`; do not edit -->
 
-Entry point for repository documentation, organized by Diátaxis quadrant. See [`AGENTS.md`](../AGENTS.md) for session rules and [`README.md`](../README.md) for the public overview.
+Entry point for repository documentation, organized by page type. See [`AGENTS.md`](../AGENTS.md) for session rules and [`README.md`](../README.md) for the public overview.
 
 ## Tutorials
 

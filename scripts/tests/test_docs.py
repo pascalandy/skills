@@ -31,7 +31,7 @@ def test_iter_lines_closes_fences_only_on_matching_delimiter(tmp_path: Path) -> 
     ]
 
 
-def test_docs_index_generates_diataxis_sections_and_rejects_unclassified(
+def test_docs_index_generates_page_type_sections_and_rejects_unclassified(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     docs = tmp_path / "docs"
