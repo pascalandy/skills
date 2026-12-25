@@ -31,6 +31,8 @@ Direct and routed whole-task requests use the full workflow unless I specify oth
 
 ## When You Need Me
 
+When you stop, open your message with what you expect from me, why, and what you recommend. If you expect nothing, say so plainly.
+
 When you need my decision, load `$feel-me` for its question criteria, rules and template only. Skip goal restatement, file freeze and per-round `2nd-pass`. Direct invocations keep the full workflow.
 
 ## Tools
