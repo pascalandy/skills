@@ -25,7 +25,7 @@ from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from contextlib import contextmanager, nullcontext, suppress
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import IO, Any, NamedTuple
 
 from _cli import Parser, ScriptError, exit_codes, run_script
@@ -582,6 +582,11 @@ SHARED_TEST_READS = {
 }
 
 
+def is_plain(path: str) -> bool:
+    parts = PurePosixPath(path).parts
+    return bool(parts) and not {"..", "/"} & set(parts) and "/".join(parts) == path
+
+
 def validate_registry(checks: list[Check]) -> None:
     """Refuse a registry that would pass without checking what it should: an empty
     one, a row with nothing or two things to run, a declared path that
@@ -594,10 +599,19 @@ def validate_registry(checks: list[Check]) -> None:
             raise ScriptError(
                 f"{check.name} needs either commands or a test module; fix its row"
             )
-        # A renamed path would no longer match any change, so the check would never run
-        if gone := [
-            p for p in (*check.inputs, *check.reads) if not (ROOT / p).exists()
-        ]:
+        if check.inputs and (check.reads or not check.commands):
+            raise ScriptError(
+                f"{check.name}: only a row of commands without reads= can have inputs="
+            )
+        # Git names a changed file by its plain path from the root, and in_scope()
+        # compares the text: a renamed path or a trailing slash never matches one
+        declared = (*check.inputs, *check.reads)
+        if odd := [p for p in declared if not is_plain(p)]:
+            raise ScriptError(
+                f"{check.name} declares {', '.join(map(repr, odd))}; "
+                "write each path from the root, without ./, .., or a trailing slash"
+            )
+        if gone := [p for p in declared if not (ROOT / p).exists()]:
             raise ScriptError(
                 f"{check.name} declares paths that are gone: {', '.join(gone)}; "
                 "update its row in scripts/check.py"
@@ -957,7 +971,7 @@ def in_scope(checks: list[Check]) -> list[Check]:
             continue
         skills = check.skills()
         watched = sorted({*(check.inputs or skills), *check.reads})
-        if not skills or any(
+        if not (check.inputs or skills) or any(
             path == w or path.startswith(f"{w}/") for path in paths for w in watched
         ):
             scoped.append(check)

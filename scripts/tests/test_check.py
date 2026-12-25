@@ -1442,3 +1442,59 @@ def test_a_link_out_of_the_declared_inputs_fails(
 
     assert verdict(monkeypatch, capfd, [Check("whole", read)])[0] == 0
     assert verdict(monkeypatch, capfd, [Check("suite", read, inputs=("tool",))])[0] == 1
+
+
+@pytest.mark.parametrize("path", ["tool/", "./tool", "tool/../tool", ".", "", "/"])
+@pytest.mark.parametrize("kind", ["inputs", "reads"])
+def test_a_declared_path_that_no_change_can_match_is_refused(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    kind: str,
+    path: str,
+) -> None:
+    (root / "tool").mkdir()
+    row = (
+        Check("suite", MARK, inputs=(path,))
+        if kind == "inputs"
+        else Check("suite", MARK, reads=(path,))
+    )
+
+    code, _, stderr = verdict(monkeypatch, capfd, [row])
+
+    assert code == 1
+    assert f"suite declares {path!r}" in json.loads(stderr)["errors"][0]
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        Check("suite", MARK, inputs=("tool",), reads=("tool",)),
+        Check("suite", inputs=("tool",), test_path="scripts/tests/test_suite.py"),
+        Check("evals", inputs=("tool",)),
+    ],
+    ids=["reads", "test-module", "evals"],
+)
+def test_inputs_that_would_be_ignored_are_refused(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    row: Check,
+) -> None:
+    (root / "tool").mkdir()
+
+    code, _, stderr = verdict(monkeypatch, capfd, [row])
+
+    assert code == 1
+    assert "can have inputs=" in stderr
+
+
+def test_inputs_select_a_row_that_names_no_skill(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    row = Check("suite", MARK, inputs=("tool",))
+
+    monkeypatch.setattr(check, "changed", lambda: ["notes.txt"])
+    assert check.in_scope([row]) == []
+    monkeypatch.setattr(check, "changed", lambda: ["tool/main.py"])
+    assert check.in_scope([row]) == [row]
