@@ -26,7 +26,7 @@ The first time, and whenever `just ttr` reports that YouTube refused the vault s
 - The `andy-mode` skill installed beside this one for Zoom summaries, which use the `synthese-rencontre` prompt of its `distill-prompt` route
 - `rsync` and SSH access to the destination for [Copy results to another machine](#copy-results-to-another-machine)
 
-Add the key to the store as `docs/operations/secrets.md` in pascalandy/dotfiles describes. The runtime reads `DEEPGRAM_TRANSCRIPT_API_KEY` from the environment first, then runs `fnox exec --only DEEPGRAM_TRANSCRIPT_API_KEY --if-missing error -- printenv DEEPGRAM_TRANSCRIPT_API_KEY` with the key held in memory only. It tries `fnox` on `PATH`, then `~/.local/bin/fnox`, then `~/.local/share/fnox/fnox`. It never reads the dictation key `DEEPGRAM_API_KEY` and never prints a key.
+Add the key to the store as `docs/secrets/how-to/fnox.md` in pascalandy/dotfiles describes. The runtime reads `DEEPGRAM_TRANSCRIPT_API_KEY` from the environment first, then runs `fnox exec --only DEEPGRAM_TRANSCRIPT_API_KEY --if-missing error -- printenv DEEPGRAM_TRANSCRIPT_API_KEY` with the key held in memory only. It tries `fnox` on `PATH`, then `~/.local/bin/fnox`, then `~/.local/share/fnox/fnox`. It never reads the dictation key `DEEPGRAM_API_KEY` and never prints a key.
 
 The scripts pin `yt-dlp` to `2026.7.4`, the version covered by the transport check. They install its default dependencies, including the matching EJS challenge solver.
 

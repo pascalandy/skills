@@ -2,7 +2,7 @@
 
 Use this procedure when asked to refresh, renew or update Transcript's YouTube cookies or login. The request authorizes renewal within the available tool permissions.
 
-The session lives in the age-encrypted fnox entry `YOUTUBE_COOKIES_TXT`, with `as_file = true`. Renewal in the fleet uses the `pascalandy/dotfiles` store. See `docs/operations/secrets.md` in that repository for the worktree and deployment procedure.
+The session lives in the age-encrypted fnox entry `YOUTUBE_COOKIES_TXT`, with `as_file = true`. Renewal in the fleet uses the `pascalandy/dotfiles` store. See `docs/secrets/how-to/fnox.md` in that repository for the worktree and deployment procedure.
 
 ## 1. Read what the failure says
 
@@ -46,7 +46,7 @@ browser = "/absolute/path/to/a/chromium-browser"
 
 The sign-in window runs without DevTools, because Chromium marks a browser started with a DevTools pipe as automated, and Google may refuse to sign in such a browser. Only the headless reader, which loads no page, uses a private DevTools pipe, never a network port. Both keep the cookies away from the system keyring, so macOS asks for no Keychain access.
 
-The command creates a temporary linked worktree of the dotfiles clone that `chezmoi source-path` names, branched off its `origin/HEAD`. After the sign-in it checks that YouTube recognizes the saved cookies, writes them to `dot_config/private_fnox/private_config.toml` in the worktree through `fnox set` with the age provider and stdin, restores `as_file = true` if needed, verifies the write through `fnox exec`, and removes the temporary file. It then requires that only that file changed, commits it, pushes, opens the PR and runs `just merge` there, which deploys the updated store across the fleet, as `docs/operations/secrets.md` of dotfiles allows for a values-only diff. On success it removes the worktree.
+The command creates a temporary linked worktree of the dotfiles clone that `chezmoi source-path` names, branched off its `origin/HEAD`. After the sign-in it checks that YouTube recognizes the saved cookies, writes them to `dot_config/private_fnox/private_config.toml` in the worktree through `fnox set` with the age provider and stdin, restores `as_file = true` if needed, verifies the write through `fnox exec`, and removes the temporary file. It then requires that only that file changed, commits it, pushes, opens the PR and runs `just merge` there, which deploys the updated store across the fleet, as `docs/secrets/how-to/fnox.md` of dotfiles allows for a values-only diff. On success it removes the worktree.
 
 A closed window, an unfinished sign-in after 10 minutes, a failed check or a failed vault write removes the worktree and changes nothing; rerun the command. A failure while landing the verified store keeps the worktree and names it: finish the landing there with `just merge`. When the PR merged and only the deploy missed a machine, the command removes the worktree and names the PR.
 

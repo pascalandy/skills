@@ -2639,7 +2639,7 @@ class TestPreflightAndCleanup:
         import transcript
 
         assert "DEEPGRAM_TRANSCRIPT_API_KEY" in transcript.FNOX_FIX
-        assert "docs/operations/secrets.md" in transcript.FNOX_FIX
+        assert "docs/secrets/how-to/fnox.md" in transcript.FNOX_FIX
         assert "keyring" not in transcript.FNOX_FIX
 
     def test_exhausted_workflow_budget_stops_before_fnox_starts(

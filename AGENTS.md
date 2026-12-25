@@ -18,7 +18,7 @@ Frontmatter and packaging rules not enforced by `--help` alone:
 - Set `kind: "general"` when someone who never writes code would ask for the skill, and `kind: "dev"` otherwise. A `general` skill must not require a `dev` skill to run
 - Set `role: "helper"` on a skill that other skills call more often than Pascal does
 - Set `configuration-is-needed: true` when a public user must configure a private key, service, or local path first (put it in the route playbook when only that route needs it; omit for documented public tools; `rg -l 'configuration-is-needed' authoring` lists flagged files)
-- Set `api-key` to comma-separated keyring service names read with `--user=api_key` (not logins such as `codex login`). Omit `api-key` for skills reading secrets from fnox; document the fnox key and point to `docs/operations/secrets.md` in `pascalandy/dotfiles`
+- Set `api-key` to comma-separated keyring service names read with `--user=api_key` (not logins such as `codex login`). Omit `api-key` for skills reading secrets from fnox; document the fnox key and point to `docs/secrets/how-to/fnox.md` in `pascalandy/dotfiles`
 
 Repository-wide scripts live in `scripts/`. Skill-specific scripts stay in the package's `scripts/` folder. The `justfile` exposes routine commands and checks.
 

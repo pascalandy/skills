@@ -295,7 +295,7 @@ class TestGetApiKey:
         assert [call.args[0][0] for call in run.call_args_list] == list(
             grokipedia.FNOX_CANDIDATES
         )
-        assert "docs/operations/secrets.md" in str(info.value)
+        assert "docs/secrets/how-to/fnox.md" in str(info.value)
 
     def test_a_later_candidate_answers_when_the_first_is_missing(self) -> None:
         mock_result = subprocess.CompletedProcess(
@@ -317,7 +317,7 @@ class TestGetApiKey:
                 grokipedia.get_api_key()
         message = str(info.value)
         assert "TAVILY_API_KEY" in message
-        assert "docs/operations/secrets.md" in message
+        assert "docs/secrets/how-to/fnox.md" in message
         assert "keyring" not in message
         assert run.call_count == 1
 
@@ -765,7 +765,7 @@ class TestMainFunction:
             assert grokipedia.main(["test"]) == 1
         assert failed(capsys)["errors"] == [
             "Tavily API returned HTTP 401; verify TAVILY_API_KEY as "
-            "docs/operations/secrets.md in pascalandy/dotfiles describes"
+            "docs/secrets/how-to/fnox.md in pascalandy/dotfiles describes"
         ]
 
     @respx.mock

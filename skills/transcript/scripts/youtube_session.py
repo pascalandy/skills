@@ -653,7 +653,7 @@ def copy_vault_cookies(destination: Path) -> None:
     if result is None:
         raise SessionError(
             f"fnox was not found, so {VAULT_LABEL} cannot be read. "
-            "Install fnox as docs/operations/secrets.md in pascalandy/dotfiles describes"
+            "Install fnox as docs/secrets/how-to/fnox.md in pascalandy/dotfiles describes"
         )
     _require_as_file(result)
     if result.returncode:
@@ -692,7 +692,7 @@ def vault_source(worktree: Path) -> Path:
     chezmoi applies from, is never written."""
     root = worktree.expanduser().resolve()
     source = root / VAULT_SOURCE
-    hint = "Create one as docs/operations/secrets.md in pascalandy/dotfiles describes"
+    hint = "Create one as docs/secrets/how-to/fnox.md in pascalandy/dotfiles describes"
     if not source.is_file():
         raise SessionError(
             f"{root} is not a dotfiles worktree: {VAULT_SOURCE} is missing. {hint}"
@@ -784,7 +784,7 @@ def refresh_session(
     if _fnox_run(["--version"]) is None:
         raise SessionError(
             f"fnox not found, so {VAULT_LABEL} could not be written. Install fnox as "
-            "docs/operations/secrets.md in pascalandy/dotfiles describes"
+            "docs/secrets/how-to/fnox.md in pascalandy/dotfiles describes"
         )
     with tempfile.TemporaryDirectory(prefix="transcript-renew-") as directory:
         candidate = Path(directory) / "cookies.txt"
