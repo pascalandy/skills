@@ -16,8 +16,16 @@ Each check is one row of `CHECKS` in `scripts/check.py`. Keep every check self-c
 
 - **Always selected.** Direct repository validators (`frontmatter`, `compile`, `remote-skills`, `skill-navigation`, `docs-index`, `docs`, `cli-block`, `skills`, `lint`, `typecheck`, `mermaid-sequence`) and the three `cheap=True` rule tests (`test-commands`, `test-docs`, `test-skill-invocation`)
 - **Skill checks.** A check whose commands name a path under `authoring/` runs when `origin/main..working-tree` changes that package, any path in `reads=`, or `scripts/check.py`. Selecting `html-mode` first installs its pinned Chromium headless shell into the Playwright browser cache; `--list` and unselected runs install nothing
-- **Root test registry.** Every `scripts/tests/test_<stem>.py` module must have one `test-<stem>` row in `CHECKS` (underscores become hyphens). Unregistered, missing, or duplicate modules fail before listing or running. Selected root test modules run in one pytest batch; failures print a `--only` rerun command naming only the failed modules (or every module in the batch on a collection error). Changes to `scripts/check.py`, `scripts/_cli.py`, `scripts/_common.py`, `pytest.ini`, or `scripts/tests/conftest.py` (or an unavailable `origin/main`) select all root tests
+- **Root test registry.** Every `scripts/tests/test_<stem>.py` module must have one `test-<stem>` row in `CHECKS` (underscores become hyphens). Unregistered, missing, or duplicate modules, an empty `CHECKS`, a row without a command, and two rows with one name fail before listing or running. Selected root test modules run in one pytest batch; failures print a `--only` rerun command naming only the failed modules (or every module in the batch on a collection error). Changes to `scripts/check.py`, `scripts/_cli.py`, `scripts/_common.py`, `pytest.ini`, or `scripts/tests/conftest.py` (or an unavailable `origin/main`) select all root tests
 - **`evals` check.** Validates authoring `evals.json` files with `run_evals.load_scenarios(evals_dir, [])` without running setup, agents, or network. Changes under a skill's `evals/` select that file; runner changes, `--sweep`, or `--only evals` validate all files
+
+## Scheduling and interruption
+
+- **Side by side.** Selected checks run at the same time, one per four cores. Every worktree of a clone shares those places through lock files in the Git common directory (`check-places/`), so several runs do not multiply the load. The commands of one check still run in order and stop at its first failure
+- **pytest workers.** Each suite declared `parallel=True` starts half as many workers as the machine has cores, at least two. `PYTEST_XDIST_AUTO_NUM_WORKERS` overrides that number
+- **`alone=True`.** `html-mode` reads frame timings, so it runs before the other checks start. It drives six browsers, or one when other work already fills every core
+- **`--verbose`.** Checks run one at a time and stream their output
+- **Interruption.** SIGINT, SIGTERM, or a closed terminal (SIGHUP) ends every running command and what it started, starts no other, and exits 130, or 143 for the last two. Each command gets SIGINT, then SIGTERM after 5 seconds, then SIGKILL after 3 more
 
 ## Python versions and Git isolation
 
