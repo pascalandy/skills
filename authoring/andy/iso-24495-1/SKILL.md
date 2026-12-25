@@ -26,7 +26,8 @@ Report a wording problem under its `STE_NN` item, never under a `PL_NN` item.
 - **Write or rewrite**: follow **Write**
 - **Review**: follow **Review** and leave the document unchanged
 - **Fix named items**, such as `fix PL_09`: apply those items, run `asd-ste100` on the changed lines, then report
-- **ISO only**, when the user asks for this standard alone: follow the matching branch and skip every `asd-ste100` call. Report `STE · not run`
+- **ISO only**, when the user excludes STE, as in "ISO only" or "skip STE": follow the matching branch and skip every `asd-ste100` call. Report `STE · not run`.
+  A request that only names ISO 24495-1 still gets both skills
 
 ## Write
 
@@ -40,6 +41,7 @@ Report a wording problem under its `STE_NN` item, never under a `PL_NN` item.
    Done when all four lines have an answer.
 2. Choose the document type and the content. Match each block of content to a question in the brief.
    - A question without a sourced answer becomes an open question. Never invent the answer
+   - Where and how to do the main action is always a reader question. When the source does not say, report it as an open question, even if you assume that the reader knows
    - A block that serves no question moves to supplementary information or comes out. List what you removed so the user can restore it
    - Keep content that a law, a contract, or the user requires
 
@@ -71,7 +73,7 @@ If `asd-ste100` is unavailable, deliver the draft and say that the wording was n
 - [ ] **PL_04 Document type fits**: The type suits the purpose, such as a form, a letter, a guide, or a page. Say so when something other than a document would serve better
 - [ ] **PL_05 Reader questions answered**: Each question in the brief has an answer or a visible open question
 - [ ] **PL_06 Unneeded content out**: Each block answers a reader question or is required
-- [ ] **PL_07 Honest content**: Content is accurate. Costs, limits, and risks that the reader needs to know are stated where the reader will see them
+- [ ] **PL_07 Honest content**: Content is accurate. No cost, limit, or risk that the reader needs is missing or hidden. `STE_17` owns the warning before a risky step
 
 ### Findable
 
