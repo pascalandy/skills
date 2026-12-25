@@ -26,6 +26,7 @@ Pour préparer une synchro des principes, exécuter `scripts/merge-principles.sh
 
 - **Runtime T3 et Fleet.** Les mécanismes propres à Cursor (`Task`, `subagent_type`, `poteto-agent`, `/setup-pstack`, `.mdc`, marqueurs Bugbot dans `watch-pr`, choix d’effort/modèles Opus-first) restent retirés ou remplacés par `t3-runtime`, `fleet`, `oem` et `brigade-mode`
 - **Principes.** Fichiers sans frontmatter dans `principles/`, indexés par `SKILL.md` ; `Laziness Protocol` compte les cas réels (#905)
+- **Règles de clarté.** `technical-writing` ne garde que les règles absentes d’`iso-24495-1` et d’`asd-ste100`, et ses documents passent par `iso-24495-1`. Ne pas reprendre de l’amont les règles retirées (#1595)
 - **Conventions du dépôt.** `-` réservé aux entrées en flux (#807) ; documents bornés hors code via `technical-writing` et `unslop` (#897) ; plan multi-PR publié sur issue GitHub avec copie locale pour `check-plan.mjs` (#924) et liste de preuves allégée pour les déploiements de config ou de texte (#911) ; priorité du playbook propriétaire de topologie sur demandes mixtes (#804)
 
 ## Reporté ou à recouper à la prochaine reprise

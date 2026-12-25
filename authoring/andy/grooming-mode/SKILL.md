@@ -34,8 +34,8 @@ Grooming writes the plan only. When execution is requested, Brigade executes a r
 Talk with the user in the conversation's language. Keep explanations in the Proposal in the conversation's language.
 Keep the glossary terms in English.
 
-Before you draft text for GitHub, load `asd-ste100`, the skill for Simplified Technical English, or STE.
-With its Write branch, draft each text for GitHub in English.
+Before you draft text for GitHub, load `iso-24495-1`, the skill for plain language. It also applies Simplified Technical English, or STE.
+With its Write branch, draft each text for GitHub in English. Keep the outline and headings of this skill's templates.
 This rule covers titles, Story and Epic bodies, Milestone descriptions, and comments.
 Keep required title forms, such as `Epic N · <outcome>` and the type prefix of a Story title.
 If you edit an existing issue body in another language, rewrite the full body in English.
@@ -274,12 +274,13 @@ Approval includes substitution of their issue numbers.
   - Outcome checks
   - For each proposed Ready label, the review record that the Ready rule of label-for-issues requires
   - Unresolved input and affected items
-  - For each text for GitHub, its asd-ste100 result, with these parts:
+  - For each text for GitHub, its iso-24495-1 result, with these parts:
+    - The result line with the PL and STE counts
     - The `STE: Pass:` line
-    - Each kept finding and its reason
-  - The asd-ste100 scope line, once for all results
+    - Each kept PL or STE finding and its reason
+  - The STE scope line, once for all results
 
-Keep asd-ste100 results in Readiness only. The text on GitHub does not include these results.
+Keep iso-24495-1 results in Readiness only. The text on GitHub does not include these results.
 
 After approval, follow these three phases.
 
