@@ -29,7 +29,7 @@ Tavily gives LLM-optimized search, content extraction, site mapping, and crawlin
 
 ## Authentication
 
-The key is `TAVILY_API_KEY` in the fnox store (`docs/operations/secrets.md` in pascalandy/dotfiles). Give a command its key with:
+The key is `TAVILY_API_KEY` in the fnox store (`docs/secrets/how-to/fnox.md` in pascalandy/dotfiles). Give a command its key with:
 
 ```bash
 fnox exec --only TAVILY_API_KEY --if-missing error -- <command>

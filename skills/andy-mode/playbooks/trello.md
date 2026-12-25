@@ -225,7 +225,7 @@ Here's instructions if it's not already done.
 
 1. Get your API key: https://trello.com/app-key
 2. Generate token (click "Token" link on that page)
-3. Add `TRELLO_API_KEY`, `TRELLO_TOKEN` and `TRELLO_BOARD_SDC` to the fnox store as `docs/operations/secrets.md` in pascalandy/dotfiles describes. Check that the shell from **Usage** sees them without printing a value:
+3. Add `TRELLO_API_KEY`, `TRELLO_TOKEN` and `TRELLO_BOARD_SDC` to the fnox store as `docs/secrets/how-to/fnox.md` in pascalandy/dotfiles describes. Check that the shell from **Usage** sees them without printing a value:
 
 ```bash
 fnox_run exec --only TRELLO_API_KEY,TRELLO_TOKEN,TRELLO_BOARD_SDC --if-missing error -- /bin/bash -c '
