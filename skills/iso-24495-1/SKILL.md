@@ -18,6 +18,7 @@ This skill frames the document: its readers, content, order, and headings. Then 
 | Order of the document and of processes, headings, visual layout, images, tone | This skill |
 | Words, sentences, wording and form of paragraphs, lists, steps, notes, and risk notes | `asd-ste100` |
 
+A rule or template of the workflow that leads here, directly or through another skill, wins over every PL and STE item.
 Report each problem once, under the item of its owner.
 
 ## Call `asd-ste100`

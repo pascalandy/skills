@@ -34,4 +34,4 @@ The rules apply in every language. Each example stands for a whole family. A voi
 
 ## Without `asd-ste100`
 
-In a chat reply, a commit message, a PR description, or any other text that `asd-ste100` will not finish, also write short direct sentences with plain words, a named actor, and one name per thing. When clauses pile up, split them into sentences.
+In a chat reply, a commit message, a PR description, or any other text that `asd-ste100` will not finish, also write short direct sentences with plain words, a named actor, and one name per thing.
