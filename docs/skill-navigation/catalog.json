@@ -1698,7 +1698,6 @@
         "Independent verification"
       ],
       "aliases": [
-        "Diátaxis",
         "docs-as-code",
         "project documentation",
         "documentation maintenance",
@@ -1706,7 +1705,7 @@
         "mettre à jour la documentation"
       ],
       "source": "skills/diataxis-docs/SKILL.md",
-      "description": "Use when auditing, updating, or rewriting documentation for code, business processes, or workflows in native Markdown with Diátaxis and Docs-as-Code, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description."
+      "description": "Use when auditing, updating, or rewriting documentation for code, business processes, or workflows in native Markdown organized by subject and page type, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description."
     },
     {
       "skill": "skills:dsf-loop",
