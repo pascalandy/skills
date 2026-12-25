@@ -247,7 +247,7 @@ An open `blocker` or `should` keeps the independent [QA verdict](../../skills/qa
 | `core:Gate countersign` | `core:Merge gate` | Require evidence for a new increase and distinguish drift already accepted upstream | [a limit CI only lets tighten](../../skills/poteto-mode/playbooks/autopilot-full.md) · [Absorbing drift of landed values is not a raise](../../skills/poteto-mode/playbooks/autopilot-stack.md) |
 | `core:Review outcome` | `core:Review verdict` | Report a dispute or exhausted budget even if the caller may proceed | [Agreed: all required reviews completed, APPROVE on the current subject](../../skills/review-loop/SKILL.md) · [Never relabel a dispute as approval or reset a spent budget](../../skills/brigade-mode/playbooks/onigiri/sop/cook-run.md) |
 | `core:Rule exception` | `core:Scope` | Record the required approval and reason at the exception and keep other checks in force | [Exceptions go on the offending line with a reason, an expiry date, and a human's approval](../../skills/correct/SKILL.md) · [After approval, write the reason where the exception lives](../../skills/rust/SKILL.md) |
-| `doc:How-to` | `core:Procedure` | Organize steps around the reader’s task | [How-to: steps to a goal](../../skills/technical-writing/SKILL.md) · [The body is one Diátaxis mode, how-to](../../skills/poteto-mode/playbooks/multi-phase-plan.md) |
+| `doc:How-to` | `core:Procedure` | Organize steps around the reader’s task | [How-to: steps to a goal](../../skills/technical-writing/SKILL.md) · [The body is one mode, how-to](../../skills/poteto-mode/playbooks/multi-phase-plan.md) |
 
 ## Issues and brigade decisions
 

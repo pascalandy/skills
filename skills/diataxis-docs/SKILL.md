@@ -1,13 +1,28 @@
 ---
 name: "diataxis-docs"
 id: "337106"
-description: "Use when auditing, updating, or rewriting documentation for code, business processes, or workflows in native Markdown with Diátaxis and Docs-as-Code, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description."
+description: "Use when auditing, updating, or rewriting documentation for code, business processes, or workflows in native Markdown organized by subject and page type, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description."
 kind: "dev"
 ---
 
-# Diátaxis documentation
+# Project documentation
 
-Audit, update, or rewrite documentation for software, business processes, or workflows in native Markdown with Diátaxis and Docs-as-Code, grounded in primary sources and verified against real behavior. Write the target documentation in the requested language, or match the repository's existing documentation language.
+Audit, update, or rewrite documentation for software, business processes, or workflows in native Markdown, kept in the repository with the work it describes, grounded in primary sources and verified against real behavior. Write the target documentation in the requested language, or match the repository's existing documentation language.
+
+## Page types
+
+Every page has one type, chosen by what the reader needs:
+
+| Type | Folder | The reader wants to |
+| --- | --- | --- |
+| Tutorial | `tutorial/` | Learn by doing |
+| How-to guide | `how-to/` | Complete a task |
+| Reference | `reference/` | Look up a fact |
+| Explanation | `explanation/` | Understand why |
+
+These are plain requirements, and the documentation shows them only through its folders and section headings. Never name or explain the method in [Credit](#credit), or this skill, in a project file: pages, `README.md`, `AGENTS.md`, code comments, tool messages, and configuration keys. Say "page type", never "quadrant". Skills and skill catalogs may name this skill.
+
+In **rewrite** mode, reword every existing mention in scope except in dated journals and archives. In **update** mode, reword the mentions on pages you edit and report the others.
 
 ## Choose the mode
 
@@ -15,7 +30,7 @@ Pick one mode from the request before reading deeply or planning edits:
 
 - **audit** leaves all files unchanged, runs applicable read-only checks, and returns evidence-backed classifications and recommendations
 - **update** scopes work to a recent change, a single bounded artifact, a settled decision, or an existing changelog or release notes file without touching unrelated pages
-- **rewrite** restructures or rewrites a documentation set across Diátaxis quadrants and pauses for approval before moving or deleting existing files unless full autonomy was explicitly granted
+- **rewrite** restructures or rewrites a documentation set by subject and page type and pauses for approval before moving or deleting existing files unless full autonomy was explicitly granted
 
 For a mixed request, resolve factual drift before consolidating duplicates. Keep a single-artifact refresh bounded to that artifact instead of turning it into a stale-doc sweep.
 
@@ -24,7 +39,7 @@ For a mixed request, resolve factual drift before consolidating duplicates. Keep
 Call companion skills by portable name and fall back cleanly when one is absent from the environment:
 
 - Load `writing-for-agents` when creating, editing, or reviewing agent-facing files such as `AGENTS.md`, `CLAUDE.md`, or `SKILL.md`
-- Load `technical-writing` and `unslop` for human or mixed documentation; if absent, keep one Diátaxis quadrant per page, write active plain prose, and cut filler
+- Load `technical-writing` and `unslop` for human or mixed documentation; if absent, keep one type per page, write active plain prose, and cut filler
 - Load `cookbook` and `schema-designer` when authoring or updating a procedure that tracks states, prerequisites, approvals, partial mandates, or resume steps; during **audit** mode or on existing JSON or TOML procedures, apply only their design and validation rules without starting a new YAML authoring flow
 - Load `blast-radius` when affected files, downstream impact, or canonical placement are unclear; if sources still conflict, preserve the conflict, list the candidate targets, and ask instead of guessing
 - Load `review-loop` for an independent review of a structural rewrite when available
@@ -46,9 +61,9 @@ Start from whatever primary source defines ground truth in the target project be
 - For a shipped change in a repository that maintains `CHANGELOG.md` or release notes, update that file in **update** mode when the change calls for it
 - In **audit** and **rewrite** modes, classify each existing page as `keep`, `update`, `split`, `merge`, `move`, `redirect`, or `remove`
 - Distinguish stale claims from older material that remains valid, preserve unique examples and domain terms when merging, and remove material only with evidence that it is wrong, duplicated, superseded, or intentionally retired
-- Keep the Diátaxis quadrant folders `tutorial/`, `how-to/`, `reference/`, and `explanation/` in every layout. A subject is an independent service, machine, product area, or routine. When `docs/` covers several subjects, nest the quadrant folders inside each subject as in the [subject layout](#subject-layout); when it covers one, put them directly under `docs/`. A different convention the repository declares wins
+- Use the four [page type](#page-types) folders in every layout. A subject is an independent service, machine, product area, or routine. When `docs/` covers several subjects, nest the type folders inside each subject as in the [subject layout](#subject-layout); when it covers one, put them directly under `docs/`. A different convention the repository declares wins
 - In **update** mode, keep the layout already in place, including for a new page, and report a mismatch with the layout above as a recommendation
-- Create only the pages and quadrants each subject actually needs rather than empty placeholders
+- Create only the pages and type folders each subject actually needs rather than empty placeholders
 - In **audit** mode, skip step 3, run only applicable read-only checks from step 4, and report findings and recommendations without editing files
 - In **rewrite** mode, present the inventory and wait for approval before moving or deleting existing pages unless the caller already authorized autonomous execution
 
@@ -70,13 +85,13 @@ docs/
         └── ranking.md
 ```
 
-- Give each subject one folder directly under `docs/`. Keep only its `INDEX.md`, quadrant folders, structured procedures with their schemas and journals, and configuration files at the subject root
-- Put every other page in a quadrant folder, even when the subject has only one page. Choose the quadrant by what the reader needs: learn by doing (`tutorial/`), complete a task (`how-to/`), look up a fact (`reference/`), or understand why (`explanation/`)
-- Use these four folder names in any documentation language. Name the file for its topic without repeating the subject or quadrant: `billing/how-to/issue-refund.md`, not `billing/how-to-issue-refund.md`
-- In each subject's `INDEX.md`, link every page under one section per quadrant present. A short table that routes urgent symptoms or alerts can come first
+- Give each subject one folder directly under `docs/`. Keep only its `INDEX.md`, type folders, structured procedures with their schemas and journals, and configuration files at the subject root
+- Put every other page in its type folder, even when the subject has only one page
+- Use these four folder names in any documentation language. Name the file for its topic without repeating the subject or type: `billing/how-to/issue-refund.md`, not `billing/how-to/how-to-issue-refund.md`
+- In each subject's `INDEX.md`, link every page under one section per type present, titled in the documentation's language, such as "How-to guides" or « Guides pratiques ». A short table that routes urgent symptoms or alerts can come first
 - Keep `docs/INDEX.md` as the only page at the `docs/` root. Group subjects by family there with sections, not extra folders
-- Never create or keep a catch-all `references/` folder: move each of its pages to its subject and quadrant
-- Leave existing folders of dated ideas, logs, or journals in place. A work plan fits no quadrant: report it with a suggested destination, such as its ticket, instead of filing it under `explanation/`
+- Never create or keep a catch-all `references/` folder: move each of its pages to its subject and type folder
+- Leave existing folders of dated ideas, logs, or journals in place. A work plan fits no page type: report it with a suggested destination, such as its ticket, instead of filing it under `explanation/`
 - If the repository has a docs validator, recommend enforcing this layout there so it lasts
 
 ### Split example
@@ -94,8 +109,8 @@ docs/
 
 Enter this step only for authorized edits in **update** or **rewrite** mode:
 
-- During targeted **update** edits, preserve each existing page's structure, voice, terminology, required site frontmatter, and publishing conventions; flag mixed-mode drift or generator lock-in as a recommendation instead of restructuring or converting without authorization
-- For new pages and authorized **rewrite** work, write standard CommonMark or GitHub Flavored Markdown with relative forward-slash links, no generator-locked directives, and one Diátaxis quadrant per file, placed according to the layout chosen in step 2, splitting and linking where modes meet
+- During targeted **update** edits, preserve each existing page's structure, voice, terminology, required site frontmatter, and publishing conventions; flag pages that mix types or generator lock-in as a recommendation instead of restructuring or converting without authorization
+- For new pages and authorized **rewrite** work, write standard CommonMark or GitHub Flavored Markdown with relative forward-slash links, no generator-locked directives, and one page type per file, placed according to the layout chosen in step 2, splitting and linking where types meet
 - Keep one canonical source for every volatile fact by generating reference material from code or pointing to `--help`, schemas, or configuration files instead of copying options across pages
 - Place stateful operational procedures in standalone YAML, JSON, or TOML files with their schema, preserving an existing format contract when one already exists, link them from how-to pages without duplicating steps, and keep execution logs separate from instructions
 - Update every inbound caller in `README.md`, `AGENTS.md`, ancestor `INDEX.md` files, code, or CI whenever a document path or heading changes
@@ -118,3 +133,7 @@ Enter the fix loop only for authorized edits in **update** or **rewrite** mode:
 - Report real software or process defects exposed during verification separately instead of hiding them in prose
 - Stop in **audit** mode once the evidence-backed inventory and read-only findings are ready, in **update** mode immediately after a `no-docs` decision, and in **update** or **rewrite** mode once every applicable check passes or concrete blockers are documented
 - Return the final mode, file inventory or `no-docs` decision, verification commands with observed results, cold-start findings or applicability status, exposed software or process defects, and any unverified gaps
+
+## Credit
+
+The four page types come from [Diátaxis](https://diataxis.fr/) by Daniele Procida. This credit stays in this skill.
