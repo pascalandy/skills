@@ -54,7 +54,7 @@ Each mode reacts a little differently:
 
 ## Find the route you need
 
-Each mode's routes appear, with one line each, in [the skills list](../references/remote-skills-general.md). You don't have to read it. Ask the agent instead:
+Each mode's routes appear, with one line each, in [the skills list](../reference/remote-skills-general.md). You don't have to read it. Ask the agent instead:
 
 ```text
 Which corey-mode route fits a welcome series for new clients?

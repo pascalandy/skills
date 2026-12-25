@@ -66,8 +66,8 @@ LEGACY_FRONTMATTER_RE = re.compile(
     r"(?m)^(?:schema_version:|-\s*(?:area/ea|kind/wiki|kind/doc|kind/guide)\b)"
 )
 GENERATED_DOC_PREFIXES = (
-    "docs/references/remote-skills",
-    "docs/references/skill-count.md",
+    "docs/reference/remote-skills",
+    "docs/reference/skill-count.md",
     "docs/skill-navigation/",
     "docs/ontology/",
     "docs/marketing/",

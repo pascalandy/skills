@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Append a well-formed row to a show-me-your-work decision log (TSV).
-# Answers in one JSON line (docs/references/script-output.md); see --help.
+# Answers in one JSON line (docs/reference/script-output.md); see --help.
 set -euo pipefail
 
 help() {

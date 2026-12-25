@@ -1,11 +1,11 @@
-"""The CLI contract in docs/references/script-conventions.md, for
+"""The CLI contract in docs/reference/script-conventions.md, for
 transcript.py and youtube_smoke.py.
 
 scripts/tests/test_cli_contract.py probes the flat scripts in scripts/; these two
 have subcommands and PEP 723 dependencies, so this suite runs the same probes
 here, where the transcript check provides those dependencies. In-process
 probes call main() the way the command line does, and read the one JSON line
-it answers with (docs/references/script-output.md). Signal and terminal probes
+it answers with (docs/reference/script-output.md). Signal and terminal probes
 run the real script with this test's Python, in an isolated home with stub
 commands first on PATH. Nothing here reaches the network.
 """

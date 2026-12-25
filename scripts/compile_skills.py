@@ -25,13 +25,13 @@ from _common import FRONTMATTER, KINDS, UNKNOWN, frontmatter_value, kind_of, run
 ROOT = Path(__file__).resolve().parent.parent
 AUTHORING = ROOT / "authoring"
 OUTPUT = ROOT / "skills"
-COUNT = Path("docs/references/skill-count.md")
+COUNT = Path("docs/reference/skill-count.md")
 TOP_LEVEL = "(top level)"
 
 EPILOG = """\
 A run answers {"ok":true,"changes":[...]}, one [action, path] per skill it
 changes, such as ["update","skills/andy-mode"], and {"ok":true} when nothing
-changes. It also writes docs/references/skill-count.md, the skills per
+changes. It also writes docs/reference/skill-count.md, the skills per
 category and kind, and lists that page when it changes. A dry run answers the
 same and changes nothing; --check fails when a change is pending, with the
 changes beside the error.

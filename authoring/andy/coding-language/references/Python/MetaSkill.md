@@ -139,7 +139,7 @@ Agents run these scripts, so keep output small and failures obvious:
 
 - Standard library first (`argparse`, `logging`, `pathlib`, `json`, `subprocess`); add a dependency only when it earns its place
 - When one does: `httpx` for HTTP, `pydantic-settings` for typed config, `polars` or `duckdb` for data
-- Answer every run in one JSON line, as [script-output](https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md) defines. Read it before you decide what a script prints; it overrides any other output advice
+- Answer every run in one JSON line, as [script-output](https://github.com/pascalandy/skills/blob/main/docs/reference/script-output.md) defines. Read it before you decide what a script prints; it overrides any other output advice
   - Success: `{"ok":true}` on stdout, exit 0, with the data the command exists to return beside `ok`
   - Failure: stdout stays empty, the last line of stderr is `{"ok":false,"errors":["…"]}`, and the exit code is not 0. Each error says what failed and the command that fixes it
 - Write content, such as a report or an image, to a file, and name it in the answer: `{"ok":true,"file":"report.md"}`

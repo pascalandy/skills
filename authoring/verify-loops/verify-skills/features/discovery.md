@@ -12,7 +12,7 @@
 ## How to get to it (user POV)
 
 - `just skills-discover --profile linux` after an install
-- Step 6 of the cutover in `docs/references/install-skills.md`
+- Step 6 of the cutover in `docs/reference/install-skills.md`
 
 ## Driving it with just
 

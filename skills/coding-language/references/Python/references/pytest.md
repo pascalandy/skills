@@ -56,7 +56,7 @@ A hung child raises `subprocess.TimeoutExpired` after `TIMEOUT`, which fails the
 
 Each test proves one observable behavior with a literal expected value. An exit code alone, or a passing `--help`, does not prove the script did its work.
 
-The examples test a `tool.py` that writes an input file uppercased to `--output FILE` and answers in one JSON line, as [script-output](https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md) defines. Assert all of it: the content file, the answer, an empty stdout on failure, the last line of stderr, and the exit code. This helper reads the answer wherever it went:
+The examples test a `tool.py` that writes an input file uppercased to `--output FILE` and answers in one JSON line, as [script-output](https://github.com/pascalandy/skills/blob/main/docs/reference/script-output.md) defines. Assert all of it: the content file, the answer, an empty stdout on failure, the last line of stderr, and the exit code. This helper reads the answer wherever it went:
 
 ```python
 import json

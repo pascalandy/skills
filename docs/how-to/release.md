@@ -14,5 +14,5 @@ Follow [release.yml](../cookbooks/release.yml) (validated against [cookbook.sche
 
 ## Related
 
-- [Checks reference](../references/checks.md)
-- [Script conventions](../references/script-conventions.md)
+- [Checks reference](../reference/checks.md)
+- [Script conventions](../reference/script-conventions.md)

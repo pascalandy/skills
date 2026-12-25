@@ -112,7 +112,7 @@ def answer(code: int, fields: Mapping[str, Any]) -> int:
 
     `ok` comes first and is true exactly when `code` is 0, whatever `fields`
     says. Success goes to stdout; a failure goes to stderr, after its
-    diagnostics, and leaves stdout empty (docs/references/script-output.md).
+    diagnostics, and leaves stdout empty (docs/reference/script-output.md).
     """
     body = {"ok": code == 0, **fields}
     body["ok"] = code == 0
@@ -259,7 +259,7 @@ def run_script(
     debug: str | None = None,
 ) -> int:
     """Parse arguments, run `work`, and answer its outcome in one JSON line with
-    its exit code, as docs/references/script-output.md describes.
+    its exit code, as docs/reference/script-output.md describes.
 
     Every outcome answers, even a usage error, a bug, or an interrupt. `work`
     returns the data beside `ok`, usually {}, and raises ScriptError,
@@ -1358,7 +1358,7 @@ def parse_expected_output(
 
     Help and version are text on stdout. Every other command answers in one
     JSON line whose `ok` agrees with the exit code: alone on stdout on exit 0,
-    and ending stderr otherwise (docs/references/script-output.md).
+    and ending stderr otherwise (docs/reference/script-output.md).
     """
     if process.exit_code not in expectation.exit_codes:
         raise AssertionError(

@@ -21,7 +21,7 @@ COUNT_HEAD = (
     "| Category | General | Dev | Unknown | Total |\n|---|---|---|---|---|\n"
 )
 OK = '{"ok":true}\n'
-COUNT_CHANGED = ["update", "docs/references/skill-count.md"]
+COUNT_CHANGED = ["update", "docs/reference/skill-count.md"]
 
 
 STALE = "skills/ or the skill count differs from authoring/; run: just compile-skills"
@@ -52,7 +52,7 @@ class CompileSkillsTests(unittest.TestCase):
             destination.parent.mkdir(parents=True)
             destination.write_text("# Example\n", encoding="utf-8")
             (root / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
-            count = root / "docs/references/skill-count.md"
+            count = root / "docs/reference/skill-count.md"
             count.parent.mkdir(parents=True)
             count.write_text(
                 COUNT_HEAD + "| devtools | 0 | 0 | 1 | 1 |\n"
@@ -187,7 +187,7 @@ class CompileSkillsTests(unittest.TestCase):
                 source.write_text(f"---\n{text}\n---\n", encoding="utf-8")
             subprocess.run(["git", "add", "authoring"], cwd=root, check=True)
             self.cli()
-            page = (root / "docs/references/skill-count.md").read_text()
+            page = (root / "docs/reference/skill-count.md").read_text()
 
         self.assertEqual(
             page,
@@ -206,7 +206,7 @@ class CompileSkillsTests(unittest.TestCase):
 
             self.assertEqual(self.cli(), (0, changed(COUNT_CHANGED), ""))
             self.assertEqual(
-                (root / "docs/references/skill-count.md").read_text(),
+                (root / "docs/reference/skill-count.md").read_text(),
                 COUNT_HEAD + "| content | 0 | 0 | 1 | 1 |\n"
                 "| **Total** | 0 | 0 | 1 | 1 |\n\nauthoring 1 · skills 1\n",
             )
@@ -215,7 +215,7 @@ class CompileSkillsTests(unittest.TestCase):
         self,
     ) -> None:
         with self.repository() as (root, _, _):
-            count = root / "docs/references/skill-count.md"
+            count = root / "docs/reference/skill-count.md"
             expected = count.read_text()
             count.write_text(expected.replace("| 1 |", "| 9 |"))
 
@@ -235,7 +235,7 @@ class CompileSkillsTests(unittest.TestCase):
             self.assertEqual(self.check()[:2], (1, ""))
             self.assertEqual(self.cli(), (0, changed(COUNT_CHANGED), ""))
             self.assertTrue(
-                (root / "docs/references/skill-count.md")
+                (root / "docs/reference/skill-count.md")
                 .read_text()
                 .endswith("\nauthoring 1 · skills 2\n")
             )
