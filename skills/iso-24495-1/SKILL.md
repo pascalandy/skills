@@ -36,7 +36,7 @@ If `asd-ste100` is unavailable, finish the branch without it. Report `STE · not
 
 - **Write or rewrite**: follow **Write**
 - **Review**: follow **Review** and leave the document unchanged
-- **Fix named items**, such as `fix PL_08`: infer the reader brief, apply those items, call `asd-ste100` on the fix, then report
+- **Fix named items**, such as `fix PL_08`: infer the reader brief, apply those items, call `asd-ste100` on the fix unless **ISO only**, then report
 - **ISO only**, when the user excludes STE, as in "ISO only" or "skip STE": follow the matching branch and skip every `asd-ste100` call.
   A request that only names ISO 24495-1 still gets both skills
 
@@ -59,17 +59,20 @@ If `asd-ste100` is unavailable, finish the branch without it. Report `STE · not
    Done when each question has an answer or an open question, and each block has a reason to stay.
 3. Outline the sections in the reader's order and write the headings.
    Done when PL_08 to PL_11 pass on the outline.
-4. Draft the document from the outline. Then call `asd-ste100` on the draft.
+4. Draft the document from the outline. Then, unless **ISO only**, call `asd-ste100` on the draft.
    Done when the draft covers the outline and `asd-ste100` returned its result or was skipped.
 5. Walk through the document as the primary reader and check PL_01 to PL_15.
-   Fix each failed item in place, call `asd-ste100` on the fix, then check again the PL items that the fix touches.
+   When the document matters, such as a risky procedure or a client deliverable, a fresh agent does the walkthrough.
+   Give it only the text and a few concrete reader questions. It says what it would do and executes nothing.
+   Treat each hesitation as a PL_14 failure. If no fresh agent is available, do the walkthrough yourself and say so in the report.
+   Fix each failed item in place, call `asd-ste100` on the fix unless **ISO only**, then check again the PL items that the fix touches.
    Done when each item passes, does not apply, or has a recorded reason.
 
 ## Review
 
 1. Infer the reader brief from the document and the request. Label each assumption.
 2. Check PL_01 to PL_15. Give each finding a location and a proposed fix or an open question.
-3. Call `asd-ste100`. Skip passages that a PL finding would remove or replace, and text that must stay word for word.
+3. Unless **ISO only**, call `asd-ste100`. Skip passages that a PL finding would remove or replace, and text that must stay word for word.
 4. List the PL findings first, because they can make a wording fix unnecessary.
 
 ## Checklist
@@ -112,7 +115,7 @@ Otherwise give these parts, and leave out a part that is empty:
 - Removed content and open questions
 - Remaining findings, or all findings for a review
 - For a document that matters, a suggestion to test it with a few real readers and one task to give them
-- Always end with one result line for both skills, with their counts, in the form of the example below. Translate it into the language of the reply
+- Always end with one result line for both skills, with their counts, in the form of the example below. Translate it into the language of the reply. Without an `asd-ste100` call, its STE part is `STE · not run`
 
 > PL · 15 items checked, 1 finding. STE · 13 items checked, 0 findings. No real reader has tested this document.
 
