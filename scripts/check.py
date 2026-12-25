@@ -757,7 +757,9 @@ def run_checks(checks: list[Check], verbose: bool) -> dict[str, Failure | None]:
     def outcome(check: Check) -> Failure | None:
         with crew.place(folder, count) or nullcontext():
             if not check.alone:
-                workers = max(2, cores() // 2)
+                # The suites that run together start about one worker per core. More
+                # made tests with short deadlines fail, and took longer
+                workers = cores() // count + 1
             else:
                 workers = BROWSERS if running_threads() < cores() else 1
             return failure(check, crew, workers, verbose)

@@ -1297,3 +1297,22 @@ raise SystemExit(check.main([]))
     wait_until(interrupted, "slow outlived the interrupt")
     ended(process)
     assert process.returncode == 130
+
+
+@pytest.mark.parametrize("cores", [1, 2, 4, 8, 10, 20, 64])
+def test_the_suites_that_run_together_share_the_cores(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    cores: int,
+) -> None:
+    monkeypatch.setattr(check, "cores", lambda: cores)
+    monkeypatch.delenv("PYTEST_XDIST_AUTO_NUM_WORKERS", raising=False)
+    tell = "import os; print(os.environ['PYTEST_XDIST_AUTO_NUM_WORKERS']); raise SystemExit(1)"
+    checks = [Check("suite", (sys.executable, "-c", tell))]
+
+    _, _, stderr = verdict(monkeypatch, capfd, checks)
+
+    workers = int(stderr.splitlines()[-2])
+    side_by_side = max(1, cores // 4)
+    assert cores <= workers * side_by_side <= cores * 1.25 + 1

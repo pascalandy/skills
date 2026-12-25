@@ -22,7 +22,7 @@ Each check is one row of `CHECKS` in `scripts/check.py`. Keep every check self-c
 ## Scheduling and interruption
 
 - **Side by side.** Selected checks run at the same time, one per four cores. Every worktree of a clone shares those places through lock files in the Git common directory (`check-places/`), so several runs do not multiply the load. The commands of one check still run in order and stop at its first failure
-- **pytest workers.** Each suite declared `parallel=True` starts half as many workers as the machine has cores, at least two. `PYTEST_XDIST_AUTO_NUM_WORKERS` overrides that number
+- **pytest workers.** Each suite declared `parallel=True` starts its share of the cores plus one, so five on 20 cores, and the suites that run together start about one worker per core. `PYTEST_XDIST_AUTO_NUM_WORKERS` overrides that number
 - **`alone=True`.** `html-mode` reads frame timings, so it runs before the other checks start. It drives six browsers, or one when other work already fills every core
 - **`--verbose`.** Checks run one at a time and stream their output
 - **Interruption.** SIGINT, SIGTERM, or a closed terminal (SIGHUP) ends every running command and what it started, starts no other, and exits 130, or 143 for the last two. Each command gets SIGINT, then SIGTERM after 5 seconds, then SIGKILL after 3 more
