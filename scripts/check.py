@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -21,8 +22,9 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from collections.abc import Iterator
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
-from contextlib import nullcontext, suppress
+from contextlib import contextmanager, nullcontext, suppress
 from pathlib import Path
 from typing import IO, Any, NamedTuple
 
@@ -35,6 +37,7 @@ EPILOG = """\
 Each check is one row of CHECKS in scripts/check.py; add a row to add a check.
 A check that names a path under authoring/ runs only when this branch, compared
 with origin/main, or the working tree changes that skill, or scripts/check.py.
+A row that declares its inputs runs only when one of them changes.
 Checks run side by side; -v runs them one at a time and streams their output.
 A failing check does not stop the others; its output is replayed on stderr.
 The answer is one JSON line: {"ok":true} on stdout, or {"ok":false,...} at the
@@ -52,6 +55,7 @@ EXIT_CODES = exit_codes({0: "every selected check passed", 1: "a check failed"})
 RUFF = "ruff@0.16.9"
 # Its own Node: without one on PATH, two pyrights at once break the install they share
 PYRIGHT = "pyright[nodejs]@1.1.414"
+NODE = "nodejs-wheel-binaries==24.19.0"
 # The requires-python minimum of scripts/: a bug only an older Python shows fails here (#508).
 # A test suite whose scripts declare no minimum runs under it too
 PYTHON = "3.11"
@@ -70,11 +74,13 @@ class Suite(tuple[str, ...]):
 
 
 class Check:
-    """A named step whose commands run from the repository root and stop at the first failure.
+    """A named step whose commands run in order and stop at the first failure.
 
     `reads` names files or directories outside the check's skill package that it
-    depends on, so a change there runs it too. `alone` runs it before the others
-    start, because it measures time.
+    depends on, so a change there runs it too. `inputs` names every path the
+    commands read when that is less than the package: only a change there runs the
+    check, in a copy that holds nothing else, so an undeclared input fails it.
+    `alone` runs it before the others start, because it measures time.
     """
 
     def __init__(
@@ -82,6 +88,7 @@ class Check:
         name: str,
         *commands: Command,
         reads: tuple[str, ...] = (),
+        inputs: tuple[str, ...] = (),
         test_path: str | None = None,
         cheap: bool = False,
         alone: bool = False,
@@ -89,6 +96,7 @@ class Check:
         self.name = name
         self.commands = commands
         self.reads = reads
+        self.inputs = inputs
         self.test_path = test_path
         self.cheap = cheap
         self.alone = alone
@@ -143,7 +151,7 @@ def pyright(
         python = f"{minimum[0]}.{minimum[1]}" if minimum else PYTHON
     return (
         "uvx",
-        *with_deps((f"pytest=={PYTEST}", *deps)),
+        *with_deps((NODE, f"pytest=={PYTEST}", *deps)),
         PYRIGHT,
         "--warnings",
         "--pythonversion",
@@ -241,11 +249,16 @@ BROWSERS = 6
 # Keep these pins equal to the dependencies of check_page.py and pele's render_pages.py
 PLAYWRIGHT = "playwright==1.63.0"
 PILLOW = "pillow==12.3.0"
+
+HTTPX = "httpx==0.29.0"
+RESPX = "respx==0.23.1"
+RICH = "rich==15.0.0"
 IMAGE_CREATOR = "authoring/andy/image-creator/scripts"
 PELE = "authoring/andy/pele/scripts"
 POTETO_MODE = "authoring/poteto/poteto-mode/scripts"
 HEADLESS = "authoring/andy/headless/scripts"
 ANDY_MODE = "authoring/andy/andy-mode"
+QA_LOOP = "authoring/andy/qa-loop/scripts"
 BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
 BRIGADE_SCRIPTS = "authoring/andy/brigade-mode/scripts"
 # Each tool of brigade-mode's scripts/ folder, tested by tests/test_<stem>.py
@@ -453,6 +466,7 @@ CHECKS = [
         pyright(BRIGADE_REPLAY, PLAYWRIGHT),
         # test_headchefs_dashboard.py drives the dashboard in Chromium through Playwright
         pytest(f"{BRIGADE_REPLAY}/tests", PLAYWRIGHT, parallel=False),
+        inputs=(BRIGADE_REPLAY, "pytest.ini"),
     ),
     Check(
         "brigade-scripts",
@@ -468,6 +482,17 @@ CHECKS = [
         pytest(
             tuple(f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py" for tool in BRIGADE_TOOLS)
         ),
+        inputs=(
+            *(f"{BRIGADE_SCRIPTS}/{tool}.py" for tool in BRIGADE_TOOLS),
+            f"{BRIGADE_SCRIPTS}/tests",
+            "pytest.ini",
+        ),
+    ),
+    Check(
+        "qa-loop",
+        *ruff(QA_LOOP),
+        pyright(QA_LOOP),
+        pytest(f"{QA_LOOP}/tests", parallel=False),
     ),
     Check(
         "distill",
@@ -476,15 +501,15 @@ CHECKS = [
     ),
     Check(
         "tavily",
-        pytest("authoring/andy/tavily/scripts/tests", "httpx", "respx"),
+        pytest("authoring/andy/tavily/scripts/tests", HTTPX, RESPX),
     ),
     Check(
         "transcript",
         pytest(
             f"{TRANSCRIPT}/scripts/tests",
-            "httpx",
+            HTTPX,
             "yt-dlp==2026.7.4",
-            "rich",
+            RICH,
         ),
         # Its doc test checks the flags these files pass to transcript
         reads=("justfile", "authoring/verify-loops/verify-transcript/SKILL.md"),
@@ -534,8 +559,8 @@ CHECKS = [
     Check(
         "image-creator",
         *ruff(IMAGE_CREATOR),
-        pyright(IMAGE_CREATOR, "pillow"),
-        pytest(f"{IMAGE_CREATOR}/tests", "pillow"),
+        pyright(IMAGE_CREATOR, PILLOW),
+        pytest(f"{IMAGE_CREATOR}/tests", PILLOW),
     ),
     Check("mermaid", pytest("authoring/andy/mermaid/scripts/tests")),
     Check(
@@ -559,8 +584,8 @@ SHARED_TEST_READS = {
 
 def validate_registry(checks: list[Check]) -> None:
     """Refuse a registry that would pass without checking what it should: an empty
-    one, a row with nothing or two things to run, two rows with one name, or a
-    repository test module without its one row."""
+    one, a row with nothing or two things to run, a declared path that
+    is gone, two rows with one name, or a repository test module without its one row."""
     if not checks:
         raise ScriptError("CHECKS names no check; restore its rows")
     for check in checks:
@@ -568,6 +593,14 @@ def validate_registry(checks: list[Check]) -> None:
         if sum(map(bool, kinds)) != 1:
             raise ScriptError(
                 f"{check.name} needs either commands or a test module; fix its row"
+            )
+        # A renamed path would no longer match any change, so the check would never run
+        if gone := [
+            p for p in (*check.inputs, *check.reads) if not (ROOT / p).exists()
+        ]:
+            raise ScriptError(
+                f"{check.name} declares paths that are gone: {', '.join(gone)}; "
+                "update its row in scripts/check.py"
             )
     names = Counter([REPO_TESTS, *(check.name for check in checks)])
     if shared := sorted(name for name, count in names.items() if count > 1):
@@ -614,7 +647,7 @@ class Crew:
         self.stopping = threading.Event()
 
     def run(
-        self, command: Command, env: dict[str, str], stream: bool
+        self, command: Command, cwd: Path, env: dict[str, str], stream: bool
     ) -> tuple[int, str]:
         """Exit code and output of one command; a streamed one returns no output."""
         # A file, not a pipe: a process the command leaves behind cannot hold it open
@@ -625,7 +658,7 @@ class Crew:
                     raise InterruptedError(f"stopped before {command[0]}")
                 process = subprocess.Popen(
                     command,
-                    cwd=ROOT,
+                    cwd=cwd,
                     env=env,
                     # Reading the terminal from a background group would suspend it
                     stdin=subprocess.DEVNULL,
@@ -712,9 +745,29 @@ def running_threads() -> float:
         return os.getloadavg()[0]
 
 
-def failure(check: Check, crew: Crew, workers: int, verbose: bool) -> Failure | None:
-    """Run one check: None when it passes, else the failing command and its output,
-    or why it could not start. A verbose run streams the output instead."""
+@contextmanager
+def workspace(check: Check) -> Iterator[Path]:
+    """Where a check runs: the repository, or a copy of its declared inputs alone."""
+    if not check.inputs:
+        yield ROOT
+        return
+    with tempfile.TemporaryDirectory(prefix="check-") as folder:
+        for path in check.inputs:
+            source, target = ROOT / path, Path(folder, path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # A link out of the inputs then dangles, instead of hiding what it reads
+            if source.is_dir():
+                shutil.copytree(source, target, symlinks=True)
+            else:
+                shutil.copy2(source, target)
+        yield Path(folder)
+
+
+def failure(
+    check: Check, cwd: Path, crew: Crew, workers: int, verbose: bool
+) -> Failure | None:
+    """Run one check in `cwd`: None when it passes, else the failing command and its
+    output, or why it could not start. A verbose run streams the output instead."""
     for command in check.commands:
         log.info("==> %s: %s", check.name, shlex.join(command))
         started = time.monotonic()
@@ -730,7 +783,7 @@ def failure(check: Check, crew: Crew, workers: int, verbose: bool) -> Failure | 
         # What pytest's `-n auto` starts
         env.setdefault("PYTEST_XDIST_AUTO_NUM_WORKERS", str(workers))
         try:
-            returncode, output = crew.run(command, env, stream=verbose)
+            returncode, output = crew.run(command, cwd, env, stream=verbose)
         except OSError as exc:
             return Failure(
                 "",
@@ -744,7 +797,8 @@ def failure(check: Check, crew: Crew, workers: int, verbose: bool) -> Failure | 
             time.monotonic() - started,
         )
         if returncode != 0:
-            return Failure(output, command=command)
+            where = " in a copy of its declared inputs" if check.inputs else ""
+            return Failure(output.replace(str(cwd), str(ROOT)), where, command)
     return None
 
 
@@ -767,7 +821,11 @@ def run_checks(checks: list[Check], verbose: bool) -> dict[str, Failure | None]:
                 workers = cores() // count + 1
             else:
                 workers = BROWSERS if running_threads() < cores() else 1
-            return failure(check, crew, workers, verbose)
+            try:
+                with workspace(check) as cwd:
+                    return failure(check, cwd, crew, workers, verbose)
+            except OSError as exc:
+                return Failure("", f": cannot copy its declared inputs: {exc}")
 
     results: dict[str, Failure | None] = {}
 
@@ -898,7 +956,7 @@ def in_scope(checks: list[Check]) -> list[Check]:
                 log.info("skip %s: no change under %s", check.name, ", ".join(watched))
             continue
         skills = check.skills()
-        watched = sorted({*skills, *check.reads})
+        watched = sorted({*(check.inputs or skills), *check.reads})
         if not skills or any(
             path == w or path.startswith(f"{w}/") for path in paths for w in watched
         ):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -417,6 +418,12 @@ def registered_checks(root: Path, *names: str) -> list[Check]:
         target = root / row.test_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("", encoding="utf-8")
+        for path in row.reads:
+            if Path(path).suffix or path == "justfile":
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).touch()
+            else:
+                (root / path).mkdir(parents=True, exist_ok=True)
     return checks
 
 
@@ -776,15 +783,16 @@ def test_repository_dependency_changes_select_their_test_modules(
 @pytest.mark.parametrize(
     ("changed_path", "selected"),
     [
-        ("authoring/andy/brigade-mode/playbooks/onigiri/onigiri.md", True),
+        ("authoring/andy/brigade-mode/playbooks/onigiri/onigiri.md", False),
         ("authoring/andy/brigade-mode/scripts/watch.py", True),
+        ("authoring/andy/brigade-mode/scripts/tests/test_watch.py", True),
         ("authoring/andy/headless/SKILL.md", False),
         ("scripts/check.py", True),
         (None, True),
     ],
-    ids=["playbook", "script", "other-skill", "check-py", "no-origin-main"],
+    ids=["playbook", "script", "test", "other-skill", "check-py", "no-origin-main"],
 )
-def test_brigade_scripts_runs_when_brigade_mode_changes(
+def test_brigade_scripts_runs_when_its_declared_inputs_change(
     routing_repo: Path, changed_path: str | None, selected: bool
 ) -> None:
     row = next(row for row in check.CHECKS if row.name == "brigade-scripts")
@@ -1261,7 +1269,7 @@ def test_a_crew_told_to_stop_starts_nothing(root: Path) -> None:
     crew.stop()
 
     with pytest.raises(InterruptedError):
-        crew.run(MARK, dict(os.environ), stream=False)
+        crew.run(MARK, root, dict(os.environ), stream=False)
     assert not (root / "ran").exists()
 
 
@@ -1326,3 +1334,111 @@ def test_the_suites_that_run_together_share_the_cores(
     workers = int(stderr.splitlines()[-2])
     side_by_side = max(1, cores // 4)
     assert cores <= workers * side_by_side <= cores * 1.25 + 1
+
+
+@pytest.mark.parametrize("args", [(), ("--sweep",), ("--only", "other"), ("--list",)])
+@pytest.mark.parametrize("kind", ["inputs", "reads"])
+def test_a_declared_path_that_is_gone_fails_every_run(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    kind: str,
+    args: tuple[str, ...],
+) -> None:
+    paths = ("kept.py", "renamed.py")
+    checks = [
+        Check("other", MARK),
+        Check("suite", MARK, inputs=paths)
+        if kind == "inputs"
+        else Check("suite", MARK, reads=paths),
+    ]
+    (root / "kept.py").touch()
+    (root / "renamed.py").touch()
+    assert verdict(monkeypatch, capfd, checks, *args)[0] == 0
+
+    (root / "renamed.py").rename(root / "new-name.py")
+
+    assert verdict(monkeypatch, capfd, checks, *args) == (
+        1,
+        "",
+        '{"ok":false,"errors":["suite declares paths that are gone: renamed.py; update its row in scripts/check.py"]}\n',
+    )
+
+
+def test_a_check_with_declared_inputs_sees_nothing_else(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    (root / "tool/tests").mkdir(parents=True)
+    (root / "tool/tests/data.txt").write_text("declared")
+    (root / "forgotten.txt").write_text("undeclared")
+
+    def reading(path: str) -> Check:
+        program = f"print(open({path!r}).read()); open('written', 'w').close()"
+        return Check("suite", (sys.executable, "-c", program), inputs=("tool",))
+
+    assert verdict(monkeypatch, capfd, [reading("tool/tests/data.txt")]) == (0, OK, "")
+    assert not (root / "written").exists(), "the check ran in the repository"
+    code, _, stderr = verdict(monkeypatch, capfd, [reading("forgotten.txt")])
+    assert code == 1
+    assert "FileNotFoundError" in stderr
+    assert json.loads(stderr.splitlines()[-1])["errors"] == [
+        "suite failed in a copy of its declared inputs; rerun: just check --only suite"
+    ]
+
+
+def downloads(command: tuple[str, ...]) -> list[str]:
+    """Every package a command names for uvx or pnpm dlx to fetch."""
+    if command[:2] == ("pnpm", "dlx"):
+        return [command[2]]
+    if command[0] != "uvx":
+        return []
+    named: list[str] = []
+    rest = iter(command[1:])
+    for word in rest:
+        if not word.startswith("-"):
+            return named if "--from" in command else [*named, word]
+        value = next(rest)
+        named += [value] if word in ("--with", "--from") else []
+    return named
+
+
+def test_every_package_a_row_names_has_an_exact_version() -> None:
+    found = {
+        package
+        for row in check.CHECKS
+        for command in row.commands
+        for package in downloads(command)
+    }
+    assert {check.RUFF, check.PYRIGHT, check.BUN, check.HTTPX} <= found
+    assert [each for each in found if not re.search(r"(==|@)\d", each)] == []
+
+
+def test_a_copy_that_fails_fails_its_check_alone(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    (root / "tool").mkdir()
+
+    def full(*_args: object, **_options: object) -> None:
+        raise OSError("no space left")
+
+    monkeypatch.setattr(shutil, "copytree", full)
+    checks = [Check("suite", MARK, inputs=("tool",)), Check("broken", FAIL)]
+
+    code, _, stderr = verdict(monkeypatch, capfd, checks)
+    assert code == 1
+    assert json.loads(stderr.splitlines()[-1])["errors"] == [
+        "suite failed: cannot copy its declared inputs: no space left; rerun: just check --only suite",
+        "broken failed; rerun: just check --only broken",
+    ]
+
+
+def test_a_link_out_of_the_declared_inputs_fails(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    (root / "tool").mkdir()
+    (root / "outside.txt").write_text("undeclared")
+    (root / "tool/link.txt").symlink_to("../outside.txt")
+    read = (sys.executable, "-c", "print(open('tool/link.txt').read())")
+
+    assert verdict(monkeypatch, capfd, [Check("whole", read)])[0] == 0
+    assert verdict(monkeypatch, capfd, [Check("suite", read, inputs=("tool",))])[0] == 1
