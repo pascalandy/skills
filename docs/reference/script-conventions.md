@@ -40,7 +40,7 @@ Add a row only when the script has that behavior.
 
 ## Cases to test
 
-Test every case that can reach the script (see Nicely's [generic cases](https://github.com/pascalandy/nicely/blob/main/docs/north-star/contract/generic-cases.md)):
+Test every case that can reach the script (see Nicely's [generic cases](https://github.com/pascalandy/nicely/blob/main/docs/reference/contract/generic-cases.md)):
 
 | Case | Expected outcome |
 |---|---|

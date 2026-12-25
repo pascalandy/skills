@@ -77,4 +77,4 @@ $ uv run scripts/check_cli_block.py --fix
 - [Script output decisions](../explanation/script-output-decisions.md)
 - [Script conventions](script-conventions.md)
 - [Checks reference](checks.md)
-- [Nicely's output contract](https://github.com/pascalandy/nicely/blob/main/docs/north-star/contract/output.md) (extends this contract with error codes, exit `78`, and opt-in `--json` for human-facing CLIs)
+- [Nicely's output contract](https://github.com/pascalandy/nicely/blob/main/docs/reference/contract/output.md) (extends this contract with error codes, exit `78`, and opt-in `--json` for human-facing CLIs)
