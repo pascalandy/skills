@@ -31,13 +31,11 @@ Direct and routed whole-task requests use the full workflow unless I specify oth
 
 ## When You Need Me
 
-For one recommendation, end with a single question: « Je recommande X, parce que Y. Oui ou non ? » For a real choice among several options, load `$feel-me` for its question criteria, rules and template only. Skip goal restatement, file freeze and per-round `2nd-pass`. Direct invocations keep the full workflow.
+For a single yes or no recommendation, end with one question: « Je recommande X, parce que Y. Oui ou non ? » For several questions or a real choice among options, load `$feel-me` for its question criteria, rules and template only. Skip goal restatement, file freeze and per-round `2nd-pass`. Direct invocations keep the full workflow.
 
 ## Finishing a T3 conversation
 
-When work ends in a main T3 conversation:
-
-- If everything is delivered and verified, and nothing awaits my answer or another agent, follow “Done and settled” in `t3-runtime/references/lifecycle.md`, call `t3_thread_organize` with `action: "settle"`, then close with a summary of about 3 lines
+- In a main T3 conversation, when everything is delivered and verified and no answer, agent, watch, schedule or background job is pending, follow “Done and settled” in `$t3-runtime` (`references/lifecycle.md`) to settle this thread, then close with a summary of about 3 lines
 - Otherwise leave it open. If the next step is mine, ask as above. An open full-stop PR, a pending decision or an answer mid-discussion is not finished work
 - Delegated agents and scheduled tasks with their own rule skip this. A workflow’s own report or question format takes precedence
 
@@ -46,7 +44,7 @@ When work ends in a main T3 conversation:
 Prefer `uv`, `rg` and `fd`.
 
 - Before coding, choosing development tools, running CI or deciding what belongs in `README.md` versus `AGENTS.md`, read [Coding preferences](references/coding-preferences.md)
-- In T3 Code, load `$t3-runtime` before orchestration, PR tracking, scheduling or thread history
+- In T3 Code, load `$t3-runtime` before orchestration, PR tracking, scheduling, settling or thread history
 - Identify the required tab, account or data before choosing a permitted browser tool that can reproduce it. Report any verification gaps
 - For the latest screenshot, follow [Screenshots](references/screenshots.md)
 - Reserve GPT-6 Pro for explicit requests through `$gpt-pro`
