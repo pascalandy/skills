@@ -17,13 +17,13 @@ The rules apply in every language. Each example stands for a whole family. A voi
 - **AI vocabulary.** "delve", "crucial", "landscape", "showcase", "Additionally", « plonger dans », « favoriser », « mettre en lumière ». Use the everyday word
 - **Dressed-up "is".** "serves as", "boasts", « fait office de », « se veut ». Write "is" or "has"
 - **Metaphor.** "substrate", "north star", "a dial worth turning", « levier ». Name the literal thing
-- **Staged contrast.** "Not just X, but Y", and softer forms such as "beyond X" or « mais aussi ». Keep only its checkable facts
+- **Staged contrast.** "Not just X, but Y", mirrored halves such as "A without B, or B without A", and softer forms such as "beyond X" or « mais aussi ». Keep only its checkable facts
 - **Forced shapes.** Groups of three made for rhythm, "from X to Y" with no real scale. Keep only the items that state a fact
 - **Tacked-on comment.** "highlighting...", « témoignant de... ». Cut it
 - **Borrowed authority.** "Experts believe", a list of famous names. Name the source or cut the claim
 - **Filler and stacked hedges.** "It is important to note that", « afin de », "could potentially". Cut it, or keep one "may"
 - **Chatbot talk.** Praise for the question, "I hope this helps", knowledge-cutoff disclaimers. Cut it
-- **Stock ending.** "Despite these challenges", "The future looks bright". End on the last fact
+- **Stock ending.** "Despite these challenges", "The future looks bright", "the rest follows". End on the last fact
 - **Decoration.** Decorative emojis, scattered bold, and a bold label with a colon, such as "**Speed:** Sync is faster". Drop the label or fold it into the sentence. A bold lead-in that ends in a period is fine
 
 ## Punctuation
@@ -34,4 +34,4 @@ The rules apply in every language. Each example stands for a whole family. A voi
 
 ## Without `asd-ste100`
 
-In a chat reply, a commit message, a PR description, or any other text that `asd-ste100` will not finish, also write short direct sentences with plain words, a named actor, and one name per thing.
+In a chat reply, a commit message, a PR description, or any other text that `asd-ste100` will not finish, also write short direct sentences with plain words, a named actor, and one name per thing. When clauses pile up, split them into sentences.

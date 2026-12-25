@@ -45,7 +45,7 @@ Source: diataxis.fr, fetched 2026-07-18.
 - Leave "please", "simply", "easy", and "quickly" out of instructions
 - Describe what exists. Don't pre-announce ("we will soon support...")
 - Link with the page title or a short description, never "click here". Prefer a sentence of context on the page over a link off it
-- Use sentence case in headings. A task heading is a bare verb phrase ("Create an instance"), a concept heading a noun phrase. One h1 per page, no skipped levels
+- Use sentence case in headings. Below the title, a task heading is a bare verb phrase ("Create an instance"), a concept heading a noun phrase. One h1 per page, no skipped levels
 - Number sequences and use bullets for other lists. Say up front when a list is partial
 - Put code in code font and UI elements in bold. Use serial commas
 - Keep "only" and "not" next to the word they change: "only fails on growth" and "fails only on growth" say different things

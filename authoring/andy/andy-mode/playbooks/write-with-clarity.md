@@ -60,11 +60,11 @@ Load only what you need.
 
 ## AI tells
 
-After the Strunk pass, load `unslop` and apply it to the text.
+After the Strunk pass, load `unslop` and apply its Tells and Punctuation sections. Strunk's rules settle the sentences.
 
 ## Bottom Line
 
-Writing for humans? Load the relevant section from `references/write-with-clarity/` and apply the rules. For most tasks, `references/write-with-clarity/03-elementary-principles-of-composition.md` covers what matters most.
+Load the relevant section from `references/write-with-clarity/` and apply the rules. For most tasks, `references/write-with-clarity/03-elementary-principles-of-composition.md` covers what matters most.
 
 ## Guardrails
 

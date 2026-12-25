@@ -36,6 +36,7 @@ Keep the glossary terms in English.
 
 Before you draft text for GitHub, load `iso-24495-1`, the skill for plain language. It also applies Simplified Technical English, or STE.
 With its Write branch, draft each text for GitHub in English. Keep the outline and headings of this skill's templates.
+When either skill conflicts with a rule or template of this skill, follow this skill.
 This rule covers titles, Story and Epic bodies, Milestone descriptions, and comments.
 Keep required title forms, such as `Epic N · <outcome>` and the type prefix of a Story title.
 If you edit an existing issue body in another language, rewrite the full body in English.
