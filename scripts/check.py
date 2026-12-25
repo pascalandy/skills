@@ -554,13 +554,16 @@ SHARED_TEST_READS = {
 
 def validate_registry(checks: list[Check]) -> None:
     """Refuse a registry that would pass without checking what it should: an empty
-    one, a row with no command, two rows with one name, or a repository test
-    module without its one row."""
+    one, a row with nothing or two things to run, two rows with one name, or a
+    repository test module without its one row."""
     if not checks:
         raise ScriptError("CHECKS names no check; restore its rows")
     for check in checks:
-        if not (check.commands or check.test_path or check.name == "evals"):
-            raise ScriptError(f"{check.name} has no command; add one or drop its row")
+        kinds = (check.commands, check.test_path, check.name == "evals")
+        if sum(map(bool, kinds)) != 1:
+            raise ScriptError(
+                f"{check.name} needs either commands or a test module; fix its row"
+            )
     names = Counter([REPO_TESTS, *(check.name for check in checks)])
     if shared := sorted(name for name, count in names.items() if count > 1):
         raise ScriptError(f"two checks share a name: {', '.join(shared)}; rename one")

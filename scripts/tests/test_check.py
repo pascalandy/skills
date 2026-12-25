@@ -1057,7 +1057,8 @@ os.rename(sys.argv[1] + ".tmp", sys.argv[1])
 time.sleep(60)
 """
 DRIVER = """\
-import sys
+import signal, sys
+signal.signal(signal.SIGHUP, signal.SIG_DFL)  # nohup hands down an ignored one
 sys.path.insert(0, sys.argv[1])
 import check
 from pathlib import Path
@@ -1188,7 +1189,15 @@ def test_a_run_waits_for_a_place_and_gets_that_of_a_killed_run(
     assert seen == [False], "the check ran while another run held the only place"
 
 
-@pytest.mark.parametrize("checks", [[], [Check("hollow")]], ids=["none", "no-command"])
+@pytest.mark.parametrize(
+    "checks",
+    [
+        [],
+        [Check("hollow")],
+        [Check("both", FAIL, test_path="scripts/tests/test_both.py")],
+    ],
+    ids=["none", "no-command", "command-and-module"],
+)
 def test_a_registry_that_checks_nothing_is_refused(
     root: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -1198,7 +1207,7 @@ def test_a_registry_that_checks_nothing_is_refused(
     code, stdout, stderr = verdict(monkeypatch, capfd, checks)
 
     assert (code, stdout) == (1, "")
-    assert "has no command" in stderr or "names no check" in stderr
+    assert "needs either commands" in stderr or "names no check" in stderr
 
 
 def test_a_sandbox_that_forbids_the_shared_folder_still_runs_the_checks(
