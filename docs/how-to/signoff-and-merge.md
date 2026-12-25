@@ -1,6 +1,6 @@
 # Sign off, merge, and land a stack
 
-Use this guide when a PR branch is ready for its required `signoff` commit status or ready to merge into `main`. For ruleset internals and check routing, see [Checks reference](../references/checks.md).
+Use this guide when a PR branch is ready for its required `signoff` commit status or ready to merge into `main`. For ruleset internals and check routing, see [Checks reference](../reference/checks.md).
 
 ## Sign off a PR
 

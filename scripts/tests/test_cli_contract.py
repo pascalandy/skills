@@ -4,7 +4,7 @@ in one JSON line.
 test_cli.py tests the parser and the contract behavior once; this suite checks
 each script is wired to it, that doc lines running a script use only flags its
 help lists, and that nothing but answer() writes to stdout. The contract is
-in docs/references/script-conventions.md, the output in script-output.md.
+in docs/reference/script-conventions.md, the output in script-output.md.
 """
 
 from __future__ import annotations

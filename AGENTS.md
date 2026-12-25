@@ -9,7 +9,7 @@ Before creating, editing, renaming, or removing a skill or its supporting files,
 1. Edit only the package under `authoring/<category>/<skill>/` or `authoring/<skill>/`
 2. Run `just compile-skills`, then `just remote-skills` (rerun `just compile-skills --debug` on failure)
 3. Update [annotations.toml](docs/skill-navigation/annotations.toml) for new or renamed packages (routes inherit their mode's domains and SDLC facets unless overridden), then run `just skill-navigation`
-4. Review and commit source and generated output together (including `docs/references/skill-count.md`, confirming counts match added, removed, or moved packages). Use `commit` format for commit subjects and PR titles (such as `🧰 skill: <skill>: <subject>`); keep `type(scope): subject` for issue titles from retro playbooks
+4. Review and commit source and generated output together (including `docs/reference/skill-count.md`, confirming counts match added, removed, or moved packages). Use `commit` format for commit subjects and PR titles (such as `🧰 skill: <skill>: <subject>`); keep `type(scope): subject` for issue titles from retro playbooks
 
 Frontmatter and packaging rules not enforced by `--help` alone:
 
@@ -34,16 +34,16 @@ Use `uv` for all Python runs, checks, and dependency changes, including skill-lo
 
 ## Local installs
 
-Run `just install-skills` or `just sync` only when Pascal asks (`--dry-run` and `--check` preview without writing). Keep each machine's main checkout on `main` and do branch work in a worktree. Change private skills and fleet instruction masters in a `skills-private` worktree and PR, never in the local clone. See [install skills reference](docs/references/install-skills.md) and `just install-skills --help`.
+Run `just install-skills` or `just sync` only when Pascal asks (`--dry-run` and `--check` preview without writing). Keep each machine's main checkout on `main` and do branch work in a worktree. Change private skills and fleet instruction masters in a `skills-private` worktree and PR, never in the local clone. See [install skills reference](docs/reference/install-skills.md) and `just install-skills --help`.
 
 ## Read on demand
 
 [docs/INDEX.md](docs/INDEX.md) catalogs every document by page type.
 
 - Before naming a software-lifecycle concept in a skill, read the [SDLC ontology](docs/ontology/README.md) and use its canonical term
-- Before writing or changing any script, read [script conventions](docs/references/script-conventions.md)
+- Before writing or changing any script, read [script conventions](docs/reference/script-conventions.md)
 - Before changing `docs/guide/` or `docs/guide-fr-ca/`, read [docs/AGENTS.md](docs/AGENTS.md)
-- Before adding or changing a check or hook, read [checks reference](docs/references/checks.md)
+- Before adding or changing a check or hook, read [checks reference](docs/reference/checks.md)
 - Before signing off, merging a PR, or landing a stack, read [sign off and merge](docs/how-to/signoff-and-merge.md)
 - After changing `compile_skills.py`, `remote_skills.py`, `install_skills.py`, `discover_skills.py`, or a module they import in `scripts/`, load `verify-skills` and run it before `just signoff`
 - To publish a release, follow [publish a release](docs/how-to/release.md). Never move or delete a pushed tag

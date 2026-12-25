@@ -172,7 +172,7 @@ fct_log_error() { log_error "$@"; }
 # Why: An agent or a script reads the outcome from one compact JSON line:
 #      {"ok":true} on stdout, or {"ok":false,"errors":[...]} as the last line of
 #      stderr with stdout empty. `ok` always agrees with the exit code. The rule:
-#      https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md
+#      https://github.com/pascalandy/skills/blob/main/docs/reference/script-output.md
 
 fct_json_string() {
 	# Why: JSON allows no raw control character, so each becomes \uXXXX.

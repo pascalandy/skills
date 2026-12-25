@@ -46,7 +46,7 @@ marketing ; cold-email. Premier courriel aux propriétaires de restaurants pour 
 
 ## Trouve les autres routes
 
-Les routes forment sept familles : fondations et stratégie, référencement et site, conversion, rédaction et contenu, publicité et mesure, croissance et rétention, ventes et mise en marché. [La liste](../references/remote-skills-general.md) les nomme toutes. Tu peux aussi demander :
+Les routes forment sept familles : fondations et stratégie, référencement et site, conversion, rédaction et contenu, publicité et mesure, croissance et rétention, ventes et mise en marché. [La liste](../reference/remote-skills-general.md) les nomme toutes. Tu peux aussi demander :
 
 ```text
 Quelle route de marketing convient à l'annonce d'un nouveau service?

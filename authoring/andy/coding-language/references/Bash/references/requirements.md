@@ -77,7 +77,7 @@
 
 ### Output contract
 
-- The script answers in one compact JSON line through `answer()`, as [script-output](https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md) defines: `{"ok":true}` on stdout with exit 0, or an empty stdout and `{"ok":false,"errors":["…"]}` as the last line of stderr with the exit code. Each error names the command that fixes it.
+- The script answers in one compact JSON line through `answer()`, as [script-output](https://github.com/pascalandy/skills/blob/main/docs/reference/script-output.md) defines: `{"ok":true}` on stdout with exit 0, or an empty stdout and `{"ok":false,"errors":["…"]}` as the last line of stderr with the exit code. Each error names the command that fixes it.
 - Logs go to stderr (human-readable, optionally colorized), before the answer.
 - `--help` and `--version` print text to stdout.
 

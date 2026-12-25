@@ -4,7 +4,7 @@
 
 Prefer a command the project already provides. If the agent would otherwise reconstruct a complex conversion or validation each time, ship a script and test it.
 
-Before writing a script, read [script output](https://github.com/pascalandy/skills/blob/main/docs/references/script-output.md) and use `coding-language` when installed. Give the command in the skill and keep its options in `--help`. Test the expected result and relevant failures.
+Before writing a script, read [script output](https://github.com/pascalandy/skills/blob/main/docs/reference/script-output.md) and use `coding-language` when installed. Give the command in the skill and keep its options in `--help`. Test the expected result and relevant failures.
 
 ## BP_26 Prerequisites
 

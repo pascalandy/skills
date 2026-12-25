@@ -31,7 +31,7 @@ A check that names a path under authoring/ runs only when this branch, compared
 with origin/main, or the working tree changes that skill, or scripts/check.py.
 A failing check does not stop the others; its output is replayed on stderr.
 The answer is one JSON line: {"ok":true} on stdout, or {"ok":false,...} at the
-end of stderr; docs/references/script-output.md explains how to read it.
+end of stderr; docs/reference/script-output.md explains how to read it.
 
 examples:
   just check

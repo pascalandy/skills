@@ -2,14 +2,14 @@
 
 ![A person on a rolling ladder pulls a book from tall library shelves above a lamp-lit reading table](docs/assets/hero-v2a.png)
 
-A public collection of written methods (skills) that AI agents read and follow step by step. Source packages live in `authoring/` and compile to [`skills/`](skills/). See [skill counts](docs/references/skill-count.md) for the current breakdown by category and kind.
+A public collection of written methods (skills) that AI agents read and follow step by step. Source packages live in `authoring/` and compile to [`skills/`](skills/). See [skill counts](docs/reference/skill-count.md) for the current breakdown by category and kind.
 
 En français : [le guide](docs/guide-fr-ca/README.md).
 
 ## For coding agents and developers
 
 - Browse skills and mode routes by intent in the [skill navigation index](docs/skill-navigation/README.md)
-- Load the generated catalogs for remote agents: [all skills](docs/references/remote-skills.md) and [dev skills](docs/references/remote-skills-dev.md)
+- Load the generated catalogs for remote agents: [all skills](docs/reference/remote-skills.md) and [dev skills](docs/reference/remote-skills-dev.md)
 - Read [`AGENTS.md`](AGENTS.md) and [`docs/INDEX.md`](docs/INDEX.md) before editing skills, scripts, or documentation
 
 An agent loads a skill when your request matches its `description`. Skills whose descriptions require explicit invocation run when you name them (for example `$name` in Codex or `/name` in Claude Code).
@@ -44,14 +44,14 @@ just install-skills --dry-run
 just install-skills
 ```
 
-See [install skills reference](docs/references/install-skills.md) and `just install-skills --help` for profiles, targets, and ownership rules.
+See [install skills reference](docs/reference/install-skills.md) and `just install-skills --help` for profiles, targets, and ownership rules.
 
 ## For web AI chats without a terminal
 
 Paste this instruction into ChatGPT, Claude, or another chat app that can open web pages (or save it in custom instructions):
 
 ```text
-Read https://raw.githubusercontent.com/pascalandy/skills/main/docs/references/remote-skills-general.md and skip `oem`. When a request of mine matches a skill there, open that skill and follow it.
+Read https://raw.githubusercontent.com/pascalandy/skills/main/docs/reference/remote-skills-general.md and skip `oem`. When a request of mine matches a skill there, open that skill and follow it.
 ```
 
 The instruction skips `oem` because it holds Pascal's personal defaults. For walkthroughs, modes, and chat examples, start [the English guide](docs/guide/README.md) or [le guide en français](docs/guide-fr-ca/README.md). Every skill is a plain text file you can read in [`skills/`](skills/) before using it.

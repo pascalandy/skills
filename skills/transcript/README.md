@@ -2,7 +2,7 @@
 
 `scripts/transcript.py` is the executable boundary for `transcript`. It transcribes YouTube videos, Zoom recordings, or local audio files with Deepgram and can create a Markdown summary through a named inference profile and an ephemeral, tool-free `claude` or `pi` process.
 
-The CLI uses subcommands, validates source input before execution, answers each command in one JSON line, and has a read-only `doctor` command. It never prompts for input. It follows the CLI contract in `docs/references/script-conventions.md` of the `pascalandy/skills` repository.
+The CLI uses subcommands, validates source input before execution, answers each command in one JSON line, and has a read-only `doctor` command. It never prompts for input. It follows the CLI contract in `docs/reference/script-conventions.md` of the `pascalandy/skills` repository.
 
 ## Transcribe a YouTube video
 
@@ -118,7 +118,7 @@ For a run with changed source or summary settings, inspect the plan first with `
 
 ## Output
 
-Every command answers in one JSON line, as `docs/references/script-output.md` of the `pascalandy/skills` repository describes. Success is `{"ok":true,…}` on `stdout` with exit `0`. A failure leaves `stdout` empty, ends `stderr` with `{"ok":false,"errors":[…]}`, and exits non-zero. Each error says what failed, then the command that fixes it after `fix:`, `retry:`, or `rerun:`; a usage error without one adds `help`, the help command of the command it came from. `--help` and `--version` stay text.
+Every command answers in one JSON line, as `docs/reference/script-output.md` of the `pascalandy/skills` repository describes. Success is `{"ok":true,…}` on `stdout` with exit `0`. A failure leaves `stdout` empty, ends `stderr` with `{"ok":false,"errors":[…]}`, and exits non-zero. Each error says what failed, then the command that fixes it after `fix:`, `retry:`, or `rerun:`; a usage error without one adds `help`, the help command of the command it came from. `--help` and `--version` stay text.
 
 - A run answers the `files` it saved, in the order they appeared; the folder holding them is the result folder
 - `list` answers its values, such as `profiles` and their `default`

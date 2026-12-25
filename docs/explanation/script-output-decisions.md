@@ -1,6 +1,6 @@
 # Script output decisions
 
-Why the repository's CLI scripts answer with one compact JSON line as defined in [Script output contract](../references/script-output.md). Core decisions were settled on 2026-10-04 (#430) and extended on 2026-10-06 (#494), 2026-10-07, and 2026-12-06.
+Why the repository's CLI scripts answer with one compact JSON line as defined in [Script output contract](../reference/script-output.md). Core decisions were settled on 2026-10-04 (#430) and extended on 2026-10-06 (#494), 2026-10-07, and 2026-12-06.
 
 ## Why one compact JSON line instead of silence or pretty-printing
 

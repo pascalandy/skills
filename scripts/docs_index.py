@@ -45,9 +45,10 @@ SECTIONS = (
     ("tutorials", "Tutorials"),
     ("how-to", "How-to guides"),
     ("cookbooks", "Operational cookbooks"),
-    ("references", "References"),
+    ("reference", "Reference"),
     ("explanation", "Explanation"),
     ("archives", "Historical archives"),
+    ("moved", "Moved pages"),
 )
 
 # Directories under docs/ that map directly to a section
@@ -56,13 +57,17 @@ DIR_SECTION = {
     "guide": "tutorials",
     "how-to": "how-to",
     "cookbooks": "cookbooks",
-    "references": "references",
-    "skill-navigation": "references",
-    "ontology": "references",
-    "marketing": "references",
+    "reference": "reference",
+    "skill-navigation": "reference",
+    "ontology": "reference",
+    "marketing": "reference",
     "explanation": "explanation",
     "ideas": "archives",
 }
+
+# Pages left at a published URL to give the new one. Any other page in
+# docs/references/ is unclassified
+MOVED = {"references/remote-skills.md", "references/remote-skills-general.md"}
 
 SKIP_DIRS = {"assets", "sources"}
 HEADING = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
@@ -161,7 +166,7 @@ def collect(docs_root: Path) -> list[Entry]:
             continue
         rel = path.relative_to(docs_root)
         top = rel.parts[0] if len(rel.parts) > 1 else ""
-        section = DIR_SECTION.get(top)
+        section = "moved" if rel.as_posix() in MOVED else DIR_SECTION.get(top)
         if section is None:
             unclassified.append(f"docs/{rel.as_posix()}")
             continue

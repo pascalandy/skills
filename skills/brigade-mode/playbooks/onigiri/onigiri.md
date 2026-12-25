@@ -273,7 +273,7 @@ A Cook without a PR reports that choice and goes directly to Closing after its w
 - Before a live proof removes, rewrites or refreshes real data, or before merging a job that will, Cook takes a backup or snapshot, runs the restore path once and checks restored data. Include needed token and API budget. A scheduled job writes and verifies a backup of each item before deleting it, outside every path any scheduled job prunes. Note restore result and backup location in Detail
 - Never print the text or diff of a file that can hold a secret, e.g. a shell startup file, keyring template, `.env` or credentials file, context lines included. Note only its path, status and line count; check a move with a count or a hash
 - Before retrying a launch, merge, deploy or release, check in T3, GitHub or deploy output whether it already happened
-- If a skill is missing, find it in https://raw.githubusercontent.com/pascalandy/skills/refs/heads/main/docs/references/remote-skills.md
+- If a skill is missing, find it in https://raw.githubusercontent.com/pascalandy/skills/refs/heads/main/docs/reference/remote-skills.md
 
 ### Retros
 
