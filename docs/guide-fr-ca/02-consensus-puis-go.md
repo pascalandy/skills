@@ -14,8 +14,8 @@ Je le fais pour chaque demande, même celles qui semblent faciles. Une demande l
 
 L'agent ne modifie rien. Il reformule ton but et le problème à résoudre, puis pose les questions que toi seul peux trancher. Ici : l'outil d'envoi, la taille de la liste, qui écrit le contenu. Une question sur une décision porte :
 
+- **CMO** : ce qui existe aujourd'hui
 - **FMO** : ce qu'il propose, assez concret pour que tu puisses agir, suivi des choix
-- **CMO** : ce qui existe aujourd'hui, après les choix, à consulter au besoin
 
 Pour un fait que toi seul connais, comme la taille de ta liste, l'agent pose une question directe, sans FMO, choix ni recommandation. Quand le fait se résume à oui ou non, la question aussi.
 
