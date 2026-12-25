@@ -48,7 +48,7 @@ Call companion skills by portable name and fall back cleanly when one is absent 
   2. Settle the subject, only when the documentation covers several, with the [subject layout](#subject-layout)
   3. Load `technical-writing` and `unslop`
   4. Load `iso-24495-1` within the scope of the chosen mode
-  5. Let `iso-24495-1` call `asd-ste100` as the last pass. When `unslop` advice on rhythm or voice conflicts with STE, STE wins
+  5. Let `iso-24495-1` call `asd-ste100` as the last pass. STE wins over `unslop`
 - Load `cookbook` and `schema-designer` when authoring or updating a procedure that tracks states, prerequisites, approvals, partial mandates, or resume steps; during **audit** mode or on existing JSON or TOML procedures, apply only their design and validation rules without starting a new YAML authoring flow
 - Load `blast-radius` when affected files, downstream impact, or canonical placement are unclear; if sources still conflict, preserve the conflict, list the candidate targets, and ask instead of guessing
 - Load `review-loop` for an independent review of a structural rewrite when available
