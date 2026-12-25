@@ -20,9 +20,13 @@ Every page has one type, chosen by what the reader needs:
 | Reference | `reference/` | Look up a fact |
 | Explanation | `explanation/` | Understand why |
 
-These are plain requirements, and the documentation shows them only through its folders and section headings. Never name or explain the method in [Credit](#credit), or this skill, in a project file: pages, `README.md`, `AGENTS.md`, code comments, tool messages, and configuration keys. Say "page type", never "quadrant". Skills and skill catalogs may name this skill.
+These are plain requirements, and the documentation shows them through its folders, section headings, and plain labels. Never name or explain the method in [Credit](#credit), or this skill, in a project file: pages, `README.md`, `AGENTS.md`, code comments, tool messages, and configuration keys. Say "page type" in the documentation's language, never "quadrant". Skills and skill catalogs may name this skill.
 
-In **rewrite** mode, reword every existing mention in scope except in dated journals and archives. In **update** mode, reword the mentions on pages you edit and report the others.
+For mentions already in the project, leave dated journals and archives as they are in every mode. Otherwise:
+
+- **audit** reports them
+- **update** rewords them in the files it edits, and reports others it comes across without searching for more
+- **rewrite** rewords every one in scope
 
 ## Choose the mode
 
@@ -109,7 +113,7 @@ docs/
 
 Enter this step only for authorized edits in **update** or **rewrite** mode:
 
-- During targeted **update** edits, preserve each existing page's structure, voice, terminology, required site frontmatter, and publishing conventions; flag pages that mix types or generator lock-in as a recommendation instead of restructuring or converting without authorization
+- During targeted **update** edits, preserve each existing page's structure, voice, terminology apart from the [method name](#page-types), required site frontmatter, and publishing conventions; flag pages that mix types or generator lock-in as a recommendation instead of restructuring or converting without authorization
 - For new pages and authorized **rewrite** work, write standard CommonMark or GitHub Flavored Markdown with relative forward-slash links, no generator-locked directives, and one page type per file, placed according to the layout chosen in step 2, splitting and linking where types meet
 - Keep one canonical source for every volatile fact by generating reference material from code or pointing to `--help`, schemas, or configuration files instead of copying options across pages
 - Place stateful operational procedures in standalone YAML, JSON, or TOML files with their schema, preserving an existing format contract when one already exists, link them from how-to pages without duplicating steps, and keep execution logs separate from instructions
