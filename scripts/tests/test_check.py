@@ -1063,6 +1063,26 @@ def test_a_check_that_measures_time_runs_alone_with_one_browser_on_a_busy_machin
     assert (root / "ran").exists()
 
 
+def test_no_check_leaves_a_temporary_file(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    outside = root / "outside"
+    outside.mkdir()
+    monkeypatch.setenv("TMPDIR", str(outside))
+    monkeypatch.setattr(check.tempfile, "tempdir", None)
+    leave = (
+        "import pathlib, tempfile; pathlib.Path('ran').touch(); tempfile.mkdtemp(); "
+    )
+    checks = [
+        Check(name, (sys.executable, "-c", leave + end))
+        for name, end in (("passes", ""), ("fails", "raise SystemExit(3)"))
+    ]
+
+    assert verdict(monkeypatch, capfd, checks)[0] == 1
+    assert (root / "ran").exists()
+    assert list(outside.iterdir()) == []
+
+
 # Starts a child of its own, then outlives the polite signals with it
 STUBBORN = """\
 import os, signal, subprocess, sys, time
@@ -1125,8 +1145,11 @@ def ended(process: subprocess.Popen[str]) -> tuple[str, str]:
     ("number", "code"), [("SIGINT", 130), ("SIGTERM", 143), ("SIGHUP", 143)]
 )
 def test_an_interrupt_ends_every_running_check_and_starts_no_other(
-    tmp_path: Path, number: str, code: int
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, number: str, code: int
 ) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    monkeypatch.setenv("TMPDIR", str(outside))
     process = driven(tmp_path)
     wait_until(lambda: len(list(tmp_path.glob("*-pids"))) == 2, "two checks never ran")
 
@@ -1141,6 +1164,7 @@ def test_an_interrupt_ends_every_running_check_and_starts_no_other(
     assert [path.name for path in started] == ["one-pids", "two-pids"]
     for pid in " ".join(path.read_text() for path in started).split():
         wait_until(lambda pid=int(pid): not alive(pid), f"{pid} outlived the check")
+    assert list(outside.iterdir()) == []
 
 
 def test_an_interrupt_ends_a_run_that_waits_for_a_place(tmp_path: Path) -> None:

@@ -778,7 +778,7 @@ def workspace(check: Check) -> Iterator[Path]:
 
 
 def failure(
-    check: Check, cwd: Path, crew: Crew, workers: int, verbose: bool
+    check: Check, cwd: Path, temporary: str, crew: Crew, workers: int, verbose: bool
 ) -> Failure | None:
     """Run one check in `cwd`: None when it passes, else the failing command and its
     output, or why it could not start. A verbose run streams the output instead."""
@@ -794,6 +794,7 @@ def failure(
             or not k.startswith("GIT_")
             or k == "GIT_NO_REPLACE_OBJECTS"
         }
+        env["TMPDIR"] = temporary
         # What pytest's `-n auto` starts
         env.setdefault("PYTEST_XDIST_AUTO_NUM_WORKERS", str(workers))
         try:
@@ -837,7 +838,7 @@ def run_checks(checks: list[Check], verbose: bool) -> dict[str, Failure | None]:
                 workers = BROWSERS if running_threads() < cores() else 1
             try:
                 with workspace(check) as cwd:
-                    return failure(check, cwd, crew, workers, verbose)
+                    return failure(check, cwd, temporary, crew, workers, verbose)
             except OSError as exc:
                 return Failure("", f": cannot copy its declared inputs: {exc}")
 
@@ -862,7 +863,13 @@ def run_checks(checks: list[Check], verbose: bool) -> dict[str, Failure | None]:
         (check for check in checks if not check.alone),
         key=lambda check: not any(isinstance(c, Suite) for c in check.commands),
     )
-    with ThreadPoolExecutor(1 if verbose else count) as pool:
+    # pytest keeps its last runs in TMPDIR, so the checks get one that goes away with this run
+    with (
+        tempfile.TemporaryDirectory(
+            prefix="check-", ignore_cleanup_errors=True
+        ) as temporary,
+        ThreadPoolExecutor(1 if verbose else count) as pool,
+    ):
         try:
             for check in alone:
                 collect({pool.submit(outcome, check): check.name})
