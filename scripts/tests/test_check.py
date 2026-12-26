@@ -613,6 +613,16 @@ def test_the_typecheck_row_keeps_the_shared_cli_blocks_python_3_10_floor() -> No
     assert command[command.index("--pythonversion") + 1] == "3.10"
 
 
+@pytest.mark.parametrize("system", ["Linux", "Darwin"])
+def test_the_typecheck_row_reads_the_scripts_as_each_system_does(system: str) -> None:
+    row = next(row for row in check.CHECKS if row.name == "typecheck")
+
+    assert any(
+        command[-3:] == ("--pythonplatform", system, "scripts")
+        for command in row.commands
+    )
+
+
 @pytest.mark.parametrize(
     "requires",
     [

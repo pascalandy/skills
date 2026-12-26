@@ -126,7 +126,9 @@ def ruff(path: str) -> tuple[Command, Command]:
     )
 
 
-def pyright(path: str, *deps: str, python: str | None = None) -> Command:
+def pyright(
+    path: str, *deps: str, python: str | None = None, system: str | None = None
+) -> Command:
     if python is None:
         target = ROOT / path
         scripts = target.rglob("*.py") if target.is_dir() else (target,)
@@ -146,6 +148,7 @@ def pyright(path: str, *deps: str, python: str | None = None) -> Command:
         "--warnings",
         "--pythonversion",
         python,
+        *(("--pythonplatform", system) if system else ()),
         path,
     )
 
@@ -294,7 +297,9 @@ CHECKS = [
     # Skill scripts paste the block in _cli.py, and some run on Python 3.10
     Check(
         "typecheck",
-        pyright("scripts", JSONSCHEMA, PYYAML, TYPES_PYYAML),
+        # By default pyright knows only the system it runs on, and `os` differs between them
+        pyright("scripts", JSONSCHEMA, PYYAML, TYPES_PYYAML, system="Linux"),
+        pyright("scripts", JSONSCHEMA, PYYAML, TYPES_PYYAML, system="Darwin"),
         pyright("scripts/_cli.py", python="3.10"),
     ),
     repo_test(
@@ -679,7 +684,7 @@ def group_lives(leader: int) -> bool:
 
 
 def cores() -> int:
-    if hasattr(os, "sched_getaffinity"):
+    if sys.platform == "linux":
         return len(os.sched_getaffinity(0))
     return os.cpu_count() or 1
 

@@ -30,7 +30,7 @@ Each check is one row of `CHECKS` in `scripts/check.py`. Keep every check self-c
 ## Python versions and Git isolation
 
 - **pytest.** Each skill suite runs under the highest `>=X.Y` bound in its scripts' PEP 723 `requires-python` (excluding subfolders that have their own `tests/` folder), defaulting to Python 3.11. Root tests run under Python 3.11
-- **pyright.** Uses the highest `>=X.Y` bound under its target path, defaulting to Python 3.11. `scripts/_cli.py` stays pinned to Python 3.10 because pasted skill scripts can run on 3.10
+- **pyright.** Uses the highest `>=X.Y` bound under its target path, defaulting to Python 3.11. `scripts/_cli.py` stays pinned to Python 3.10 because pasted skill scripts can run on 3.10. `typecheck` reads `scripts` twice, once as Linux and once as macOS, so a call that one of them lacks fails on both
 - **Git environment.** `Suite(...)` commands (pytest and Bun test runs) strip inherited `GIT_*` variables except `GIT_NO_REPLACE_OBJECTS`, keeping test fixtures isolated from hooks while preserving signoff's exact-history rule. Non-test validators keep the active `GIT_INDEX_FILE`
 
 ## Commit hooks
