@@ -14,14 +14,14 @@ I do this for every request, even one that seems easy. A request always leaves g
 
 The agent changes nothing. It restates your goal and the problem to solve, then asks questions that only you can settle. Here, those concern the email tool, the list size, and who writes the content. A question about a decision includes:
 
+- **CMO**: how things work today
 - **FMO**: the change it suggests, concrete enough for you to act on, followed by the choices
-- **CMO**: how things work today, after the choices, for reference
 
-For a fact only you know, such as your list size, the agent asks a direct question with no FMO, choices, or recommendation. When the fact is a plain yes or no, so is the question.
+For a fact only you know, such as your list size, the agent asks a direct question with no CMO, FMO, choices, or percentage. When the fact is a plain yes or no, so is the question.
 
 ## Answer until no questions remain
 
-Each question has a number. The agent asks at most four per round, with the most important first. A decision has lettered choices and a recommendation marked 🟢. Reply in one line:
+Each question has a number. The agent asks at most four per round, with the most important first. For decisions, the agent lists lettered choices. It always recommends `a)`. The percentage at the end of option `a)` shows how sure the agent is that this choice matches what you want. It ranges from `50%` when the agent is stuck to `95%` when it only needs your go-ahead. Reply in one line:
 
 ```text
 1a, 2: 400 addresses, 3a
