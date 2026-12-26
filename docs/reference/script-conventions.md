@@ -53,6 +53,7 @@ Test every case that can reach the script (see Nicely's [generic cases](https://
 
 ## Exceptions
 
+- `just check`: runs its children through `Crew` in `scripts/check.py`, not `_common.run()`, to stop several process groups at once
 - `scripts/` tools omit `--version` (they ship with the checkout)
 - `just check-frontmatter`, `just compile-skills`, `just remote-skills`, `just docs-index`, `just check-docs`: no `-r`, `-o`, or `-` (fixed repository paths)
 - `just install-skills`: no `-o`, `-`, or `--force` (fixed targets; `--force` would delete unowned entries)

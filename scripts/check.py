@@ -3,25 +3,31 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Run the CI verdict: the checks in CHECKS, in order, answered in one JSON line."""
+"""Run the CI verdict: the checks in CHECKS, side by side, answered in one JSON line."""
 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import importlib.util
 import logging
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 from collections import Counter
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from contextlib import nullcontext, suppress
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import IO, Any, NamedTuple
 
 from _cli import Parser, ScriptError, exit_codes, run_script
-from _common import replay, run, run_git
+from _common import replay, run_git, send
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,6 +35,7 @@ EPILOG = """\
 Each check is one row of CHECKS in scripts/check.py; add a row to add a check.
 A check that names a path under authoring/ runs only when this branch, compared
 with origin/main, or the working tree changes that skill, or scripts/check.py.
+Checks run side by side; -v runs them one at a time and streams their output.
 A failing check does not stop the others; its output is replayed on stderr.
 The answer is one JSON line: {"ok":true} on stdout, or {"ok":false,...} at the
 end of stderr; docs/reference/script-output.md explains how to read it.
@@ -43,7 +50,8 @@ examples:
 EXIT_CODES = exit_codes({0: "every selected check passed", 1: "a check failed"})
 
 RUFF = "ruff@0.16.9"
-PYRIGHT = "pyright@1.1.414"
+# Its own Node: without one on PATH, two pyrights at once break the install they share
+PYRIGHT = "pyright[nodejs]@1.1.414"
 # The requires-python minimum of scripts/: a bug only an older Python shows fails here (#508).
 # A test suite whose scripts declare no minimum runs under it too
 PYTHON = "3.11"
@@ -65,7 +73,8 @@ class Check:
     """A named step whose commands run from the repository root and stop at the first failure.
 
     `reads` names files or directories outside the check's skill package that it
-    depends on, so a change there runs it too.
+    depends on, so a change there runs it too. `alone` runs it before the others
+    start, because it measures time.
     """
 
     def __init__(
@@ -75,12 +84,14 @@ class Check:
         reads: tuple[str, ...] = (),
         test_path: str | None = None,
         cheap: bool = False,
+        alone: bool = False,
     ) -> None:
         self.name = name
         self.commands = commands
         self.reads = reads
         self.test_path = test_path
         self.cheap = cheap
+        self.alone = alone
 
     def skills(self) -> set[str]:
         """The skill packages the commands name; none means the check covers the repository."""
@@ -115,7 +126,9 @@ def ruff(path: str) -> tuple[Command, Command]:
     )
 
 
-def pyright(path: str, *deps: str, python: str | None = None) -> Command:
+def pyright(
+    path: str, *deps: str, python: str | None = None, system: str | None = None
+) -> Command:
     if python is None:
         target = ROOT / path
         scripts = target.rglob("*.py") if target.is_dir() else (target,)
@@ -135,6 +148,7 @@ def pyright(path: str, *deps: str, python: str | None = None) -> Command:
         "--warnings",
         "--pythonversion",
         python,
+        *(("--pythonplatform", system) if system else ()),
         path,
     )
 
@@ -222,6 +236,8 @@ VIDEO_ARCHIVE = "authoring/verify-loops/verify-video-archive/scripts"
 TRANSCRIPT = "authoring/andy/transcript"
 VERIFY_TRANSCRIPT = "authoring/verify-loops/verify-transcript"
 HTML_MODE = "authoring/andy/html-mode/scripts"
+# html-mode's browsers side by side, or one at a time when other work fills every core
+BROWSERS = 6
 # Keep these pins equal to the dependencies of check_page.py and pele's render_pages.py
 PLAYWRIGHT = "playwright==1.63.0"
 PILLOW = "pillow==12.3.0"
@@ -281,7 +297,9 @@ CHECKS = [
     # Skill scripts paste the block in _cli.py, and some run on Python 3.10
     Check(
         "typecheck",
-        pyright("scripts", JSONSCHEMA, PYYAML, TYPES_PYYAML),
+        # By default pyright knows only the system it runs on, and `os` differs between them
+        pyright("scripts", JSONSCHEMA, PYYAML, TYPES_PYYAML, system="Linux"),
+        pyright("scripts", JSONSCHEMA, PYYAML, TYPES_PYYAML, system="Darwin"),
         pyright("scripts/_cli.py", python="3.10"),
     ),
     repo_test(
@@ -378,8 +396,9 @@ CHECKS = [
         *ruff(f"{HTML_MODE}/check_page.py"),
         *ruff(f"{HTML_MODE}/tests"),
         pyright(f"{HTML_MODE}/check_page.py", PLAYWRIGHT, PILLOW),
-        # One browser at a time: parallel browsers on one machine distort the frame timings
-        pytest(f"{HTML_MODE}/tests", PLAYWRIGHT, PILLOW, parallel=False),
+        pytest(f"{HTML_MODE}/tests", PLAYWRIGHT, PILLOW),
+        # Its page checks read frame timings, which a busy machine distorts
+        alone=True,
     ),
     Check(
         "matt-mode",
@@ -527,6 +546,9 @@ CHECKS = [
     ),
 ]
 
+# The one batch that runs every selected repository test module
+REPO_TESTS = "repository-tests"
+
 SHARED_TEST_READS = {
     "scripts/_cli.py",
     "scripts/_common.py",
@@ -535,8 +557,21 @@ SHARED_TEST_READS = {
 }
 
 
-def validate_repo_tests(checks: list[Check]) -> None:
-    """Require one named check for every repository test module."""
+def validate_registry(checks: list[Check]) -> None:
+    """Refuse a registry that would pass without checking what it should: an empty
+    one, a row with nothing or two things to run, two rows with one name, or a
+    repository test module without its one row."""
+    if not checks:
+        raise ScriptError("CHECKS names no check; restore its rows")
+    for check in checks:
+        kinds = (check.commands, check.test_path, check.name == "evals")
+        if sum(map(bool, kinds)) != 1:
+            raise ScriptError(
+                f"{check.name} needs either commands or a test module; fix its row"
+            )
+    names = Counter([REPO_TESTS, *(check.name for check in checks)])
+    if shared := sorted(name for name, count in names.items() if count > 1):
+        raise ScriptError(f"two checks share a name: {', '.join(shared)}; rename one")
     discovered = {
         path.relative_to(ROOT).as_posix()
         for path in (ROOT / "scripts/tests").glob("test_*.py")
@@ -561,34 +596,141 @@ def validate_repo_tests(checks: list[Check]) -> None:
 class Failure(NamedTuple):
     output: str
     cause: str = ""
+    command: Command = ()
 
 
-def failure(check: Check, verbose: bool) -> Failure | None:
-    """Run one check: None when it passes, else its output and launch failure.
+# SIGINT first, like Ctrl-C: pytest then removes its folders and closes its browsers.
+# The sum stays under _common.GRACE, after which signoff kills this script
+STOP_STEPS = ((signal.SIGINT, 5.0), (signal.SIGTERM, 3.0), (signal.SIGKILL, 0.0))
 
-    Verbose runs stream each command's output to stderr and return empty output
-    on a failure; quiet runs replay the failing command's output there.
-    """
+
+class Crew:
+    """The commands running now, each in a process group of its own, so an
+    interrupt ends all of them with what they started."""
+
+    def __init__(self) -> None:
+        self.live: set[subprocess.Popen[str]] = set()
+        self.lock = threading.Lock()
+        self.stopping = threading.Event()
+
+    def run(
+        self, command: Command, env: dict[str, str], stream: bool
+    ) -> tuple[int, str]:
+        """Exit code and output of one command; a streamed one returns no output."""
+        # A file, not a pipe: a process the command leaves behind cannot hold it open
+        with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as output:
+            # stop() sees every process this starts, or this sees stop()
+            with self.lock:
+                if self.stopping.is_set():
+                    raise InterruptedError(f"stopped before {command[0]}")
+                process = subprocess.Popen(
+                    command,
+                    cwd=ROOT,
+                    env=env,
+                    # Reading the terminal from a background group would suspend it
+                    stdin=subprocess.DEVNULL,
+                    stdout=sys.stderr if stream else output,
+                    stderr=None if stream else subprocess.STDOUT,
+                    text=True,
+                    process_group=0,
+                )
+                self.live.add(process)
+            process.wait()
+            with self.lock:
+                self.live.discard(process)
+            output.seek(0)
+            return process.returncode, output.read()
+
+    def stop(self) -> None:
+        with self.lock:
+            self.stopping.set()
+            left = list(self.live)
+        for number, patience in STOP_STEPS:
+            for process in left:
+                send(process, number, group=True)
+            deadline = time.monotonic() + patience
+            while left and time.monotonic() < deadline:
+                time.sleep(0.05)
+                left = [process for process in left if group_lives(process.pid)]
+
+    def place(self, folder: Path, count: int) -> IO[str] | None:
+        """Wait for one of the `count` places in `folder`, held until the file closes
+        or its holder dies; None where a sandbox forbids writing there."""
+        waited = False
+        while not self.stopping.is_set():
+            for index in range(count):
+                try:
+                    place = (folder / str(index)).open("w")
+                except OSError:
+                    return None
+                try:
+                    fcntl.flock(place, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return place
+                except BlockingIOError:
+                    place.close()
+            if not waited:
+                log.info("wait for a place: other checks of this clone are running")
+                waited = True
+            self.stopping.wait(0.2)
+        raise InterruptedError("stopped while it waited for a place")
+
+
+def group_lives(leader: int) -> bool:
+    try:
+        os.killpg(leader, 0)
+    except (ProcessLookupError, PermissionError):  # macOS: only zombies are left
+        return False
+    return True
+
+
+def cores() -> int:
+    if sys.platform == "linux":
+        return len(os.sched_getaffinity(0))
+    return os.cpu_count() or 1
+
+
+def places() -> Path:
+    """The folder every worktree of this clone shares, so that checks started in
+    several of them add up to the load of one run."""
+    git = run_git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=ROOT)
+    folder = Path(git.stdout.strip() or ROOT / ".git") / "check-places"
+    with suppress(OSError):
+        folder.mkdir(exist_ok=True)
+    return folder
+
+
+def running_threads() -> float:
+    """How many threads want a core right now, on average over a second."""
+    try:
+        samples = []
+        for _ in range(10):
+            running = Path("/proc/loadavg").read_text(encoding="ascii").split()[3]
+            samples.append(int(running.partition("/")[0]))
+            time.sleep(0.1)
+        return sum(samples) / len(samples)
+    except FileNotFoundError:  # macOS: only the last minute's average
+        return os.getloadavg()[0]
+
+
+def failure(check: Check, crew: Crew, workers: int, verbose: bool) -> Failure | None:
+    """Run one check: None when it passes, else the failing command and its output,
+    or why it could not start. A verbose run streams the output instead."""
     for command in check.commands:
         log.info("==> %s: %s", check.name, shlex.join(command))
         started = time.monotonic()
+        # Test suites create repositories; a hook's Git context must not
+        # redirect their git calls. Validators may need GIT_INDEX_FILE.
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not isinstance(command, Suite)
+            or not k.startswith("GIT_")
+            or k == "GIT_NO_REPLACE_OBJECTS"
+        }
+        # What pytest's `-n auto` starts
+        env.setdefault("PYTEST_XDIST_AUTO_NUM_WORKERS", str(workers))
         try:
-            result = run(
-                command,
-                cwd=ROOT,
-                stdout=sys.stderr if verbose else subprocess.PIPE,
-                stderr=None if verbose else subprocess.STDOUT,
-                text=True,
-                # Test suites create repositories; a hook's Git context must not
-                # redirect their git calls. Validators may need GIT_INDEX_FILE.
-                env={
-                    k: v
-                    for k, v in os.environ.items()
-                    if not k.startswith("GIT_") or k == "GIT_NO_REPLACE_OBJECTS"
-                }
-                if isinstance(command, Suite)
-                else None,
-            )
+            returncode, output = crew.run(command, env, stream=verbose)
         except OSError as exc:
             return Failure(
                 "",
@@ -598,16 +740,65 @@ def failure(check: Check, verbose: bool) -> Failure | None:
         log.debug(
             "%s: exited %d after %.1fs",
             check.name,
-            result.returncode,
+            returncode,
             time.monotonic() - started,
         )
-        if result.returncode != 0:
-            if verbose:
-                return Failure("")
-            print(f"==> {check.name}: {shlex.join(command)}", file=sys.stderr)
-            replay(result.stdout)
-            return Failure(result.stdout)
+        if returncode != 0:
+            return Failure(output, command=command)
     return None
+
+
+def run_checks(checks: list[Check], verbose: bool) -> dict[str, Failure | None]:
+    """Run the checks side by side, those marked `alone` first; the outcome of each by name."""
+    if not checks:
+        return {}
+    folder = places()
+    count = max(1, cores() // 4)
+    crew = Crew()
+    # A closed terminal no longer reaches the commands, which left its process group
+    if signal.getsignal(signal.SIGHUP) is signal.SIG_DFL:
+        signal.signal(signal.SIGHUP, lambda *_: os.kill(os.getpid(), signal.SIGTERM))
+
+    def outcome(check: Check) -> Failure | None:
+        with crew.place(folder, count) or nullcontext():
+            if not check.alone:
+                # The suites that run together start about one worker per core. More
+                # made tests with short deadlines fail, and took longer
+                workers = cores() // count + 1
+            else:
+                workers = BROWSERS if running_threads() < cores() else 1
+            return failure(check, crew, workers, verbose)
+
+    results: dict[str, Failure | None] = {}
+
+    def collect(names: dict[Future[Failure | None], str]) -> None:
+        left = set(names)
+        while left:
+            # A signal that lands just before a wait is handled only once it ends
+            done, left = wait(left, timeout=0.2, return_when=FIRST_COMPLETED)
+            for future in done:
+                name = names[future]
+                found = results[name] = future.result()
+                # Not in the threads: an interrupt gets through a blocked stderr
+                if found and found.command and not verbose:
+                    print(f"==> {name}: {shlex.join(found.command)}", file=sys.stderr)
+                    replay(found.output)
+
+    alone = [check for check in checks if check.alone]
+    # Test suites first: they last longest, and none should start last on its own
+    others = sorted(
+        (check for check in checks if not check.alone),
+        key=lambda check: not any(isinstance(c, Suite) for c in check.commands),
+    )
+    with ThreadPoolExecutor(1 if verbose else count) as pool:
+        try:
+            for check in alone:
+                collect({pool.submit(outcome, check): check.name})
+            collect({pool.submit(outcome, check): check.name for check in others})
+            return results
+        except BaseException:
+            crew.stop()
+            raise
 
 
 def changed() -> list[str] | None:
@@ -744,7 +935,7 @@ def failed_tests(output: str, tests: list[Check]) -> list[Check]:
 
 
 def verdict(args: argparse.Namespace) -> dict[str, Any]:
-    validate_repo_tests(CHECKS)
+    validate_registry(CHECKS)
     selected = [check for check in CHECKS if not args.only or check.name in args.only]
     if args.list:
         repo_tests = [check for check in selected if check.test_path]
@@ -762,6 +953,12 @@ def verdict(args: argparse.Namespace) -> dict[str, Any]:
     failed: list[str] = []
     repo_tests = [check for check in selected if check.test_path]
     ran_repo_tests = False
+    batch = Check(REPO_TESTS, repo_batch(repo_tests))
+    results = run_checks(
+        ([batch] if repo_tests else [])
+        + [check for check in selected if check.commands],
+        args.verbose,
+    )
     for check in selected:
         if check.name == "evals":
             try:
@@ -782,8 +979,7 @@ def verdict(args: argparse.Namespace) -> dict[str, Any]:
             if ran_repo_tests:
                 continue
             ran_repo_tests = True
-            batch = Check("repository-tests", repo_batch(repo_tests))
-            result = failure(batch, args.verbose)
+            result = results[batch.name]
             if result is not None:
                 rerun = " ".join(
                     f"--only {test.name}"
@@ -793,7 +989,7 @@ def verdict(args: argparse.Namespace) -> dict[str, Any]:
                     f"repository-tests failed{result.cause}; rerun: just check {rerun}"
                 )
             continue
-        result = failure(check, args.verbose)
+        result = results[check.name]
         if result is not None:
             failed.append(
                 f"{check.name} failed{result.cause}; rerun: just check --only {check.name}"

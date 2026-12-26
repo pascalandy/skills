@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
+import threading
+import time
+from collections.abc import Callable
 from pathlib import Path
 
+import _common
 import check
 import pytest
 import skill_navigation
@@ -607,6 +613,16 @@ def test_the_typecheck_row_keeps_the_shared_cli_blocks_python_3_10_floor() -> No
     assert command[command.index("--pythonversion") + 1] == "3.10"
 
 
+@pytest.mark.parametrize("system", ["Linux", "Darwin"])
+def test_the_typecheck_row_reads_the_scripts_as_each_system_does(system: str) -> None:
+    row = next(row for row in check.CHECKS if row.name == "typecheck")
+
+    assert any(
+        command[-3:] == ("--pythonplatform", system, "scripts")
+        for command in row.commands
+    )
+
+
 @pytest.mark.parametrize(
     "requires",
     [
@@ -640,7 +656,7 @@ def test_a_skill_suite_runs_under_the_highest_minimum_its_own_scripts_declare(
         OK,
         "",
     )
-    assert [call[:2] for call in pytest_calls(routing_repo)] == [
+    assert sorted(call[:2] for call in pytest_calls(routing_repo)) == [
         ["--python", "3.13"],
         ["--python", "3.14"],
     ]
@@ -990,3 +1006,323 @@ def test_a_test_that_warns_fails_its_check(tmp_path: Path) -> None:
 
     assert ran.returncode == 1
     assert "UserWarning: stale call" in ran.stdout
+
+
+def test_checks_run_side_by_side(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(check, "cores", lambda: 8)
+    meet = (
+        "import sys, time, pathlib\n"
+        "pathlib.Path(sys.argv[1]).touch()\n"
+        "end = time.monotonic() + 30\n"
+        "while not pathlib.Path(sys.argv[2]).exists():\n"
+        "    assert time.monotonic() < end, 'the other check never started'\n"
+        "    time.sleep(0.01)\n"
+    )
+    checks = [
+        Check("one", (sys.executable, "-c", meet, "a", "b")),
+        Check("two", (sys.executable, "-c", meet, "b", "a")),
+    ]
+
+    assert verdict(monkeypatch, capfd, checks) == (0, OK, "")
+
+
+@pytest.mark.parametrize(("running", "browsers"), [(7.9, check.BROWSERS), (8.0, 1)])
+def test_a_check_that_measures_time_runs_alone_with_one_browser_on_a_busy_machine(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    running: float,
+    browsers: int,
+) -> None:
+    monkeypatch.setattr(check, "cores", lambda: 8)
+    monkeypatch.setattr(check, "running_threads", lambda: running)
+    monkeypatch.delenv("PYTEST_XDIST_AUTO_NUM_WORKERS", raising=False)
+    timed = (
+        "import os, pathlib, time\n"
+        "time.sleep(0.5)\n"
+        "assert not pathlib.Path('ran').exists(), 'another check ran meanwhile'\n"
+        "pathlib.Path('browsers').write_text(os.environ['PYTEST_XDIST_AUTO_NUM_WORKERS'])\n"
+    )
+    checks = [
+        Check("other", MARK),
+        Check("timed", (sys.executable, "-c", timed), alone=True),
+    ]
+
+    assert verdict(monkeypatch, capfd, checks) == (0, OK, "")
+    assert (root / "browsers").read_text() == str(browsers)
+    assert (root / "ran").exists()
+
+
+# Starts a child of its own, then outlives the polite signals with it
+STUBBORN = """\
+import os, signal, subprocess, sys, time
+for number in (signal.SIGINT, signal.SIGTERM):
+    signal.signal(number, signal.SIG_IGN)
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+with open(sys.argv[1] + ".tmp", "w") as file:
+    file.write(f"{os.getpid()} {child.pid}")
+os.rename(sys.argv[1] + ".tmp", sys.argv[1])
+time.sleep(60)
+"""
+DRIVER = """\
+import signal, sys
+signal.signal(signal.SIGHUP, signal.SIG_DFL)  # nohup hands down an ignored one
+sys.path.insert(0, sys.argv[1])
+import check
+from pathlib import Path
+check.ROOT = Path.cwd()
+check.cores = lambda: 8
+check.STOP_STEPS = [(number, wait / 10) for number, wait in check.STOP_STEPS]
+row = lambda name: check.Check(name, (sys.executable, "-c", sys.argv[2], name + "-pids"))
+check.CHECKS = [row(name) for name in ("one", "two", "queued")]
+raise SystemExit(check.main(sys.argv[3:]))
+"""
+
+
+def wait_until(ready: Callable[[], bool], what: str) -> None:
+    deadline = time.monotonic() + 30
+    while not ready():
+        assert time.monotonic() < deadline, what
+        time.sleep(0.05)
+
+
+def driven(repo: Path, *argv: str) -> subprocess.Popen[str]:
+    """main() over three stubborn checks on an eight-core machine, so on two places."""
+    return subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            DRIVER,
+            str(Path(check.__file__).parent),
+            STUBBORN,
+            *argv,
+        ],
+        cwd=repo,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+
+def ended(process: subprocess.Popen[str]) -> tuple[str, str]:
+    try:
+        return process.communicate(timeout=30)
+    finally:
+        process.kill()
+
+
+@pytest.mark.parametrize(
+    ("number", "code"), [("SIGINT", 130), ("SIGTERM", 143), ("SIGHUP", 143)]
+)
+def test_an_interrupt_ends_every_running_check_and_starts_no_other(
+    tmp_path: Path, number: str, code: int
+) -> None:
+    process = driven(tmp_path)
+    wait_until(lambda: len(list(tmp_path.glob("*-pids"))) == 2, "two checks never ran")
+
+    # uv relays a Ctrl-C that the terminal already sent, so the signal comes twice
+    process.send_signal(getattr(signal, number))
+    process.send_signal(getattr(signal, number))
+    stdout, stderr = ended(process)
+
+    assert (process.returncode, stdout) == (code, "")
+    assert json.loads(stderr.splitlines()[-1])["ok"] is False
+    started = sorted(tmp_path.glob("*-pids"))
+    assert [path.name for path in started] == ["one-pids", "two-pids"]
+    for pid in " ".join(path.read_text() for path in started).split():
+        wait_until(lambda pid=int(pid): not alive(pid), f"{pid} outlived the check")
+
+
+def test_an_interrupt_ends_a_run_that_waits_for_a_place(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
+    places = tmp_path / ".git/check-places"
+    places.mkdir()
+    with (places / "0").open("w") as first, (places / "1").open("w") as second:
+        for place in (first, second):
+            fcntl.flock(place, fcntl.LOCK_EX)
+        process = driven(tmp_path, "-v")
+        assert process.stderr is not None
+        assert "wait for a place" in process.stderr.readline()
+        process.send_signal(signal.SIGINT)
+        _, stderr = ended(process)
+
+    assert process.returncode == 130
+    assert json.loads(stderr.splitlines()[-1])["ok"] is False
+    assert not list(tmp_path.glob("*-pids"))
+
+
+def alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+HOLDER = """\
+import fcntl, sys, time
+place = open(sys.argv[1], "w")
+fcntl.flock(place, fcntl.LOCK_EX)
+print("held", flush=True)
+time.sleep(60)
+"""
+
+
+def test_a_run_waits_for_a_place_and_gets_that_of_a_killed_run(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
+    monkeypatch.setattr(check, "cores", lambda: 4)
+    places = root / ".git/check-places"
+    places.mkdir()
+    holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            HOLDER,
+            str(places / "0"),
+        ],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    assert holder.stdout is not None and holder.stdout.readline() == "held\n"
+    seen: list[bool] = []
+    killer = threading.Timer(
+        0.5, lambda: (seen.append((root / "ran").exists()), holder.kill())
+    )
+    killer.start()
+
+    assert verdict(monkeypatch, capfd, [Check("waits", MARK)]) == (0, OK, "")
+    holder.communicate(timeout=30)
+    assert seen == [False], "the check ran while another run held the only place"
+
+
+@pytest.mark.parametrize(
+    "checks",
+    [
+        [],
+        [Check("hollow")],
+        [Check("both", FAIL, test_path="scripts/tests/test_both.py")],
+    ],
+    ids=["none", "no-command", "command-and-module"],
+)
+def test_a_registry_that_checks_nothing_is_refused(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    checks: list[Check],
+) -> None:
+    code, stdout, stderr = verdict(monkeypatch, capfd, checks)
+
+    assert (code, stdout) == (1, "")
+    assert "needs either commands" in stderr or "names no check" in stderr
+
+
+def test_a_sandbox_that_forbids_the_shared_folder_still_runs_the_checks(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
+    (root / ".git/check-places").write_text("not a folder")
+
+    assert verdict(monkeypatch, capfd, [Check("runs", MARK)]) == (0, OK, "")
+    assert (root / "ran").exists()
+
+
+@pytest.mark.parametrize("names", [("same", "same"), ("repository-tests", "other")])
+def test_two_checks_with_one_name_are_refused(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    names: tuple[str, str],
+) -> None:
+    checks = [Check(names[0], FAIL), Check(names[1], MARK)]
+
+    code, stdout, stderr = verdict(monkeypatch, capfd, checks)
+
+    assert (code, stdout) == (1, "")
+    assert f"two checks share a name: {names[0]}" in stderr
+    assert not (root / "ran").exists()
+
+
+def test_verbose_runs_one_check_at_a_time(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(check, "cores", lambda: 8)
+    exclusive = "import os, time; os.mkdir('busy'); time.sleep(0.3); os.rmdir('busy')"
+    checks = [Check(name, (sys.executable, "-c", exclusive)) for name in ("one", "two")]
+
+    assert verdict(monkeypatch, capfd, checks, "-v")[:2] == (0, OK)
+
+
+def test_a_crew_told_to_stop_starts_nothing(root: Path) -> None:
+    crew = check.Crew()
+    crew.stop()
+
+    with pytest.raises(InterruptedError):
+        crew.run(MARK, dict(os.environ), stream=False)
+    assert not (root / "ran").exists()
+
+
+def test_stopping_ends_before_signoff_kills_the_run() -> None:
+    assert sum(wait for _, wait in check.STOP_STEPS) < _common.GRACE
+
+
+def test_an_interrupt_gets_through_a_reader_that_stopped_reading(
+    tmp_path: Path,
+) -> None:
+    program = """\
+import sys
+sys.path.insert(0, sys.argv[1])
+import check
+from pathlib import Path
+check.ROOT = Path.cwd()
+check.cores = lambda: 8
+loud = "print('x' * 1_000_000); raise SystemExit(1)"
+slow = "import os, time; open('pid', 'w').write(str(os.getpid())); time.sleep(60)"
+check.CHECKS = [
+    check.Check("loud", (sys.executable, "-c", loud)),
+    check.Check("slow", (sys.executable, "-c", slow)),
+]
+raise SystemExit(check.main([]))
+"""
+    process = subprocess.Popen(
+        [sys.executable, "-c", program, str(Path(check.__file__).parent)],
+        cwd=tmp_path,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    pid = tmp_path / "pid"
+    wait_until(lambda: pid.exists() and pid.read_text() != "", "slow never ran")
+    # The first bytes prove that the replay started; the pipe then fills up
+    assert process.stderr is not None and process.stderr.read(1) == "="
+
+    def interrupted() -> bool:
+        # A signal that lands just before the write blocks waits for the next one
+        process.send_signal(signal.SIGINT)
+        return not alive(int(pid.read_text()))
+
+    wait_until(interrupted, "slow outlived the interrupt")
+    ended(process)
+    assert process.returncode == 130
+
+
+@pytest.mark.parametrize("cores", [1, 2, 4, 8, 10, 20, 64])
+def test_the_suites_that_run_together_share_the_cores(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    cores: int,
+) -> None:
+    monkeypatch.setattr(check, "cores", lambda: cores)
+    monkeypatch.delenv("PYTEST_XDIST_AUTO_NUM_WORKERS", raising=False)
+    tell = "import os; print(os.environ['PYTEST_XDIST_AUTO_NUM_WORKERS']); raise SystemExit(1)"
+    checks = [Check("suite", (sys.executable, "-c", tell))]
+
+    _, _, stderr = verdict(monkeypatch, capfd, checks)
+
+    workers = int(stderr.splitlines()[-2])
+    side_by_side = max(1, cores // 4)
+    assert cores <= workers * side_by_side <= cores * 1.25 + 1
