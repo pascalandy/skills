@@ -8,7 +8,7 @@ Text an agent writes tends to sound like an agent wrote it. In this page you use
 unslop this: [paste your text]
 ```
 
-The agent rewrites the text without the habits that give AI writing away: filler, hedging, inflated words, and formatting tics. It has an English version and a French version, and it picks the one that matches your text.
+The agent rewrites the text without the habits that give AI writing away: filler, hedging, inflated words, and formatting tics. It uses one short list of rules for all languages and follows French typography rules for French text.
 
 After any long answer, two words are enough:
 
