@@ -385,21 +385,6 @@
       "description": "Use when the user invokes `arena`, or when competing designs or implementations should be compared before choosing an approach for a non-trivial artifact."
     },
     {
-      "skill": "skills:asd-ste100",
-      "procedure": "",
-      "domains": [
-        "knowledge"
-      ],
-      "facets": [],
-      "defines": [],
-      "uses": [],
-      "aliases": [
-        "simplified technical English"
-      ],
-      "source": "skills/asd-ste100/SKILL.md",
-      "description": "Use when the user requests ASD-STE100 Simplified Technical English (STE) for writing, rewriting, or review, or cites an `STE_NN` checklist ID."
-    },
-    {
       "skill": "skills:automate-me",
       "procedure": "",
       "domains": [
@@ -2401,23 +2386,6 @@
       "description": "Use when the user asks for an adversarial or multi-model review, wants code or a plan stress-tested, or asks to uncover blind spots."
     },
     {
-      "skill": "skills:iso-24495-1",
-      "procedure": "",
-      "domains": [
-        "knowledge"
-      ],
-      "facets": [],
-      "defines": [],
-      "uses": [],
-      "aliases": [
-        "plain language",
-        "langage clair",
-        "ISO 24495"
-      ],
-      "source": "skills/iso-24495-1/SKILL.md",
-      "description": "Use when the user requests ISO 24495-1, plain language, or « langage clair » for writing, rewriting, or review of a document, or cites a `PL_NN` checklist ID."
-    },
-    {
       "skill": "skills:label-for-issues",
       "procedure": "",
       "domains": [
@@ -3938,6 +3906,26 @@
       ],
       "source": "skills/writing-for-agents/SKILL.md",
       "description": "Use when creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, or another document agents read. Also use for skill evaluations."
+    },
+    {
+      "skill": "skills:writing-standard",
+      "procedure": "",
+      "domains": [
+        "knowledge"
+      ],
+      "facets": [],
+      "defines": [],
+      "uses": [],
+      "aliases": [
+        "plain language",
+        "langage clair",
+        "ISO 24495",
+        "ISO 24495-1",
+        "ASD-STE100",
+        "simplified technical English"
+      ],
+      "source": "skills/writing-standard/SKILL.md",
+      "description": "Use for writing, rewriting, or reviewing documents in plain language (langage clair), ISO 24495-1, ASD-STE100 Simplified Technical English (STE), or a named PL_NN or STE_NN check."
     }
   ]
 }

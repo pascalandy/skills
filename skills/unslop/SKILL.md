@@ -32,6 +32,6 @@ The rules apply in every language. Each example stands for a whole family. A voi
 - **Colons.** Keep them for a list, an example, or a quotation, not to join two clauses
 - **Quotes.** Straight quotes and apostrophes in English. « » and ’ in French
 
-## Without `asd-ste100`
+## Without the STE pass
 
-In a chat reply, a commit message, a PR description, or any other text that `asd-ste100` will not finish, also write short direct sentences with plain words, a named actor, and one name per thing.
+In a chat reply, a commit message, a PR description, or any other text that skips the STE pass of `writing-standard`, also write short direct sentences with plain words, a named actor, and one name per thing.

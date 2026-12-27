@@ -127,8 +127,7 @@ andy-mode = {domains=["knowledge"], aliases=["writing and research"], defines=["
 "andy-mode/retro-global" = {domains=["agents","catalog"], aliases=["session retrospective","environment improvements"]}
 "andy-mode/retro-skill-usage" = {domains=["catalog"], aliases=["skill audit","skill usage","rétrospective"]}
 "andy-mode/trello" = {domains=["operations"], aliases=["board management","cartes Trello"]}
-iso-24495-1 = {domains=["knowledge"], aliases=["plain language","langage clair","ISO 24495"]}
-asd-ste100 = {domains=["knowledge"], aliases=["simplified technical English"]}
+writing-standard = {domains=["knowledge"], aliases=["plain language","langage clair","ISO 24495","ISO 24495-1","ASD-STE100","simplified technical English"]}
 brainstorm = {domains=["knowledge"], aliases=["idea capture","déposer mes idées"]}
 colorfigures = {domains=["knowledge"], aliases=["isometric illustration","cutaway"]}
 concise = {domains=["knowledge"], aliases=["shorten prose","raccourcir"]}

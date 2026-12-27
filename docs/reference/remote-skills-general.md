@@ -97,7 +97,6 @@ A mode's routes run through that mode's SKILL.md.
 ## Skills
 
 - `2nd-pass`: Use when the user asks for a `2pass` or a second pass, fresh-eyes review, final cleanliness check, or pre-delivery audit of work and related artifacts.
-- `asd-ste100`: Use when the user requests ASD-STE100 Simplified Technical English (STE) for writing, rewriting, or review, or cites an `STE_NN` checklist ID.
 - `brainstorm`: Use only when explicitly invoked as `brainstorm`.
 - `catch-up`: Use only when explicitly invoked as `catch-up`, `catch up`, or `catch me up`.
 - `colorfigures`: Use for a colourful, hand-drawn isometric figure or cutaway of an everyday object, as one HTML page. Use `anatomy` for a precise technical figure that explains an idea.
@@ -108,7 +107,6 @@ A mode's routes run through that mode's SKILL.md.
 - `grilling`: Use when the user wants to stress-test a plan, decision, or idea through an interview or says `grill me`.
 - `html-publish`: Use when publishing, updating, inspecting, or recovering a standalone HTML artifact through the configured html-publish service. Use html-mode for artifact design and browser review.
 - `image-creator`: Use when generating or editing images or animated GIFs from the terminal with OpenAI GPT Image (default), or through Antigravity and Nano Banana, including requests that name Flare, Sunburst, a quality level, or the API.
-- `iso-24495-1`: Use when the user requests ISO 24495-1, plain language, or « langage clair » for writing, rewriting, or review of a document, or cites a `PL_NN` checklist ID.
 - `mermaid`: Use when choosing, creating, editing, or validating Mermaid diagrams to explain concepts, systems, processes, or data.
 - `oem`: Load at the start of every interactive session, before the first reply. A headless run bound to an output schema starts on its task instead.
 - `pele`: Use when a request names pele or pele.run, or a project depends on the `pele` npm package: writing, rendering, or theming its diagrams, or calling its API.
@@ -119,6 +117,7 @@ A mode's routes run through that mode's SKILL.md.
 - `transcript`: Use when the user invokes `transcript`, asks to transcribe YouTube, Zoom, or local audio, or asks to refresh the YouTube cookies or login used by Transcript.
 - `unslop`: Use when communicating directly with the user or writing and editing documents.
 - `writing-for-agents`: Use when creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, or another document agents read. Also use for skill evaluations.
+- `writing-standard`: Use for writing, rewriting, or reviewing documents in plain language (langage clair), ISO 24495-1, ASD-STE100 Simplified Technical English (STE), or a named PL_NN or STE_NN check.
 
 ## Helpers
 

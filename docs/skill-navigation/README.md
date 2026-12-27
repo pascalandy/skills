@@ -296,7 +296,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`andy-mode/illustration`](../../skills/andy-mode/playbooks/illustration.md) | illustrate a text | — | — |
 | [`andy-mode/ontology`](../../skills/andy-mode/playbooks/ontology.md) | concept map, ontologie, carte des concepts | Corpus, Ontology map | Source |
 | [`andy-mode/qmd`](../../skills/andy-mode/playbooks/qmd.md) | local search, collection maintenance | — | — |
-| [`asd-ste100`](../../skills/asd-ste100/SKILL.md) | simplified technical English | — | — |
 | [`brainstorm`](../../skills/brainstorm/SKILL.md) | idea capture, déposer mes idées | — | — |
 | [`colorfigures`](../../skills/colorfigures/SKILL.md) | isometric illustration, cutaway | — | — |
 | [`concise`](../../skills/concise/SKILL.md) | shorten prose, raccourcir | — | — |
@@ -317,7 +316,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`html-mode/wireframe`](../../skills/html-mode/playbooks/wireframe.md) | low fidelity mockup | — | — |
 | [`html-publish`](../../skills/html-publish/SKILL.md) | publish HTML, page recovery | Publication receipt | HTML artifact |
 | [`image-creator`](../../skills/image-creator/SKILL.md) | image editing, animated GIF | — | — |
-| [`iso-24495-1`](../../skills/iso-24495-1/SKILL.md) | plain language, langage clair, ISO 24495 | — | — |
 | [`matt-mode/domain-modeling`](../../skills/matt-mode/playbooks/domain-modeling/domain-modeling.md) | domain vocabulary, modèle de domaine | Architecture decision record | Glossary |
 | [`matt-mode/grill-with-docs`](../../skills/matt-mode/playbooks/grill-with-docs/grill-with-docs.md) | ADR, record decisions | — | — |
 | [`mermaid`](../../skills/mermaid/SKILL.md) | Markdown diagrams | — | — |
@@ -337,6 +335,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`verify-transcript`](../../skills/verify-transcript/SKILL.md) | transcript CLI tests | — | Verification skill |
 | [`why`](../../skills/why/SKILL.md) | design rationale, regression history | — | — |
 | [`writing-for-agents`](../../skills/writing-for-agents/SKILL.md) | skill authoring, agent instructions, AGENTS.md | — | — |
+| [`writing-standard`](../../skills/writing-standard/SKILL.md) | plain language, langage clair, ISO 24495, ISO 24495-1, ASD-STE100, simplified technical English | — | — |
 
 **Routes in `andy-mode`**
 
