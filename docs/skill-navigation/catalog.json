@@ -462,97 +462,6 @@
       "description": "Use only when explicitly invoked as `brainstorm`."
     },
     {
-      "skill": "skills:brigade-mode",
-      "procedure": "",
-      "domains": [
-        "sdlc"
-      ],
-      "facets": [
-        "coordination"
-      ],
-      "defines": [
-        "Head Chef",
-        "Cook",
-        "Epic Check Cook",
-        "Watchdog",
-        "Barrage"
-      ],
-      "uses": [],
-      "aliases": [
-        "brigade mode",
-        "orchestration des agents",
-        "brigade roles"
-      ],
-      "source": "authoring/andy/brigade-mode/references/glossary.md",
-      "description": "Use only when explicitly invoked as `brigade` or `brigade-mode`, followed by `;` and a route name, where `brigade` may be any voice-to-text spelling that sounds like it, such as `brigad` or `brigade mode`."
-    },
-    {
-      "skill": "skills:brigade-mode",
-      "procedure": "onigiri",
-      "domains": [
-        "sdlc"
-      ],
-      "facets": [
-        "coordination",
-        "implementation",
-        "review",
-        "qa",
-        "delivery"
-      ],
-      "defines": [
-        "Batch",
-        "Card",
-        "kitchen:Blocker",
-        "core:Tool-call delegate",
-        "Delivery ledger",
-        "Fast track",
-        "Shipped behavior",
-        "Loop 1",
-        "Loop 2",
-        "Review seat",
-        "Review tier"
-      ],
-      "uses": [
-        "Head Chef",
-        "Cook",
-        "Epic Check Cook",
-        "Wave",
-        "plan:Epic",
-        "Task",
-        "Demo task",
-        "Task card",
-        "plan:Ready",
-        "Stack",
-        "Proof",
-        "Review verdict",
-        "qa:QA",
-        "Merge-ready",
-        "Finding ledger",
-        "Review approval",
-        "Review budget",
-        "Review round",
-        "Review severity",
-        "Final Epic QA",
-        "Intermediate QA",
-        "QA waiver",
-        "Full check",
-        "Fast check",
-        "Closing candidate",
-        "Frozen head",
-        "Merge gate"
-      ],
-      "aliases": [
-        "approval",
-        "approbation",
-        "QA finale",
-        "QA intermédiaire",
-        "merge gates",
-        "orchestration des agents"
-      ],
-      "source": "skills/brigade-mode/playbooks/onigiri/onigiri.md",
-      "description": "Run a wave plan under one Head Chef. Head Chef prepares the wave, Cooks deliver reviewed PR stacks in parallel where possible, and independent QA verifies Epic acceptance before merge. Route findings to triage, preserve evidence and close each wave with a demo."
-    },
-    {
       "skill": "skills:catch-up",
       "procedure": "",
       "domains": [
@@ -2072,7 +1981,7 @@
         "refine issues"
       ],
       "source": "skills/grooming-mode/playbooks/refine.md",
-      "description": "CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps returned by Brigade."
+      "description": "CU3: refine an existing Epic or Milestone and its Stories until ready, including gaps found during execution."
     },
     {
       "skill": "skills:headless",
@@ -3435,7 +3344,7 @@
         "single-task QA"
       ],
       "source": "skills/rolling-wave-planning/SKILL.md",
-      "description": "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Onigiri, Head Chef coordinates the plan. An agent working one task follows its task card instead."
+      "description": "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. An agent working one task follows its task card instead."
     },
     {
       "skill": "skills:rust",

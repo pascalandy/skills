@@ -34,7 +34,6 @@
 
 - Coordination host
   - Def: the machine from which the coordinator launches the QA agent and receives the report
-  - Note: In Onigiri, the Head Chef coordinates the round
 - Desktop reservation
   - Def: exclusive use of a GUI session by one attempt from preflight through cleanup
   - Is not: an assignment to a machine or a report that a guest is running
@@ -45,7 +44,6 @@
 - Evidence transfer
   - Def: delivery of copies of a round’s evidence to the receiver
   - Is not: acceptance of the tested build
-  - Note: In Onigiri, `🧪 QA evidence received` confirms readback on the receiving machine
 - Finding
   - Def: one failure the QA agent saw, with the steps that reproduce it, the expected and observed results, its evidence and a severity
   - Is not: a code review finding, which cites `file:line` instead of a scenario and an evidence path
@@ -97,7 +95,7 @@
 - Verdict publication
   - Def: recording the QA report, verdict and state in the plan journal or assigned tracker
   - Is not: evidence transfer, which only delivers copies
-  - Note: For final Epic QA, the plan requires a matching integration before publication; in Onigiri, Head Chef claims the QA task with a journal `start` event before launch and logs the settling verdict on `Cards merged`
+  - Note: For final Epic QA, the plan requires a matching integration before publication
 
 ### Scenarios
 

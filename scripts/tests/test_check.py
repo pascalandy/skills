@@ -780,30 +780,6 @@ def test_repository_dependency_changes_select_their_test_modules(
     ] == expected
 
 
-@pytest.mark.parametrize(
-    ("changed_path", "selected"),
-    [
-        ("authoring/andy/brigade-mode/playbooks/onigiri/onigiri.md", False),
-        ("authoring/andy/brigade-mode/scripts/watch.py", True),
-        ("authoring/andy/brigade-mode/scripts/tests/test_watch.py", True),
-        ("authoring/andy/headless/SKILL.md", False),
-        ("scripts/check.py", True),
-        (None, True),
-    ],
-    ids=["playbook", "script", "test", "other-skill", "check-py", "no-origin-main"],
-)
-def test_brigade_scripts_runs_when_its_declared_inputs_change(
-    routing_repo: Path, changed_path: str | None, selected: bool
-) -> None:
-    row = next(row for row in check.CHECKS if row.name == "brigade-scripts")
-    skill(routing_repo / "authoring/andy", "brigade-mode")
-    skill(routing_repo / "authoring/andy", "headless")
-    if changed_path:
-        publish_base(routing_repo, changed_path)
-
-    assert (check.in_scope([row]) == [row]) is selected
-
-
 @pytest.mark.parametrize("directory", skill_navigation.GLOSSARIES)
 def test_navigation_runs_on_glossary_changes(
     monkeypatch: pytest.MonkeyPatch, directory: str

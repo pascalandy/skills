@@ -24,13 +24,12 @@ Prepare a plan for GitHub work. The Glossary defines the levels and terms in thi
 | Parallel | No blocked-by path connects two elements in either direction | absence of a dependency path | If A blocks B and B blocks C, A and C are dependent. |
 | Home repo | The repository that the Product Manager names | home of Epics and Milestones | A Milestone exists only in its own repo. |
 | Grooming | Assembly and refinement of the backlog until ready | | Scrum calls Grooming backlog refinement. |
-| Brigade | The skill that executes ready work. Its Head Chef is the Brigade thread that the user talks to. Batches are parts of the plan. The Head Chef forms batches, one dish per batch with one or more PRs, and serves by Rank. | | Grooming creates no batch. |
 
 Sprint means a fixed period. Wave duplicates Blocked by. Use neither as a level.
 
 Assemble and refine Stories into Epics. Assemble and refine eligible Epics into Milestones.
 Use Rank and Blocked by to specify work order and dependencies.
-Grooming writes the plan only. When execution is requested, Brigade executes a ready target.
+Grooming writes the plan only.
 Talk with the user in the conversation's language. Keep explanations in the Proposal in the conversation's language.
 Keep the glossary terms in English.
 

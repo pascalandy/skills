@@ -5,7 +5,7 @@ Read this reference before a workflow delegates, resumes, reads history, or auth
 - The **t3-runtime** skill owns how work runs in T3: which mechanism runs a worker (subagent, delegate, or thread), pull request watches, schedules, settling, and thread history. Load it before the first delegation, watch, schedule, or history read, and use the tool it picks
 - This file owns what holds whatever the mechanism: what a delegation contains, what counts as independent verification, how work continues and resumes, and the cleanup before a commit
 
-A worker is any agent you start: a subagent, a delegate, or a thread. Take each worker's model and reasoning level from the active route's settings, such as a brigade-mode `config.toml`. Without route settings, run it at the parent's reasoning level.
+A worker is any agent you start: a subagent, a delegate, or a thread. Take each worker's model and reasoning level from the active route's settings. Without route settings, run it at the parent's reasoning level.
 
 ## Load skills and configuration
 

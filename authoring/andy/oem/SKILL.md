@@ -53,7 +53,7 @@ Before non-trivial UI, layout or copy changes, Impeccable decisions, visual or H
 
 ## GitHub
 
-Default to full stop unless I ask for full send or a brigade-mode route sets delivery. Use the project’s signoff recipe. Bare `gh signoff` posts green without checks.
+Default to full stop unless I ask for full send. Use the project’s signoff recipe. Bare `gh signoff` posts green without checks.
 
 - Use `$commit` for local commits and `$file-pr` to plan the PR split before branching or delegating, and to write, open or update a PR
 - Before any GitHub push outside `$file-pr`, apply only its GitHub push identity section

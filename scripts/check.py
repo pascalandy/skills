@@ -259,14 +259,6 @@ POTETO_MODE = "authoring/poteto/poteto-mode/scripts"
 HEADLESS = "authoring/andy/headless/scripts"
 ANDY_MODE = "authoring/andy/andy-mode"
 QA_LOOP = "authoring/andy/qa-loop/scripts"
-BRIGADE_REPLAY = "authoring/andy/brigade-mode/scripts/replay"
-BRIGADE_SCRIPTS = "authoring/andy/brigade-mode/scripts"
-# Each tool of brigade-mode's scripts/ folder, tested by tests/test_<stem>.py
-BRIGADE_TOOLS = ("watch", "check_refusals")
-# Keep this pin equal to the dependency of brigade-mode's watch.py
-TOMLKIT = "tomlkit==0.15.3"
-# Keep this pin equal to the dependency of brigade-mode's check_refusals.py
-MARKDOWN_IT = "markdown-it-py==4.3.0"
 # Keep these pins equal to the dependencies of rolling-wave-planning's plan_graph.py and scripts/check_docs.py
 JSONSCHEMA = "jsonschema==4.23.0"
 PYYAML = "pyyaml==6.0.2"
@@ -459,34 +451,6 @@ CHECKS = [
         *ruff(ROLLING_WAVE),
         pyright(ROLLING_WAVE, JSONSCHEMA),
         pytest(f"{ROLLING_WAVE}/tests", JSONSCHEMA),
-    ),
-    Check(
-        "brigade-replay",
-        *ruff(BRIGADE_REPLAY),
-        pyright(BRIGADE_REPLAY, PLAYWRIGHT),
-        # test_headchefs_dashboard.py drives the dashboard in Chromium through Playwright
-        pytest(f"{BRIGADE_REPLAY}/tests", PLAYWRIGHT, parallel=False),
-        inputs=(BRIGADE_REPLAY, "pytest.ini"),
-    ),
-    Check(
-        "brigade-scripts",
-        *(
-            command
-            for tool in BRIGADE_TOOLS
-            for path in (
-                f"{BRIGADE_SCRIPTS}/{tool}.py",
-                f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py",
-            )
-            for command in (*ruff(path), pyright(path, TOMLKIT, MARKDOWN_IT))
-        ),
-        pytest(
-            tuple(f"{BRIGADE_SCRIPTS}/tests/test_{tool}.py" for tool in BRIGADE_TOOLS)
-        ),
-        inputs=(
-            *(f"{BRIGADE_SCRIPTS}/{tool}.py" for tool in BRIGADE_TOOLS),
-            f"{BRIGADE_SCRIPTS}/tests",
-            "pytest.ini",
-        ),
     ),
     Check(
         "qa-loop",
