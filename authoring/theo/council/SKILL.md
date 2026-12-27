@@ -46,12 +46,13 @@ Rounds: 2
 
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
-| Neon | 7/10 | 9/10 |
-| Opus | 7/10 | 9/10 |
-| Astra | 8/10 | 10/10 |
+| Delegate 1 | 7/10 | 9/10 |
+| Delegate 2 | 7/10 | 9/10 |
+| Delegate 3 | 8/10 | 10/10 |
 ```
 
-Write `no score` if a delegate omits one; never invent a score.
+Use the report name from each delegate's loader card.
+Write `no score` if a delegate omits a score. Never invent a score.
 
 ## Specifications
 
