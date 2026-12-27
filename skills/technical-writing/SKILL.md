@@ -14,7 +14,7 @@ For a document, such as a README, an RFC, or a docs page, work in this order:
 
 1. Pick its mode and apply the rules below
 2. Apply `unslop`
-3. Load `iso-24495-1` if available, which then calls `asd-ste100`. STE wins over `unslop`. Keep the mode and any outline a template sets. Skip this step when the calling workflow loads `iso-24495-1` itself
+3. Load `writing-standard` if available. STE wins over `unslop`. Keep the mode and any outline a template sets. Skip this step when the calling workflow loads `writing-standard` itself
 
 Commit messages and PR descriptions skip the mode and step 3.
 

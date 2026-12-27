@@ -27,7 +27,7 @@ Write evaluation scenarios or run agent evaluations only on request. For compari
 
 1. When editing or drafting, state what the agent should do. Pair necessary prohibitions with a safe alternative. Write each rule once. Keep common steps in the main file and link optional detail where needed
 2. Read the affected instructions together. Check who acts, which rule takes precedence, and what happens on failure. For changed decisions, run relevant project tests. Walk through cases the tests miss. Distinguish walkthroughs from test runs
-3. For a document such as a skill or `AGENTS.md`, load `iso-24495-1` if available to check the clarity of the text you changed or reviewed. If its advice conflicts with this skill, follow this skill
+3. For a document such as a skill or `AGENTS.md`, load `writing-standard` if available to check the clarity of the text you changed or reviewed. If its advice conflicts with this skill, follow this skill
 4. For each skill, validate its folder. For other documents, check the affected links and instructions directly
 5. For new or edited files, fix in-scope errors and rerun affected checks until they pass or a blocker prevents further work
 
