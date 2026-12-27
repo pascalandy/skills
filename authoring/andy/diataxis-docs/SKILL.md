@@ -46,7 +46,7 @@ Call companion skills by portable name and fall back cleanly when one is absent 
 - For human or mixed documentation, work in this order, so that nothing rewords the text after `writing-standard`. If a skill is absent, keep one type per page, write active plain prose, and cut filler:
   1. Settle the [page type](#page-types), which overrides the document type decision (PL_04) of `writing-standard`
   2. Settle the subject, only when the documentation covers several, with the [subject layout](#subject-layout)
-  3. Load `technical-writing` and `unslop`
+  3. Load `technical-writing`, which applies `unslop` once. Load `unslop` directly only if `technical-writing` is unavailable
   4. Run `writing-standard` once within the chosen mode. STE wins over `unslop`. Use the cold-start check in [Verify objectively](#4-verify-objectively) for PL_14 when applicable
 - Load `cookbook` and `schema-designer` when authoring or updating a procedure that tracks states, prerequisites, approvals, partial mandates, or resume steps; during **audit** mode or on existing JSON or TOML procedures, apply only their design and validation rules without starting a new YAML authoring flow
 - Load `blast-radius` when affected files, downstream impact, or canonical placement are unclear; if sources still conflict, preserve the conflict, list the candidate targets, and ask instead of guessing

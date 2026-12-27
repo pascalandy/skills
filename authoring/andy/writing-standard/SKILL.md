@@ -26,6 +26,8 @@ When adding a standard, give it a position here, a distinct checklist prefix and
 - **STE only** applies to a request for STE alone or a wording check with STE. Infer the reader from the source. Keep the content and order fixed
 - **Named items** limit the work to the requested IDs and passages. For example, "fix STE_06" leaves structure alone. For "fix PL_08", change only the order, then check STE on affected body text unless excluded. If both families are named, apply only the named items in pass order
 
+For both branches, run the [walkthrough](#walkthrough) only if PL_14 is selected. Report real reader testing only if PL_15 is selected.
+
 Choose **Write** for drafting, rewriting or fixing text. Choose **Review** for findings only.
 Use the target language throughout. When applying STE outside English, name the language in the result.
 
@@ -53,13 +55,13 @@ For STE only, start at step 5 with the source text or a draft based on the suppl
    Done when PL_08 to PL_11 pass on the outline.
 4. Draft from the outline and check [PL_01 through PL_13](#iso-checklist).
 5. If STE applies, use the [wording procedure](#wording-procedure) to rewrite and check the draft. For a fix, check only changed passages and dependent text, such as a pronoun whose noun moved. Skip STE for a heading-only fix.
-6. Verify the resulting text. Run the [walkthrough](#walkthrough) for PL_14 and record the evidence for PL_15 when selected. For each defect, resume at the earliest affected pass and repeat the selected passes from there on the affected text. Stop when every applicable item passes or has a recorded reason.
+6. Verify the resulting text. Complete the selected usability checks on the final draft. For each defect, resume at the earliest affected pass and repeat the selected passes from there on the affected text. Stop when every applicable item passes or has a recorded reason.
 
 ## Review
 
 Leave the document unchanged. Infer the reader brief and label assumptions.
 
-1. If ISO applies, check the selected [PL items](#iso-checklist). Use the [walkthrough](#walkthrough) for PL_14. Identify passages to remove or replace before checking wording.
+1. If ISO applies, check the selected [PL items](#iso-checklist). Identify passages to remove or replace before checking wording.
 2. If STE applies, use the [wording procedure](#wording-procedure) on the remaining text. Skip verbatim text and passages that ISO would remove or replace.
 3. Report each problem once under the most specific item, in pass order. Give a location and a proposed fix or open question.
 
@@ -160,14 +162,15 @@ Keep one report separate from the document. Follow the calling workflow's format
 Otherwise include the reader brief and assumptions, removed content, open questions, risks and remaining findings in pass order.
 For an important document, suggest one task for real readers to try.
 
-End with one result line in the reply language. Count each applicable item once per pass.
-Mark each skipped pass as `not run`. State whether real readers tested the document.
+Include a final result line only in the default format or when the caller requests it.
+Write it in the reply language. Count each applicable item once per pass.
+Mark each skipped pass as `not run`.
 
 > PL · 15 items checked, 1 finding. STE · 13 items checked, 0 findings. No real reader has tested this document.
 
 ### Detailed STE report
 
-When requested, include these details before the result line for the STE pass:
+When requested, include these STE details before any final result line:
 
 - Group findings by item with a count, location, and proposed fix or open question. Explain each kept finding. For kept STE_11 overruns, give a count and a shared reason. Omit word counts for sentences within the limit
 - List passed items and items marked `n/a` together on one `Pass:` line. For new or rewritten text, use `STE: Pass: <IDs>`
