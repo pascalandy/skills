@@ -32,6 +32,21 @@ When the private root exists, `just install-skills` copies two masters from `<pr
 - Edit private skills in a worktree of `skills-private` and open a PR there, never in the `skills-private/` clone
 - `justfile` optionally imports `~/.config/skills/local.just` (outside git) for machine-specific recipes such as fleet merge and deploy
 
+## Include another project's skills
+
+To install a local directory of packages, create `extra-skills.toml` at the private root. Omit the file to use the usual sources. For example, to include a sibling project, use this file.
+
+```toml
+directory = "../project/skills"
+required = ["sample"]
+```
+
+The installer resolves the directory relative to the configuration file. Each direct subdirectory must contain a `SKILL.md` with a matching lowercase, hyphen-separated name and a one-line description. Packages can omit `id` and `kind`. Keep symlinks out of the tree. The optional `required` list prevents a partial checkout from silently dropping packages.
+
+`just install-skills` and `just skills-discover` read this file offline. Update the project separately before running `just sync`. A missing or empty configured directory, an invalid package or a name collision blocks installation before any writes. For automation that requires this configuration, see `just install-skills --help`.
+
+If the directory sits at the root of a Git checkout, its history also owns names added as `<directory>/<name>/SKILL.md`. Keep the configuration in place when retiring a package. A plain folder supplies current packages only. The installer writes replacements across all targets before it removes retired names.
+
 ## Ownership and visibility changes
 
 - The installer keeps no state file. It owns every name git history ever added under `skills/`, `commands/`, former `authoring/commands/`, uncommitted compiled `skills/`, and `skills-private`'s `authoring/` history. Shallow clones are refused because they hide retired names

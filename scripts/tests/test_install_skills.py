@@ -1280,3 +1280,106 @@ def test_an_apply_gives_up_with_75_when_another_holds_the_lock(
     )
     assert not home.exists()
     assert (preview.returncode, preview.stderr) == (0, ""), "a preview never waits"
+
+
+def extra_source(repo: Path, name: str = "sample") -> Path:
+    private = repo.parent / "skills-private"
+    instruction_masters(private)
+    (private / "extra-skills.toml").write_text(
+        'directory = "../project/skills"\nrequired = ["sample"]\n', encoding="utf-8"
+    )
+    folder = repo.parent / "project/skills" / name
+    folder.mkdir(parents=True)
+    (folder / "SKILL.md").write_text(
+        f"---\nname: {name}\ndescription: Example\n---\n# Example\n", encoding="utf-8"
+    )
+    return folder
+
+
+@pytest.mark.parametrize(("profile", "targets"), [("mac", MAC), ("linux", LINUX)])
+def test_extra_install_and_retirement(sandbox, profile, targets):
+    repo, home = sandbox
+    folder = extra_source(repo)
+    old = extra_source(repo, "outdated")
+    project = folder.parents[1]
+    subprocess.run(["git", "init", "-q", str(project)], check=True)
+    skill(old / "references", "foreign")
+    skill(project / "other", "unrelated")
+    commit(project)
+    args = ("--profile", profile, "--require-extra")
+    preview = run(repo, home, *args, "--dry-run")
+    assert preview.returncode == 0 and not home.exists()
+    installed = run(repo, home, *args)
+    assert installed.returncode == 0 and installed.stdout == preview.stdout
+    assert run(repo, home, *args, "--check").stdout == OK
+    for target in targets:
+        assert (home / target / "sample/SKILL.md").read_bytes() == (
+            folder / "SKILL.md"
+        ).read_bytes()
+        assert (home / target / "outdated/SKILL.md").is_file()
+        skill(home / target, "foreign")
+        skill(home / target, "unrelated")
+    shutil.rmtree(old)
+    commit(project)
+    (folder / "note").write_text("new", encoding="utf-8")
+    result = run(repo, home, *args)
+    assert result.returncode == 0, result.stderr
+    changes = json.loads(result.stdout)["changes"]
+    assert [action for action, _ in changes] == ["update"] * len(targets) + [
+        "remove"
+    ] * len(targets)
+    for target in targets:
+        assert not (home / target / "outdated").exists()
+        assert (home / target / "sample/note").read_text() == "new"
+        for name in ("foreign", "unrelated"):
+            assert (home / target / name / "SKILL.md").is_file()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "public",
+        "private",
+        "command",
+        "missing",
+        "partial",
+        "symlink",
+        "invalid",
+        "empty",
+        "bad-config",
+        "unconfigured",
+    ],
+)
+def test_extra_errors_precede_writes(sandbox, case):
+    repo, home = sandbox
+    folder = extra_source(repo)
+    private = repo.parent / "skills-private"
+    config = private / "extra-skills.toml"
+    if case == "public":
+        extra_source(repo, "alpha")
+    elif case == "private":
+        skill(private / "authoring", "sample")
+    elif case == "command":
+        command(repo, "sample")
+    elif case == "missing":
+        shutil.rmtree(folder.parent)
+    elif case == "partial":
+        extra_source(repo, "other")
+        shutil.rmtree(folder)
+    elif case == "symlink":
+        (folder / "link").symlink_to(repo)
+    elif case == "invalid":
+        (folder / "SKILL.md").write_text("bad")
+    elif case == "empty":
+        shutil.rmtree(folder)
+    elif case == "bad-config":
+        config.write_text("directory = []")
+    else:
+        config.unlink()
+    for mode in ([], ["--dry-run"], ["--check"]):
+        result = run(
+            repo, home, *mode, *(["--require-extra"] if case == "unconfigured" else [])
+        )
+        assert result.returncode == 1 and result.stdout == "", result
+        assert not json.loads(result.stderr.splitlines()[-1])["ok"]
+        assert not home.exists()

@@ -18,6 +18,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -32,8 +33,16 @@ from typing import Any
 from uuid import uuid4
 
 import compile_skills
+import tomllib
 from _cli import Parser, ScriptError, duration, exit_codes, run_script
-from _common import FRONTMATTER, exclusive, frontmatter_description, run, swap
+from _common import (
+    FRONTMATTER,
+    exclusive,
+    frontmatter_description,
+    frontmatter_value,
+    run,
+    swap,
+)
 from sync_private import PACKAGES, PRIVATE
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -384,8 +393,84 @@ def replace_instruction(home: Path, source: Path, destination: Path) -> None:
     replace_command(source, destination)
 
 
+def extra_directory(
+    root: Path | None, required: bool = False
+) -> tuple[Path, list[str]] | None:
+    private = private_root(root)
+    config = (private or PRIVATE) / "extra-skills.toml"
+    if not config.is_symlink() and not config.exists() and not required:
+        return None
+    if config.is_symlink() or not config.is_file():
+        raise ScriptError(
+            f"missing or invalid {config}; restore the extra skills configuration"
+        )
+    try:
+        data = tomllib.loads(config.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as error:
+        raise ScriptError(f"fix {config}: {error}") from error
+    directory = data.get("directory")
+    names = data.get("required", [])
+    if (
+        data.keys() - {"directory", "required"}
+        or not isinstance(directory, str)
+        or not directory.strip()
+        or not isinstance(names, list)
+        or not all(isinstance(name, str) and name for name in names)
+    ):
+        raise ScriptError(
+            f"fix {config}: expected directory and an optional list of required names"
+        )
+    tree = config.parent / directory
+    if tree.is_symlink() or tree.parent.is_symlink() or not tree.is_dir():
+        raise ScriptError(
+            f"missing or invalid extra skills directory {tree}; check {config}"
+        )
+    return tree.resolve(), names
+
+
+def extra_packages(tree: Path, required: list[str]) -> dict[str, Path]:
+    packages: dict[str, Path] = {}
+    for package in sorted(tree.iterdir()):
+        name = package.name
+        if package.is_symlink():
+            raise ScriptError(f"replace the symlink {package} with a skill directory")
+        if not package.is_dir() or is_runtime(name):
+            continue
+        entry = package / "SKILL.md"
+        if (
+            not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name)
+            or not entry.is_file()
+            or any(
+                path.is_symlink() or not (path.is_dir() or path.is_file())
+                for path in package.rglob("*")
+            )
+        ):
+            raise ScriptError(
+                f"invalid extra skill {package}; use a skill folder with regular files"
+            )
+        try:
+            text = entry.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as error:
+            raise ScriptError(f"restore a readable UTF-8 file at {entry}") from error
+        if (
+            frontmatter_value(text, "name") != name
+            or not frontmatter_description(text).strip()
+        ):
+            raise ScriptError(f"fix the name or description in {entry}")
+        packages[name] = package
+    missing = sorted(set(required) - packages.keys())
+    if not packages or missing:
+        raise ScriptError(
+            f"restore missing skills in {tree}: {', '.join(missing) or 'no packages found'}"
+        )
+    return packages
+
+
 def skill_sources(
-    stage: Path, private_root: Path | None, profile: str
+    stage: Path,
+    private_root: Path | None,
+    profile: str,
+    extra: tuple[Path, list[str]] | None = None,
 ) -> dict[str, Source]:
     """Stage public packages under `stage`, add every private package, and drop
     the profile's exclusions. A name that is both public and private stops the
@@ -413,6 +498,13 @@ def skill_sources(
         sources[name] = Source(package, "private", digest(package))
     if both:
         raise ScriptError(*both)
+    if extra:
+        for name, package in extra_packages(*extra).items():
+            if name in sources:
+                raise ScriptError(
+                    f"duplicate {sources[name].kind} and extra skill {name!r}; rename {package}"
+                )
+            sources[name] = Source(package, "extra", digest(package))
     if not sources:
         raise ScriptError("no public skills found; run just compile-skills")
     return {
@@ -497,6 +589,10 @@ def owned_private(root: Path | None) -> set[str]:
     if root.is_symlink() or not (root / ".git").exists():
         return set()
 
+    return owned_packages(root, PACKAGES)
+
+
+def owned_packages(root: Path, directory: str, *, flat: bool = False) -> set[str]:
     def git(*args: str) -> bytes:
         result = run(
             ["git", "-C", str(root), *args],
@@ -521,14 +617,22 @@ def owned_private(root: Path | None) -> set[str]:
         "--format=",
         "-z",
         "--",
-        PACKAGES,
+        f":(literal){directory}",
     )
     added = {
-        Path(os.fsdecode(path).strip()).relative_to(PACKAGES)
+        Path(os.fsdecode(path)).relative_to(directory)
         for path in listed.split(b"\0")
         if path.strip()
     }
     entries = {path for path in added if path.name == "SKILL.md"}
+    if flat:
+        return {
+            entry.parent.name
+            for entry in entries
+            if len(entry.parts) == 2
+            and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", entry.parent.name)
+            and not is_runtime(entry.parent.name)
+        }
     # A nested reference with its own SKILL.md belongs to the outer package.
     return {
         entry.parent.name
@@ -799,7 +903,15 @@ def install(args: argparse.Namespace) -> dict[str, Any]:
         instructions = instruction_sources(
             stage / "instructions", args.private_root, home
         )
-        sources = skill_sources(stage / "skills", args.private_root, args.profile)
+        extra = extra_directory(args.private_root, args.require_extra)
+        sources = skill_sources(
+            stage / "skills", args.private_root, args.profile, extra
+        )
+        owned = owned_skills() | owned_private(args.private_root)
+        if extra:
+            tree, _ = extra
+            if (tree.parent / ".git").exists():
+                owned |= owned_packages(tree.parent, tree.name, flat=True)
         commands = command_sources()
         codex = command_skills(stage / "commands", commands)
         clashes = sorted(sources.keys() & codex.keys())
@@ -817,7 +929,7 @@ def install(args: argparse.Namespace) -> dict[str, Any]:
             sources,
             codex,
             commands,
-            owned_skills() | owned_private(args.private_root),
+            owned,
             {
                 path.name
                 for directory in ("commands", "authoring/commands")
@@ -827,6 +939,8 @@ def install(args: argparse.Namespace) -> dict[str, Any]:
         )
         actions = [action for group in groups for action in plan(home, group)]
         actions += plan_instructions(home, instructions)
+        # Keep old skills available until every replacement has been written.
+        actions.sort(key=lambda action: action.kind == "remove")
         expected = {
             target: len(group.sources) for group in groups for target in group.targets
         }
@@ -893,6 +1007,11 @@ def main(argv: list[str] | None = None) -> int:
         "--private-root",
         type=Path,
         help="private repository root whose authoring/ packages and fleet instruction masters install; both masters are required when present (default: skills-private/ beside the main checkout, when present)",
+    )
+    parser.add_argument(
+        "--require-extra",
+        action="store_true",
+        help="require extra-skills.toml in the private root (when present it always applies)",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(

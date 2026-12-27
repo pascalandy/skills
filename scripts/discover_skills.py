@@ -209,12 +209,17 @@ def problem(agent: str, evidence: Evidence, profile: str) -> str:
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
     """Check that each agent's native listing holds every selected skill."""
-    from install_skills import PROFILES, digest, skill_sources
+    from install_skills import PROFILES, digest, extra_directory, skill_sources
 
     home = Path.home()
     with tempfile.TemporaryDirectory(prefix=".skills-discover-") as temporary:
         selected = sorted(
-            skill_sources(Path(temporary), args.private_root, args.profile)
+            skill_sources(
+                Path(temporary),
+                args.private_root,
+                args.profile,
+                extra_directory(args.private_root),
+            )
         )
     roots = {
         "codex": ".codex/skills" if args.profile == "linux" else ".agents/skills",
