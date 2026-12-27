@@ -25,6 +25,6 @@ A delegate shares the checkout by default. Find delegates in the parent’s Line
 - For coordinated sidebar work, before launching a worker thread, awaiting its report or settling, read [Thread lifecycle](references/lifecycle.md)
 - Before naming or grouping threads, read [Sidebar](references/sidebar.md). For a custom group name or to include early delegates, do this before starting any worker
 - To send a message, check a thread or recover a failed run, read [Messages and run status](references/messages.md)
-- Before linking or watching a PR, read [Pull requests](references/pull-requests.md)
+- Before creating, linking, watching or merging a PR, read [Pull requests](references/pull-requests.md)
 - Before scheduling work, pausing it or transferring ownership, read [Schedules](references/schedules.md)
 - To search past messages, audit threads or inventory worktrees, read [History](references/history.md)
