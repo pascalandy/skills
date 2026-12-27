@@ -1,7 +1,7 @@
 ---
 name: "rolling-wave-planning"
 id: "593436"
-description: "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. In Onigiri, Head Chef coordinates the plan. An agent working one task follows its task card instead."
+description: "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. An agent working one task follows its task card instead."
 kind: "dev"
 version: "6.1.0"
 ---
@@ -16,11 +16,11 @@ The plan says **what** to build and how QA tests it. The executing agents decide
 | Actor | Who | Does |
 |---|---|---|
 | PM | Pascal | Writes the business case, answers PM questions, does human tasks, watches each demo, does the UAT, waives QA |
-| Coordinator | The session that loads this skill. In Onigiri, Head Chef | Alone writes `plan/` and appends to the journal |
+| Coordinator | The session that loads this skill | Alone writes `plan/` and appends to the journal |
 | Implementer | An agent session | Works one task from its card and the agent file (`AGENTS.md` or `CLAUDE.md`) |
 | QA | A fresh session on the QA machine | Tests an epic against its scenarios and gives the verdict |
 
-- Never infer PM approval from silence. In Onigiri, apply its PM item rule within the scope Pascal authorized
+- Never infer PM approval from silence.
 - The PM gives the implementation instructions when execution starts: branches, PRs, reviews and merges. Keep them out of `plan/`
 
 ## Levels

@@ -90,7 +90,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
-| [`brigade-mode/onigiri`](../../skills/brigade-mode/playbooks/onigiri/onigiri.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, Task card, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`coding-language`](../../skills/coding-language/SKILL.md) | language conventions, linting, programmation | — | — |
 | [`coding-standard`](../../skills/coding-standard/SKILL.md) | script design, coding conventions | — | — |
 | [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
@@ -123,8 +122,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
 | [`arena`](../../skills/arena/SKILL.md) | competing solutions, parallel attempts, orchestration des agents | — | Worker |
-| [`brigade-mode`](../../authoring/andy/brigade-mode/references/glossary.md) | brigade mode, orchestration des agents, brigade roles | Head Chef, Cook, Epic Check Cook, Watchdog, Barrage | — |
-| [`brigade-mode/onigiri`](../../skills/brigade-mode/playbooks/onigiri/onigiri.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, Task card, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`catch-up`](../../skills/catch-up/SKILL.md) | catch me up, status check, état du travail, conversation terminée, compte rendu | — | — |
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback, concile | — | Delegate |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
@@ -187,7 +184,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`2nd-pass`](../../skills/2nd-pass/SKILL.md) | self-review, vérification en solo, second look, relecture | — | Self-review |
 | [`ag-loop`](../../skills/ag-loop/SKILL.md) | Antigravity reviewer | — | Review verdict |
 | [`blast-radius`](../../skills/blast-radius/SKILL.md) | impact analysis, risque de régression | — | — |
-| [`brigade-mode/onigiri`](../../skills/brigade-mode/playbooks/onigiri/onigiri.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, Task card, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`cc-loop`](../../skills/cc-loop/SKILL.md) | Claude reviewer | — | Review verdict |
 | [`code-review-mode`](../../skills/code-review-mode/SKILL.md) | code review mode, branch review, revue de code | — | Code review |
 | [`code-review-mode/architecture-review`](../../skills/code-review-mode/playbooks/architecture-review.md) | module boundaries, revue d’architecture | — | — |
@@ -217,7 +213,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
-| [`brigade-mode/onigiri`](../../skills/brigade-mode/playbooks/onigiri/onigiri.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, Task card, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, QA map, Regression graph, Verdict publication, QA machine, GUI session, Evidence, Promotion, Surface, Run folder, Round | Finding ledger, Review waiver, Final Epic QA, Intermediate QA |
 | [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task card, ready task, HITL gate, journal, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Activation, plan:Contract, plan:Epic, Task, Task card, Journal, PM question, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo |
 
@@ -226,7 +221,6 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
 | [`babysit-pr`](../../skills/babysit-pr/SKILL.md) | PR monitoring, ready mode, review threads, surveiller une PR | Watch, Review thread | PR |
-| [`brigade-mode/onigiri`](../../skills/brigade-mode/playbooks/onigiri/onigiri.md) | approval, approbation, QA finale, QA intermédiaire, merge gates, orchestration des agents | Batch, Card, kitchen:Blocker, core:Tool-call delegate, Delivery ledger, Fast track, Shipped behavior, Loop 1, Loop 2, Review seat, Review tier | Head Chef, Cook, Epic Check Cook, Wave, plan:Epic, Task, Demo task, Task card, plan:Ready, Stack, Proof, Review verdict, qa:QA, Merge-ready, Finding ledger, Review approval, Review budget, Review round, Review severity, Final Epic QA, Intermediate QA, QA waiver, Full check, Fast check, Closing candidate, Frozen head, Merge gate |
 | [`commit`](../../skills/commit/SKILL.md) | atomic commits, staging | — | — |
 | [`file-pr`](../../skills/file-pr/SKILL.md) | open pull request, ready for review, PR description | PR, Ready for review | Stack |
 | [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready, Review waiver, Merge gate | Proof, Signoff, Review approval, Independent verification |

@@ -27,13 +27,13 @@
   - Role: the agent session that executes each assigned **Task** from its task card. A designated successor can take over verification and delivery
 - Coordinator
   - Role: the single session that maintains the plan for each **Wave** and coordinates execution when requested
-  - Note: Head Chef in Onigiri. Outside a brigade, the session running `rolling-wave-planning` works on behalf of the PM. See the [role decision](decisions.md#plan-ownership-and-epic-closure)
+  - Note: The session running `rolling-wave-planning` works on behalf of the PM. See the [role decision](decisions.md#plan-ownership-and-epic-closure)
 
 ## Brigade (kitchen:)
 
 - Executive Chef
   - Role: the user as a CTO, who oversees several kitchens
-  - Note: `brigade-mode`, `references/glossary.md`, defines each role and the routes that use it
+  - Note: The [archived glossary](https://github.com/pascalandy/skills/blob/ebfa4824df3d35dcaa44adf5c160bd8538033fca/skills/brigade-mode/references/glossary.md) describes these historical roles
 - Product Manager
   - Role: the user managing one project, who decides what to build and has the last word
 - Head Chef

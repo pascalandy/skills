@@ -73,7 +73,7 @@
 - Tool-call delegate
   - Def: a delegate that runs specified tool calls and returns evidence to its Lead agent
   - Avoid: tool worker
-  - Note: `tool-call-delegation`. In `brigade-mode`, the Onigiri route limits this lead role to the Head Chef or a Cook. See Roles
+  - Note: `tool-call-delegation`
 - Uncertain launch
   - Def: a request whose outcome leaves it unclear whether a task started
 - Wake mechanism
@@ -119,10 +119,10 @@
   - Values:
     - full send: the agent merges the pull request once the merge gate passes
     - full stop: the agent stops with the pull request merge-ready and never merges it
-  - Note: `full-send` and `full-stop` define each value, `oem` makes full stop the default, and a `brigade-mode` route can set its own default
+  - Note: `full-send` and `full-stop` define each value. `oem` makes full stop the default
 - Frozen head
   - Def: a specific branch tip held fixed while evidence and decisions are collected for that revision
-  - Note: `gh-stack`, Land and `brigade-mode`, Onigiri merge gates
+  - Note: `gh-stack`, Land
 - Gate countersign
   - Def: the additional approval required to raise a limit that automated checks normally permit only to tighten
 - Merge ceiling
@@ -130,13 +130,12 @@
 - Merge gate
   - Def: the set of conditions the applicable workflow and repository require for the proposed integration
   - Is not: permission for this agent to perform the merge
-  - Note: `full-send`, Merge gate and `brigade-mode`, Onigiri merge gates
+  - Note: `full-send`, Merge gate
 - Merge-ready
   - Def: a pull request that passes the merge gate that applies to it, so only the merge remains
   - Avoid: ready, for a PR that has passed its merge gate
   - Is not: a wave-plan Ready task, which can start; a grooming Ready issue, which is specified and checked; the `ready` mode of `babysit-pr`, which watches only part of the gate
-  - Note: `full-send`, section Merge gate; `full-stop` uses that gate as its readiness check; a `brigade-mode` route applies its own, such as `playbooks/onigiri/onigiri.md`, section Merge gates
-  - Why: The `🍽️ Batch ready` message in `brigade-mode` asks the Head Chef for a decision. It does not establish merge readiness
+  - Note: See the Merge gate section of `full-send`. `full-stop` uses that gate as its readiness check
 - Patch identity
   - Def: the stable patch identifier for the change between two revisions in a Poteto review
 - Signoff
@@ -173,7 +172,7 @@
   - Def: a record that keeps each finding’s identity, severity and disposition across rounds on the same subject
   - Avoid: ledger without the subject
   - Is not: a decision log, a planning list of unknowns or a brigade delivery ledger
-  - Note: `review-loop` reconciles stable IDs, Onigiri transfers open IDs between reviewers and `qa-loop` also records scenario and evidence
+  - Note: `review-loop` reconciles stable IDs. `qa-loop` also records the scenario and evidence
 - Independent verification
   - Def: examination by a separate reviewer or tester of the subject and evidence within the scope assigned by the workflow
   - Is not: a second pass by the author
@@ -194,7 +193,7 @@
   - Note: `review-loop`, Stop and report and `full-send`, Merge gate
 - Review budget
   - Def: the limit on rounds available to obtain a review outcome for one subject
-  - Note: `review-loop` and `brigade-mode`, Onigiri Cook reviews
+  - Note: `review-loop`
 - Review outcome
   - Def: the conclusion of the whole review loop after findings, disputes and stopping rules are applied
 - Review round
@@ -204,7 +203,7 @@
 - Review severity
   - Def: the effect of a finding on the intended case or callers, classified as blocker, should or nit
   - Is not: a blocking task, a dependency between cards or the user impact of a QA failure
-  - Note: `review-loop`, subject blocks and Onigiri, Merge gates
+  - Note: `review-loop`, subject blocks
 - Review subject
   - Def: the precise work a reviewer evaluates, including its boundaries and revision or revision pair
 - Review verdict
@@ -296,7 +295,7 @@
   - Def: transfer of unfinished work to a later wave with its task and epic identity preserved
 - Closing candidate
   - Def: the pinned revision combining every in-scope task and earlier delivery of an epic for final verification
-  - Note: `rolling-wave-planning`, QA task and Onigiri, Final Epic QA
+  - Note: `rolling-wave-planning`, QA task
 - Contract
   - Def: an interface commitment one task defines and another task depends on
 - Discovery
@@ -310,7 +309,7 @@
   - Note: `rolling-wave-planning`, `checks.fast` of `project.json` or the `verify` of a task
 - Final Epic QA
   - Def: the independent test of the closing candidate before merge, with publication deferred until integration is verified
-  - Note: `rolling-wave-planning`, QA task and Onigiri, QA items. Onigiri logs the settling verdict on the journal branch after merged revisions match the tested integration
+  - Note: `rolling-wave-planning`, QA task
 - Finding recheck
   - Def: a replay on the default branch to decide whether a published finding can close
 - Full check
@@ -319,7 +318,7 @@
   - Note: `rolling-wave-planning`, `checks.full` of `project.json` or the `full_check` of an epic. Repository requirements govern earlier mandatory runs
 - Intermediate QA
   - Def: an independent test of merged work within an epic on the default branch once its QA task is ready
-  - Note: `rolling-wave-planning`, QA task and Onigiri, QA items
+  - Note: `rolling-wave-planning`, QA task
 - Prerequisite
   - Def: a resource, permission or environment condition verifiable before work begins
 - QA attempt
@@ -339,22 +338,22 @@
 
 - Barrage
   - Def: a delegated review that checks a stack from one angle, named `manic-<n>`
-  - Note: `brigade-mode`, `references/glossary.md`, section Barrages; in the onigiri route, a barrage is an angle of a review loop
+  - Note: These terms describe archived Onigiri runs. They grant no current authority
 - Batch
   - Def: the work assigned to one Cook in one repository for implementation or a demo
   - Is not: a call batch or a graph batch
-  - Note: `brigade-mode`, onigiri route
+  - Note: Onigiri route
 - Blocker
   - Def: a reason a card waits for another card
   - Is not: a blocker in `rolling-wave-planning`, the task that must finish first
-  - Note: `brigade-mode`, onigiri route: a graph edge from the RWP 6.1.0 plan; overlapping `touches` are stacked, not blockers
+  - Note: Onigiri route: a graph edge from the RWP 6.1.0 plan; overlapping `touches` are stacked, not blockers
 - Card
   - Def: a unit of work within a batch
-  - Note: `brigade-mode`, onigiri route
+  - Note: Onigiri route
 - Delivery ledger
   - Def: the Head Chef’s accounting of assigned batches and their delivery outcomes
   - Is not: the displayed epic count or the ledger of findings for a review loop
-  - Note: `brigade-mode`, Onigiri, Head Chef coordination
+  - Note: Onigiri, Head Chef coordination
 
 ### Review scope
 
@@ -390,7 +389,7 @@
 
 - Primary role
   - Def: a role accountable for coordinating delivery or delivering assigned work
-  - Note: `brigade-mode` distinguishes the Head Chef and the Cook, including the Epic Check specialization
+  - Note: Onigiri distinguished the Head Chef and the Cook, including the Epic Check specialization
 - Supporting role
   - Def: a role with a bounded assignment to check, monitor or assist delivery
   - Note: A required independent verdict can block delivery. The role category conveys no permission to waive a check

@@ -20,7 +20,7 @@ The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy
 
 - Shared lifecycle `core:`, core: delegation, delivery, findings, and the actors every mode shares
 - Wave plan `plan:`, core: the levels and states of a `rolling-wave-planning` plan
-- Brigade `kitchen:`, core: the roles and units of work of `brigade-mode`
+- Brigade `kitchen:`, core: historical vocabulary for reading archived Onigiri records
 - QA `qa:`, supporting: the functional QA of `qa-loop`, defined in its glossary
 - Grooming `groom:`, supporting: the levels of a `grooming-mode` plan
 - GitHub `gh:`, generic: issues, sub-issues, labels, pull requests and review threads, as GitHub defines them
@@ -29,7 +29,7 @@ The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy
 - Authoring → Shared lifecycle, conformist. A mode route selects a procedure. Its name alone conveys no authority
 - Presentation → Shared lifecycle, customer-supplier. A prototype can inform an implementation handoff. The implementation still needs its own authorization
 - QA → Shared lifecycle, conformist: the shared lifecycle uses Check, Code review, Proof, QA and UAT as the `qa-loop` glossary defines them
-- Wave plan → Brigade, customer-supplier: an implementation batch covers one epic or part of it, independently of graph batches. The demo has its own batch. Head Chef acts as Coordinator and owns plan changes. Epic Check is the closing Cook. The brigade calls the independent QA agent QA
+- Historical wave plan → Brigade, customer-supplier: an implementation batch covers one epic or part of it, independently of graph batches. The demo has its own batch. Head Chef acts as Coordinator and owns plan changes. Epic Check is the closing Cook. The brigade calls the independent QA agent QA
 - Wave plan and Grooming, separate-ways: a project follows one of them, and a project with `plan/project.json` plans with `rolling-wave-planning`. A grooming Epic is close to a wave-plan Epic (`skos:closeMatch`); a grooming Sub-task is a GitHub sub-issue, and a wave plan has no subtask. `grooming-mode` uses no wave as a level
 - GitHub → Grooming, conformist: issues, sub-issues and labels keep their GitHub meaning, through `label-for-issues`. A wave plan keeps no state in GitHub issues
 

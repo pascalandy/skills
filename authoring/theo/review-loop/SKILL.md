@@ -15,7 +15,7 @@ Verify findings and make the smallest justified fixes within scope.
 
 Read [review.json](review.json). Use `standard` for every subject, including
 plans, unless the user explicitly requests Deep. Keep a calling workflow's
-assigned reviewers and approval rules, including brigade council seats.
+assigned reviewers and approval rules.
 Run one reviewer at a time per seat. Reviewers never delegate.
 Keep a ledger of finding IDs, severity, outcome and usage if returned.
 For each Deep finding, record the focus that raised it and any fix or

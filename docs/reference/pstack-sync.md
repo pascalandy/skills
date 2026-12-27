@@ -24,7 +24,7 @@ Pour préparer une synchro des principes, exécuter `scripts/merge-principles.sh
 
 ## Adaptations locales à préserver
 
-- **Runtime T3 et Fleet.** Les mécanismes propres à Cursor (`Task`, `subagent_type`, `poteto-agent`, `/setup-pstack`, `.mdc`, marqueurs Bugbot dans `watch-pr`, choix d’effort/modèles Opus-first) restent retirés ou remplacés par `t3-runtime`, `fleet`, `oem` et `brigade-mode`
+- **Runtime T3 et Fleet.** Les mécanismes propres à Cursor (`Task`, `subagent_type`, `poteto-agent`, `/setup-pstack`, `.mdc`, marqueurs Bugbot dans `watch-pr`, choix d’effort/modèles Opus-first) restent retirés ou remplacés par `t3-runtime`, `fleet` et `oem`
 - **Principes.** Fichiers sans frontmatter dans `principles/`, indexés par `SKILL.md` ; `Laziness Protocol` compte les cas réels (#905)
 - **Règles de clarté.** `technical-writing` ne garde que les règles absentes de `writing-standard`, et ses documents passent par `writing-standard`. Dans `teach`, `poteto-mode`, `show-me-your-work` et le plan multi-PR, `unslop` porte seul les règles de style qu’il couvre. Ne pas reprendre de l’amont les règles retirées
 - **`unslop` court.** Un seul `SKILL.md` pour toutes les langues, limité aux tics d’IA. Ne pas reprendre de l’amont la version longue, la section « soul » ni les règles de la passe STE de `writing-standard`
