@@ -150,7 +150,7 @@ Mark items that do not apply as `n/a`.
 ### Structure
 
 - [ ] **STE_12 Point first**: Each section and paragraph opens with its problem, answer, or decision. Each paragraph covers one topic. _(Issue 9: 6.4, 6.5)_
-- [ ] **STE_13 Lists for complex text**: A long sentence that lists many items, or a series of dependent actions, becomes a vertical list after an introductory sentence. List items use parallel forms. A list keeps facts and instructions apart. _(Issue 9: 4.3)_
+- [ ] **STE_13 Lists for complex text**: A long sentence that lists many items, or a series of dependent actions, becomes a vertical list after an introductory sentence. List items use parallel forms. A list keeps facts and instructions apart. An acceptance criterion opens with one sentence that states the observable result. Its conditions, exceptions, and specs follow as short sentences or as a list. Do not join them into one long sentence. _(Issue 9: 4.3)_
 - [ ] **STE_14 One instruction per step**: Each step gives one action, in command form, after any leading condition. Sequential actions have separate steps. Simultaneous actions may share a step. _(Issue 9: 5.2, 5.3)_
 - [ ] **STE_15 Condition before command**: A condition, prerequisite, or purpose precedes the command that it governs. _(Issue 9: 5.4)_
 - [ ] **STE_16 Notes hold no instructions**: A note contains information only. Steps or risk notes hold actions, requirements, and risks. The steps work without the notes. _(Issue 9: 5.5)_
