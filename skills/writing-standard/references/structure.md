@@ -29,6 +29,15 @@ Edge cases:
 - Use a colon after the introductory sentence.
 - Give facts and instructions separate lists.
 - Repeat a safety restriction in each affected item if a reader could act on that item alone.
+- Split an acceptance criterion that carries several conditions.
+
+  Before: "The change succeeds when every action stays readable and accessible in the three languages, at a displayed zoom of 100% and 125%, on Linux and on macOS."
+  After:
+  > The change succeeds when every action stays readable and accessible:
+  >
+  > - In the three languages
+  > - At a displayed zoom of 100% and 125%
+  > - On Linux and on macOS
 
 ## STE_14 One instruction per step
 
