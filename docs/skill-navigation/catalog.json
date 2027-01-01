@@ -1582,8 +1582,10 @@
         "sdlc"
       ],
       "facets": [
+        "framing",
         "implementation",
-        "verification"
+        "verification",
+        "qa"
       ],
       "defines": [],
       "uses": [
@@ -1595,11 +1597,16 @@
         "docs-as-code",
         "project documentation",
         "documentation maintenance",
+        "north-star",
+        "business case",
+        "test procedures",
+        "dossier d’affaires",
+        "procédures de test",
         "réécrire la documentation",
         "mettre à jour la documentation"
       ],
       "source": "skills/diataxis-docs/SKILL.md",
-      "description": "Use when auditing, updating, or rewriting documentation for code, business processes, or workflows in native Markdown organized by subject and page type, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description."
+      "description": "Use to set up, audit, reorganize or update project documentation for software, business processes or workflows. Covers the north-star, business case, decisions, test procedures, subject indexes, guides, references and release notes. Use technical-writing alone for standalone prose such as a README, RFC or PR description."
     },
     {
       "skill": "skills:dsf-loop",

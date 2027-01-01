@@ -1,0 +1,473 @@
+{
+  "base": {
+    "1-business-case.md": "---\nstatus: approved\n---\n\n# Business case\n\n## Problem\n\nSales are copied by hand.\n\n## People\n\nThe manager.\n\n## Expected benefits\n\nA report in minutes.\n\n## Requirements\n\n- **R-01** Export the chosen sales.\n\n## Out of scope\n\nCharts.\n",
+    "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n",
+    "3-principles.md": "---\nstatus: approved\n---\n\n# Principles\n\n## Show the source\n\nEach total links to its sales.\n"
+  },
+  "cases": [
+    {
+      "name": "complete, without any decision",
+      "set": {},
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "complete, with a decision and its index",
+      "set": {
+        "decisions/D001-csv-export.md": "---\nstatus: accepted\n---\n\n# Use CSV\n\n## Context\n\nTwo formats were possible.\n\n## Decision\n\nUse CSV.\n\n## Consequences\n\nNo colours.\n",
+        "decisions/INDEX.md": "# Decisions\n"
+      },
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "French headings",
+      "set": {
+        "1-business-case.md": "---\nstatus: approved\n---\n\n# Dossier d'affaires\n\n## Problème\n\nLes ventes sont copiées à la main.\n\n## Personnes concernées\n\nLa gestionnaire.\n\n## Bénéfices attendus\n\nUn rapport en minutes.\n\n## Exigences\n\n- **R-01** Exporter les ventes choisies.\n\n## Hors périmètre\n\nLes graphiques.\n"
+      },
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "Windows line endings",
+      "set": {
+        "1-business-case.md": "---\r\nstatus: approved\r\n---\r\n\r\n# Business case\r\n\r\n## Problem\r\n\r\nSales are copied by hand.\r\n\r\n## People\r\n\r\nThe manager.\r\n\r\n## Expected benefits\r\n\r\nA report in minutes.\r\n\r\n## Requirements\r\n\r\n- **R-01** Export the chosen sales.\r\n\r\n## Out of scope\r\n\r\nCharts.\r\n"
+      },
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "extra section and extra frontmatter key",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\nowner: PM\n---\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n\n## Later\n\nNothing yet.\n"
+      },
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "a draft page is well formed but not approved",
+      "set": {
+        "2-vision.md": "---\nstatus: draft\n---\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [],
+      "approved": false
+    },
+    {
+      "name": "a placeholder may have empty sections",
+      "set": {
+        "2-vision.md": "---\nstatus: placeholder\n---\n\n# Vision\n\n## Destination\n\n<!-- Say what changes. -->\n\n## Signs of success\n\n<!-- Say what changes. -->\n"
+      },
+      "problems": [],
+      "approved": false
+    },
+    {
+      "name": "a placeholder still needs its headings",
+      "set": {
+        "2-vision.md": "---\nstatus: placeholder\n---\n\n# Vision\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "missing-section",
+          "2-vision.md",
+          "destination"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "missing page",
+      "set": {
+        "3-principles.md": null
+      },
+      "problems": [
+        [
+          "missing-page",
+          "3-principles.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "no frontmatter",
+      "set": {
+        "2-vision.md": "# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "invalid-status",
+          "2-vision.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "frontmatter never closed",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "invalid-status",
+          "2-vision.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "unknown status",
+      "set": {
+        "2-vision.md": "---\nstatus: done\n---\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "invalid-status",
+          "2-vision.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "missing section",
+      "set": {
+        "1-business-case.md": "---\nstatus: approved\n---\n\n# Business case\n\n## Problem\n\nSales are copied by hand.\n\n## People\n\nThe manager.\n\n## Expected benefits\n\nA report in minutes.\n\n## Out of scope\n\nCharts.\n"
+      },
+      "problems": [
+        [
+          "missing-section",
+          "1-business-case.md",
+          "requirements"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "section with only a comment over two lines",
+      "set": {
+        "1-business-case.md": "---\nstatus: approved\n---\n\n# Business case\n\n## Problem\n\nSales are copied by hand.\n\n## People\n\nThe manager.\n\n## Expected benefits\n\nA report in minutes.\n\n## Requirements\n\n<!-- List them\n## Here -->\n\n## Out of scope\n\nCharts.\n"
+      },
+      "problems": [
+        [
+          "empty-section",
+          "1-business-case.md",
+          "requirements"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "section with only a subheading",
+      "set": {
+        "1-business-case.md": "---\nstatus: approved\n---\n\n# Business case\n\n## Problem\n\nSales are copied by hand.\n\n## People\n\nThe manager.\n\n## Expected benefits\n\nA report in minutes.\n\n## Requirements\n\n### Later\n\n## Out of scope\n\nCharts.\n"
+      },
+      "problems": [
+        [
+          "empty-section",
+          "1-business-case.md",
+          "requirements"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "text below a subheading counts",
+      "set": {
+        "1-business-case.md": "---\nstatus: approved\n---\n\n# Business case\n\n## Problem\n\nSales are copied by hand.\n\n## People\n\nThe manager.\n\n## Expected benefits\n\nA report in minutes.\n\n## Requirements\n\n### Export\n\n- **R-01** Export.\n\n## Out of scope\n\nCharts.\n"
+      },
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "a heading inside a code fence is not a section",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\n```md\n## Signs of success\n\ntext\n```\n"
+      },
+      "problems": [
+        [
+          "missing-section",
+          "2-vision.md",
+          "signs-of-success"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "an empty code fence is not content",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\n```\n\n```\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "empty-section",
+          "2-vision.md",
+          "destination"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "principles without any principle",
+      "set": {
+        "3-principles.md": "---\nstatus: approved\n---\n\n# Principles\n\n"
+      },
+      "problems": [
+        [
+          "missing-section",
+          "3-principles.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "a principle without text",
+      "set": {
+        "3-principles.md": "---\nstatus: approved\n---\n\n# Principles\n\n## Show the source\n\nEach total links to its sales.\n\n## Stay small\n\n\n"
+      },
+      "problems": [
+        [
+          "empty-section",
+          "3-principles.md",
+          "Stay small"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "decision name without a number",
+      "set": {
+        "decisions/csv.md": "---\nstatus: accepted\n---\n\n# Use CSV\n\n## Context\n\nTwo formats were possible.\n\n## Decision\n\nUse CSV.\n\n## Consequences\n\nNo colours.\n"
+      },
+      "problems": [
+        [
+          "invalid-name",
+          "decisions/csv.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "decision with a page status",
+      "set": {
+        "decisions/D001-csv-export.md": "---\nstatus: approved\n---\n\n# Use CSV\n\n## Context\n\nTwo formats were possible.\n\n## Decision\n\nUse CSV.\n\n## Consequences\n\nNo colours.\n"
+      },
+      "problems": [
+        [
+          "invalid-status",
+          "decisions/D001-csv-export.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "decision without consequences",
+      "set": {
+        "decisions/D001-csv-export.md": "---\nstatus: superseded\n---\n\n# Use CSV\n\n## Context\n\nTwo formats were possible.\n\n## Decision\n\nUse CSV.\n"
+      },
+      "problems": [
+        [
+          "missing-section",
+          "decisions/D001-csv-export.md",
+          "consequences"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "two decisions share a number",
+      "set": {
+        "decisions/D001-csv-export.md": "---\nstatus: accepted\n---\n\n# Use CSV\n\n## Context\n\nTwo formats were possible.\n\n## Decision\n\nUse CSV.\n\n## Consequences\n\nNo colours.\n",
+        "decisions/D001-json-export.md": "---\nstatus: accepted\n---\n\n# Use JSON\n\n## Context\n\nTwo formats were possible.\n\n## Decision\n\nUse CSV.\n\n## Consequences\n\nNo colours.\n"
+      },
+      "problems": [
+        [
+          "duplicate-id",
+          "decisions/D001-json-export.md",
+          "D001"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "two status lines",
+      "set": {
+        "2-vision.md": "---\nstatus: draft\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "invalid-status",
+          "2-vision.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "a second status line that is malformed",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\nstatus: draft # no\n---\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "invalid-status",
+          "2-vision.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "a no-break space is not a blank in a status",
+      "set": {
+        "2-vision.md": "---\nstatus: approved \n---\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "invalid-status",
+          "2-vision.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "a no-break space is not a blank in a heading",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination \n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "missing-section",
+          "2-vision.md",
+          "destination"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "an indented heading is a section",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\nThe report starts itself.\n\n   ## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "section with only an indented subheading",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\n  ### Later\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "empty-section",
+          "2-vision.md",
+          "destination"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "inline code with three backticks opens no fence",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\n```report``` starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "a hidden file beside the decisions is ignored",
+      "set": {
+        "decisions/.DS_Store": "x"
+      },
+      "problems": [],
+      "approved": true
+    },
+    {
+      "name": "a closing fence followed by a no-break space stays open",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\n~~~\ntext\n~~~ \n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "missing-section",
+          "2-vision.md",
+          "signs-of-success"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "section with only a bare subheading",
+      "set": {
+        "3-principles.md": "---\nstatus: approved\n---\n\n# Principles\n\n## Quality\n\n  ###\n"
+      },
+      "problems": [
+        [
+          "empty-section",
+          "3-principles.md",
+          "Quality"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "an unnamed heading is not a principle",
+      "set": {
+        "3-principles.md": "---\nstatus: approved\n---\n\n# Principles\n\n## \n\nEach total links to its sales.\n"
+      },
+      "problems": [
+        [
+          "missing-section",
+          "3-principles.md",
+          ""
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "an unnamed heading ends the section above",
+      "set": {
+        "2-vision.md": "---\nstatus: approved\n---\n\n# Vision\n\n## Destination\n\n##\n\nThe report starts itself.\n\n## Signs of success\n\nNo copied row.\n"
+      },
+      "problems": [
+        [
+          "empty-section",
+          "2-vision.md",
+          "destination"
+        ]
+      ],
+      "approved": false
+    },
+    {
+      "name": "nothing exists",
+      "set": {
+        "1-business-case.md": null,
+        "2-vision.md": null,
+        "3-principles.md": null
+      },
+      "problems": [
+        [
+          "missing-page",
+          "1-business-case.md",
+          ""
+        ],
+        [
+          "missing-page",
+          "2-vision.md",
+          ""
+        ],
+        [
+          "missing-page",
+          "3-principles.md",
+          ""
+        ]
+      ],
+      "approved": false
+    }
+  ]
+}
