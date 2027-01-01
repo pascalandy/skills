@@ -14,13 +14,14 @@ Use the [decision register](decisions.md) to compare meanings across procedures.
 - [04-knowledge-graph.md](04-knowledge-graph.md): what is true?
 - [05-guardrails.md](05-guardrails.md): what is refused or required, and who checks it?
 
-The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy/qa-loop/docs/glossary/README.md), such as Check, Code review, Proof, QA and UAT, and its actors, such as QA agent and Code reviewer; this ontology cites it and does not redefine them
+The separate Brigade CLI owns wave planning. Its glossary and instructions define the planning terms and roles. Follow `brigade skill init` for setup or conversion, `brigade skill plan` for waves and `brigade skill run` for execution. The [planning terms](01-taxonomy.md#brigade-planning-plan) connect those instructions to the [project structure](../../skills/diataxis-docs/references/structure.md).
+
+The [QA glossary](../../authoring/andy/qa-loop/docs/glossary/README.md) owns QA terms and actors. See [Test procedure](../../authoring/andy/qa-loop/docs/glossary/01-taxonomy.md#scenarios) for what to test and [the procedure format](../../skills/diataxis-docs/references/test-procedures.md) for how to write it.
 
 ## Contexts
 
 - Shared lifecycle `core:`, core: delegation, delivery, findings, and the actors every mode shares
-- Wave plan `plan:`, core: the levels and states of a `rolling-wave-planning` plan
-- Brigade `kitchen:`, core: historical vocabulary for reading archived Onigiri records
+- Brigade planning `plan:`, core. The project’s north-star, wave outcomes and PM approvals
 - QA `qa:`, supporting: the functional QA of `qa-loop`, defined in its glossary
 - Grooming `groom:`, supporting: the levels of a `grooming-mode` plan
 - GitHub `gh:`, generic: issues, sub-issues, labels, pull requests and review threads, as GitHub defines them
@@ -29,9 +30,8 @@ The `qa-loop` skill keeps the terms of QA in [its glossary](../../authoring/andy
 - Authoring → Shared lifecycle, conformist. A mode route selects a procedure. Its name alone conveys no authority
 - Presentation → Shared lifecycle, customer-supplier. A prototype can inform an implementation handoff. The implementation still needs its own authorization
 - QA → Shared lifecycle, conformist: the shared lifecycle uses Check, Code review, Proof, QA and UAT as the `qa-loop` glossary defines them
-- Historical wave plan → Brigade, customer-supplier: an implementation batch covers one epic or part of it, independently of graph batches. The demo has its own batch. Head Chef acts as Coordinator and owns plan changes. Epic Check is the closing Cook. The brigade calls the independent QA agent QA
-- Wave plan and Grooming, separate-ways: a project follows one of them, and a project with `plan/project.json` plans with `rolling-wave-planning`. A grooming Epic is close to a wave-plan Epic (`skos:closeMatch`); a grooming Sub-task is a GitHub sub-issue, and a wave plan has no subtask. `grooming-mode` uses no wave as a level
-- GitHub → Grooming, conformist: issues, sub-issues and labels keep their GitHub meaning, through `label-for-issues`. A wave plan keeps no state in GitHub issues
+- Brigade planning and Grooming, separate-ways. [Choose the planning tool](../../skills/grooming-mode/SKILL.md#choose-the-planning-tool) before writing. A grooming Epic groups GitHub issues. A Brigade epic groups outcomes in a wave
+- GitHub → Grooming, conformist. Issues, sub-issues and labels keep their GitHub meaning through `label-for-issues`. GitHub holds no wave state
 
 ## Conventions
 
@@ -50,7 +50,7 @@ From the root of this repository:
 
 - Everything on a term: `rg -ni "brief" docs/ontology`
 - A term in the skills: `rg -niw "merge-ready" authoring`
-- An actor: `rg -nw "Head Chef" docs/ontology/03-actors.md`
+- An actor: `rg -nw "Planning Agent" docs/ontology/03-actors.md`
 - The open ambiguities: `rg -n "^\s+- tk " docs/ontology`
 
 ## Add

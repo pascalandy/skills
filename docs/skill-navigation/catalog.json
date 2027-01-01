@@ -1588,7 +1588,10 @@
         "qa"
       ],
       "defines": [
-        "Test procedure"
+        "Test procedure",
+        "North-star",
+        "Business case",
+        "plan:Decision"
       ],
       "uses": [
         "Source",
@@ -1601,6 +1604,9 @@
         "documentation maintenance",
         "north-star",
         "business case",
+        "Brigade",
+        "wave planning",
+        "backlog draft",
         "test procedures",
         "dossier d’affaires",
         "procédures de test",
@@ -1924,7 +1930,7 @@
         "approbation"
       ],
       "source": "skills/grooming-mode/SKILL.md",
-      "description": "Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/project.json` or `plan/01-project.md` plans with `rolling-wave-planning` instead."
+      "description": "Use only when explicitly invoked as `grooming-mode` or `grooming mode` to organize GitHub issues, with an optional route after `;`. For waves, use the separate Brigade CLI. Check for `.brigade/config.toml` or an old plan to convert first."
     },
     {
       "skill": "skills:grooming-mode",
@@ -2398,7 +2404,8 @@
         "planning"
       ],
       "defines": [
-        "Implementation handoff"
+        "Implementation handoff",
+        "Acceptance criterion"
       ],
       "uses": [
         "Specification"
@@ -3292,69 +3299,15 @@
         "architecture"
       ],
       "defines": [],
-      "uses": [],
+      "uses": [
+        "plan:Decision"
+      ],
       "aliases": [
         "architecture section",
-        "build plan"
+        "architecture reference"
       ],
       "source": "skills/right-sized-architecture/SKILL.md",
-      "description": "Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size."
-    },
-    {
-      "skill": "skills:rolling-wave-planning",
-      "procedure": "",
-      "domains": [
-        "sdlc"
-      ],
-      "facets": [
-        "planning",
-        "coordination",
-        "qa"
-      ],
-      "defines": [
-        "Wave",
-        "plan:Activation",
-        "plan:Contract",
-        "plan:Epic",
-        "Task",
-        "Task card",
-        "Journal",
-        "PM question",
-        "plan:Ready",
-        "Graph batch",
-        "Demo task",
-        "QA task",
-        "plan:Coordinator",
-        "Implementer",
-        "plan:Blocker",
-        "Closing candidate",
-        "Fast check",
-        "Full check",
-        "Final Epic QA",
-        "Intermediate QA",
-        "QA waiver",
-        "Acceptance criterion"
-      ],
-      "uses": [
-        "qa:QA",
-        "UAT",
-        "Check",
-        "Demo"
-      ],
-      "aliases": [
-        "planification",
-        "task card",
-        "ready task",
-        "HITL gate",
-        "journal",
-        "final epic QA",
-        "intermediate QA",
-        "QA finale",
-        "QA intermédiaire",
-        "single-task QA"
-      ],
-      "source": "skills/rolling-wave-planning/SKILL.md",
-      "description": "Use to create and maintain a rolling-wave plan: capture ideas, plan a wave with the PM, start it, triage findings, review it and report progress. An agent working one task follows its task card instead."
+      "description": "Use when designing the architecture of a new end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size."
     },
     {
       "skill": "skills:rust",

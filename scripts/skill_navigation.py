@@ -210,18 +210,12 @@ def glossary() -> tuple[set[str], set[frozenset[str]]]:
                 label = normalized(name)
                 target = context + label
                 if target not in local:
-                    # Onigiri adopts the wave Epic. Grooming has its own meaning.
-                    if target == "kitchen:epic":
-                        target = "plan:epic"
-                    else:
-                        matches = [t for t in local if t.endswith(":" + label)]
-                        if len(matches) != 1:
-                            raise semantic_error(
-                                directory, f"orphan or ambiguous relation {target}"
-                            )
-                        target = matches[0]
-                if target not in local:
-                    raise semantic_error(directory, f"unknown endpoint {target}")
+                    matches = [t for t in local if t.endswith(":" + label)]
+                    if len(matches) != 1:
+                        raise semantic_error(
+                            directory, f"orphan or ambiguous relation {target}"
+                        )
+                    target = matches[0]
                 ends.add(target)
             if len(ends) < 2:
                 raise semantic_error(

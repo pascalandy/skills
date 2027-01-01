@@ -1,13 +1,23 @@
 ---
 name: "grooming-mode"
 id: "319168"
-description: "Use only when explicitly invoked as `grooming-mode`, with an optional route after `;`. Recognize dictated spellings such as `grooming mode`. A project with `plan/project.json` or `plan/01-project.md` plans with `rolling-wave-planning` instead."
+description: "Use only when explicitly invoked as `grooming-mode` or `grooming mode` to organize GitHub issues, with an optional route after `;`. For waves, use the separate Brigade CLI. Check for `.brigade/config.toml` or an old plan to convert first."
 kind: "dev"
 ---
 
 # Grooming mode
 
-Prepare a plan for GitHub work. The Glossary defines the levels and terms in this plan.
+## Choose the planning tool
+
+Use the routes below only for GitHub issues when the user names this mode. Keep wave state out of GitHub issues. If the request could mean issue grooming or a wave, clarify the target before writing.
+
+For a project plan, check the repository before any GitHub write. Follow the first match and stop grooming.
+
+1. **Old plan**, even with `.brigade/config.toml`. Look for `plan/project.json`, `plan/01-project.md`, `plan/waves/` or other wave plans outside `docs/plan/`. Follow `brigade skill init` to map the remaining work. Get approval from the product manager (PM) before changing or removing the source
+2. **Brigade project** with `.brigade/config.toml`. Follow `brigade skill plan` for the wave
+3. **No Brigade configuration**. Follow `brigade skill init` before `brigade skill plan`. An agreed small fix needs no wave
+
+Brigade is a separate CLI. If a required command is unavailable, tell the PM which command needs an installation or update. Preserve existing work and stop wave planning. GitHub issue grooming needs no Brigade installation.
 
 ## Glossary
 
@@ -25,11 +35,11 @@ Prepare a plan for GitHub work. The Glossary defines the levels and terms in thi
 | Home repo | The repository that the Product Manager names | home of Epics and Milestones | A Milestone exists only in its own repo. |
 | Grooming | Assembly and refinement of the backlog until ready | | Scrum calls Grooming backlog refinement. |
 
-Sprint means a fixed period. Wave duplicates Blocked by. Use neither as a level.
+Use neither Sprint nor Wave as a level in GitHub grooming.
 
 Assemble and refine Stories into Epics. Assemble and refine eligible Epics into Milestones.
 Use Rank and Blocked by to specify work order and dependencies.
-Grooming writes the plan only.
+Grooming ends with the GitHub plan. If the user also requests execution, hand the target to a workflow that accepts GitHub issues.
 Talk with the user in the conversation's language. Keep explanations in the Proposal in the conversation's language.
 Keep the glossary terms in English.
 
@@ -84,7 +94,7 @@ Under the caller's workflow, use these rules:
 Use `gh`, the GitHub CLI. The [installation instructions](https://cli.github.com/) explain how to install `gh`.
 
 The skill label-for-issues owns labels, Ready, native operations, filters, and pagination.
-Ready is the label state that identifies work ready for execution.
+Ready records that the work is specified. Before starting it, check authorization and unresolved prerequisites.
 Step 4 of label-for-issues has a `4-epic` migration.
 That migration is the only write allowed before scope filters, even in read-only grooming.
 This exception exists because the Epic filters need that label.

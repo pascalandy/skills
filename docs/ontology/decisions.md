@@ -5,17 +5,13 @@ Start with the decision. Read the two terms together in the linked glossaries, t
 - [Lifecycle, authoring and presentation](01-taxonomy.md) · [Relations](02-ontology.md) · [Actors](03-actors.md)
 - [QA](../../authoring/andy/qa-loop/docs/glossary/README.md) · [Data](../../authoring/andy/schema-designer/docs/glossary/README.md) · [Marketing](../marketing/README.md)
 
-Include a sense when two procedures need it to choose an action, scope, actor, proof or stopping condition. Keep a procedure’s private fields and tool syntax at the source. For example, the [working ledger](../../skills/grill-for-unknowns/SKILL.md) tracks planning gaps, the [diagnostic candidate](../../skills/diagnose/references/glossary.md) is a hypothesis and the [headless session ID](../../skills/headless/references/GLOSSARY.md) resumes a CLI conversation. None counts as a finding ledger, closing candidate or worker assignment.
+Include a sense when two procedures need it to choose an action, scope, actor, proof or stopping condition. Keep a procedure’s private fields and tool syntax at the source. For example, the [working ledger](../../skills/grill-for-unknowns/SKILL.md) tracks planning gaps, the [diagnostic candidate](../../skills/diagnose/references/glossary.md) is a hypothesis and the [headless session ID](../../skills/headless/references/GLOSSARY.md) resumes a CLI conversation. None counts as a finding ledger, Brigade candidate or worker assignment.
 
 Run `just skill-navigation --check --verbose` to count distinct qualified terms with definitions, required relationships and source passages. Review changes to these decisions against the procedures. The check cannot discover every implicit concept, decide whether a quotation still supports a rule or certify a translation.
 
-The [previous register](https://github.com/pascalandy/skills/blob/ebfa4824df3d35dcaa44adf5c160bd8538033fca/docs/ontology/decisions.md) preserves decisions that depended on the retired Onigiri procedures.
+## Who can start a wave?
 
-## Plan ownership and Epic closure
-
-Decision of 2026-12-15. We no longer assign a Product Owner. The [Coordinator](03-actors.md#wave-plan-plan) maintains the plan and handles triage and wave review. In Onigiri, Head Chef is the Coordinator and logs the settling final-QA verdict, findings and task `done` events once the merged revisions match the tested integration so the [closure conditions](../../skills/rolling-wave-planning/SKILL.md#qa) hold. Outside Onigiri, the Coordinator checks eligibility at wave review. Historical names in records and replay fixtures grant no authority.
-
-An open `blocker` or `should` keeps the independent [QA verdict](../../skills/qa-loop/references/qa-agent.md#7-report) at `REJECTED`, including when the defect is an edge case.
+The [Planning Agent](03-actors.md#brigade-planning-plan) follows `brigade skill plan` to record approval for the exact revision. Only a separate request to implement authorizes execution under `brigade skill run`. A GitHub Ready label grants no permission to start work.
 
 ## Planning and implementation
 
@@ -225,14 +221,17 @@ An open `blocker` or `should` keeps the independent [QA verdict](../../skills/qa
 | `groom:Sub-task` | `gh:Issue` | Keep a child of an ordinary issue with its parent | [A sub-issue of a non-Epic issue](../../skills/grooming-mode/SKILL.md) · [A child of a non-Epic issue is a Sub-task](../../skills/label-for-issues/SKILL.md) |
 | `groom:Backlog` | `groom:Epic` | Check epic membership and sub-task status before listing open work | [Open issues outside any Epic, excluding Sub-tasks](../../skills/grooming-mode/SKILL.md) · [To keep Stories of closed Epics visible](../../skills/grooming-mode/playbooks/epic.md) |
 
-## Wave planning and closure
+## Wave planning
 
 | Term | Related term | Decision | Source passages |
 | --- | --- | --- | --- |
-| `plan:QA task` | `plan:Ready` | Test the combined candidate once each verified task is started | [as a `candidate` when each of its tasks is started](../../skills/rolling-wave-planning/SKILL.md) · [Record its SHA](../../skills/rolling-wave-planning/references/qa-task.md) |
-| `plan:Prerequisite` | `plan:Blocker` | Run the preflight checks before starting the assignment | [A `needs` check fails](../../skills/rolling-wave-planning/SKILL.md) · [Run the `needs` checks of the tasks](../../skills/rolling-wave-planning/references/qa-task.md) |
+| `plan:Wave` | `plan:North-star` | Resolve missing pages and approvals with the PM before writing any new wave with an ordinary number | [Require zero north-star problems and PM approval of all three pages](../../skills/diataxis-docs/references/north-star.md) · [Only backlog drafts W801 through W899 are exempt](../../skills/diataxis-docs/references/structure.md) |
+| `plan:Wave` | `plan:Business case` | Keep permanent requirements in the business case and the initiative’s purpose in the wave outcome | [Keep each permanent requirement here](../../skills/diataxis-docs/references/north-star.md) · [The outcome of its Brigade wave](../../skills/diataxis-docs/references/structure.md) |
+| `plan:Decision` | `plan:Approval` | Record a durable design choice separately from the PM’s go in Brigade | [Brigade records the PM's go for work](../../skills/diataxis-docs/references/north-star.md) · [Record why the team chose each settled design](../../skills/right-sized-architecture/SKILL.md) |
 
 ## QA responsibilities and records
+
+An open `blocker` or `should` keeps the independent [QA verdict](../../skills/qa-loop/references/qa-agent.md#7-report) at `REJECTED`, including when the defect is an edge case.
 
 | Term | Related term | Decision | Source passages |
 | --- | --- | --- | --- |

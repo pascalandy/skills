@@ -64,57 +64,16 @@
 - A **Review outcome** accounts for each required **Review verdict**
 - A **Rule exception** has a limited **Scope**
 
-## Wave plan (plan:)
+## Brigade planning (plan:)
 
-- A **Wave** holds several **Epic**
-- An **Epic** holds several **Task**
-- Each **Task** has one **Task card**, and the brief that starts its implementer contains it
-- A **QA task** tests the work of one **Epic**
-- Each **Wave** has one **Demo task**
-- The dependency graph of a **Wave** groups task IDs into **Graph batch** entries
-- Only a **Ready** **Task** can start
-- A **Blocker** can keep a **Task** from becoming **Ready**
-- A **Task** has a **Fast check** whose scope can be narrower than the **Full check**
-- **Final Epic QA** tests the **Closing candidate** before merge
-- **Intermediate QA** tests merged work after its **QA task** becomes **Ready**
-- The **Full check** covers the **Closing candidate** even with a **QA waiver**
-- A **QA waiver** can excuse a **QA task** for its recorded scope
-- **Activation** selects one **Wave** from the queue
-- The **Journal** records the **Activation** of each **Wave**
-- An open **PM question** holds the **Agent readiness** of its **Wave**
-- **Agent readiness** of a **Wave** leaves individual task prerequisites in force
-- A **Carry** preserves the identity of a **Task**
-- A **Contract** can make a defining **Task** a **Blocker** for its consumer
-- **Epic closure** reconciles the work of one **Epic** across waves
-- A **PM checkpoint** governs the transition of a **Wave**
-- A **QA attempt** for **Final Epic QA** precedes publication
-- A **Re-QA task** replaces a rejected **QA task** in dependent work
-- A **Discovery** can become a new **Task** after triage
-- An **Epic hand-off** brings the history of the **Epic** to the closing team
-- A **QA verdict** records the assessment of a **QA task**
-- A **Finding recheck** preserves the original **QA verdict**
-- **Wave readiness** can precede **Activation** of a **Wave**
-- An unmet **Prerequisite** can be a **Blocker**
-
-## Brigade (kitchen:)
-
-- A **Batch** that opens pull requests has one **PR** per **Card**
-- An implementation **Batch** covers one **Epic** unless a graph-required merge or QA boundary requires a split
-- The **Demo task** has its own **Batch**
-- A **Blocker** makes one **Card** wait for another
-- A **Barrage** reviews the **Stack** of a **Batch**
-- A **Primary role** coordinates the **Wave** or owns a **Batch** at a time
-- A **Supporting role** can verify a **Batch** without taking ownership of it
-- The closing **Stack** of an **Epic** changes hands within the same **Batch**
-- The **Delivery ledger** tracks each **Batch** independently of its **Finding ledger**
-- **Fast track** can skip **Loop 1** and **Loop 2** without supplying a **Review approval**
-- A change to **Shipped behavior** affects the scope of **Review approval**
-- The **Review tier** of a **PR** determines whether it receives **Loop 1**
-- Each **Review seat** in **Loop 2** reviews the **Stack** independently
-- A **Review round** can cover a **PR** in **Loop 1** or a **Stack** in **Loop 2**
-- A **Council round** in **Loop 2** collects a verdict from each selected **Review seat**
-- A **Hard stop** requires **Authorization** for the exact action and scope
-- Each **Plan review** examines the **PR** that changes the plan
+- The **North-star** contains one **Business case** for the project
+- Each **Decision** in the **North-star** records a choice independently of **Approval** for a **Wave**
+- Each new **Wave** requires a conforming **North-star** with all three pages approved
+- A **Wave** can cite a permanent requirement by its ID in the **Business case**
+- A selected **Backlog draft** becomes a **Wave** with the next ordinary number. Its draft number stays retired
+- A fully planned **Wave** contains at least one **Epic**
+- Each **Epic** combines one or more **Task** outcomes
+- An **Acceptance criterion** makes a **Task** outcome verifiable
 
 ## Grooming (groom:)
 

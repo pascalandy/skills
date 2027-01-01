@@ -192,7 +192,7 @@ def test_empty_owner_is_not_a_definition(
 @pytest.mark.parametrize(
     ("filename", "before", "after", "error"),
     [
-        ("01-taxonomy.md", "  - Def: one goal", "  - Note: one goal", "missing Def"),
+        ("01-taxonomy.md", "- Wave\n  - Def:", "- Wave\n  - Note:", "missing Def"),
         (
             "01-taxonomy.md",
             "- Wave\n",
@@ -201,14 +201,14 @@ def test_empty_owner_is_not_a_definition(
         ),
         (
             "02-ontology.md",
-            "**Wave** holds several **Epic**",
-            "**Wave** holds several **Task**",
+            "**Wave** contains at least one **Epic**",
+            "**Wave** contains at least one **Task**",
             "missing relation",
         ),
         (
             "02-ontology.md",
-            "**Wave** holds several **Epic**",
-            "**Wave** holds several **Ghost**",
+            "**Wave** contains at least one **Epic**",
+            "**Wave** contains at least one **Ghost**",
             "orphan",
         ),
         ("decisions.md", "Next step", "First sentence", "missing passage"),
@@ -232,7 +232,7 @@ def test_glossary_drift(
 def test_homonyms_need_context(root: Path, capsys: pytest.CaptureFixture[str]):
     path = root / nav.INPUT
     original = path.read_text()
-    path.write_text(original.replace("Wave", "Blocker"))
+    path.write_text(original.replace("Wave", "Epic"))
     assert "ambiguous" in run(capsys, code=1)["errors"][0]
-    path.write_text(original.replace("Wave", "plan:Blocker"))
+    path.write_text(original.replace("Wave", "plan:Epic"))
     run(capsys)

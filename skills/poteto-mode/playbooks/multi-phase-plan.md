@@ -6,6 +6,13 @@ description: "Write the plan for work that spans several phases or stacked PRs, 
 
 Read [agent runtime](../references/agent-runtime.md) before delegating, resuming, reading history, or authoring a skill.
 
+Use this checklist for a GitHub rollout. Before creating a tracking issue, check whether Brigade owns the plan.
+
+- For setup or an old wave plan to convert, follow `brigade skill init`
+- For a wave or a project with `.brigade/config.toml`, follow `brigade skill plan`
+
+On either route, stop this playbook without creating a tracking issue. If the separate Brigade CLI is unavailable, report the missing command and leave the plan unchanged.
+
 **You own the plan, not the code. The plan is a checklist an owner runs box by box and the operator audits from the evidence.** The plan is the deliverable. Do not implement.
 
 1. When the change is one or two files with an obvious approach, skip the plan. Say so and stop. For a config, text, or tool-removal rollout where no PR changes an interaction or a measured path, skip the skeleton and `scripts/check-plan.mjs`. Write a checklist with one named-file proof per machine or repository and explain why the exception applies. If any PR changes an interaction or a measured path, every PR keeps the full skeleton.
@@ -14,7 +21,7 @@ Read [agent runtime](../references/agent-runtime.md) before delegating, resuming
 4. Create one tracking GitHub issue as the canonical plan when you deliver it, before the operator's go and the first PR. Use the checklist from step 1 when its exception applies, including boxes for each PR's tracking line, updates after each merge or stack append that record `appended/ready` for an append and `merged` only after an actual merge, and naming who updates the issue after later actual merges. Otherwise fill the skeleton below in that issue, keeping every heading and sub-block in order, with one section per PR. Include a short implementation prompt and a step table with each step's deliverable, location, and state. Each PR body names `Part of #N · Step X of Y`. Update the issue first when the plan changes, then regenerate any local copy. Update step state after each merge or stack append. Record an append as `appended/ready` and record `merged` only after an actual merge. For skeleton plans, keep a local plan file only as a copy for `scripts/check-plan.mjs`. Unless the operator names a path, keep that copy under the resolved durable state directory's `docs/`. One PR is one change with its own evidence (the **Sequence Work into Verifiable Units** principle). Name the execution playbook in **How to read this**, or in the checklist for the exception. For a stack one agent builds in this session, choose Feature or Refactoring with `gh-stack`. For an autonomous run, pick between `playbooks/autopilot-full.md` and `playbooks/autopilot-stack.md` per the rule at the end of `playbooks/autopilot-stack.md`.
 5. Write under `/technical-writing` in full, including its `/unslop` step. The body is one mode, how-to. Appendices hold explanation and reference. `scripts/check-plan.mjs` rejects every long dash and mid-sentence colon, even one that `/unslop` allows.
 6. For skeleton plans, run `node <skill-dir>/scripts/check-plan.mjs -v <plan.md>`, where `<skill-dir>` is poteto-mode's folder. Fix each plan line its `errors` name and rerun until it answers `{"ok":true}` (the **Encode Lessons in Structure** principle). `-v` adds each PR section's box counts on stderr.
-7. Hand back. Post the tracking issue URL, a short implementation prompt, and either the script's output or the reason for the checklist exception. For an unmerged stack, name who updates the issue after later actual merges. Ask the operator whether to adapt the plan to the **rolling-wave-planning** standards. On a yes, load that skill and adapt the plan as Coordinator. Then stop. Execution starts on the operator's explicit go, under the execution playbook the issue names.
+7. Hand back. Post the tracking issue URL, a short implementation prompt, and either the script's output or the reason for the checklist exception. For an unmerged stack, name who updates the issue after later actual merges. Then stop. Execution starts on the operator's explicit go, under the execution playbook the issue names.
 
 The following verification and control surface requirements apply to plans that use the full skeleton.
 

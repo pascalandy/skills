@@ -6,7 +6,8 @@ Start with the decision you need. The [skill index](README.md) helps you find th
 
 | Question | Where to check |
 | --- | --- |
-| Can I begin this task in a wave? | [Task readiness](../../skills/rolling-wave-planning/SKILL.md#dependencies) |
+| Should I plan a wave or organize GitHub issues? | [Choose the planning tool](../../skills/grooming-mode/SKILL.md#choose-the-planning-tool) |
+| Can I begin work on a wave? | [Check the PM’s authorization](../ontology/decisions.md#who-can-start-a-wave), then follow `brigade skill run` for task readiness |
 | Does a story have enough detail? | [Definition of Ready](../../skills/grooming-mode/SKILL.md#definition-of-ready) |
 | Which label can I apply to that issue? | [Label rules](../../skills/label-for-issues/SKILL.md#classification-rules) |
 | Can the PR watcher stop waiting? | [Watch modes](../../skills/babysit-pr/SKILL.md#everywhere-else-pr-wait) |
@@ -15,11 +16,11 @@ Start with the decision you need. The [skill index](README.md) helps you find th
 
 ## Which QA phase?
 
-An approval covers a review of a change. A QA verdict covers a running build. When both are required, check [the agreement between code review and QA](../../skills/qa-loop/SKILL.md#contract-with-code-review).
+A review approval covers a change. A QA verdict covers a running build. When both are required, check [the agreement between code review and QA](../../skills/qa-loop/SKILL.md#contract-with-code-review).
 
 ## Who receives the brief?
 
-The [task card](../ontology/01-taxonomy.md#wave-plan-plan) describes the work. The [worker brief](../ontology/01-taxonomy.md#delegation) gives a session its assignment. Follow [Matt's handoff](../../skills/matt-mode/references/pstack-handoff.md) when a planning request leads to a separate implementation request.
+A [Brigade task](../ontology/01-taxonomy.md#brigade-planning-plan) specifies an outcome. The [worker brief](../ontology/01-taxonomy.md#delegation) gives a session its assignment. Follow [Matt's handoff](../../skills/matt-mode/references/pstack-handoff.md) when a planning request leads to a separate implementation request.
 
 ## What are you coordinating?
 
