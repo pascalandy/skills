@@ -30,9 +30,12 @@ families, the available models and their order.
 
 - Two seats: pass the author to Fleet, which drops that family. Repeat
   `--author` for several authors. If the author is unknown, omit it. If no
-  candidate remains, ask. If one remains, run it and report the missing seat
+  candidate remains, ask
 - Three seats, in advice or consensus, keep one seat per family. Omit
   `--author` and mark the author's family seat in the report
+- When Fleet returns fewer seats than expected, run those and report the
+  missing seat. Consensus needs at least two seats, and every seat that runs
+  must agree
 - A model the user names still wins. If it shares the author's family, say so in
   the report
 
