@@ -46,8 +46,8 @@ coding-standard = {domains=["sdlc"], facets=["architecture","implementation","re
 cookbook = {domains=["sdlc","agents"], facets=["planning","implementation","verification"], aliases=["YAML procedure","procedure cookbook","runbook"]}
 correct = {domains=["sdlc","agents"], facets=["implementation","verification"], aliases=["prevent recurring mistakes","repository guardrails"]}
 create-formal-verification-skill = {domains=["sdlc","agents"], facets=["verification"], aliases=["formal methods","model checking","formal verification setup"]}
-create-verification-skill = {domains=["sdlc","agents"], facets=["verification"], defines=["Verification skill","Feature map"], aliases=["verification setup","feature map","verify an app"]}
-maintain-verification-skill = {domains=["sdlc","catalog"], facets=["verification"], uses=["Verification skill","Feature map"], aliases=["verification maintenance","audit feature coverage","mise à jour des vérifications"]}
+create-verification-skill = {domains=["sdlc","agents"], facets=["verification"], defines=["Verification skill"], uses=["Test procedure"], aliases=["verification setup","verify an app"]}
+maintain-verification-skill = {domains=["sdlc","catalog"], facets=["verification"], defines=["Feature map"], uses=["Verification skill","Test procedure"], aliases=["verification maintenance","audit feature coverage","mise à jour des vérifications"]}
 diagnose = {domains=["sdlc"], facets=["verification","implementation"], defines=["Verification run"], uses=["Verification skill"], aliases=["debugging","repro parity","root cause","diagnostic"]}
 figure-it-out = {domains=["sdlc","agents"], facets=["framing","planning","coordination"], uses=["Decision log"], aliases=["migration plan","workflow design"]}
 frontend-design = {domains=["sdlc","knowledge"], facets=["implementation"], aliases=["UI design","typography"]}
@@ -80,7 +80,7 @@ dsf-loop = {domains=["sdlc"], facets=["review"], uses=["Review verdict"], aliase
 council = {domains=["sdlc","agents"], facets=["review","coordination"], uses=["Delegate"], aliases=["review panel","multi-model feedback","concile"]}
 interrogate = {domains=["sdlc","agents"], facets=["review","architecture"], aliases=["adversarial review","design challenge"]}
 no-comments = {domains=["sdlc"], facets=["review"], aliases=["source comments","comment audit"]}
-qa-loop = {domains=["sdlc"], facets=["qa","verification"], defines=["Check","Code review","Demo","Proof","qa:QA","UAT","QA agent","qa:Finding","qa:Verdict","Scenario","QA map","Regression graph","Verdict publication","QA machine","GUI session","Evidence","Promotion","Surface","Run folder","Round"], aliases=["functional review","acceptance testing","QA finale","QA intermédiaire","assurance qualité","test fonctionnel","author proof"], uses=["Finding ledger","Review waiver","Final Epic QA","Intermediate QA"]}
+qa-loop = {domains=["sdlc"], facets=["qa","verification"], defines=["Check","Code review","Demo","Proof","qa:QA","UAT","QA agent","qa:Finding","qa:Verdict","Scenario","Current scope","Regression scope","Verdict publication","QA machine","GUI session","Evidence","Surface","Run folder","Round"], aliases=["functional review","acceptance testing","QA finale","QA intermédiaire","assurance qualité","test fonctionnel","author proof"], uses=["Finding ledger","Review waiver","Test procedure","Verification skill"]}
 show-me-your-work = {domains=["agents","sdlc"], facets=["verification","review"], defines=["Decision log","Log review"], aliases=["audit trail","journal des décisions"]}
 babysit-pr = {domains=["sdlc"], facets=["delivery"], aliases=["PR monitoring","ready mode","review threads","surveiller une PR"], defines=["Watch","Review thread"], uses=["PR"]}
 commit = {domains=["sdlc"], facets=["delivery"], aliases=["atomic commits","staging"]}
@@ -135,7 +135,7 @@ corey-mode = {domains=["operations"], aliases=["marketing","growth"]}
 "corey-mode/image" = {domains=["operations","knowledge"], aliases=["campaign imagery"]}
 "corey-mode/video" = {domains=["operations","knowledge"], aliases=["marketing video"]}
 "corey-mode/schema" = {domains=["operations"], aliases=["SEO structured data","schema.org","JSON-LD"]}
-diataxis-docs = {domains=["knowledge","sdlc"], facets=["framing","implementation","verification","qa"], aliases=["docs-as-code","project documentation","documentation maintenance","north-star","business case","test procedures","dossier d’affaires","procédures de test","réécrire la documentation","mettre à jour la documentation"], uses=["Source","Architecture decision record","Independent verification"]}
+diataxis-docs = {defines=["Test procedure"], domains=["knowledge","sdlc"], facets=["framing","implementation","verification","qa"], aliases=["docs-as-code","project documentation","documentation maintenance","north-star","business case","test procedures","dossier d’affaires","procédures de test","réécrire la documentation","mettre à jour la documentation"], uses=["Source","Architecture decision record","Independent verification"]}
 firecrawl = {domains=["knowledge"], aliases=["web scraping","site crawl"]}
 graphviz = {domains=["knowledge"], aliases=["DOT diagrams"]}
 grilling = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["stress-test a plan","entretien"], uses=["Glossary","Architecture decision record"]}

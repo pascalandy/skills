@@ -9,11 +9,11 @@ kind: "dev"
 
 Read [the agent runtime contract](../poteto-mode/references/agent-runtime.md) before using runtime tools, loading related skills, or delegating. Use only capabilities and model IDs verified in this session.
 
-Every serious project needs a scripted way to drive the real app and prove behavior empirically: launch it, exercise a feature the way a user would, and capture evidence. This skill generates that as a project-local skill at `<skill_dir>/` tailored to the repo. You write the generator's output for the next agent, not for a human: it will be read cold, mid-task, by an agent that has never seen the app.
+Create a project-local `verify-<app>` skill that another agent can use to launch, drive and observe the real app. The project's `docs/qa/` procedures say what to test. Keep reusable commands in the skill.
 
-## 1. Interview the repo, not the user
+## 1. Inspect the project
 
-Answer these from the codebase and only ask the user what you cannot observe:
+Read the project instructions and `docs/qa/INDEX.md` when present. Check which surfaces the procedures use. Ask the user only for details you cannot observe.
 
 - **Surface:** what does a user actually touch? A web UI, a CLI/TUI, a desktop app, an API, a mobile app, a library? A repo can have several; pick the primary one and note the rest.
 - **Run:** how does the app start locally? Prefer the repo's own documented dev command (package scripts, Makefile, README quickstart). Note ports, env vars, seed data, auth.
@@ -21,27 +21,30 @@ Answer these from the codebase and only ask the user what you cannot observe:
 - **Observe:** what evidence can be captured? Screenshots, terminal transcripts, response bodies, logs, exit codes, DB state.
 - **Isolate:** can two instances run side by side (ports, data dirs, profiles)? If not, say so in the generated skill: refusing to double-drive a shared instance beats corrupting the user's session.
 
-If the checkout doesn't build or start as-is, fix that first (or report it precisely) before generating; a skill written against a broken base teaches wrong steps. When an irrelevant missing asset blocks startup (a static dir the API never serves, a sample config), the generated skill may create it, clearly marked as verification scaffolding, and remove it in cleanup.
+If startup needs an unused asset such as an empty static directory, document how to create and remove it safely. If the app still cannot build or start, report the blocker and stop.
 
-## 2. Generate the skill
+## 2. Generate the driver instructions
 
-Resolve and load `writing-for-agents` through the runtime contract. If the authority cannot be resolved, report the missing dependency and stop before generation. Choose `<skill_dir>` in the repository's established skill source or a runtime-discovered install directory. A portable `.agents/skills/verify-<app>/` source is an option, but verify discovery or document explicit loading. Apply the authority, then write `<skill_dir>/SKILL.md` with YAML frontmatter (`name: verify-<app>` and a `description` that names the app, the surface, and when to reach for it; frontmatter provides portable skill metadata, while runtime discovery must still be verified) and these sections, each grounded in what the interview actually found (no placeholders left):
+Resolve and load `writing-for-agents` through the runtime contract. If the authority cannot be resolved, report the missing dependency and stop before generation.
 
-- **Launch:** the exact command that starts the app for verification, and how to tell it's ready (a log line, a prompt). Launch must reach a usable state from an empty data dir, including any migrations and seed data. Ready means usable, not just that a process answers. A database health check can pass while its init scripts are still running. Include teardown. For a short-lived CLI or TUI there is no server to keep alive: launch means build the binary (or install deps) once, then start each drive in its own isolated PTY or tmux session.
-- **Doctor:** one read-only check that answers "is this instance worth driving?" — process up, right version/build, port owned by us, auth valid. An agent runs this first whenever anything looks off.
-- **Drive:** the harness recipe with real selectors/commands from this repo, not examples. Prefer stable handles (ARIA labels, data attributes, prompt strings, route paths) over coordinates and tab order.
-- **Evidence:** what to capture for a proof and where it goes. State the proof standards: exercise the real user path, not internal setters or test-only endpoints; capture the action and the resulting state, not just the final screen; verify side effects (files written, rows inserted, messages sent) alongside what's visible; mocks only where a production boundary already isolates the external system. When the safe path is a dry-run or test mode, verify what it actually skips by observing (files, network, git refs) rather than trusting its name: some dry-runs still touch the network or open a browser.
-- **Cleanup:** how to tear down instances the run created. Never kill by process name; kill what you started. Cleanup removes instances and scratch state, never the evidence: proof artifacts survive the teardown, in a location the skill names.
-- **Helpers:** any script the skill ships is executable and its invocation is shown in the skill body. A helper the reader has to reverse-engineer is not a helper.
+Use the project's established skill source or a directory the runtime discovers. For a portable source such as `.agents/skills/verify-<app>/`, verify discovery or document explicit loading. Write `<skill_dir>/SKILL.md` with YAML frontmatter. Set `name` to `verify-<app>` and describe the app, surfaces and trigger.
 
-## 3. Seed the feature map
+Point the reader to `docs/qa/INDEX.md` for shared preparation, targets, evidence roots and links to each goal. Refer to the relevant procedures by path. Without a procedure, take the goal, steps and expected observations from the brief. Keep test cases, expected product behavior and run records out of the skill. For new reusable tests, refer the requester to `diataxis-docs`.
 
-Create `<skill_dir>/features/README.md` plus one file per user-facing feature you can identify (aim for the top 3-5 to start, from routes, commands, menus, or docs). Skip a feature only when the repo's end-to-end tests already prove the same behavior against the same real systems. Keep uncovered behavior, including behavior behind substituted dependencies, and retain at least one feature for step 4. Follow the shape in [`references/feature-map-example/`](references/feature-map-example/), with a README index and one file per feature. Each file answers, from the user's point of view: what the feature is, how to reach it, how to drive it with the harness, and what observable end state proves it works. The four H2s are `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>`, and `Gotchas`. If the seed data lacks a precondition that a journey needs, the journey reports a failure and the reason goes in that feature's `Gotchas`. Never weaken the journey to make it pass. The map is the repo's maintained verification source; a proof that drives one convenient entry point is incomplete when the map lists others.
+Include these sections with commands you verified in this project. For examples of reusable controls, see the [Notes driver](references/driver-example/README.md), its [browser controls](references/driver-example/browser.md) and [terminal commands](references/driver-example/terminal.md).
 
-## 4. Prove the generated skill before handing it over
+- **Launch** — Give exact build and start commands for an empty data directory. Include migrations, fixture loading and a check that the app is usable. For a short-lived CLI or TUI, build once and start each drive in an isolated PTY or tmux session
+- **Doctor** — Give a read-only check for the process, build identity, port ownership and authentication. Run it before driving the app and after an unexpected result
+- **Drive** — Identify each surface and its driver. Supply commands with real selectors, prompt strings or route paths. Prefer stable handles over coordinates
+- **Evidence** — Show how to capture user actions, results and side effects in the assigned external run folder. Use the real user path. Restrict mocks to external boundaries the product already isolates. For dry runs, verify which files, network calls and Git refs the command actually touches
+- **Cleanup** — Stop only the processes the run started, after verifying their identity. Remove disposable state and confirm that proof artifacts survive teardown
+- **Helpers** — Make each supplied script executable and show its invocation in the skill
 
-Run its own instructions end to end once, pasting each block into the shell tool of every agent that will run it rather than running a script file: launch, doctor, drive ONE mapped feature (one is enough; the map exists so later runs can cover the rest), capture evidence, clean up. After cleanup, confirm the evidence still exists at the named location — a cleanup that eats the proof fails this step. Fix what fails, and run the generated cleanup after every failed iteration too, so broken attempts don't strand processes and ports. A generated skill that was never executed is a draft, not a deliverable. If you proved it in a stand-in for the real target (a container in place of a fresh VM, a local stack in place of a remote one), list every setup step the stand-in did that the target will not. Those steps stay unverified until a run on the real target covers them.
+## 3. Prove the generated skill
 
-## 5. Offer the maintenance loop
+1. Choose one authorized test from a procedure or a one-off goal from the brief. Use disposable data. Respect the test's prerequisites and permission limits
+2. Execute each instruction in the intended agent shell. Launch the app, run Doctor, drive the selected path and capture evidence. Run cleanup after each attempt, even on failure
+3. Verify that the evidence still opens after cleanup. Fix driver errors and repeat the run. Report product failures without weakening the expected observations
+4. Report the tested revision, surface, test ID, evidence path and limitations. If you used a substitute environment, list the setup steps the real target still needs. Mark an unexecuted skill as a draft
 
-Point the user at `/maintain-verification-skill` for keeping the map honest as the app changes. Suggest a cadence only if they ask.
+Use `maintain-verification-skill` to check the driver when the app changes.

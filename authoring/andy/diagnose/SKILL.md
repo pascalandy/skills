@@ -62,7 +62,7 @@ Diagnosis progress:
 - In that folder, create `<repo>/<YYYY-MM-DD>-<slug>/case.md` from [case-file.md](references/case-file.md). Use the repository name for `<repo>`
 - Store raw artifacts in `artifacts/` beside `case.md`
 - Record the affected hosts, users, versions and time window as the variable
-- If `AGENTS.md` names a verification skill, read the project's verification skill (`verify-<app>`). Check the affected features’ readings and the last good run. Otherwise, record `none named`
+- If `AGENTS.md` names a verification skill (`verify-<app>`), read its driver instructions. Otherwise, record `none named`. Check the external run records for the affected readings and the last good run
 - Read past cases under `diagnose-cases/<repo>/`
 
 Done when the case header is complete.
@@ -81,7 +81,9 @@ Done when the case header is complete.
 
 **Step 7: Decide.** List the fix options with their tradeoffs and a recommended default. When the repair stays inside the agreed work, take the recommended option and say why. Otherwise ask Pascal one question. Rollback, escalation, and dropping support stay Pascal's calls. When the cause sits in a component Pascal does not own, draft the owner's bug report, every claim citing a fact and its artifact, and send nothing. A `diagnosis` request stops here, with the decision as a recommendation. Done when a Decisions row exists.
 
-**Step 8: Hand the fix to the lane.** For a `fix` request only. The confirmed cause enters the lane carrying the reading that exposed it and its normal value. When the project's `AGENTS.md` names a verification skill, start the lane at `maintain-verification-skill`, which records the reading. Otherwise make the fix, run the project's checks, read the exposing reading on the unfixed code and on the fix, on the same test surface, and read each control again on the fix: those readings are the fix's pre-merge proof. Sweep the code for other instances of the same pattern. Done when the pre-merge proof is in the case file.
+**Step 8: Hand the fix to the lane.** For a `fix` request only. Add an automated regression test that fails on the unfixed code. Put each repeatable user expectation in its `docs/qa/` procedure. Use `maintain-verification-skill` only if the app driver needs a change.
+
+Capture the reading that exposed the bug on the unfixed code. Make the fix and run the project's checks. Repeat the measurement on the same test surface and check each control again. Save the readings and their normal values in the [run record](references/parity.md#verification-run) outside the repository. Sweep the code for other instances of the same pattern. Done when the pre-merge proof is in the case file.
 
 **Step 9: Close with the field re-read.** After the merge and the deploy, read the reading that exposed the bug where the bug was seen. If a verification run caught the failure, take that reading from a verification run on the same machine. Claim `fixed` only when that reading matches the control, the reported symptom is gone, and a residual check finds no other failing instance. Before the merge, say what this re-read must show and leave the claim below `fixed`. Then hand the case to the retros with its Interventions. Done when the Close section holds the re-read or the reason the case stays open.
 

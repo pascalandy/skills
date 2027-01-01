@@ -13,7 +13,7 @@
 - A **PR** merges into `main` only with a green **Signoff**, in a repository that requires one
 - An **Issue** can track a **Finding**
 - A **Log review** checks a **Decision log** without issuing a **Review verdict** on a **PR**
-- A **Verification skill** proves the behavior that a **PR** changes
+- A **Verification skill** supplies the commands to exercise the behavior that a **PR** changes
 - Each **Verification run** uses one **Verification skill**
 - A **Worktree** holds the checkout of a **Worker** during isolated work
 - A **Task checkpoint** records the outstanding **Worker** assignments
@@ -26,7 +26,7 @@
 - Expiry of a **Review budget** supplies no **Review approval**
 - **Self-review** cannot satisfy **Independent verification**
 - The **Merge gate** determines whether a **PR** is **Merge-ready** on its **Frozen head**
-- The **Feature map** describes what a **Verification skill** can exercise
+- A **Feature map** can identify entry points for a **Verification skill**
 - A **Regression test** checks an **Acceptance criterion** that failed before the fix
 - A **Recurring job** schedules a **Procedure** beyond a single run
 - A **Review round** consumes **Review budget** when it returns a valid **Review verdict**

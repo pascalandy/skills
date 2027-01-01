@@ -18,7 +18,7 @@ One term per concept. Use these words and no synonyms for them.
 | normal value | The value a reading has on a working build, taken from config where possible, otherwise from the last good run |
 | invariant | A reading whose normal value is zero violations, enforced loudly in code |
 | detector | An outcome such as success rate or latency. It shows that something failed, not where |
-| verification skill | A project's `verify-<app>` skill. It drives the real app, records each feature's readings, and compares them with the last good run |
+| verification skill | A project's `verify-<app>` skill. It tells the agent how to launch, drive and observe the real app |
 | verification run | One execution of the verification skill |
 | last good run | The last passing verification run of the base branch on the same machine, pinned. A failed, incomplete, or planted run never becomes the baseline |
 | planted bug | The bug a check must catch, put in on purpose. For a fix, it is the unfixed code |
@@ -32,7 +32,7 @@ One term per concept. Use these words and no synonyms for them.
 | repair tactic | One of the five moves when no candidate exists: reverify, split, merge, combine, new from facts |
 | descend | Gather facts one layer down, paired with the same control |
 | repro | A hypothesis of the form "this setup produces the reported failure" |
-| parity | Two readings agree under a stated rule. Repro parity, fix parity, and the verification skill's comparison with the last good run use the same rules |
+| parity | Two readings agree under a stated rule. Repro parity, fix parity and comparisons with the last good run use the same rules |
 | reviewer | An independent read-only agent that `interrogate` launches. It may only propose an elimination or flag a defect in the facts |
 | fact packet | What a reviewer gets in place of a diff: facts and their artifacts, such as a case file, without the author's story |
 | requested outcome | Set at intake: `diagnosis` (read-only questions, audits of a claim) or `fix` |

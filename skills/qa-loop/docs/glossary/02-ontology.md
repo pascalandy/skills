@@ -18,7 +18,7 @@
 - An interactive **Scenario** holds a **Desktop reservation** for the **GUI session** on its **QA target**
 - A **Driver** acts on the **Surface** of the assigned **QA target**
 - An **Evidence transfer** to the **Coordination host** leaves the **Verdict** unchanged
-- A **Round** takes its scenarios from the **Current graph**, and a regression round from the **Regression graph**
+- A **Round** can cover the **Current scope**, the **Regression scope** or a specific user goal
 - A **Round** gives one **Scenario result** to each **Scenario** it runs
 - A **Round** keeps its **Evidence** in one **Run folder** on the **QA machine**
 - A **Finding** belongs to one **Scenario**, cites its **Evidence** and has one **Severity**
@@ -29,9 +29,7 @@
 
 ### Scenarios
 
-- A **QA map** holds one **Current graph** and one **Regression graph**
-- Each row of the **Current graph** or of the **Regression graph** is a **Scenario**
-- A **Scenario** runs on one **Surface**
-- Each **Surface** has one **Driver**
-- **Promotion** moves a **Scenario** from the **Current graph** to the **Regression graph**
-- **Promotion** follows an `ACCEPTED` **Verdict**
+- A **Test procedure** supplies one **Scenario** per selected test
+- A **Scenario** can depend on another **Scenario** in the same **Test procedure**
+- The **Regression scope** includes the **Current scope**
+- A **Scenario** uses one or more surfaces, each **Surface** with its own **Driver**

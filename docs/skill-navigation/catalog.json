@@ -1537,13 +1537,13 @@
         "verification"
       ],
       "defines": [
-        "Verification skill",
-        "Feature map"
+        "Verification skill"
       ],
-      "uses": [],
+      "uses": [
+        "Test procedure"
+      ],
       "aliases": [
         "verification setup",
-        "feature map",
         "verify an app"
       ],
       "source": "skills/create-verification-skill/SKILL.md",
@@ -1587,7 +1587,9 @@
         "verification",
         "qa"
       ],
-      "defines": [],
+      "defines": [
+        "Test procedure"
+      ],
       "uses": [
         "Source",
         "Architecture decision record",
@@ -2351,10 +2353,12 @@
       "facets": [
         "verification"
       ],
-      "defines": [],
+      "defines": [
+        "Feature map"
+      ],
       "uses": [
         "Verification skill",
-        "Feature map"
+        "Test procedure"
       ],
       "aliases": [
         "verification maintenance",
@@ -3140,13 +3144,12 @@
         "qa:Finding",
         "qa:Verdict",
         "Scenario",
-        "QA map",
-        "Regression graph",
+        "Current scope",
+        "Regression scope",
         "Verdict publication",
         "QA machine",
         "GUI session",
         "Evidence",
-        "Promotion",
         "Surface",
         "Run folder",
         "Round"
@@ -3154,8 +3157,8 @@
       "uses": [
         "Finding ledger",
         "Review waiver",
-        "Final Epic QA",
-        "Intermediate QA"
+        "Test procedure",
+        "Verification skill"
       ],
       "aliases": [
         "functional review",
