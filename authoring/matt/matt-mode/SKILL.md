@@ -9,7 +9,7 @@ kind: "dev"
 
 Matt-mode prepares implementation. It produces planning artifacts and implementation-ready context; it does not implement software, including through subagents.
 
-Use Matt Pocock's procedures under their original names. Read [local adaptations](references/local-adaptations.md), then the procedure for the requested result. Resolve bundled paths relative to this file. Load supporting files only when the selected procedure needs them.
+Use Matt Pocock's procedures under their original names. Read [local adaptations](references/local-adaptations.md), then the procedure for the requested result. Resolve bundled paths relative to this file. Read [workspace conventions](references/workspace.md) before the first artifact write or when resuming a map.
 
 The procedure bodies and their supporting files are imported from a pinned upstream revision. Follow their full instructions within the local adaptations and the caller's scope. Keep routing follow-ups for the same effort until the user changes task or mode. Stop at the requested result.
 
