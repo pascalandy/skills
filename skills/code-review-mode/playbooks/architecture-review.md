@@ -61,8 +61,8 @@ Do NOT propose interfaces yet. After the file is written, ask the user: "Which o
 
 Once the user picks a candidate, call the Skill tool with "grilling" to walk the decision tree with them: constraints, dependencies, the shape of the deepened module, what sits behind the seam, what tests survive.
 
-Keep the domain model current during the interview.
+Propose terms and decisions in the conversation. Write them only when the request authorizes the corresponding documentation change.
 
-- **New or clearer term?** Update the project glossary. Use `domain-ontology` for `docs/glossary/`. If the project uses only `CONTEXT.md`, edit that file using [its format](../references/architecture-review/CONTEXT-FORMAT.md)
+- **New or clearer term?** For glossary updates, use `domain-ontology` for `docs/glossary/`. If the project uses only `CONTEXT.md`, edit that file using [its format](../references/architecture-review/CONTEXT-FORMAT.md)
 - **User rejects the candidate for a lasting reason?** Follow the [decision record rules](../references/architecture-review/ADR-FORMAT.md). Offer an ADR only if future reviewers need the reason to avoid repeating the proposal
 - **Want to explore alternative interfaces for the deepened module?** Use the parallel sub-agent pattern in [DESIGN-IT-TWICE.md](../references/architecture-review/DESIGN-IT-TWICE.md).
