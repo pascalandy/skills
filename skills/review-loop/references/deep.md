@@ -8,16 +8,13 @@ Read this file only when the user explicitly requests Deep. It adds to
 1. Check that `deep.max_rounds` and any user cap cover every `full_reviews`
    entry. Otherwise stop and report the conflict
 2. Resolve every `profile` with
-   `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-bundle <profile...>`.
-   Stop if Fleet is missing or a profile is unknown or invalid
-3. In each entry, drop candidates from the author's family. If none remains, use
-   the first eligible candidate of the other entries, in order
-4. Start with the first remaining candidate, using its `driver`, `model` and
-   `effort`. Try the next only for confirmed
-   lack of access or an unsupported route or effort, and record the reason. If
-   none can run, stop as blocked
-5. Read the loader matching the `driver` (`codex-loop`, `ag-loop`, `cc-loop`, or
-   `dsf-loop` for Pi) only for its T3 provider, effort option and native route
+   `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-bundle <profile...> --author <author>`.
+   Stop if Fleet is missing or the command fails
+3. In each entry, start with the first candidate, using its `driver`, `model` and
+   `effort`. Try the next only for confirmed lack of access or an unsupported
+   route or effort, and record the reason. If none can run, stop as blocked
+4. Read the loader matching the `driver` only for its T3 provider, effort option
+   and native route
 
 A model, version or effort the user names replaces this selection for the rounds
 it covers.
@@ -33,7 +30,8 @@ session for every round, rechecks included.
 - Record in the ledger the focus that raised each finding, and any fix or
   rebuttal with its evidence
 - Reconcile each reply with the ledger yourself, keeping stable IDs for
-  duplicates and checking open items against the current subject. Silence does not resolve an earlier finding
+  duplicates and checking open items against the current subject. Silence does
+  not resolve an earlier finding
 - Answer findings before the next entry. Approve or recheck only after the last
 
 ## Recheck

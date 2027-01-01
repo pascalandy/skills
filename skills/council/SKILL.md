@@ -25,20 +25,16 @@ user-named score target or round cap wins too.
 ## Reviewer families
 
 **Reviewers come from other model families than the author.** The author is the
-model that wrote the subject, whichever agent runs the council.
+model that wrote the subject, whichever agent runs the council. Fleet owns the
+families, the available models and their order.
 
-| Author | Two seats |
-| --- | --- |
-| GPT (Codex: Astra, Sol, Terra, Luna) | Opus and Neon |
-| Claude (Opus, Fable, Sonnet, Haiku) | Astra and Neon |
-| Gemini (Antigravity: Neon, Helium), another model or unknown | Opus and Astra |
-
-- Three seats, in advice or consensus, keep one seat per family, so two are
-  always independent of the author. Mark the author's family seat in the report
+- Two seats: pass the author to Fleet, which drops that family. Repeat
+  `--author` for several authors. If the author is unknown, omit it. If no
+  candidate remains, ask. If one remains, run it and report the missing seat
+- Three seats, in advice or consensus, keep one seat per family. Omit
+  `--author` and mark the author's family seat in the report
 - A model the user names still wins. If it shares the author's family, say so in
   the report
-- Several authors: choose the two seats that leave out the most authors, and
-  name any overlap in the report
 
 ## Running rounds (consensus)
 
@@ -75,14 +71,13 @@ Write `no score` if a delegate omits a score. Never invent a score.
 ## Specifications
 
 - **Fleet profiles.** Fetch seats with
-  `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council`
+  `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council --author <author>`
   (2-seat advice),
   `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council-3`
   (3-seat advice), or
   `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council-consensus`
-  (consensus). When the two-seat table calls for Neon, take the `antigravity`
-  seat of `council-3` in place of the author's family seat. Without fleet, stop
-  and report it.
+  (consensus). `<author>` is a model ID, a Fleet alias or a family such as
+  `claude` or `gpt`. Without fleet, stop and report it.
 - **Loader cards.** For each seat's driver, read only the card of `ag-loop`
   (`antigravity`), `cc-loop` (`claudeAgent`), `codex-loop` (`codex`) or
   `dsf-loop` (`pi`) for its enabled T3 provider rule, effort option, route

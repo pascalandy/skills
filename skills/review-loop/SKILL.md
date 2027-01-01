@@ -14,21 +14,22 @@ Verify findings and make the smallest justified fixes within scope.
 ## Reviewer family
 
 **The reviewer comes from another model family than the author.** The author is
-the model that wrote the subject, whichever agent runs this loop.
+the model that wrote the subject, whichever agent runs this loop. Fleet owns the
+families, the available models and their order:
 
-| Author | First choice | Alternate |
-| --- | --- | --- |
-| GPT (Codex: Astra, Sol, Terra, Luna) | Opus (`cc-loop`) | Neon (`ag-loop`) |
-| Claude (Opus, Fable, Sonnet, Haiku) | Astra (`codex-loop`) | Neon (`ag-loop`) |
-| Gemini (Antigravity: Neon, Helium) | Astra (`codex-loop`) | Opus (`cc-loop`) |
+```bash
+uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile review-loop --author <author>
+```
 
-- Several authors: pick a family that wrote none of the subject. If none
-  remains, or the author is another model or unknown, ask
+- `<author>` is a model ID, a Fleet alias or a family such as `claude` or `gpt`.
+  Repeat `--author` for several authors. If the author is unknown or the command
+  fails, ask
+- Take the first candidate. Try the next only when it has no access or no
+  supported route or effort, and report the reason
 - A reviewer, model, version or effort named by the user or assigned by a
   calling workflow wins for the rounds it covers. Never replace it silently.
   If it shares the author's family, run it and say so in the report
-- Use the alternate only when the first choice has no access or no supported
-  route or effort. Report the reason
+- Without Fleet, use the newest available model of another family at `high`
 
 ## Mode and budget
 
@@ -51,11 +52,12 @@ Without a user cap, extend to `extended_max_rounds` only for security,
 permissions, auth, data loss or state/concurrency while a blocker or should
 stays open with evidence.
 
-In Standard, the loader skill gives the T3 driver, effort option and native
-route. For `cc-loop`, `ag-loop` and `codex-loop`, get the ID and effort from
+The loader skill matching the candidate's `driver` gives the T3 provider, effort
+option and native route: `codex-loop` (`codex`), `cc-loop` (`claudeAgent`),
+`ag-loop` (`antigravity`) or `dsf-loop` (`pi`). When the user starts from
+`cc-loop`, `ag-loop` or `codex-loop`, get that model's ID and effort from
 `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias> --loop`.
-Without fleet, use the model's newest version at `high`. Other loaders supply
-their own effort.
+`dsf-loop` supplies its own.
 
 ## 1. Subject
 
@@ -155,7 +157,8 @@ review grew the subject, cut first.
 
 ## 4. Next round
 
-Finish every required review and seat first, including Deep's full reviews. Then take the first rule that applies:
+Finish every required review and seat first, including Deep's full reviews. Then
+take the first rule that applies:
 
 1. **Nothing open.** The ledger has no open blocker or should, and nothing
    substantive changed since the last review. Stop on the latest verdict:
