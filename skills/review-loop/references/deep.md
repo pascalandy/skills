@@ -12,7 +12,8 @@ Read this file only when the user explicitly requests Deep. It adds to
    Stop if Fleet is missing or a profile is unknown or invalid
 3. In each entry, drop candidates from the author's family. If none remains, use
    the first eligible candidate of the other entries, in order
-4. Start with the first remaining candidate. Try the next only for confirmed
+4. Start with the first remaining candidate, using its `driver`, `model` and
+   `effort`. Try the next only for confirmed
    lack of access or an unsupported route or effort, and record the reason. If
    none can run, stop as blocked
 5. Read the loader matching the `driver` (`codex-loop`, `ag-loop`, `cc-loop`, or
@@ -32,14 +33,15 @@ session for every round, rechecks included.
 - Record in the ledger the focus that raised each finding, and any fix or
   rebuttal with its evidence
 - Reconcile each reply with the ledger yourself, keeping stable IDs for
-  duplicates. Silence does not resolve an earlier finding
+  duplicates and checking open items against the current subject. Silence does not resolve an earlier finding
 - Answer findings before the next entry. Approve or recheck only after the last
 
 ## Recheck
 
 For `recheck: last_reviewer_model`, each recheck is a fresh agent with the model
 and effort of the final full review. Send each open finding's original focus and
-every change addressing it, even from earlier rounds.
+every change addressing it, even from earlier rounds. Ask the reviewer to apply
+that focus.
 
 An item is stuck only after a rechecker read and rejected two rebuttals for that
 ID. Full reviews do not count toward this limit.

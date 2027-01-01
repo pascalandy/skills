@@ -38,12 +38,12 @@ requests Deep, also follow [Deep mode](references/deep.md). Limits live in
 [review.schema.json](review.schema.json).
 
 - `max_rounds` is the total cap. An explicit user cap wins. Stop if
-  `extended_max_rounds` is below Standard's `max_rounds`
+  `extended_max_rounds` is below Standard's `max_rounds`, and name the field
 - A round counts only when a reviewer returns a valid verdict. Retries and
   fallbacks stay in that round
 - Run one reviewer at a time per seat. Reviewers never delegate
-- Keep a ledger of stable finding IDs, severity, outcome and evidence. Blockers
-  and shoulds stay open until verified
+- Keep a ledger of stable finding IDs, severity, outcome and evidence, plus
+  usage if returned. Blockers and shoulds stay open until verified
 - Keep a calling workflow's approval rules
 
 **Standard** uses one model throughout and reviews the full subject in round 1.
@@ -51,8 +51,8 @@ Without a user cap, extend to `extended_max_rounds` only for security,
 permissions, auth, data loss or state/concurrency while a blocker or should
 stays open with evidence.
 
-The loader skill gives the T3 driver, effort option and native route. For
-`cc-loop`, `ag-loop` and `codex-loop`, get the ID and effort from
+In Standard, the loader skill gives the T3 driver, effort option and native
+route. For `cc-loop`, `ag-loop` and `codex-loop`, get the ID and effort from
 `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py resolve <alias> --loop`.
 Without fleet, use the model's newest version at `high`. Other loaders supply
 their own effort.
@@ -67,9 +67,9 @@ Otherwise state the goal and exclusions in one or two sentences.
 unrelated changes. Limit the review to the change's paths, or stop and ask if
 they do not separate cleanly. After `git fetch origin`, find the base:
 
-- PR: `gh pr view <n> --json baseRefName,headRefOid`, then
-  `git merge-base HEAD origin/<baseRefName>`. Check out the branch only if
-  clean. `HEAD` must be the PR head, or ahead only by this change
+- PR: `gh pr view <n> --json baseRefName,headRefOid`. Check out the branch only
+  if clean. Confirm `HEAD` is the PR head, or ahead only by this change. Then
+  run `git merge-base HEAD origin/<baseRefName>`
 - Local: `git merge-base HEAD origin/<default-branch>`. No remote: a base the
   user names, or `HEAD` for uncommitted changes only
 
@@ -93,6 +93,7 @@ Use `delegate_task` every round (`role: "review"`, `mode: "async"`, the
 reviewer's effort option), never `t3_thread_send`, `create_threads` or
 `t3_thread_launch`. Save `taskId`. Give each run a fresh `clientRequestId`.
 Reuse it only to recover an uncertain launch of that same run.
+Record provider, model and effort only if exposed.
 
 **Outside T3**, use the loader's native route. Keep the native ID for follow-up
 unless the loader requires a fresh run.
@@ -154,7 +155,7 @@ review grew the subject, cut first.
 
 ## 4. Next round
 
-In Deep, finish every full review first. Then take the first rule that applies:
+Finish every required review and seat first, including Deep's full reviews. Then take the first rule that applies:
 
 1. **Nothing open.** The ledger has no open blocker or should, and nothing
    substantive changed since the last review. Stop on the latest verdict:
