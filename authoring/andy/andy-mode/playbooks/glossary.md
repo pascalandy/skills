@@ -6,8 +6,10 @@ description: "Create or revise a canonical glossary of a project's or domain's v
 
 ## Purpose
 
-Create or revise a canonical glossary for a project, domain, skill, CLI skill,
-or business terminology set.
+For a repository’s canonical glossary, follow `domain-ontology` and stop here.
+If that skill is unavailable, report the gap and leave the repository unchanged.
+
+Use the templates below only for a standalone export or a skill glossary.
 
 The glossary is a controlled map of local vocabulary, not a dictionary,
 onboarding tutorial, status register, task list, RAID log, or delivery tracker.
