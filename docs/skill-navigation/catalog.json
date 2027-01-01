@@ -142,7 +142,7 @@
         "noter une idée"
       ],
       "source": "skills/andy-mode/playbooks/idea.md",
-      "description": "Write down a rough idea in its author's voice and export it."
+      "description": "Capture a rough idea in its author's voice for the backlog or export."
     },
     {
       "skill": "skills:andy-mode",

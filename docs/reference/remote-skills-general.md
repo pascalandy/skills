@@ -16,7 +16,7 @@ A mode's routes run through that mode's SKILL.md.
   - `distill`: Apply a named distill prompt to a local text file and save the result in a timestamped folder beside it.
   - `distill-prompt`: List, choose, or add a reusable prompt for distilling long-form text, ready for the `distill` route.
   - `glossary`: Create or revise a canonical glossary of a project's or domain's vocabulary.
-  - `idea`: Write down a rough idea in its author's voice and export it.
+  - `idea`: Capture a rough idea in its author's voice for the backlog or export.
   - `illustration`: Design and generate a 16:9 hand-drawn illustration that turns one key idea of a text into a scene.
   - `meta-skill-creator`: Create or refactor a skill that routes one entry point to several internal branches.
   - `ontology`: Generate a fixed five-file ontology of concepts, systems, questions, and connections from a folder of text.
