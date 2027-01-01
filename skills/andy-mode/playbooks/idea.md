@@ -6,9 +6,7 @@ description: "Capture a rough idea in its author's voice for the backlog or expo
 
 ## Capture the idea
 
-Mandatory on every run.
-
-For a project idea, use the backlog rules in [export-artifacts.md](../references/export-artifacts.md). Use the `idea` export profile for an explicit export request, a user-supplied path or an idea outside a project.
+Use the `idea` export profile for an explicit export request, a user-supplied path or an idea outside a project. Otherwise, use the project backlog. Follow [export-artifacts.md](../references/export-artifacts.md) for either destination.
 
 ## Workflow
 
@@ -18,7 +16,9 @@ For a project idea, use the backlog rules in [export-artifacts.md](../references
 4. If the idea is very short, output a simple bullet-point list — do not expand or embellish.
 5. Otherwise, use (and reload) the `simple-editor` route for a light pass that preserves the user's voice while cleaning obvious rough edges.
 6. Then use (and reload) the `write-with-clarity` route for clarity and concision without adding analysis, advice, new sections, or changing the original language/voice.
-7. For the backlog, give Brigade the final text and return the draft wave ID and path. For an export, write to the resolved path and return the folder, file path and slug.
+7. Save the finished text according to the destination.
+   - For the backlog, follow `brigade skill plan` to write the draft. Run `brigade plan check <wave>` with the draft’s ID. If the check succeeds, return the ID and path even if Brigade reports warnings
+   - For an export, write to the resolved path and return the folder, file path and slug
 
 ## Verification
 
@@ -28,7 +28,7 @@ Before returning, confirm:
 - [ ] The original language, voice, and intent were preserved.
 - [ ] No analysis, advice, new requirements, or follow-up questions were added.
 - [ ] Short input stayed short.
-- [ ] Brigade saved the draft wave or the export exists at the resolved path.
+- [ ] The draft passed validation, the export exists at the resolved path, or the reply gives the text and blocker.
 
 ## Rules
 

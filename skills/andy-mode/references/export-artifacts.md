@@ -16,14 +16,12 @@ date_updated: 2027-01-01
 
 Use the project destination when the user wants to record or change project work.
 
-- For a rough idea, use Brigade to create a draft backlog wave (W801–W899)
-- For a plan, use Brigade to manage waves in `docs/plan/waves/`
-- For the project vision, update `docs/north-star/2-vision.md`
-- For a durable architecture decision, record it in `docs/north-star/decisions/`
+For a change to the vision or a durable decision, follow `diataxis-docs` for approval and existing layouts. If that skill is unavailable, return the proposed text in the reply.
 
-A draft needs no north-star. Before a complete wave, let Brigade check the north-star. If the check fails, report what is missing, offer to complete it with the PM and stop.
+For ideas and plans, follow `brigade skill plan`. If Brigade is unavailable or the project does not use it, return the finished text in the reply and name the blocker. Never write a substitute plan or an ideas folder.
 
-If Brigade is unavailable or the project does not use it, return the finished text in the reply and name the blocker. Never write a substitute plan or an ideas folder.
+- For a backlog idea, write the next unused `docs/plan/waves/W8xx.json` from W801 through W899 with `"draft": true`. Run `brigade plan check <wave>` with the draft’s ID. Warnings do not block capture. Only these backlog drafts are exempt from the north-star check
+- Before writing each new ordinary wave, even a draft, check the north-star with `diataxis-docs`. Require zero problems and PM approval of the business case, vision and principles. If either condition fails, report each gap, offer to complete the north-star with the PM and stop
 
 ## Export root resolution
 
