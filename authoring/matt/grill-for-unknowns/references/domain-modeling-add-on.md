@@ -1,6 +1,6 @@
 # Optional domain documentation
 
-Use domain modeling only when documentation is explicitly requested and project writes are authorized. Resolve the `matt-mode` package and read its `references/local-adaptations.md`, then `playbooks/domain-modeling/domain-modeling.md`. That procedure and its adjacent `CONTEXT-FORMAT.md` and `ADR-FORMAT.md` own glossary structure, decision criteria, and document placement. Read those files directly within this investigation; keep the current workflow and requested scope.
+Use domain modeling only when documentation is explicitly requested and project writes are authorized. Resolve the `matt-mode` package and read its `references/local-adaptations.md`, then `playbooks/domain-modeling/domain-modeling.md`. Use the procedure to decide when to offer an ADR. Local adaptations take precedence over upstream paths and templates. Keep the current workflow and requested scope.
 
 Pass the resolved terms, decisions, evidence, and permitted write scope. Preserve existing project conventions and record only settled information. Return to the unknowns investigation afterward; documentation does not authorize implementation.
 

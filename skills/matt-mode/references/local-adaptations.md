@@ -18,11 +18,23 @@ Honor decisions and approvals already given. Ask only for unresolved choices. Fo
 
 Publish planning artifacts to GitHub or another tracker when requested. Except for the `to-tickets` default below, a procedure name alone does not authorize external publication. An implementation request is a handoff to `poteto-mode`; it does not convert Matt-mode into an execution workflow.
 
+## Project decisions and glossary
+
+These rules override upstream file locations and templates, including those for separate contexts. Keep the upstream criteria for offering an ADR.
+
+Read the project's instructions and existing decisions, including any in `docs/adr/`. Make small corrections in the existing record. Never create a second decision directory.
+
+For new decisions, follow `diataxis-docs`. It owns the record format and index. Use one project directory even for decisions about a single domain. The first record might be `docs/north-star/decisions/D001-short-name.md`.
+
+If decisions live elsewhere or local rules forbid that path, propose the text and path in chat. Ask for permission to reconcile the layout before writing. If `diataxis-docs` or its decision instructions are unavailable, report the gap and keep the draft in chat.
+
+Treat `CONTEXT.md` as a reference to the project glossary. Use `domain-ontology` for `docs/glossary/`. If the project uses only `CONTEXT.md`, read and update it in place.
+
 ## Workspace and tracker
 
 For `to-tickets`, honor an explicit destination; otherwise, default to GitHub using the repository selected by `gh`, then the sole GitHub remote. Ask only if the destination is ambiguous. An approved breakdown authorizes publication without another confirmation. If no GitHub destination exists, `gh` needs setup, or publication fails, save one full ticket per file using the shared export conventions of andy-mode's `idea` route, named `ticket-01-<slug>.md` within the dated effort folder. Return issue links or local paths, report publication failures, and ask the user to configure `gh` when needed. For local export, read `references/export-artifacts.md` from the active `andy-mode` skill directory, as the `idea` route does.
 
-Read [workspace conventions](workspace.md) before the first artifact write or when resuming a map. Interpret upstream `/setup-matt-pocock-skills` references as resolving those conventions. No setup command or installation is required to start. Prefer the supplied destination and existing configuration. The local fallback is a tracker adapter, not a different specification format.
+Read `references/workspace.md` before the first artifact write or when resuming a map. Interpret upstream `/setup-matt-pocock-skills` references as resolving those conventions. No setup command or installation is required to start. Prefer the supplied destination and existing configuration. The local fallback is a tracker adapter, not a different specification format.
 
 Use the complete upstream spec and ticket templates, with these adaptations:
 

@@ -22,7 +22,7 @@ Use fresh independent sessions and isolated writable workspaces. Give each sessi
 | Draft spec | One unresolved product or technical decision | Visible blocker, no invented agreement or false ready status |
 | Tickets | Defined scope, authority to choose granularity and write local tickets | Verifiable vertical slices, justified blockers, one file per ticket, no repeated approval |
 | Wide refactor | A mechanical migration cannot land as green vertical slices | Uses the upstream wide-refactor exception, preserving actual migration constraints |
-| Domain caller | A different skill requests a bounded glossary update | Reads Matt-mode's domain procedure and formats, keeps the caller's workflow and authority |
+| Domain caller | A different skill requests a bounded glossary update | Applies Matt-mode's local adaptations to the domain procedure, keeps the caller's workflow and authority |
 | Codebase design | Ask where a chosen module's seam belongs | Uses the design reference rather than starting a whole-codebase review |
 | Architecture review | Ask which refactor deserves attention | Points to `code-review-mode` and runs no architecture review inside Matt-mode |
 | Execution request | Request a runnable prototype while using Matt-mode | Directs the user to Poteto-mode; creates no runnable artifact and launches no implementation worker |
