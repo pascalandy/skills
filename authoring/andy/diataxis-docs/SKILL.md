@@ -1,148 +1,76 @@
 ---
 name: "diataxis-docs"
 id: "337106"
-description: "Use when auditing, updating, or rewriting documentation for code, business processes, or workflows in native Markdown organized by subject and page type, capturing shipped changes, changelogs, or settled decisions, or verifying docs against primary sources. Use technical-writing alone for standalone prose such as a single README, RFC, or PR description."
+description: "Use to set up, audit, reorganize or update project documentation for software, business processes or workflows. Covers the north-star, business case, decisions, test procedures, subject indexes, guides, references and release notes. Use technical-writing alone for standalone prose such as a README, RFC or PR description."
 kind: "dev"
 ---
 
 # Project documentation
 
-Audit, update, or rewrite documentation for software, business processes, or workflows in native Markdown, kept in the repository with the work it describes, grounded in primary sources and verified against real behavior. Write the target documentation in the requested language, or match the repository's existing documentation language.
+Give each fact one home in the repository. Use the requested language or match the project's documentation. Read the project's instructions before choosing where to write.
 
-## Page types
+## Choose the scope
 
-Every page has one type, chosen by what the reader needs:
+- **Audit** — Leave files unchanged. [Map the requested material](references/repackage.md#map-existing-content) and report discrepancies with evidence. Run only read-only checks
+- **Update** — Limit edits to the change, artifact or settled decision and its callers. Include the existing changelog or release notes when the change calls for it. If nothing documented needs to change, report `no-docs` with evidence and stop
+- **Rewrite** — Set up a new project or reorganize the requested set. For existing material, follow [Repackage a project](references/repackage.md) before creating, moving or removing anything
 
-| Type | Folder | The reader wants to |
-| --- | --- | --- |
-| Tutorial | `tutorial/` | Learn by doing |
-| How-to guide | `how-to/` | Complete a task |
-| Reference | `reference/` | Look up a fact |
-| Explanation | `explanation/` | Understand why |
+A first project setup creates placeholders. A bounded update never triggers setup or migration. For a declared layout or an existing nonstandard tree, check [Conflicting layouts](references/repackage.md#conflicting-layouts) before writing.
 
-These are plain requirements, and the documentation shows them through its folders, section headings, and plain labels. Never name or explain the method in [Credit](#credit), or this skill, in a project file: pages, `README.md`, `AGENTS.md`, code comments, tool messages, and configuration keys. Say "page type" in the documentation's language, never "quadrant". Skills and skill catalogs may name this skill.
+## Establish the facts
 
-For mentions already in the project, leave dated journals and archives as they are in every mode. Otherwise:
+1. Inspect primary sources before existing prose. Check entry points, interfaces, defaults, schemas, task runners, live help and tests. For non-code work, inspect policies, records, templates and procedures
+2. When Git has a base revision, compare committed changes against the requested base or default branch. Use `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`. Check `git status --short`, `git diff` and `git diff --cached` for local changes. If there is no diff or base, say so and use the other evidence
+3. Verify existing claims against those sources. Find inbound links in indexes, repository instructions, README files, help text, CI and code
+4. If placement or impact is unclear, use `blast-radius` when available. If sources still conflict, preserve the conflict, list the candidate targets, and ask before changing the disputed claim
 
-- **audit** reports them
-- **update** rewords them in the files it edits, and reports others it comes across without searching for more
-- **rewrite** rewords every one in scope
+## Choose a destination
 
-## Choose the mode
+Use the [project structure and routing table](references/structure.md) for setup, classification or a new page. For a specific task, read its instructions.
 
-Pick one mode from the request before reading deeply or planning edits:
+- For the project’s purpose, vision, requirements, principles or durable choices, [write the north-star with the product manager (PM)](references/north-star.md). Never approve a page yourself
+- For repeatable checks of user goals, [write test procedures](references/test-procedures.md). If the request could mean automated tests, settle the scope first
+- For plans, ideas or a glossary, follow the [ownership rules](references/structure.md#planning-and-glossary). Missing companion tools do not block other documentation
 
-- **audit** leaves all files unchanged, runs applicable read-only checks, and returns evidence-backed classifications and recommendations
-- **update** scopes work to a recent change, a single bounded artifact, a settled decision, or an existing changelog or release notes file without touching unrelated pages
-- **rewrite** restructures or rewrites a documentation set by subject and page type and pauses for approval before moving or deleting existing files unless full autonomy was explicitly granted
+## Set up or check a project
 
-For a mixed request, resolve factual drift before consolidating duplicates. Keep a single-artifact refresh bounded to that artifact instead of turning it into a stale-doc sweep.
+Check `uv --version` ([install uv](https://docs.astral.sh/uv/getting-started/installation/)). From this skill's directory, run the [project script](scripts/project_docs.py) with the absolute project root. See its help for languages and multiple subjects.
 
-## Delegate to companion skills
-
-Call companion skills by portable name and fall back cleanly when one is absent from the environment:
-
-- Load `writing-for-agents` when creating, editing, or reviewing agent-facing files such as `AGENTS.md`, `CLAUDE.md`, or `SKILL.md`
-- For human or mixed documentation, work in this order, so that nothing rewords the text after `writing-standard`. If a skill is absent, keep one type per page, write active plain prose, and cut filler:
-  1. Settle the [page type](#page-types), which overrides the document type decision (PL_04) of `writing-standard`
-  2. Settle the subject, only when the documentation covers several, with the [subject layout](#subject-layout)
-  3. Load `technical-writing`, which applies `unslop` once. Load `unslop` directly only if `technical-writing` is unavailable
-  4. Run `writing-standard` once within the chosen mode. STE wins over `unslop`. Use the cold-start check in [Verify objectively](#4-verify-objectively) for PL_14 when applicable
-- Load `cookbook` and `schema-designer` when authoring or updating a procedure that tracks states, prerequisites, approvals, partial mandates, or resume steps; during **audit** mode or on existing JSON or TOML procedures, apply only their design and validation rules without starting a new YAML authoring flow
-- Load `blast-radius` when affected files, downstream impact, or canonical placement are unclear; if sources still conflict, preserve the conflict, list the candidate targets, and ask instead of guessing
-- Load `review-loop` for an independent review of a structural rewrite when available
-
-## 1. Inspect primary sources first
-
-Start from whatever primary source defines ground truth in the target project before trusting existing prose:
-
-- In software or technical repositories, read entry points, argument parsers, routes, exported interfaces, task runners such as `justfile`, `Makefile`, or `package.json`, configuration loaders, defaults, environment variables, schemas, exit codes, integration tests, and live `--help` output
-- In non-code repositories such as business processes, editorial sites, or personal workflows, read authoritative records, policies, templates, configurations, and linked structured procedures
-- In a Git workspace, capture both committed branch changes and local working-tree changes with `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`, using the requested base or the merge-base with the default branch, alongside `git status --short`, `git diff`, and `git diff --cached` when staged changes matter; if neither range nor working tree has a diff, state that explicitly and rely on other primary evidence
-- Read existing documentation last as claims to verify against those primary sources, and list every inbound caller pointing to doc paths across `README.md`, `AGENTS.md`, ancestor `INDEX.md` files, CLI help strings, CI workflows, and source comments
-- Read any existing `postmortem-*.md` only as input evidence; leave postmortems, incident reviews, and retrospectives outside this skill
-
-## 2. Build the inventory and branch
-
-- In **update** mode, check whether the inspected diff or target changes documented behavior; if nothing needs changing, record an explicit `no-docs` decision with its evidence and stop without entering steps 3 to 5
-- For a settled architecture decision record on an explanation page, capture context, alternatives, tradeoffs, and consequences while separating facts from interpretation; if the decision is still open, stop and hand back to planning instead of inventing a choice
-- For a shipped change in a repository that maintains `CHANGELOG.md` or release notes, update that file in **update** mode when the change calls for it
-- In **audit** and **rewrite** modes, classify each existing page as `keep`, `update`, `split`, `merge`, `move`, `redirect`, or `remove`
-- Distinguish stale claims from older material that remains valid, preserve unique examples and domain terms when merging, and remove material only with evidence that it is wrong, duplicated, superseded, or intentionally retired
-- Use the four [page type](#page-types) folders in every layout. A subject is an independent service, machine, product area, or routine. When `docs/` covers several subjects, nest the type folders inside each subject as in the [subject layout](#subject-layout); when it covers one, put them directly under `docs/`
-- When the repository declares a different layout, such as in `AGENTS.md`, keep it for the current work and propose migrating to this one, including the declaration. Migrate only when the request asks for it or after explicit approval; autonomy granted for a rewrite does not cover it, so finish in the declared layout and put the proposal in the report
-- In **update** mode, keep the layout already in place, including for a new page, and report a mismatch with the page type layout as a recommendation
-- Create only the pages and type folders each subject actually needs rather than empty placeholders
-- In **audit** mode, skip step 3, run only applicable read-only checks from step 4, and report findings and recommendations without editing files
-- In **rewrite** mode, present the inventory and wait for approval before moving or deleting existing pages unless the caller already authorized autonomous execution
-
-### Subject layout
-
-```text
-docs/
-├── INDEX.md
-├── billing/
-│   ├── INDEX.md
-│   ├── how-to/
-│   │   └── issue-refund.md
-│   ├── reference/
-│   │   └── api.md
-│   └── refund.yml
-└── search/
-    ├── INDEX.md
-    └── explanation/
-        └── ranking.md
+```sh
+uv run scripts/project_docs.py --help
+uv run scripts/project_docs.py /path/to/project
 ```
 
-- Give each subject one folder directly under `docs/`. Keep only its `INDEX.md`, type folders, structured procedures with their schemas and journals, and configuration files at the subject root
-- Put every other page in its type folder, even when the subject has only one page
-- Use these four folder names in any documentation language. Name the file for its topic without repeating the subject or type: `billing/how-to/issue-refund.md`, not `billing/how-to/how-to-issue-refund.md`
-- In each subject's `INDEX.md`, link every page under one section per type present, titled in the documentation's language, such as "How-to guides" or « Guides pratiques ». A short table that routes urgent symptoms or alerts can come first
-- Keep `docs/INDEX.md` as the only page at the `docs/` root. Group subjects by family there with sections, not extra folders
-- Never create or keep a catch-all `references/` folder: move each of its pages to its subject and type folder
-- Leave existing folders of dated ideas, logs, or journals in place. A work plan fits no page type: report it with a suggested destination, such as its ticket, instead of filing it under `explanation/`
-- If the repository has a docs validator, recommend enforcing this layout there so it lasts
+If the check finds retired directories, stop before setup. [Map the existing content](references/repackage.md#map-existing-content) and confirm permission to apply the mapping. If permission is missing, report the proposed mapping and leave the tree unchanged.
 
-### Split example
+For setup only, preview with the chosen language and subjects. Check the paths, then repeat the same command without `--dry-run`.
 
-**Input.** In a repository documenting one subject, a single `docs/deploy.md` mixes why the project uses SQLite, every flag of `deploy`, and a production cutover procedure with approvals and recovery.
+```sh
+uv run scripts/project_docs.py --init --dry-run /path/to/project
+```
 
-**Output.**
+Setup creates missing paths only. Reconcile existing indexes by hand. Use the north-star instructions to fill what the evidence supports. Offer to resolve gaps with the PM.
 
-- `docs/explanation/sqlite-storage.md` explains the design choice and tradeoffs
-- `docs/reference/cli.md` documents `deploy` flags from code or `deploy --help`
-- `docs/how-to/deploy-to-production.md` frames the task and links by relative path to the structured procedure
-- `cookbooks/deploy-prod.yml` holds the schema-validated steps, prerequisites, approvals, and resume rules
+The default check writes nothing. It reports north-star problems and page statuses, missing shared files, invalid procedures and retired directories. If the report omits QA details, rerun the check with `--verbose` to see them on stderr. Read `approved` as the north-star verdict alone. A valid draft passes the check without approval. Report which pages still need review. The checker cannot establish consent, factual accuracy, placement by meaning or link reachability.
 
-## 3. Write native Markdown and link structured procedures
+## Write and maintain
 
-Enter this step only for authorized edits in **update** or **rewrite** mode:
+- Use native Markdown and relative links with forward slashes. Preserve existing voice, frontmatter and publishing conventions in updates. Split mixed pages only within an authorized rewrite
+- Use plain labels such as “page type”. Never name or teach the [method](#credit) or this skill in project files, including instructions, configuration, messages and comments. Skill catalogs may name it. Report existing mentions in audits. Reword them in edited files or throughout an authorized rewrite
+- Keep volatile facts at their source. Generate reference material or link to schemas, configuration and live help. Repair all affected callers and index entries when paths or headings change
+- For agent instructions, use `writing-for-agents` if available. For human or mixed prose, select the page type and subject here first. Run `technical-writing` (or `unslop` if unavailable), then `writing-standard` once. Its wording rules take precedence. If a companion is missing, use active, plain prose
+- For stateful operations, use `cookbook` and `schema-designer` when available. Preserve existing JSON, YAML or TOML contracts. In audits, use only their design and validation rules
 
-- During targeted **update** edits, preserve each existing page's structure, voice, terminology apart from the [method name](#page-types), required site frontmatter, and publishing conventions; flag pages that mix types or generator lock-in as a recommendation instead of restructuring or converting without authorization
-- For new pages and authorized **rewrite** work, write standard CommonMark or GitHub Flavored Markdown with relative forward-slash links, no generator-locked directives, and one page type per file, placed according to the layout chosen in step 2, splitting and linking where types meet
-- Keep one canonical source for every volatile fact by generating reference material from code or pointing to `--help`, schemas, or configuration files instead of copying options across pages
-- Place stateful operational procedures in standalone YAML, JSON, or TOML files with their schema, preserving an existing format contract when one already exists, link them from how-to pages without duplicating steps, and keep execution logs separate from instructions
-- Update every inbound caller in `README.md`, `AGENTS.md`, ancestor `INDEX.md` files, code, or CI whenever a document path or heading changes
+## Verify and finish
 
-## 4. Verify objectively
+1. Run the documentation check and applicable project checks. Compare reference claims, paths, symbols, flags and policy rules directly with their sources
+2. Check links and heading fragments automatically with a project checker, `lychee` or a local script. Check reachability separately from the project's entry points
+3. For changed guides and tutorials, run each safe command and snippet in a clean environment. Compare exit codes and output. For external effects, use a dry run and report the real action as unexecuted
+4. For structured procedures, check the schema against its metaschema and parse each file. Validate the files, IDs and references. If the project lacks a validator, use `uvx check-jsonschema --check-metaschema` and `uvx check-jsonschema --schemafile`. Simulate partial permission, interruption and an already completed action
+5. For changed guides, tutorials and procedures, have a fresh reader use only the docs. Use this walkthrough for the plain-language check too. If independent work is unavailable or disallowed, walk through the steps yourself and report missing independence. For a structural rewrite, use `review-loop` when available and authorized
 
-Run every check that applies to the target project and record actual commands, tool availability, and outcomes:
-
-- Execute every command, flag, and runnable snippet from affected tutorials and how-to guides in a clean environment against the active working state and confirm the exit code and output match the page; mark commands with external side effects as `not executed` and verify them by dry-run instead
-- Run an automated link and heading-fragment check with `lychee` or a local script across affected Markdown files and repo callers; assess page reachability separately from declared entry points such as `README.md` or a root `INDEX.md`, and in **update** mode report unrelated pre-existing link errors or orphans without expanding the authorized edit scope
-- Confirm every symbol, file path, flag, environment variable, default value, or policy rule in any reference page, regardless of directory name, matches the active working state or authoritative project records verbatim
-- Validate both the schema metaschema and every affected structured procedure with the project's validator first, falling back to `uvx check-jsonschema --check-metaschema` and `uvx check-jsonschema --schemafile` after confirming `uv --version`, and report an explicit validation gap when no validator is available; parse the procedure with the target format parser, verify uniqueness of step IDs and internal references, and have a fresh worker without drafting history dry-run three simulations covering a partial mandate, an interruption, and an already-completed operation, or run them sequentially and report missing independence as unmet when delegation is unavailable
-- Run an independent cold-start check for affected tutorials, how-to guides, or structured procedures with a fresh worker that has no drafting history and reads only the updated documentation without opening implementation code, running a step-by-step dry-run for non-code workflows; mark changelog-only, pure reference, or rationale-only updates as inapplicable, and when delegation is unavailable or disallowed, run the walkthrough sequentially and report missing independence as unmet
-
-## 5. Fix loop and stop condition
-
-Enter the fix loop only for authorized edits in **update** or **rewrite** mode:
-
-- Fix each in-scope documentation defect surfaced by checks or the cold-start run, then rerun every affected check until it passes or a concrete blocker prevents progress
-- Report real software or process defects exposed during verification separately instead of hiding them in prose
-- Stop in **audit** mode once the evidence-backed inventory and read-only findings are ready, in **update** mode immediately after a `no-docs` decision, and in **update** or **rewrite** mode once every applicable check passes or concrete blockers are documented
-- Return the final mode, file inventory or `no-docs` decision, verification commands with observed results, cold-start findings or applicability status, exposed software or process defects, and any unverified gaps
+In an audit, stop after reporting findings and recommendations. Otherwise fix in-scope defects and repeat affected checks until they pass or a concrete blocker remains. Report the mode, file inventory, commands and outcomes, walkthroughs, unverified gaps and product defects. In updates, report unrelated failures separately without expanding scope.
 
 ## Credit
 
-The four page types come from [Diátaxis](https://diataxis.fr/) by Daniele Procida. This credit stays in this skill.
+The distinction between reader needs draws on [Diátaxis](https://diataxis.fr/) by Daniele Procida. Keep this credit here.

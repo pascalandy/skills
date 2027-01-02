@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test procedure for one user goal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["goal", "environment", "tests"],
+  "properties": {
+    "goal": { "$ref": "#/$defs/text" },
+    "environment": { "$ref": "#/$defs/text" },
+    "prepare": { "$ref": "#/$defs/textList" },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "steps", "expected"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "steps": { "$ref": "#/$defs/textList" },
+          "expected": { "$ref": "#/$defs/textList" },
+          "after": {
+            "description": "Required predecessors in this file.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/id" }
+          },
+          "requirement": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+          "approval": {
+            "description": "Who must authorize which effect before the test. Never a record of permission.",
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "cleanup": { "$ref": "#/$defs/textList" },
+    "pitfalls": { "$ref": "#/$defs/textList" }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "textList": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } }
+  }
+}

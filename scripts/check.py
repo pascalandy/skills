@@ -266,6 +266,7 @@ TYPES_PYYAML = "types-PyYAML==6.0.12.20250915"
 COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
 RUST = "authoring/andy/rust/scripts"
+DIATAXIS = "authoring/andy/diataxis-docs/scripts"
 ROLLING_WAVE = "authoring/andy/rolling-wave-planning/scripts"
 WRITING_FOR_AGENTS = "authoring/matt/writing-for-agents"
 EVAL_RUNNER = f"{WRITING_FOR_AGENTS}/scripts/run_evals.py"
@@ -445,6 +446,12 @@ CHECKS = [
         *ruff(RUST),
         pyright(RUST),
         pytest(f"{RUST}/tests"),
+    ),
+    Check(
+        "diataxis-docs",
+        *ruff(DIATAXIS),
+        pyright(DIATAXIS, JSONSCHEMA, PYYAML, TYPES_PYYAML),
+        pytest(f"{DIATAXIS}/tests", JSONSCHEMA, PYYAML),
     ),
     Check(
         "rolling-wave-planning",

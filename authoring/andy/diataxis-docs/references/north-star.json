@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "root": "docs/north-star",
+  "pages": [
+    {
+      "file": "1-business-case.md",
+      "sections": [
+        {
+          "id": "problem",
+          "en": "Problem",
+          "fr": "Problème"
+        },
+        {
+          "id": "people",
+          "en": "People",
+          "fr": "Personnes concernées"
+        },
+        {
+          "id": "benefits",
+          "en": "Expected benefits",
+          "fr": "Bénéfices attendus"
+        },
+        {
+          "id": "requirements",
+          "en": "Requirements",
+          "fr": "Exigences"
+        },
+        {
+          "id": "out-of-scope",
+          "en": "Out of scope",
+          "fr": "Hors périmètre"
+        }
+      ]
+    },
+    {
+      "file": "2-vision.md",
+      "sections": [
+        {
+          "id": "destination",
+          "en": "Destination",
+          "fr": "Destination"
+        },
+        {
+          "id": "signs-of-success",
+          "en": "Signs of success",
+          "fr": "Signes de réussite"
+        }
+      ]
+    },
+    {
+      "file": "3-principles.md",
+      "sections": [],
+      "min_sections": 1
+    }
+  ],
+  "page_statuses": [
+    "placeholder",
+    "draft",
+    "approved"
+  ],
+  "decisions": {
+    "folder": "decisions",
+    "index": "INDEX.md",
+    "name": "^D[0-9]{3,}-[a-z0-9]+(-[a-z0-9]+)*\\.md$",
+    "statuses": [
+      "accepted",
+      "superseded"
+    ],
+    "sections": [
+      {
+        "id": "context",
+        "en": "Context",
+        "fr": "Contexte"
+      },
+      {
+        "id": "decision",
+        "en": "Decision",
+        "fr": "Décision"
+      },
+      {
+        "id": "consequences",
+        "en": "Consequences",
+        "fr": "Conséquences"
+      }
+    ]
+  }
+}
