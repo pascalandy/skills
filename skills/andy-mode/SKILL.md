@@ -34,7 +34,7 @@ A path that starts with `playbooks/`, `scripts/`, or `references/<route>/` names
 
 | Route | Aliases | Use when |
 |---|---|---|
-| [`idea`](playbooks/idea.md) | | Write down a rough idea in its author's voice and export it |
+| [`idea`](playbooks/idea.md) | | Capture a rough idea in its author's voice for the backlog or export |
 
 ### Docs and knowledge
 

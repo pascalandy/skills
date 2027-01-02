@@ -7,48 +7,46 @@ tags:
   - status/open
   - bucket/sdlc-pa
 date_created: 2026-05-04
-date_updated: 2026-09-09
+date_updated: 2027-01-01
 ---
 
 # PA artifact export
 
-Some andy-mode routes produce durable artifacts. When they do, they read this reference instead of recreating file placement rules in each skill. This reference owns export conventions, not a lifecycle or execution workflow. The `.sdlc-pa.yml` configuration format remains supported.
+## Project work
 
-The goal is consistency: every exported artifact should have a predictable folder, filename, slug, and handoff shape.
+Use the project destination when the user wants to record or change project work.
+
+For a change to the vision or a durable decision, follow `diataxis-docs` for approval and existing layouts. If that skill is unavailable, return the proposed text in the reply.
+
+For ideas and plans, follow `brigade skill plan`. If Brigade is unavailable or the project does not use it, return the finished text in the reply and name the blocker. Never write a substitute plan or an ideas folder.
+
+- For a backlog idea, write the next unused `docs/plan/waves/W8xx.json` from W801 through W899 with `"draft": true`. Run `brigade plan check <wave>` with the draft’s ID. Warnings do not block capture. Only these backlog drafts are exempt from the north-star check
+- Before writing each new ordinary wave, even a draft, check the north-star with `diataxis-docs`. Require zero problems and PM approval of the business case, vision and principles. If either condition fails, report each gap, offer to complete the north-star with the PM and stop
 
 ## Export root resolution
 
-Unless a skill says otherwise, resolve the lifecycle artifact export root from the first available value:
+Use the following rules for a report or a requested copy. Exporting a copy leaves project records unchanged.
 
-1. explicit user-provided path
-2. project config: `.sdlc-pa.yml` (`exports.root`, or `exports.public_default_root` when `exports.root` is absent)
-3. project instruction file such as `AGENTS.md`
-4. public default: `docs/sdlc`
+For an explicit file path, use its directory and filename unchanged. Skip dated folder creation and filename generation. Otherwise, take the first available root.
 
-A project overrides the public default in `.sdlc-pa.yml`, for example with `exports.root: docs/ideas/references`.
+1. A directory the user specifies
+2. `exports.root` in `.sdlc-pa.yml`, then `exports.public_default_root` in the same file
+3. Project instructions such as `AGENTS.md`
+4. `~/projects/.reports/<repository>` using the repository name across worktrees, or `~/projects/.reports/_general` outside a repository
 
-Each lifecycle item lives in one dated entry folder under the resolved export root. Later artifacts for the same item should be written alongside the original file:
-
-```text
-<export_root>/YYYY-MM-DD-entry_slug/
-  idea-entry_slug.md
-  vision-entry_slug.md
-  architecture-entry_slug.md
-  impl-plan-entry_slug.md
-  postmortem-entry_slug.md
-```
+Group related exports in one dated folder under that root.
 
 ## Shared path variables
 
-Every exporting skill resolves these variables before writing the artifact:
+For a directory destination, resolve these variables before writing the artifact.
 
 | Variable | Rule |
 |---|---|
-| `export_root` | Resolved by export root resolution; public default: `docs/sdlc` |
+| `export_root` | First available root above |
 | `entry_slug` | 2-4 word kebab-case title |
 | `export_date` | Resolve by running `date '+%Y-%m-%d'` |
 | `export_dir` | `export_date-entry_slug/` |
-| `artifact_kind` | Skill-specific prefix, such as `idea`, `vision`, `architecture`, `impl-plan`, or `postmortem` |
+| `artifact_kind` | Prefix for the exported copy, such as `idea` or `code-quality-audit` |
 | `export_file` | From `exports.artifact_files.<artifact_kind>` when configured; otherwise `artifact_kind-entry_slug.md` |
 | `export_path` | `export_root/export_dir/export_file` |
 
@@ -66,7 +64,7 @@ Every exporting skill resolves these variables before writing the artifact:
 
 ## Worked example
 
-Vision artifact about "cron retry policy" when `date '+%Y-%m-%d'` returns `2026-05-04`:
+Requested copy of the vision for "cron retry policy" when `date '+%Y-%m-%d'` returns `2026-05-04`:
 
 - `entry_slug`: `cron-retry-policy`
 - `export_date`: `2026-05-04`
@@ -75,11 +73,11 @@ Vision artifact about "cron retry policy" when `date '+%Y-%m-%d'` returns `2026-
 - `export_file`: `vision-cron-retry-policy.md`
 - `export_path`: `<export_root>/2026-05-04-cron-retry-policy/vision-cron-retry-policy.md`
 
-A later architecture artifact for the same idea reuses the dated folder and writes `architecture-cron-retry-policy.md` alongside the vision file.
+A later export of the architecture for the same idea reuses the dated folder and writes `architecture-cron-retry-policy.md` alongside the vision file.
 
 ## Export order
 
-For every exporting skill:
+For exports to a root, follow these steps.
 
 1. Determine whether this invocation must export an artifact.
 2. Resolve `entry_slug`.
@@ -97,11 +95,11 @@ For every exporting skill:
 
 | Skill or route | Exports? | `artifact_kind` | Export behavior |
 |---|---:|---|---|
-| `idea` route | Always | `idea` | Captures rough idea with minimal editing |
-| `figure-it-out` in planning-only mode | Optional | `impl-plan` | Use this local profile when a durable slice plan is requested; execution trails remain governed by pstack |
+| `idea` route | On request or outside a project | `idea` | Captures rough idea with minimal editing |
+| `figure-it-out` in planning-only mode | Optional | `impl-plan` | Use this local profile when a durable slice plan is requested as an exported copy |
 | Separate `poteto-mode` delivery session | No by default | n/a | Implements and verifies through the matching playbook; recommends documentation or postmortem capture when needed |
 | `interrogate` | Rare / optional | `code-quality-audit` | Export only when the user asks for a reusable deep code-quality audit artifact |
-| `glossary` route | No lifecycle artifact by default | n/a | Creates or updates canonical project vocabulary at the user-requested path or the project's canonical glossary location |
+| `glossary` route | No lifecycle artifact by default | n/a | Use `domain-ontology` for the repository’s canonical glossary. Use the route’s templates for standalone exports and skill glossaries |
 
 ## Handoff rule
 

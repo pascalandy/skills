@@ -24,4 +24,6 @@
 
 ## Exports
 
-When I ask for an export without a known destination, use `[repo]/docs/ideas/references/[year]-[month]-[day]-[title]`
+Use my explicit path first. Otherwise, check `.sdlc-pa.yml` for `exports.root`, then `exports.public_default_root`. If neither exists, follow the project's export instructions.
+
+Without a known destination, save the export under `~/projects/.reports/<repository>/<year>-<month>-<day>-<title>`. Use the repository name across worktrees. Outside a repository, use `_general` for `<repository>`.
