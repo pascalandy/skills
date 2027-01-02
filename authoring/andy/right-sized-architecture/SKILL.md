@@ -1,7 +1,7 @@
 ---
 name: "right-sized-architecture"
 id: "919943"
-description: "Use when writing the architecture section of a build plan for an end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size."
+description: "Use when designing the architecture of a new end-user app, or when judging whether an existing app's modules, layers, or deployables are the right size."
 kind: "dev"
 ---
 
@@ -17,7 +17,7 @@ Write the output in the language of the plan or of the request. Keep pattern nam
 
 ## Pick the branch
 
-- **New project**, with no code yet: follow the [Workflow](#workflow). The output is the architecture section of the plan
+- **New project**, with no code yet: follow the [Workflow](#workflow). The output is an architecture reference with links to decisions
 - **Existing project**, with code: read [references/existing-project.md](references/existing-project.md) and follow it. The output is a list of findings, without a change plan
 
 ## Keep the architecture small
@@ -36,13 +36,14 @@ These rules apply to every step:
 - **Use case**: a function that runs one business action, such as `subscribe()`
 - **Port**: an interface that a module declares for an external service
 - **Adapter**: the code that implements a port for one vendor
-- **ADR**: architecture decision record, a file that records one or more decisions
 
 ## Where the section goes
 
-- **Plan written with `rolling-wave-planning`**: write the section to `plan/02-architecture.md`. Log each Step 8 decision in the plan's journal with `plan_graph.py log`, as a `decision` event
-- **Project that already keeps ADRs**: add the section to the plan document. Record the Step 8 decisions in one ADR
-- **Any other plan**: add the section to the plan document. The section records the decisions
+Follow `diataxis-docs` for the project layout and decision format. Respect its rules for updates to an existing layout.
+
+- Describe how the application works in `docs/reference/architecture.md` or the subject’s existing reference
+- Record why the team chose each settled design in `docs/north-star/decisions/`. Use one file per decision and update `decisions/INDEX.md`
+- Link to those decisions from the reference. Leave unresolved choices in the open questions
 
 ## Workflow
 
@@ -176,7 +177,7 @@ Done when each needed block has a service, a module or layer, and the port decis
      composition.ts          # only when a port exists: connects each port to its adapter
    ```
 
-2. If the plan has more than one module, name the mechanism that enforces the module boundaries in CI:
+2. If the application has more than one module, name the mechanism that enforces the module boundaries in CI:
    - TypeScript: `eslint-plugin-boundaries` or `dependency-cruiser`
    - Python: `import-linter`
    - Java and Kotlin: ArchUnit
@@ -186,12 +187,12 @@ Done when each needed block has a service, a module or layer, and the port decis
 Done when all of these conditions hold:
 
 - The tree lists every module from Step 3 and only folders with code in the first version
-- If the plan names a boundary mechanism, the mechanism blocks the imports that Steps 4 and 6 forbid
+- If the reference names a boundary mechanism, the mechanism blocks the imports that Steps 4 and 6 forbid
 - You record each decision where [Where the section goes](#where-the-section-goes) says
 
 ### Step 9: Evolution triggers written
 
-A trigger says when to add structure, so the first version can stay small. Write each trigger as a condition on one module of the plan:
+A trigger says when to add structure, so the first version can stay small. Write each trigger as a condition on one module of the application:
 
 - When a module's business rules increase, its bugs cluster, or its tests become hard to write, raise it one level
 - When a Step 5 condition becomes true for an external service, add a port

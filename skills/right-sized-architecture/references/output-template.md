@@ -8,19 +8,19 @@ Keep every heading. For an empty section or line, write `none`. Replace the two 
 ### Overview
 - Deployment: <deployment choice> on <platform>
 - Language and framework: <language>, <framework>
-- Rationale: <one paragraph tied to team size and the business case>
+- Deployment decision: <link to the decision>
 
 ### Modules
-| Module | Type | Responsibility | Owns data | Level and reason | Public API | Events |
+| Module | Type | Responsibility | Owns data | Level and decision | Public API | Events |
 |---|---|---|---|---|---|---|
-| billing | core | Plans, subscriptions, invoices | subscriptions, invoices | 3: proration and refund rules | `subscribe()`, `cancel()` | none |
-| settings | supporting | User preferences | preferences | 0: reads and writes only | `getSettings()`, `updateSettings()` | none |
+| billing | core | Plans, subscriptions, invoices | subscriptions, invoices | 3 ([decision](<path>)) | `subscribe()`, `cancel()` | none |
+| settings | supporting | User preferences | preferences | 0 ([decision](<path>)) | `getSettings()`, `updateSettings()` | none |
 
 ### Building blocks
 <filled rows from references/building-blocks.md>
 
 ### Ports
-- Port: <port>, implemented by <adapter>. Reason: <Step 5 condition>
+- Port: <port>, implemented by <adapter>. Decision: <link to the decision>
 - Direct call: <service>
 
 ### Communication
@@ -33,7 +33,7 @@ Keep every heading. For an empty section or line, write `none`. Replace the two 
 
 ### Guardrails
 - Boundary mechanism: <tool and rules>
-- Decisions recorded: <decision IDs, ADR file, or "this section">
+- Boundary decisions: <links to the decisions>
 
 ### Evolution triggers
 - When <trigger>, raise <module> to level <n>

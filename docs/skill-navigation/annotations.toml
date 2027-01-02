@@ -1,12 +1,11 @@
 [entries]
 # Planning and execution
-rolling-wave-planning = {domains=["sdlc"], facets=["planning","coordination","qa"], defines=["Wave","plan:Activation","plan:Contract","plan:Epic","Task","Task card","Journal","PM question","plan:Ready","Graph batch","Demo task","QA task","plan:Coordinator","Implementer","plan:Blocker","Closing candidate","Fast check","Full check","Final Epic QA","Intermediate QA","QA waiver","Acceptance criterion"], uses=["qa:QA","UAT","Check","Demo"], aliases=["planification","task card","ready task","HITL gate","journal","final epic QA","intermediate QA","QA finale","QA intermédiaire","single-task QA"]}
 grooming-mode = {domains=["sdlc"], facets=["planning"], defines=["Backlog","groom:Epic","Milestone","Rank","Story","Sub-task","groom:Ready","Proposal approval"], aliases=["backlog refinement","Definition of Ready","ready issue","planification","user approval","approbation"]}
 "grooming-mode/epic" = {domains=["sdlc"], facets=["planning"], uses=["Backlog","groom:Epic","Story","Rank"], aliases=["group issues"]}
 "grooming-mode/milestone" = {domains=["sdlc"], facets=["planning"], uses=["groom:Epic","Milestone","Rank"], aliases=["jalon"]}
 "grooming-mode/refine" = {domains=["sdlc"], facets=["planning"], uses=["groom:Ready","Proposal approval","Story","groom:Epic","Milestone"], aliases=["refine issues"]}
 label-for-issues = {domains=["sdlc"], facets=["planning","coordination"], aliases=["issue triage","GitHub labels","dependencies","étiquettes"]}
-matt-mode = {domains=["sdlc"], facets=["framing","planning"], aliases=["Matt handoff","PStack handoff","handoff to Poteto","implementation planning","planification"], source="authoring/matt/matt-mode/SKILL.md#choose-the-order", defines=["Implementation handoff"], uses=["Specification"]}
+matt-mode = {domains=["sdlc"], facets=["framing","planning"], aliases=["Matt handoff","PStack handoff","handoff to Poteto","implementation planning","planification"], source="authoring/matt/matt-mode/SKILL.md#choose-the-order", defines=["Implementation handoff","Acceptance criterion"], uses=["Specification"]}
 "matt-mode/codebase-design" = {domains=["sdlc"], facets=["architecture"], aliases=["deep modules","module seams"]}
 "matt-mode/domain-modeling" = {domains=["sdlc","knowledge"], facets=["framing","architecture"], aliases=["domain vocabulary","modèle de domaine"], defines=["Architecture decision record"], uses=["Glossary"]}
 "matt-mode/grill-me" = {domains=["sdlc"], facets=["framing"], aliases=["design interview"]}
@@ -56,7 +55,7 @@ how = {domains=["sdlc","knowledge"], facets=["framing","architecture"], aliases=
 i18n = {domains=["sdlc"], facets=["architecture","implementation","review"], aliases=["localization","internationalisation"]}
 make-bot-ui = {domains=["sdlc","agents"], facets=["implementation"], aliases=["agent interface","webhook"]}
 principle-prove-it-works = {domains=["sdlc","knowledge"], facets=["verification"], aliases=["solo verification","vérification en solo","self-check","empirical evidence","verify a claim"], uses=["Source"]}
-right-sized-architecture = {domains=["sdlc"], facets=["planning","architecture"], aliases=["architecture section","build plan"]}
+right-sized-architecture = {domains=["sdlc"], facets=["planning","architecture"], uses=["plan:Decision"], aliases=["architecture section","architecture reference"]}
 rust = {domains=["sdlc"], facets=["implementation","review"], aliases=["Cargo","crate setup"]}
 schema-designer = {domains=["sdlc","knowledge"], facets=["architecture","implementation","verification"], defines=["Data model","Schema","Format","data:Contract","Schema validation","Migration","Practice ID"], aliases=["structured data","data contract","schéma de données","format compatibility"], source="authoring/andy/schema-designer/docs/glossary/01-taxonomy.md"}
 statechart = {domains=["sdlc","knowledge"], facets=["architecture","verification"], aliases=["state machine","TLC","automate à états"], defines=["State invariant"]}
@@ -135,7 +134,7 @@ corey-mode = {domains=["operations"], aliases=["marketing","growth"]}
 "corey-mode/image" = {domains=["operations","knowledge"], aliases=["campaign imagery"]}
 "corey-mode/video" = {domains=["operations","knowledge"], aliases=["marketing video"]}
 "corey-mode/schema" = {domains=["operations"], aliases=["SEO structured data","schema.org","JSON-LD"]}
-diataxis-docs = {defines=["Test procedure"], domains=["knowledge","sdlc"], facets=["framing","implementation","verification","qa"], aliases=["docs-as-code","project documentation","documentation maintenance","north-star","business case","test procedures","dossier d’affaires","procédures de test","réécrire la documentation","mettre à jour la documentation"], uses=["Source","Architecture decision record","Independent verification"]}
+diataxis-docs = {defines=["Test procedure","North-star","Business case","plan:Decision"], domains=["knowledge","sdlc"], facets=["framing","implementation","verification","qa"], aliases=["docs-as-code","project documentation","documentation maintenance","north-star","business case","Brigade","wave planning","backlog draft","test procedures","dossier d’affaires","procédures de test","réécrire la documentation","mettre à jour la documentation"], uses=["Source","Architecture decision record","Independent verification"]}
 firecrawl = {domains=["knowledge"], aliases=["web scraping","site crawl"]}
 graphviz = {domains=["knowledge"], aliases=["DOT diagrams"]}
 grilling = {domains=["knowledge","sdlc"], facets=["framing"], aliases=["stress-test a plan","entretien"], uses=["Glossary","Architecture decision record"]}

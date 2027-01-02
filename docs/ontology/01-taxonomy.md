@@ -22,12 +22,11 @@
 
 - Brief
   - Def: the message that starts a worker: a bounded task, input paths, permitted writes, the evidence to return and a completion criterion
-  - Is not: a wave-plan Task card, the full definition of one task; the brief of an implementer contains it
+  - Is not: a Brigade task, which specifies an outcome independently of the worker assigned to it
   - Note: `poteto-mode`, `references/agent-runtime.md`, section Delegate
 - Call batch
   - Def: a group of related tool calls that one worker runs for one result
   - Avoid: batch, for delegated calls
-  - Is not: a Cook’s batch of cards or a graph batch of task IDs
   - Note: `tool-call-delegation`, `references/worker.md`, section Run a worker
 - Candidate solution
   - Def: one proposed solution evaluated alongside alternatives for the same task
@@ -91,7 +90,7 @@
 - Acceptance criterion
   - Def: an observable condition that the implementation must satisfy for the requested outcome
   - Is not: the command chosen to check it
-  - Note: `matt-mode`, PStack handoff and `rolling-wave-planning`, wave file
+  - Note: `matt-mode`, PStack handoff and `brigade skill plan`, Write outcomes
 - Implementation handoff
   - Def: transfer of a specification or tickets, decisions, dependencies, open blockers and test expectations to the implementation workflow
   - Is not: permission to start implementing or shipping
@@ -134,7 +133,7 @@
 - Merge-ready
   - Def: a pull request that passes the merge gate that applies to it, so only the merge remains
   - Avoid: ready, for a PR that has passed its merge gate
-  - Is not: a wave-plan Ready task, which can start; a grooming Ready issue, which is specified and checked; the `ready` mode of `babysit-pr`, which watches only part of the gate
+  - Is not: a Ready issue in grooming or the `ready` mode of `babysit-pr`, which watches only part of the gate
   - Note: See the Merge gate section of `full-send`. `full-stop` uses that gate as its readiness check
 - Patch identity
   - Def: the stable patch identifier for the change between two revisions in a Poteto review
@@ -170,7 +169,7 @@
 - Finding ledger
   - Def: a record that keeps each finding’s identity, severity and disposition across rounds on the same subject
   - Avoid: ledger without the subject
-  - Is not: a decision log, a planning list of unknowns or a brigade delivery ledger
+  - Is not: a decision log or a planning list of unknowns
   - Note: `review-loop` reconciles stable IDs. `qa-loop` also records the scenario and evidence
 - Independent verification
   - Def: examination by a separate reviewer or tester of the subject and evidence within the scope assigned by the workflow
@@ -201,7 +200,7 @@
   - Note: `review-loop`, Routing and budget
 - Review severity
   - Def: the effect of a finding on the intended case or callers, classified as blocker, should or nit
-  - Is not: a blocking task, a dependency between cards or the user impact of a QA failure
+  - Is not: a task prerequisite or the user impact of a QA failure
   - Note: `review-loop`, subject blocks
 - Review subject
   - Def: the precise work a reviewer evaluates, including its boundaries and revision or revision pair
@@ -233,165 +232,32 @@
   - Avoid: verify loop
   - Note: `create-verification-skill` and `maintain-verification-skill`
 
-## Wave plan (plan:)
+## Brigade planning (plan:)
 
-### Levels
-
-- Demo task
-  - Def: the one task of each wave that shows the PM what the wave changed for a user
-  - Note: `rolling-wave-planning`, `references/demo-task.md`
+- Approval
+  - Def: the PM’s explicit go for a specific subject, such as one wave revision in Brigade
+  - Is not: a durable decision or permission to implement the approved wave
+- Backlog draft
+  - Def: an idea reserved in Brigade as a draft wave numbered W801 through W899
+  - Is not: an issue in the grooming backlog
+- Business case
+  - Def: the one project page that states the problem, expected benefits and permanent requirements with stable IDs
+  - Note: `docs/north-star/1-business-case.md`. The reason for one initiative belongs in its wave outcome
+- Decision
+  - Def: a durable project choice recorded under `docs/north-star/decisions/` with its reasons and consequences
+  - Is not: approval recorded in Brigade, even when the CLI flag says `--decision`
 - Epic
-  - Def: a block of work in a wave that gives one outcome, named by that outcome
-  - Is not: a grooming Epic, which groups Stories toward one outcome, possibly across repositories
-  - Note: `rolling-wave-planning`, section Levels, which sets its size
-- Graph batch
-  - Def: a group of task IDs that can run in parallel in a wave’s dependency graph
-  - Avoid: batch, for one entry of `batches`
-  - Is not: a gate or the set of cards assigned to one Cook
-  - Note: `rolling-wave-planning`, `plan_graph.py render` writes the batches of each wave
-- QA task
-  - Def: an independent test of the work of one epic by QA
-  - Note: `rolling-wave-planning`, `references/qa-task.md`
+  - Def: a group of tasks that deliver one outcome verified as a whole
+  - Is not: a GitHub Epic in grooming
+- North-star
+  - Def: the project’s business case, vision, principles and decisions under `docs/north-star/`
+  - Note: [Page approval and wave readiness](../../skills/diataxis-docs/references/north-star.md#approval-and-wave-readiness)
 - Task
-  - Def: a unit of work sized for one agent session and one pull request
-  - Note: `rolling-wave-planning`, sections Actors and Levels. The implementer splits its task into commits; the plan holds no subtask. A task without a pull request records its result in the journal
-- Task card
-  - Def: the output of `plan_graph.py show` for one task, QA task or demo; with the agent file, it gives the executor all the content of the work
-  - Is not: the brief of a worker, the message that starts it; the worker's brief contains the card
-  - Note: `rolling-wave-planning`, section The script
+  - Def: a unit of work in a Brigade epic with an independently verifiable outcome
+  - Is not: a pull request or a routine check
 - Wave
-  - Def: one goal and one result that a person can see or measure; a wave can be draft, ready, active, implemented or dropped. At most one ready wave waits after the active one
-  - Note: `rolling-wave-planning`, section Levels
-
-### States
-
-- Activation
-  - Def: the journal event that starts the first open ready wave of the queue after PM approval
-- Agent readiness
-  - Def: eligibility of an active wave for agent work once the plan passes its checks, no PM question in its scope is open and each of its human tasks is done
-- Journal
-  - Def: the append-only file `plan/events.jsonl` that records the decisions, PM questions, progress and QA verdicts of a plan
-  - Note: `rolling-wave-planning`, section Files; only the Coordinator appends, with `plan_graph.py log`
-- PM checkpoint
-  - Def: a point at which the initial plan or a wave transition requires a user decision
-- PM question
-  - Def: a question about what to build, why, priorities or an approval that only the PM answers; an open one in the scope of a wave holds agent readiness
-  - Is not: a question about how to implement, which the implementer decides
-- Ready
-  - Def: a task that an executor may start
-  - Is not: a merge-ready pull request
-  - Note: `rolling-wave-planning`, section Dependencies; `plan_graph.py ready` lists the ready work
-- Wave readiness
-  - Def: the state of a fully specified wave that meets the design and planning checks
-
-### Dependencies and verification
-
-- Blocker
-  - Def: a prerequisite task that the dependent task waits for, through a contract it uses or its `waits_for` list
-  - Is not: a reason to split a brigade batch or the severity of a QA finding
-  - Note: `rolling-wave-planning`, section Dependencies
-- Carry
-  - Def: transfer of unfinished work to a later wave with its task and epic identity preserved
-- Closing candidate
-  - Def: the pinned revision combining every in-scope task and earlier delivery of an epic for final verification
-  - Note: `rolling-wave-planning`, QA task
-- Contract
-  - Def: an interface commitment one task defines and another task depends on
-- Discovery
-  - Def: work identified during execution or review that the plan did not include
-- Epic closure
-  - Def: the point at which an epic is done: each task done or dropped across waves, its current final QA passed or waived, and no `blocker` or `should` finding open
-- Epic hand-off
-  - Def: the verified record connecting earlier work and deliveries to an epic’s closing conditions
-- Fast check
-  - Def: a task’s targeted Verify check that gives partial evidence during implementation
-  - Note: `rolling-wave-planning`, `checks.fast` of `project.json` or the `verify` of a task
-- Final Epic QA
-  - Def: the independent test of the closing candidate before merge, with publication deferred until integration is verified
-  - Note: `rolling-wave-planning`, QA task
-- Finding recheck
-  - Def: a replay on the default branch to decide whether a published finding can close
-- Full check
-  - Def: the complete suite and required evidence for the combined epic revision
-  - Is not: any invocation named check that selects only affected files
-  - Note: `rolling-wave-planning`, `checks.full` of `project.json` or the `full_check` of an epic. Repository requirements govern earlier mandatory runs
-- Intermediate QA
-  - Def: an independent test of merged work within an epic on the default branch once its QA task is ready
-  - Note: `rolling-wave-planning`, QA task
-- Prerequisite
-  - Def: a resource, permission or environment condition verifiable before work begins
-- QA attempt
-  - Def: one pre-merge evaluation of a candidate, potentially involving several QA agents
-- QA verdict
-  - Def: the plan-level assessment of a QA task against the tested criteria and prescribed checks
-- QA waiver
-  - Def: the PM’s recorded exception for a specific QA task or finding
-  - Is not: a passing test result or an exception to Full
-  - Note: `rolling-wave-planning`, section QA: a PM decision that `waives` it
-- Re-QA task
-  - Def: a new task for testing corrections after publication of a rejection
-
-## Brigade (kitchen:)
-
-### Units of work
-
-- Barrage
-  - Def: a delegated review that checks a stack from one angle, named `manic-<n>`
-  - Note: These terms describe archived Onigiri runs. They grant no current authority
-- Batch
-  - Def: the work assigned to one Cook in one repository for implementation or a demo
-  - Is not: a call batch or a graph batch
-  - Note: Onigiri route
-- Blocker
-  - Def: a reason a card waits for another card
-  - Is not: a blocker in `rolling-wave-planning`, the task that must finish first
-  - Note: Onigiri route: a graph edge from the RWP 6.1.0 plan; overlapping `touches` are stacked, not blockers
-- Card
-  - Def: a unit of work within a batch
-  - Note: Onigiri route
-- Delivery ledger
-  - Def: the Head Chef’s accounting of assigned batches and their delivery outcomes
-  - Is not: the displayed epic count or the ledger of findings for a review loop
-  - Note: Onigiri, Head Chef coordination
-
-### Review scope
-
-- Council round
-  - Def: one unit in the second Onigiri review loop that completes when every selected seat returns a valid verdict
-- Fast track
-  - Def: the Onigiri route option that skips the documentation step and review loops where allowed while retaining the handoff, required release content, QA and mandatory checks
-  - Is not: an approval by a reviewer
-  - Note: Onigiri, Vocabulary and Cook reviews
-- Hard stop
-  - Def: a situation in which a reserved decision blocks the affected work until applicable authorization exists
-- Loop 1
-  - Def: the review of one high-tier PR in the implementation stack
-  - Note: Onigiri, Vocabulary and Cook reviews
-- Loop 2
-  - Def: the council review of the entire change that will land together
-  - Note: Onigiri, Vocabulary and Cook reviews
-- Plan review
-  - Def: one of the successive independent examinations of a proposed Onigiri plan change
-- Review seat
-  - Def: one independent reviewer assignment on the council, with its own coverage and recheck history
-  - Note: Onigiri, Seats to recheck
-- Review tier
-  - Def: the high or low classification of a PR based on the files it changes under the repository’s rule
-  - Is not: the severity of a finding
-  - Note: Onigiri, Vocabulary and Approval
-- Shipped behavior
-  - Def: the observable effect of a change on a user or caller, including instructions an agent executes
-  - Is not: the file extension or the size of a change
-  - Note: Onigiri, Vocabulary and Approval
-
-### Roles
-
-- Primary role
-  - Def: a role accountable for coordinating delivery or delivering assigned work
-  - Note: Onigiri distinguished the Head Chef and the Cook, including the Epic Check specialization
-- Supporting role
-  - Def: a role with a bounded assignment to check, monitor or assist delivery
-  - Note: A required independent verdict can block delivery. The role category conveys no permission to waive a check
+  - Def: the part of a Brigade plan with one goal the PM can observe or measure
+  - Note: `brigade skill plan` defines the levels. `docs/plan/waves/` holds the wave files. The Brigade registry holds execution state
 
 ## Grooming (groom:)
 
@@ -402,11 +268,11 @@
   - Note: `grooming-mode`, section Glossary
 - Epic
   - Def: Stories that aim at one outcome, possibly across repositories, held by a `4-epic` issue in the home repository
-  - Is not: a wave-plan Epic, a block of work inside one wave
+  - Is not: a Brigade epic in a wave
   - Note: `grooming-mode`, section Glossary
 - Milestone
   - Def: Epics that serve one shared outcome that a check can verify, held by a GitHub milestone in the home repository
-  - Note: `grooming-mode`, section Glossary; `rolling-wave-planning` uses no milestone
+  - Note: `grooming-mode`, section Glossary
 - Rank
   - Def: the work order of a Story within its Epic, or of an Epic within its Milestone
   - Note: `grooming-mode`, section Glossary
@@ -416,7 +282,7 @@
   - Note: `grooming-mode`, section Glossary
 - Sub-task
   - Def: a sub-issue of an issue that is not an Epic; it follows its parent
-  - Is not: a step of a wave-plan task, which the implementer keeps in its pull request
+  - Is not: a Brigade task
   - Note: `grooming-mode`, section Glossary
 
 ### States

@@ -259,7 +259,7 @@ POTETO_MODE = "authoring/poteto/poteto-mode/scripts"
 HEADLESS = "authoring/andy/headless/scripts"
 ANDY_MODE = "authoring/andy/andy-mode"
 QA_LOOP = "authoring/andy/qa-loop/scripts"
-# Keep these pins equal to the dependencies of rolling-wave-planning's plan_graph.py and scripts/check_docs.py
+# Keep these pins equal to the dependencies of scripts/check_docs.py and diataxis-docs
 JSONSCHEMA = "jsonschema==4.23.0"
 PYYAML = "pyyaml==6.0.2"
 TYPES_PYYAML = "types-PyYAML==6.0.12.20250915"
@@ -267,7 +267,6 @@ COREY_MODE = "authoring/corey-mode/scripts"
 GIT_LOCAL = "authoring/andy/git-local/scripts"
 RUST = "authoring/andy/rust/scripts"
 DIATAXIS = "authoring/andy/diataxis-docs/scripts"
-ROLLING_WAVE = "authoring/andy/rolling-wave-planning/scripts"
 WRITING_FOR_AGENTS = "authoring/matt/writing-for-agents"
 EVAL_RUNNER = f"{WRITING_FOR_AGENTS}/scripts/run_evals.py"
 # Every compiled skill, so a new skill is validated without a new row
@@ -452,12 +451,6 @@ CHECKS = [
         *ruff(DIATAXIS),
         pyright(DIATAXIS, JSONSCHEMA, PYYAML, TYPES_PYYAML),
         pytest(f"{DIATAXIS}/tests", JSONSCHEMA, PYYAML),
-    ),
-    Check(
-        "rolling-wave-planning",
-        *ruff(ROLLING_WAVE),
-        pyright(ROLLING_WAVE, JSONSCHEMA),
-        pytest(f"{ROLLING_WAVE}/tests", JSONSCHEMA),
     ),
     Check(
         "qa-loop",
