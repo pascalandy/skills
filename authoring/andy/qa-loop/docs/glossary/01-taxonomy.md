@@ -7,7 +7,6 @@
 - Check
   - Def: a command that the author or CI runs on the code, such as lint, a type check or the tests
   - Is not: QA, since a passing check does not show that a user can do the task; the preflight of a QA agent, which checks its machine, the run folder and each driver
-  - Note: the `Acceptance` and `Verify` commands of a wave-plan task are checks
 - Code review
   - Def: a reviewer reads the diff from a base commit and cites `file:line`; it never uses the app as its evidence
   - Is not: QA, which uses the app and reads no diff before every scenario has run
@@ -15,7 +14,6 @@
 - Demo
   - Def: what the PM can watch to see what a user can do now, made from the evidence of the accepted round
   - Is not: UAT, which is the PM's own acceptance
-  - Note: in a wave plan, the wave's demo task owns the demo
 - Proof
   - Def: what the author observed in its own session before any review, from checks and a real run of the app
   - Avoid: self-proof (`poteto-mode`)
@@ -33,7 +31,7 @@
 ### Rounds
 
 - Coordination host
-  - Def: the machine from which the coordinator launches the QA agent and receives the report
+  - Def: the machine from which the assigning agent launches the QA agent and receives the report
 - Desktop reservation
   - Def: exclusive use of a GUI session by one attempt from preflight through cleanup
   - Is not: an assignment to a machine or a report that a guest is running
@@ -63,7 +61,7 @@
 - Round
   - Def: one QA agent's pass over the scenarios at one commit, from its brief to its report
   - Avoid: QA pass
-  - Note: a regression round is a round whose scenarios are the regression graph
+  - Note: a regression round is a round that covers the regression scope
 - Run folder
   - Def: the durable folder on the QA machine that holds the evidence of one round and its `qa.json`
   - Is not: the local copy the author fetches to check the report
@@ -72,7 +70,7 @@
   - Values:
     - `pass`: the QA agent saw the expected result
     - `fail`: the QA agent saw another result
-    - `blocked`: the environment stopped the scenario, or a row it depends on did not pass
+    - `blocked`: the environment stopped the scenario, or a prerequisite did not pass
     - `not run`: any other case, including a line that its evidence does not show
   - Is not: the result a user can see, which is the expected part of a scenario
 - Severity
@@ -93,30 +91,24 @@
     - `ACCEPTED`: any other case, so every scenario is `pass`
   - Is not: the outcome of the loop, accepted, rejected, stuck or blocked, that the author reports to the PM
 - Verdict publication
-  - Def: recording the QA report, verdict and state in the plan journal or assigned tracker
+  - Def: recording the verdict against the tested revision in the QA report or, for an epic, in Brigade
   - Is not: evidence transfer, which only delivers copies
-  - Note: For final Epic QA, the plan requires a matching integration before publication
 
 ### Scenarios
 
-- Current graph
-  - Def: the scenarios of the QA map that the change in progress adds or modifies; a round tests it, unless it is a regression round
-  - Note: the QA map titles it `Current`
+- Current scope
+  - Def: the tests the change adds or edits, including those whose shared instructions change
+  - Avoid: current graph
 - Driver
-  - Def: the tool that acts on a surface for the QA agent; `references/drivers.md` names one per surface
-  - Is not: a capture tool, which records the screen whatever the surface
-- Promotion
-  - Def: moving the accepted scenarios of a change from the current graph to the regression graph, with the commit that QA accepted
-- QA map
-  - Def: the one project file that tells any agent how to test the project end to end: its environments, its setup and its two graphs
-  - Is not: the project's verification skill (`verify-<app>`), which the QA map cites
-- Regression graph
-  - Def: the scenarios of the QA map that QA already accepted, one per user goal; it runs at the end of a wave or when the user asks
-  - Note: the QA map titles it `Regression`
+  - Def: the tool that acts on a surface for the QA agent
+  - Is not: a capture tool, which records the screen
+- Regression scope
+  - Def: every test in every procedure at the assigned commit
+  - Avoid: regression graph
 - Scenario
-  - Def: the exact steps a user does on one surface, and a result the user can see
+  - Def: the user actions and expected observations for one test in a round
   - Is not: an edge case, which the QA agent tries on its own near the scenarios
-  - Note: a row of either graph of the QA map is one scenario
+  - Note: a scenario keeps its test ID or gets a one-off ID in the brief
 - Surface
   - Def: the kind of interface where a scenario runs, which sets its driver and its evidence
   - Values:
@@ -124,3 +116,7 @@
     - `terminal`: a command or a program in a terminal
     - `web`: a page in a browser
   - Is not: the QA target, where the subject runs
+- Test procedure
+  - Def: a reusable set of tests for one user goal in `docs/qa/`
+  - Is not: a verification skill, which supplies launch and driver commands
+  - Note: `diataxis-docs` owns the format

@@ -161,8 +161,7 @@
   - Note: `show-me-your-work`, section The format
 - Feature map
   - Def: the index of user-facing features and the journeys that a project verification skill can drive and observe
-  - Is not: the QA map of current and accepted scenarios
-  - Note: `create-verification-skill` seeds the map and `maintain-verification-skill` checks it
+  - Note: existing verification skills may use this index. New skills refer to the project’s test procedures
 - Finding
   - Def: one problem that a review or a QA round reports, with its evidence
   - Avoid: issue, for a defect
@@ -230,7 +229,7 @@
   - Avoid: verify-loop run
   - Note: `diagnose`, `references/parity.md`, section Verification run
 - Verification skill
-  - Def: the `verify-<app>` skill of a project, which launches the real app and proves the behavior of each feature
+  - Def: the `verify-<app>` skill of a project, which gives commands to launch, drive and observe the real app
   - Avoid: verify loop
   - Note: `create-verification-skill` and `maintain-verification-skill`
 

@@ -24,6 +24,7 @@ Pour préparer une synchro des principes, exécuter `scripts/merge-principles.sh
 
 ## Adaptations locales à préserver
 
+- **Vérification.** `create-verification-skill` et `maintain-verification-skill` gardent les commandes de lancement, de pilotage et de capture dans `verify-<app>`. Les procédures vivent dans `docs/qa/`. Ne pas réintroduire les fiches de test sous `features/`
 - **Runtime T3 et Fleet.** Les mécanismes propres à Cursor (`Task`, `subagent_type`, `poteto-agent`, `/setup-pstack`, `.mdc`, marqueurs Bugbot dans `watch-pr`, choix d’effort/modèles Opus-first) restent retirés ou remplacés par `t3-runtime`, `fleet` et `oem`
 - **Principes.** Fichiers sans frontmatter dans `principles/`, indexés par `SKILL.md` ; `Laziness Protocol` compte les cas réels (#905)
 - **Règles de clarté.** `technical-writing` ne garde que les règles absentes de `writing-standard`, et ses documents passent par `writing-standard`. Dans `teach`, `poteto-mode`, `show-me-your-work` et le plan multi-PR, `unslop` porte seul les règles de style qu’il couvre. Ne pas reprendre de l’amont les règles retirées

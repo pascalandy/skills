@@ -1,6 +1,6 @@
 # Parity
 
-Two readings are at parity when they agree under a stated rule. Repro parity, fix parity, and the verification skill's comparison with the last good run all use the rules below. Write the rule you applied in the Log row of each comparison.
+Two readings are at parity when they agree under a stated rule. Use the rules below for repro parity, fix parity and comparisons with the last good run. Write the rule you applied in the Log row of each comparison.
 
 ## Before any comparison
 
@@ -34,4 +34,6 @@ A fix passes when the reading that exposed the bug, read on the same surface the
 
 ## Verification run
 
-Each reading in a feature's file is compared with the last good run. A run fails when a reading is missing, a detector fails, or a reading leaves parity. A change meant to move a reading updates that reading's normal value in the feature's file, so parity still covers every other reading.
+Keep repeatable user expectations in `docs/qa/` procedures and cover regressions with automated tests. Use `maintain-verification-skill` only for the app driver. Save measured readings in the run record outside the repository.
+
+Compare each reading with the last good run. For an intentional change, record the new normal value and its reason in the current run record. Check every other reading against the original baseline. A run fails when a reading is missing, a detector fails, or a reading leaves parity.

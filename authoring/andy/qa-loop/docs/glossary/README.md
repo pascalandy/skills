@@ -10,11 +10,11 @@ The vocabulary, relations and actors of functional QA in the `qa-loop` skill, in
 - [04-knowledge-graph.md](04-knowledge-graph.md): what is true?
 - [05-guardrails.md](05-guardrails.md): what is refused or required, and who checks it?
 
-The `rolling-wave-planning` skill defines the words of a wave plan, such as wave and demo task; this glossary does not redefine them
+For a Brigade wave, `brigade skill run` defines the roles and submission rules.
 
 ## Contexts
 
-- QA `qa:`, core: the kinds of verification, the rounds of QA, and the scenarios of the QA map
+- QA `qa:`, core: the kinds of verification, the rounds of QA, and the scenarios in a brief
 
 ## Conventions
 

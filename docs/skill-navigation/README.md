@@ -23,7 +23,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
 | [`coding-eng-laws`](../../skills/coding-eng-laws/SKILL.md) | engineering tradeoffs | — | — |
-| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | — | Source, Architecture decision record, Independent verification |
+| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | Test procedure | Source, Architecture decision record, Independent verification |
 | [`feel-me`](../../skills/feel-me/SKILL.md) | goal alignment, acceptance criteria, clarifier le mandat | — | — |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
 | [`grill-for-unknowns`](../../skills/grill-for-unknowns/SKILL.md) | implementation risks, unknowns | Material unknown | Acceptance criterion |
@@ -96,7 +96,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`diagnose`](../../skills/diagnose/SKILL.md) | debugging, repro parity, root cause, diagnostic | Verification run | Verification skill |
-| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | — | Source, Architecture decision record, Independent verification |
+| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | Test procedure | Source, Architecture decision record, Independent verification |
 | [`frontend-design`](../../skills/frontend-design/SKILL.md) | UI design, typography | — | — |
 | [`git-local`](../../skills/git-local/SKILL.md) | opensrc, repository cache | — | — |
 | [`html-mode/prototype`](../../skills/html-mode/playbooks/prototype.md) | HTML mockup, maquette | Prototype, Mockup | HTML artifact |
@@ -151,13 +151,13 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`cookbook`](../../skills/cookbook/SKILL.md) | YAML procedure, procedure cookbook, runbook | — | — |
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) | formal methods, model checking, formal verification setup | — | — |
-| [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill, Feature map | — |
+| [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, verify an app | Verification skill | Test procedure |
 | [`diagnose`](../../skills/diagnose/SKILL.md) | debugging, repro parity, root cause, diagnostic | Verification run | Verification skill |
-| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | — | Source, Architecture decision record, Independent verification |
+| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | Test procedure | Source, Architecture decision record, Independent verification |
 | [`full-send`](../../skills/full-send/SKILL.md) | delivery mode, merge gate, autonomous merge, fusion automatique, author proof | full send, Merge-ready, Review waiver, Merge gate | Proof, Signoff, Review approval, Independent verification |
 | [`full-stop`](../../skills/full-stop/SKILL.md) | delivery mode, manual merge, sans fusion | full stop | Merge-ready, Proof, Merge gate |
 | [`html-mode/statechart`](../../skills/html-mode/playbooks/statechart.md) | interactive state machine | — | State invariant |
-| [`maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) | verification maintenance, audit feature coverage, mise à jour des vérifications | — | Verification skill, Feature map |
+| [`maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) | verification maintenance, audit feature coverage, mise à jour des vérifications | Feature map | Verification skill, Test procedure |
 | [`poteto-mode/autopilot-full`](../../skills/poteto-mode/playbooks/autopilot-full.md) | independent PR queue, ready for review | — | Proof, Merge-ready, Ready for review |
 | [`poteto-mode/autopilot-stack`](../../skills/poteto-mode/playbooks/autopilot-stack.md) | stack handoff, ready for review | — | Stack, Proof |
 | [`poteto-mode/bug-fix`](../../skills/poteto-mode/playbooks/bug-fix.md) | reproduce a defect, corriger un bogue | — | Regression test, Verification run |
@@ -169,7 +169,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`poteto-mode/trace-forensics`](../../skills/poteto-mode/playbooks/trace-forensics.md) | profile analysis, profilage | — | — |
 | [`poteto-mode/visual-parity`](../../skills/poteto-mode/playbooks/visual-parity.md) | pixel comparison, UI migration | — | — |
 | [`principle-prove-it-works`](../../skills/principle-prove-it-works/SKILL.md) | solo verification, vérification en solo, self-check, empirical evidence, verify a claim | — | Source |
-| [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, QA map, Regression graph, Verdict publication, QA machine, GUI session, Evidence, Promotion, Surface, Run folder, Round | Finding ledger, Review waiver, Final Epic QA, Intermediate QA |
+| [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, Current scope, Regression scope, Verdict publication, QA machine, GUI session, Evidence, Surface, Run folder, Round | Finding ledger, Review waiver, Test procedure, Verification skill |
 | [`schema-designer`](../../authoring/andy/schema-designer/docs/glossary/01-taxonomy.md) | structured data, data contract, schéma de données, format compatibility | Data model, Schema, Format, data:Contract, Schema validation, Migration, Practice ID | — |
 | [`show-me-your-work`](../../skills/show-me-your-work/SKILL.md) | audit trail, journal des décisions | Decision log, Log review | — |
 | [`statechart`](../../skills/statechart/SKILL.md) | state machine, TLC, automate à états | State invariant | — |
@@ -214,8 +214,8 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 
 | Skill or route | Aliases | Defines | Uses |
 | --- | --- | --- | --- |
-| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | — | Source, Architecture decision record, Independent verification |
-| [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, QA map, Regression graph, Verdict publication, QA machine, GUI session, Evidence, Promotion, Surface, Run folder, Round | Finding ledger, Review waiver, Final Epic QA, Intermediate QA |
+| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | Test procedure | Source, Architecture decision record, Independent verification |
+| [`qa-loop`](../../skills/qa-loop/SKILL.md) | functional review, acceptance testing, QA finale, QA intermédiaire, assurance qualité, test fonctionnel, author proof | Check, Code review, Demo, Proof, qa:QA, UAT, QA agent, qa:Finding, qa:Verdict, Scenario, Current scope, Regression scope, Verdict publication, QA machine, GUI session, Evidence, Surface, Run folder, Round | Finding ledger, Review waiver, Test procedure, Verification skill |
 | [`rolling-wave-planning`](../../skills/rolling-wave-planning/SKILL.md) | planification, task card, ready task, HITL gate, journal, final epic QA, intermediate QA, QA finale, QA intermédiaire, single-task QA | Wave, plan:Activation, plan:Contract, plan:Epic, Task, Task card, Journal, PM question, plan:Ready, Graph batch, Demo task, QA task, plan:Coordinator, Implementer, plan:Blocker, Closing candidate, Fast check, Full check, Final Epic QA, Intermediate QA, QA waiver, Acceptance criterion | qa:QA, UAT, Check, Demo |
 
 ### Delivery
@@ -253,7 +253,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`correct`](../../skills/correct/SKILL.md) | prevent recurring mistakes, repository guardrails | — | — |
 | [`council`](../../skills/council/SKILL.md) | review panel, multi-model feedback, concile | — | Delegate |
 | [`create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) | formal methods, model checking, formal verification setup | — | — |
-| [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, feature map, verify an app | Verification skill, Feature map | — |
+| [`create-verification-skill`](../../skills/create-verification-skill/SKILL.md) | verification setup, verify an app | Verification skill | Test procedure |
 | [`feel-me`](../../skills/feel-me/SKILL.md) | goal alignment, acceptance criteria, clarifier le mandat | — | — |
 | [`figure-it-out`](../../skills/figure-it-out/SKILL.md) | migration plan, workflow design | — | Decision log |
 | [`git-local`](../../skills/git-local/SKILL.md) | opensrc, repository cache | — | — |
@@ -299,7 +299,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`corey-mode/copywriting`](../../skills/corey-mode/playbooks/copywriting/copywriting.md) | marketing copy, rédaction publicitaire | — | — |
 | [`corey-mode/image`](../../skills/corey-mode/playbooks/image/image.md) | campaign imagery | — | — |
 | [`corey-mode/video`](../../skills/corey-mode/playbooks/video/video.md) | marketing video | — | — |
-| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | — | Source, Architecture decision record, Independent verification |
+| [`diataxis-docs`](../../skills/diataxis-docs/SKILL.md) | docs-as-code, project documentation, documentation maintenance, north-star, business case, test procedures, dossier d’affaires, procédures de test, réécrire la documentation, mettre à jour la documentation | Test procedure | Source, Architecture decision record, Independent verification |
 | [`firecrawl`](../../skills/firecrawl/SKILL.md) | web scraping, site crawl | — | — |
 | [`frontend-design`](../../skills/frontend-design/SKILL.md) | UI design, typography | — | — |
 | [`graphviz`](../../skills/graphviz/SKILL.md) | DOT diagrams | — | — |
@@ -377,7 +377,7 @@ A skill can appear under several intents. **Defines** points to the owner of a t
 | [`andy-mode/meta-skill-creator`](../../skills/andy-mode/playbooks/meta-skill-creator.md) | skill router, multi-route skill | — | — |
 | [`andy-mode/retro-global`](../../skills/andy-mode/playbooks/retro-global.md) | session retrospective, environment improvements | — | — |
 | [`andy-mode/retro-skill-usage`](../../skills/andy-mode/playbooks/retro-skill-usage.md) | skill audit, skill usage, rétrospective | — | — |
-| [`maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) | verification maintenance, audit feature coverage, mise à jour des vérifications | — | Verification skill, Feature map |
+| [`maintain-verification-skill`](../../skills/maintain-verification-skill/SKILL.md) | verification maintenance, audit feature coverage, mise à jour des vérifications | Feature map | Verification skill, Test procedure |
 | [`poteto-mode/authoring-a-skill`](../../skills/poteto-mode/playbooks/authoring-a-skill.md) | skill authoring, skill maintenance | — | — |
 | [`poteto-mode/eval`](../../skills/poteto-mode/playbooks/eval.md) | prompt evaluation, skill regression | — | — |
 | [`reflect`](../../skills/reflect/SKILL.md) | skill maintenance, session lessons | — | — |
