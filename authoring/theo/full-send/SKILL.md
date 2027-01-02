@@ -61,8 +61,8 @@ one appears.
    with the `file-pr` skill.
 2. **Prove it.** Get proof for every change you made. See "Proof".
 3. **Get feedback.** Rebase onto the latest base first, so the
-   reviews below see the commit you will merge. Use the `codex-loop` skill to
-   verify changes.
+   reviews below see the commit you will merge. Use the `review-loop` skill,
+   which picks a reviewer from another model family than the author.
 4. **Get QA.** When the change alters what an end user sees or does in a
    running app, run the `qa-loop` skill on the head of the change. Otherwise
    write `QA: none, <reason>` in the report.

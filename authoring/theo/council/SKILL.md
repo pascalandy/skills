@@ -22,6 +22,23 @@ document, and ask each for a score out of 10.
 A model, effort or seat count the user names wins; in consensus mode, a
 user-named score target or round cap wins too.
 
+## Reviewer families
+
+**Reviewers come from other model families than the author.** The author is the
+model that wrote the subject, whichever agent runs the council. Fleet owns the
+families, the available models and their order.
+
+- Two seats: pass the author to Fleet, which drops that family. Repeat
+  `--author` for several authors. If the author is unknown, omit it. If no
+  candidate remains, ask
+- Three seats, in advice or consensus, keep one seat per family. Omit
+  `--author` and mark the author's family seat in the report
+- When Fleet returns fewer seats than expected, run those and report the
+  missing seat. Consensus needs at least two seats, and every seat that runs
+  must agree
+- A model the user names still wins. If it shares the author's family, say so in
+  the report
+
 ## Running rounds (consensus)
 
 - Count each parallel review pass as one round. Verify each finding empirically
@@ -57,12 +74,13 @@ Write `no score` if a delegate omits a score. Never invent a score.
 ## Specifications
 
 - **Fleet profiles.** Fetch seats with
-  `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council`
+  `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council --author <author>`
   (2-seat advice),
   `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council-3`
   (3-seat advice), or
   `uv run ~/.pi/agent/skills/fleet/scripts/active_models.py delegation-profile council-consensus`
-  (consensus). Without fleet, stop and report it.
+  (consensus). `<author>` is a model ID, a Fleet alias or a family such as
+  `claude` or `gpt`. Without fleet, stop and report it.
 - **Loader cards.** For each seat's driver, read only the card of `ag-loop`
   (`antigravity`), `cc-loop` (`claudeAgent`), `codex-loop` (`codex`) or
   `dsf-loop` (`pi`) for its enabled T3 provider rule, effort option, route
